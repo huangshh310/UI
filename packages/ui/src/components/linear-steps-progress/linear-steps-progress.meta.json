@@ -1,0 +1,6 @@
+{
+  "name": "linear-steps-progress",
+  "title": "Delivery steps with a truck",
+  "description": "小货车沿物流路径驶向各节点并点亮路面的步骤进度条，底部日志实时推入并在抵达时亮出终点旗。",
+  "categories": ["display"]
+}

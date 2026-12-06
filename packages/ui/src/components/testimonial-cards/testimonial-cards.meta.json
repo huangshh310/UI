@@ -1,0 +1,6 @@
+{
+  "name": "testimonial-cards",
+  "title": "Testimonial stack",
+  "description": "前后台错落叠放的客户评价卡片堆，每隔数秒或手动横划飞出顶卡，下一张顺势弹入并亮星。",
+  "categories": ["commerce"]
+}

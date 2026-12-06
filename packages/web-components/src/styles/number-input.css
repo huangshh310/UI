@@ -1,0 +1,187 @@
+/* matt-number-input 的 SSR 视觉契约：variant / size / invalid 全部由 host attribute 静态选择。 */
+@layer matt-ui.components {
+  matt-number-input {
+    box-sizing: border-box;
+    display: inline-flex;
+    width: 100%;
+    max-width: 13rem;
+    min-width: 0;
+    height: 2.375rem;
+    align-items: center;
+    overflow: hidden;
+    border: 1px solid var(--ui-input);
+    border-radius: var(--ui-radius-xl);
+    background-color: var(--ui-card);
+    color: var(--ui-foreground);
+    box-shadow: var(--ui-shadow-xs);
+    font-family: var(--ui-font-sans);
+    transition:
+      border-color var(--ui-duration-fast) var(--ui-ease-out),
+      box-shadow var(--ui-duration-fast) var(--ui-ease-out),
+      background-color var(--ui-duration-fast) var(--ui-ease-out);
+  }
+
+  matt-number-input:hover {
+    border-color: color-mix(in oklab, var(--ui-foreground) 22%, transparent);
+  }
+
+  matt-number-input:focus-within {
+    border-color: var(--ui-ring);
+    box-shadow: inset 0 0 0 1px var(--ui-ring);
+  }
+
+  matt-number-input[variant="filled"] {
+    border-color: transparent;
+    background-color: color-mix(in oklab, var(--ui-secondary) 75%, transparent);
+    box-shadow: none;
+  }
+
+  matt-number-input[variant="filled"]:hover {
+    background-color: var(--ui-secondary);
+  }
+
+  matt-number-input[variant="filled"]:focus-within {
+    border-color: var(--ui-ring);
+    background-color: var(--ui-card);
+  }
+
+  matt-number-input[size="sm"] {
+    height: 2rem;
+    border-radius: var(--ui-radius-lg);
+  }
+
+  matt-number-input[size="lg"] {
+    height: 2.75rem;
+  }
+
+  matt-number-input[invalid] {
+    border-color: var(--ui-destructive);
+  }
+
+  matt-number-input[invalid]:focus-within {
+    border-color: var(--ui-destructive);
+    box-shadow: inset 0 0 0 1px var(--ui-destructive);
+  }
+
+  matt-number-input[disabled] {
+    opacity: 0.5;
+    pointer-events: none;
+  }
+
+  matt-number-input > input {
+    box-sizing: border-box;
+    flex: 1 1 0%;
+    min-width: 0;
+    height: 100%;
+    margin: 0;
+    padding-inline: 0.5rem;
+    border: 0;
+    background-color: transparent;
+    color: var(--ui-foreground);
+    font-family: var(--ui-font-mono, ui-monospace, monospace);
+    font-size: var(--ui-text-sm);
+    font-weight: var(--ui-font-weight-medium);
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    outline: none;
+  }
+
+  matt-number-input[size="sm"] > input {
+    font-size: var(--ui-text-xs);
+  }
+
+  matt-number-input[variant="stepper"] > input {
+    padding-inline: 0.75rem;
+    text-align: left;
+  }
+
+  matt-number-input > button {
+    box-sizing: border-box;
+    display: inline-flex;
+    flex-shrink: 0;
+    width: 2.25rem;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    background-color: transparent;
+    color: var(--ui-muted-foreground);
+    font-size: 0.9375rem;
+    line-height: 1;
+    cursor: pointer;
+    outline: none;
+    transition:
+      background-color var(--ui-duration-fast) var(--ui-ease-out),
+      color var(--ui-duration-fast) var(--ui-ease-out);
+  }
+
+  matt-number-input[size="sm"] > button {
+    width: 1.875rem;
+  }
+
+  matt-number-input[size="lg"] > button {
+    width: 2.5rem;
+  }
+
+  matt-number-input:not([variant="filled"]) > button[data-decrement] {
+    border-right: 1px solid color-mix(in oklab, var(--ui-border) 75%, transparent);
+  }
+
+  matt-number-input:not([variant="filled"]) > button[data-increment] {
+    border-left: 1px solid color-mix(in oklab, var(--ui-border) 75%, transparent);
+  }
+
+  matt-number-input > button:hover,
+  matt-number-input > button:focus-visible {
+    background-color: var(--ui-accent);
+    color: var(--ui-foreground);
+  }
+
+  matt-number-input > button:disabled {
+    opacity: 0.4;
+    pointer-events: none;
+  }
+
+  matt-number-input[variant="stepper"] {
+    display: inline-grid;
+    grid-template-columns: minmax(0, 1fr) 2rem;
+    grid-template-rows: 1fr 1fr;
+  }
+
+  matt-number-input[variant="stepper"] > input {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+  }
+
+  matt-number-input[variant="stepper"] > button[data-increment] {
+    grid-column: 2;
+    grid-row: 1;
+    width: 100%;
+    border-left: 1px solid color-mix(in oklab, var(--ui-border) 75%, transparent);
+    border-bottom: 1px solid color-mix(in oklab, var(--ui-border) 75%, transparent);
+    font-size: 0.75rem;
+  }
+
+  matt-number-input[variant="stepper"] > button[data-decrement] {
+    grid-column: 2;
+    grid-row: 2;
+    width: 100%;
+    border-right: 0;
+    border-left: 1px solid color-mix(in oklab, var(--ui-border) 75%, transparent);
+    font-size: 0.75rem;
+  }
+
+  :where(.dark, [data-theme="dark"]) matt-number-input[variant="filled"] {
+    background-color: rgb(255 255 255 / 0.07);
+  }
+
+  :where(.dark, [data-theme="dark"]) matt-number-input[variant="filled"]:hover {
+    background-color: rgb(255 255 255 / 0.11);
+  }
+
+  :where(.dark, [data-theme="dark"]) matt-number-input[variant="filled"]:focus-within {
+    background-color: var(--ui-card);
+  }
+}

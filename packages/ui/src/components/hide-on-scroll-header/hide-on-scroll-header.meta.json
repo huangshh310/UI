@@ -1,0 +1,6 @@
+{
+  "name": "hide-on-scroll-header",
+  "title": "Hide-on-scroll header",
+  "description": "随滚动显隐的智能页头，向下滚动时收起腾出阅读空间，稍向上滚即带毛玻璃背景与阅读进度条滑回。",
+  "categories": ["navigation"]
+}

@@ -1,0 +1,6 @@
+{
+  "name": "empty-state-float",
+  "title": "Empty folder that swallows paper",
+  "description": "空状态文件夹会随模板悬停探出纸张，选择后吞入模板生成列表，清空后再度恢复漂浮。",
+  "categories": ["display"]
+}

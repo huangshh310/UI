@@ -30,6 +30,18 @@ export interface MattInputAttributes {
   variant?: "default" | "filled" | "ghost";
 }
 
+export interface MattNumberInputAttributes {
+  disabled?: boolean | string;
+  invalid?: boolean | string;
+  label?: string;
+  max?: number | string;
+  min?: number | string;
+  size?: "sm" | "md" | "lg";
+  step?: number | string;
+  value?: number | string;
+  variant?: "default" | "filled" | "stepper";
+}
+
 export interface MattCheckboxAttributes {
   checked?: boolean | string;
   disabled?: boolean | string;
@@ -189,4 +201,10 @@ export interface MattDataRowAttributes {
 
 export interface MattDataCellAttributes {
   key?: string;
+}
+
+export interface MattUxElementAttributes {
+  fit?: boolean | string;
+  "reduced-motion"?: boolean | string;
+  theme?: "light" | "dark";
 }

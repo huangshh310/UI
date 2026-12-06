@@ -1,0 +1,6 @@
+{
+  "name": "bill-allocation",
+  "title": "Weighted bill split",
+  "description": "按权重比例自动分摊总金额的账单拆分器，修改任一成员份额时所有人数额同步重算。",
+  "categories": ["forms"]
+}

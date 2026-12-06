@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * AgentScreen：对标 BeautifulUI 21 Agent Screen 的智能体实时操作屏幕视口容器，
+ * AgentScreen：智能体实时操作屏幕视口容器，
  * 支持连接中态加载、实况工作画面承载与底栏状态控制。
  */
 import { cn } from "@matt-ui/utils";

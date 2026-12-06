@@ -1,0 +1,6 @@
+{
+  "name": "tilt-to-flat-screen",
+  "title": "Tilt-to-flat product screen",
+  "description": "随页面下滑逐渐由仰角倾倒拉直放平并放大加深投影的产品屏，放平后内部图表柱条随即升起。",
+  "categories": ["motion"]
+}

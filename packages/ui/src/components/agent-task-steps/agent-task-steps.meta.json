@@ -1,0 +1,6 @@
+{
+  "name": "agent-task-steps",
+  "title": "Agent task steps",
+  "description": "以纵向步骤条实时展示 AI 代理执行流程，连线向下推进并逐项完成与汇总耗时。",
+  "categories": ["ai"]
+}

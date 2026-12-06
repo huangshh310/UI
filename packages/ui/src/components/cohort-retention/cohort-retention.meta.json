@@ -1,0 +1,6 @@
+{
+  "name": "cohort-retention",
+  "title": "Weekly retention cohorts",
+  "description": "以深浅色阶直观呈现各周注册用户留存率的同期群表，点击任意单元格高亮当期留存数据。",
+  "categories": ["charts"]
+}

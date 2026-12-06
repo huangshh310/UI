@@ -1,0 +1,6 @@
+{
+  "name": "repeat-form",
+  "title": "Companion entries",
+  "description": "可动态增删的同行人信息重复表单组，点击添加按钮生成带序号的填写行，且每一行均可独立删除。",
+  "categories": ["forms"]
+}

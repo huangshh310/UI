@@ -1,0 +1,6 @@
+{
+  "name": "page-flip-booklet",
+  "title": "Page flip",
+  "description": "仿真纸张翻页旅行手账，悬停翘起页角，拖拽或点击即可呈现随弧度变化的光影卷曲翻页效果。",
+  "categories": ["motion"]
+}

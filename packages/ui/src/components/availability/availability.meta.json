@@ -1,0 +1,6 @@
+{
+  "name": "availability",
+  "title": "Weekly availability painter",
+  "description": "按周排班的空闲时段网格选择器，支持点选或拖拽涂抹多个时段并实时统计总时长。",
+  "categories": ["editors"]
+}

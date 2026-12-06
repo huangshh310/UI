@@ -1,6 +1,6 @@
 {
   "name": "morphing-button",
   "title": "Morphing Button",
-  "description": "A button that morphs between idle, loading, success and error states without layout jumps.",
+  "description": "在空闲、加载、成功与错误状态间无布局跳动平滑变形的状态按钮。",
   "categories": ["buttons"]
 }

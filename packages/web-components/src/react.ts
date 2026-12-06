@@ -21,6 +21,7 @@ import type {
   MattMenuAttributes,
   MattMenuItemAttributes,
   MattMeterAttributes,
+  MattNumberInputAttributes,
   MattOptionAttributes,
   MattPopoverAttributes,
   MattRadioAttributes,
@@ -34,6 +35,7 @@ import type {
   MattSliderAttributes,
   MattTextareaAttributes,
   MattToggleAttributes,
+  MattUxElementAttributes,
 } from "./framework-types.js";
 import type { MattAccordion } from "./components/accordion.js";
 import type { MattAccordionItem } from "./components/accordion-item.js";
@@ -49,6 +51,7 @@ import type { MattInput } from "./components/input.js";
 import type { MattMenu } from "./components/menu.js";
 import type { MattMenuItem } from "./components/menu-item.js";
 import type { MattMeter } from "./components/meter.js";
+import type { MattNumberInput } from "./components/number-input.js";
 import type { MattOption } from "./components/option.js";
 import type { MattPopover } from "./components/popover.js";
 import type { MattRadio } from "./components/radio.js";
@@ -62,6 +65,8 @@ import type { MattSelect } from "./components/select.js";
 import type { MattSlider } from "./components/slider.js";
 import type { MattTextarea } from "./components/textarea.js";
 import type { MattToggle } from "./components/toggle.js";
+import type { MattUxElement } from "./components/ux-element.js";
+import type { MattUxTagName } from "./ux/tags.js";
 
 type ReactCustomElement<Element extends HTMLElement, Attributes> = React.DetailedHTMLProps<
   React.HTMLAttributes<Element>,
@@ -69,9 +74,14 @@ type ReactCustomElement<Element extends HTMLElement, Attributes> = React.Detaile
 > &
   Attributes;
 
+type MattUxReactElements = Record<
+  MattUxTagName,
+  ReactCustomElement<MattUxElement, MattUxElementAttributes>
+>;
+
 declare module "react" {
   namespace JSX {
-    interface IntrinsicElements {
+    interface IntrinsicElements extends MattUxReactElements {
       "matt-accordion": ReactCustomElement<MattAccordion, MattAccordionAttributes>;
       "matt-accordion-item": ReactCustomElement<MattAccordionItem, MattAccordionItemAttributes>;
       "matt-avatar": ReactCustomElement<MattAvatar, MattAvatarAttributes>;
@@ -88,6 +98,7 @@ declare module "react" {
       "matt-menu": ReactCustomElement<MattMenu, MattMenuAttributes>;
       "matt-menu-item": ReactCustomElement<MattMenuItem, MattMenuItemAttributes>;
       "matt-meter": ReactCustomElement<MattMeter, MattMeterAttributes>;
+      "matt-number-input": ReactCustomElement<MattNumberInput, MattNumberInputAttributes>;
       "matt-option": ReactCustomElement<MattOption, MattOptionAttributes>;
       "matt-popover": ReactCustomElement<MattPopover, MattPopoverAttributes>;
       "matt-radio": ReactCustomElement<MattRadio, MattRadioAttributes>;

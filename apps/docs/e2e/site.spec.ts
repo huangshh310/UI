@@ -42,7 +42,7 @@ test.describe("组件目录", () => {
   });
 
   test("按分类章节列出全部组件，每张卡片里是实时渲染的代表示例", async ({ page }) => {
-    await expect(specimens(page)).toHaveCount(140);
+    await expect(specimens(page)).toHaveCount(620);
     await expect(page.getByRole("heading", { name: "按钮" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "表单" })).toBeVisible();
     await expect(specimens(page).first().locator('[data-slot="button"]').first()).toBeVisible();
@@ -318,14 +318,13 @@ test.describe("组件详情页", () => {
     await expect(sidebar).toBeVisible();
     expect(await sidebar.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
 
-    // 将侧边栏滚动到表单分组并点击相邻组件，验证切换后侧边栏不跳回顶部
-    await sidebar.evaluate((el) => {
-      el.scrollTop = 420;
-    });
+    // 侧边栏已滚动至表单分组附近，点击相邻组件并验证切换后侧边栏不跳回顶部
+    const stretchLink = sidebar.getByRole("link", { name: "Stretch Switch" });
+    await stretchLink.scrollIntoViewIfNeeded();
     const beforeScrollTop = await sidebar.evaluate((el) => el.scrollTop);
     expect(beforeScrollTop).toBeGreaterThan(200);
 
-    await sidebar.getByRole("link", { name: "Stretch Switch" }).click();
+    await stretchLink.click();
     await expect(page).toHaveURL(/\/components\/stretch-switch$/);
     await expect(
       page.getByRole("heading", { level: 1, name: "Stretch Switch", exact: true }),

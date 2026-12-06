@@ -1,0 +1,6 @@
+{
+  "name": "usage-meter",
+  "title": "Usage meter that warns near the limit",
+  "description": "实时攀升的套餐用量仪表条，超过八成自动变橙预警并可开启虚线预测展示月底预计超额日期。",
+  "categories": ["charts"]
+}

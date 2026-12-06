@@ -1,0 +1,6 @@
+{
+  "name": "page-speed-audit",
+  "title": "Filmstrip page speed audit",
+  "description": "页面测速审计面板按时间线记录渲染胶片帧并标记最大元素时刻，同步绘制四项评分圆环与指标条。",
+  "categories": ["blocks"]
+}

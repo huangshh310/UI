@@ -1,0 +1,6 @@
+{
+  "name": "palette-generator",
+  "title": "Shuffle-to-generate color palette",
+  "description": "五色条配色生成器，锁定心仪色条后洗牌仅刷新其余颜色，点击色条可复制色值并在下方实时预览。",
+  "categories": ["editors"]
+}

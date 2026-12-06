@@ -1,0 +1,6 @@
+{
+  "name": "qr-share-card",
+  "title": "QR code share",
+  "description": "二维码链接分享卡片实时编码生成可扫码的 SVG 图形并带入场扫描光束，点击复制后转为绿色对勾。",
+  "categories": ["display"]
+}

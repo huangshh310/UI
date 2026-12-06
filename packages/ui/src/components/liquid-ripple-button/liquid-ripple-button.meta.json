@@ -1,6 +1,6 @@
 {
   "name": "liquid-ripple-button",
   "title": "Liquid Ripple Button",
-  "description": "A button whose ripple starts from the pointer position.",
+  "description": "从指针点击位置向外扩散液态涟漪波纹的按钮。",
   "categories": ["buttons"]
 }

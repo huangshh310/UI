@@ -1,0 +1,6 @@
+{
+  "name": "growth-bubbles",
+  "title": "Quarter-by-quarter app growth bubbles",
+  "description": "跨季度应用增长气泡图，横向拖动图表背景可穿梭各季度变化，点击气泡还可留下历史轨迹线。",
+  "categories": ["charts"]
+}

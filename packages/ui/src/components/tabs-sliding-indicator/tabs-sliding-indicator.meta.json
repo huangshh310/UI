@@ -1,0 +1,6 @@
+{
+  "name": "tabs-sliding-indicator",
+  "title": "Tabs",
+  "description": "三段式分段标签页，切换时高亮指示块呈果冻弹性拉伸滑过，下方内容沿对应方向滑入。",
+  "categories": ["navigation"]
+}

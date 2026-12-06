@@ -1,0 +1,6 @@
+{
+  "name": "bottom-tab-mobile",
+  "title": "Notched bottom tab bar",
+  "description": "带动态凹槽的移动端底部标签栏，选中项圆形按钮上浮的同时顶边滑出贴合的弧形凹口。",
+  "categories": ["navigation"]
+}

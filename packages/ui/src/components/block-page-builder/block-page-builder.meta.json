@@ -1,0 +1,6 @@
+{
+  "name": "block-page-builder",
+  "title": "Stack-the-blocks page builder",
+  "description": "积木式页面搭建器，点击左侧区块类型即可展开至右侧画布并支持上下重排与删除。",
+  "categories": ["editors"]
+}

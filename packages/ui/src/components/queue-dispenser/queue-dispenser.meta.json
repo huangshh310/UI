@@ -1,0 +1,6 @@
+{
+  "name": "queue-dispenser",
+  "title": "Queue caller",
+  "description": "柜台叫号队列控制台，取号后自动加长前方等待队列，点击叫号则翻转放大当前号码并同步缩短队列。",
+  "categories": ["blocks"]
+}

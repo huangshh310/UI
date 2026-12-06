@@ -1,0 +1,6 @@
+{
+  "name": "star-rating",
+  "title": "Star rating",
+  "description": "鼠标滑过实时预览星级高亮，点击确认后星星带火花特效依次弹出并联动匹配评分文案。",
+  "categories": ["forms"]
+}

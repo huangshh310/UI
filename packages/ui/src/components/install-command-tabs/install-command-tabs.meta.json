@@ -1,0 +1,6 @@
+{
+  "name": "install-command-tabs",
+  "title": "Install command tabs by package manager",
+  "description": "包管理器安装命令选项卡，切换时滑块跟随且仅渐变重写差异字符，复制后展开后续引导代码。",
+  "categories": ["display"]
+}

@@ -1,0 +1,6 @@
+{
+  "name": "kanban-drag",
+  "title": "Drag-to-move kanban cards",
+  "description": "可拖拽排序的任务看板，抓取卡片微倾抬起并在目标列预留落位空隙，移入完成列自动划线打勾。",
+  "categories": ["editors"]
+}

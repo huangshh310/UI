@@ -1,0 +1,6 @@
+{
+  "name": "autocomplete-combobox",
+  "title": "Airport autocomplete",
+  "description": "机场名称自动补全输入框，输入时实时呈现灰色预测补全与高亮过滤下拉列表。",
+  "categories": ["forms"]
+}

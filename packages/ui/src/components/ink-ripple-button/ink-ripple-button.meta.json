@@ -1,0 +1,6 @@
+{
+  "name": "ink-ripple-button",
+  "title": "Ink ripple subscribe button",
+  "description": "水墨涟漪订阅按钮从点击落点扩散染色切换状态，同时铃铛轻摇且订阅人数向上滚动加一。",
+  "categories": ["buttons"]
+}

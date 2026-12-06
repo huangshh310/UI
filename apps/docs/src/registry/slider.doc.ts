@@ -8,7 +8,7 @@ export const SLIDER_DOC: ComponentDoc = {
   name: "Slider",
   description:
     "精密单滑块与区间双滑块，支持 sm / md / lg 尺寸、default / signal / emerald 色调、浮动数值气泡与刻度标记。",
-  category: "navigation",
+  category: "forms",
   registryName: "slider",
   dependencies: ["@base-ui/react", "class-variance-authority"],
   usage: `import { Slider } from "@/components/ui/slider";

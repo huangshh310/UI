@@ -1,0 +1,6 @@
+{
+  "name": "language-picker",
+  "title": "Language picker",
+  "description": "地球按钮语言选择器，切换语言时地球经线随之旋转，按钮标签与宽度平滑自适应新语言文字。",
+  "categories": ["navigation"]
+}

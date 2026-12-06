@@ -1,6 +1,6 @@
 {
   "name": "press-button",
   "title": "Press Button",
-  "description": "A button that compresses on press and settles with a small overshoot.",
+  "description": "按下时顺滑压缩并在回弹时带轻微过冲手感的交互按钮。",
   "categories": ["buttons"]
 }

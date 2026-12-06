@@ -1,0 +1,6 @@
+{
+  "name": "pricing-toggle",
+  "title": "Monthly–yearly pricing toggle",
+  "description": "多方案月年定价切换面板，切换周期时仅变动数字向下滚动更新，选定方案后高亮边框与文案同步切换。",
+  "categories": ["commerce"]
+}

@@ -1,0 +1,6 @@
+{
+  "name": "locale-switch",
+  "title": "Language switch with text swap",
+  "description": "站点页头多语言切换器，选中语言后整页菜单、标题与按钮文字自上而下依次换入并自适应宽度。",
+  "categories": ["navigation"]
+}

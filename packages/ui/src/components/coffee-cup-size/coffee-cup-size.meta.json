@@ -1,0 +1,6 @@
+{
+  "name": "coffee-cup-size",
+  "title": "Coffee cup that fits its size",
+  "description": "选定杯型时杯身弹性缩放并注入咖啡液面，加浓与奶泡选项实时改变色泽、泡沫与滚动价格。",
+  "categories": ["commerce"]
+}

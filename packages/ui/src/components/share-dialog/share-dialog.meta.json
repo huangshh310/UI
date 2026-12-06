@@ -1,0 +1,6 @@
+{
+  "name": "share-dialog",
+  "title": "Share dialog with link access",
+  "description": "支持切换访问权限的文档分享弹窗，复制链接后按钮转为对勾并依次弹出分享渠道。",
+  "categories": ["overlays"]
+}

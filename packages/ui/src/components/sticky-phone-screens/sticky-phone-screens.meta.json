@@ -1,0 +1,6 @@
+{
+  "name": "sticky-phone-screens",
+  "title": "Phone screens that follow the text",
+  "description": "左侧手机模型固定居中，随右侧功能文案滚动平滑推入对应界面并伴随轻微倾斜回正。",
+  "categories": ["motion"]
+}

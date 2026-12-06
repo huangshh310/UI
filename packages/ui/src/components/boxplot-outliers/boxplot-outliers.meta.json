@@ -1,0 +1,6 @@
+{
+  "name": "boxplot-outliers",
+  "title": "Box plot outliers",
+  "description": "展示响应耗时分布的箱线图组件，点击右侧异常离群红点即可弹出并查看对应请求详情。",
+  "categories": ["charts"]
+}

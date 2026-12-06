@@ -152,7 +152,7 @@ const DEFAULT_STACK_CFG = {
 };
 
 /**
- * AI 错误堆栈与源码上下文排查面板，对标 HextaUI Stack Trace：
+ * AI 错误堆栈与源码上下文排查面板：
  * 支持命令退出码条、一键“请求修复”、高亮出错源码行、框架帧折叠归组与 Caused by 根因链。
  */
 export function AiStackTrace(props: AiStackTraceProps) {

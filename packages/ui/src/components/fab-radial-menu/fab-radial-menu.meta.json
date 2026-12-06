@@ -1,0 +1,6 @@
+{
+  "name": "fab-radial-menu",
+  "title": "Radial floating button",
+  "description": "中心加号悬浮按钮旋转变为关闭图标，同时四个新建操作呈扇形依次弹出供快捷触发。",
+  "categories": ["buttons"]
+}

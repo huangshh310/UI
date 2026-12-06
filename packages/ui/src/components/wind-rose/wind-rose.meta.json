@@ -1,0 +1,6 @@
+{
+  "name": "wind-rose",
+  "title": "Wind rose",
+  "description": "按方位扇形呈现风向频率的风玫瑰图，点选任意方位查看计数占比或开启仅看强风模式重绘图表。",
+  "categories": ["charts"]
+}

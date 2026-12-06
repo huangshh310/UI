@@ -1,0 +1,6 @@
+{
+  "name": "field-states",
+  "title": "Input states",
+  "description": "单一邮箱输入框完整演绎聚焦发光、格式错误震动提示以及输入正确后打勾的交互反馈。",
+  "categories": ["forms"]
+}

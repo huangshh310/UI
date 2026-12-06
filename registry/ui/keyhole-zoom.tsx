@@ -1,0 +1,21 @@
+// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+"use client";
+
+/**
+ * KeyholeZoom：随滚动推进穿越钥匙孔的镜头缩放转场，门板逐步虚化退出后展现星空夜景与闪烁标题文案。
+ */
+
+import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
+
+export type KeyholeZoomProps = Omit<UxElementProps, "spec">;
+const KEYHOLE_ZOOM_SPEC: UxElementSpec = {
+  id: "340",
+  slug: "keyhole-zoom",
+  css: ".u340{position:relative;width:340px;height:330px;border-radius:28px;box-shadow:0 0 0 1px var(--ux-line),0 30px 60px -36px var(--ux-shadow-strong);overflow:hidden}\n.u340-sc{position:absolute;inset:0;overflow-y:auto;scrollbar-width:none;outline:none}\n.u340-sc::-webkit-scrollbar{display:none}\n.u340-run{height:1000px}\n.u340-st{position:sticky;top:0;height:330px;overflow:hidden;background:radial-gradient(80% 60% at 50% 100%,#3B2C7A,#0B0B24 70%)}\n.u340-moon{position:absolute;right:70px;top:60px;width:46px;height:46px;border-radius:50%;background:#FFF3C4;box-shadow:0 0 30px #FFE58A}\n.u340-star{position:absolute;width:3px;height:3px;border-radius:50%;background:#fff;animation:u340-tw 2s ease-in-out infinite alternate}\n@keyframes u340-tw{from{opacity:.25}to{opacity:1}}\n.u340-hill{position:absolute;left:-20px;right:-20px;bottom:-40px;height:120px;border-radius:50% 50% 0 0;background:#151135}\n.u340-tt{position:absolute;left:0;right:0;top:120px;text-align:center;color:#fff;opacity:var(--o,0);transform:translateY(calc((1 - var(--o,0)) * 20px))}\n.u340-tt b{display:block;font-size:30px;font-weight:880;letter-spacing:-.04em}\n.u340-tt span{font-size:12.5px;font-weight:700;opacity:.75}\n.u340-door{position:absolute;inset:0;width:100%;height:100%;filter:blur(var(--bl,0px));opacity:var(--do,1)}\n.u340-wood{fill:#8C5A3C}\n.u340-hint{position:absolute;left:0;right:0;bottom:18px;text-align:center;font-size:12px;font-weight:800;color:#FFE8CC;opacity:var(--ho,1)}",
+  html: '<div class="ux u340">\n  <div class="u340-sc" tabindex="0" aria-label="Exhibition intro, scroll to enter">\n    <div class="u340-run"><div class="u340-st">\n      <span class="u340-moon" aria-hidden="true"></span><span class="u340-hill" aria-hidden="true"></span>\n      <div class="u340-tt"><b>The night beyond the door</b><span>Winter exhibition 2026</span></div>\n      <svg class="u340-door" viewBox="0 0 340 330" aria-hidden="true"><path class="u340-wood" fill-rule="evenodd"/></svg>\n      <span class="u340-hint" aria-hidden="true">Scroll down to peek inside</span>\n    </div></div>\n  </div>\n</div>',
+  script:
+    "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var sc = root.querySelector('.u340-sc'), st = root.querySelector('.u340-st'), wood = root.querySelector('.u340-wood');\n  for (var i = 0; i < 26; i++) {\n    var s = document.createElement('span');\n    s.className = 'u340-star'; s.setAttribute('aria-hidden', 'true');\n    s.style.left = (Math.random() * 100).toFixed(1) + '%'; s.style.top = (Math.random() * 60).toFixed(1) + '%';\n    s.style.animationDelay = (Math.random() * 2).toFixed(2) + 's';\n    st.insertBefore(s, st.firstChild);\n  }\n  function hole(k) {\n    var cx = 170, cy = 140, r = 22 * k, w1 = 9 * k, w2 = 20 * k, h = 52 * k;\n    var c = 'M' + (cx + r) + ' ' + cy + 'A' + r + ' ' + r + ' 0 1 0 ' + (cx - r) + ' ' + cy + 'A' + r + ' ' + r + ' 0 1 0 ' + (cx + r) + ' ' + cy + 'Z';\n    var t = 'M' + (cx - w1) + ' ' + (cy + r * 0.6) + 'L' + (cx - w2) + ' ' + (cy + r * 0.6 + h) + 'L' + (cx + w2) + ' ' + (cy + r * 0.6 + h) + 'L' + (cx + w1) + ' ' + (cy + r * 0.6) + 'Z';\n    return 'M-400 -400H740V730H-400Z' + c + t;\n  }\n  var raf = 0;\n  function draw() {\n    raf = 0;\n    var max = sc.scrollHeight - sc.clientHeight, p = max ? Math.min(1, sc.scrollTop / max) : 0, e = p * p;\n    wood.setAttribute('d', hole(1 + e * 24));\n    st.style.setProperty('--bl', (p * 6).toFixed(1) + 'px');\n    st.style.setProperty('--do', (1 - Math.max(0, p - 0.7) / 0.3).toFixed(2));\n    st.style.setProperty('--o', Math.max(0, (p - 0.65) / 0.35).toFixed(2));\n    st.style.setProperty('--ho', Math.max(0, 1 - p * 5).toFixed(2));\n  }\n  sc.addEventListener('scroll', function () { if (!raf) raf = requestAnimationFrame(draw); }, { passive: true });\n  draw();\n})();",
+};
+export const KeyholeZoom = (props: KeyholeZoomProps) => (
+  <UxElement spec={KEYHOLE_ZOOM_SPEC} {...props} />
+);

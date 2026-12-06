@@ -1,0 +1,6 @@
+{
+  "name": "marker-highlight",
+  "title": "Sweeping highlighter",
+  "description": "荧光笔从左到右依次扫过段落中的重点短语并按实际字长与换行分段着色，支持换色渗染与重绘。",
+  "categories": ["motion"]
+}

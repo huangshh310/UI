@@ -1,0 +1,6 @@
+{
+  "name": "compare-tray",
+  "title": "Product compare tray",
+  "description": "勾选商品后从底部升起的商品对比托盘，集齐两件以上可展开对比表并自动标出最优参数。",
+  "categories": ["commerce"]
+}

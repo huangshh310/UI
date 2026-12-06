@@ -8,7 +8,7 @@ export const METER_DOC: ComponentDoc = {
   slug: "meter",
   name: "Meter",
   description: "表示已知范围内静态测量值的仪表，例如存储、电量或配额用量。",
-  category: "display",
+  category: "charts",
   registryName: "meter",
   dependencies: ["@base-ui/react", "clsx", "tailwind-merge"],
   usage: `import { Meter } from "@/components/ui/meter";

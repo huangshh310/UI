@@ -1,0 +1,6 @@
+{
+  "name": "repo-star-button",
+  "title": "Open-source star button with star history",
+  "description": "开源标星按钮入场时绘制年度趋势线，点击标星后五角星旋转填色且计数滚增，并在曲线末端弹出气泡。",
+  "categories": ["buttons"]
+}

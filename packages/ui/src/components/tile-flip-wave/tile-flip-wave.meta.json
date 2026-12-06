@@ -1,0 +1,6 @@
+{
+  "name": "tile-flip-wave",
+  "title": "Wave-flipping tile picture",
+  "description": "六十四块拼接画格随点击波纹依次朝波动方向翻转切换背面画面，指针掠过时瓦片微微迎向抬起。",
+  "categories": ["motion"]
+}

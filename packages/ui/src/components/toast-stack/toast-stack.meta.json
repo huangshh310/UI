@@ -1,0 +1,6 @@
+{
+  "name": "toast-stack",
+  "title": "Stacking toasts",
+  "description": "新消息自底部升至前排同时旧提示缩放退后叠放，悬停展开完整列表且支持状态平滑转化。",
+  "categories": ["overlays"]
+}

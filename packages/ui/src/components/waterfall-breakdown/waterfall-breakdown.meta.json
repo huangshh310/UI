@@ -1,0 +1,6 @@
+{
+  "name": "waterfall-breakdown",
+  "title": "Profit waterfall bridge",
+  "description": "从初始基数经各项收益与成本推导至总额的瀑布图，关闭成本开关后相关柱条淡出并自动重算总计。",
+  "categories": ["charts"]
+}

@@ -1,0 +1,6 @@
+{
+  "name": "word-fill-paragraph",
+  "title": "Scroll-filled sentence",
+  "description": "初始呈浅灰色的长句随向下滚动从头至尾逐词填充实色，关键词高亮绽放并在读毕后浮现下一步按钮。",
+  "categories": ["motion"]
+}

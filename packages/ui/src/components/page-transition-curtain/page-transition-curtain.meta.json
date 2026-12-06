@@ -1,0 +1,6 @@
+{
+  "name": "page-transition-curtain",
+  "title": "Curtain page transition",
+  "description": "切换顶部导航页面时底部升起过渡幕布并短暂显示目标页名称，幕布收起后新页面内容按序浮现。",
+  "categories": ["navigation"]
+}

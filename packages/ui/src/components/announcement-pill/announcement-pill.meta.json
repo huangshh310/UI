@@ -1,0 +1,6 @@
+{
+  "name": "announcement-pill",
+  "title": "Shining expandable announcement pill",
+  "description": "带扫光动效的胶囊公告条，悬停高亮并前推箭头，点击即可向下展开最新三条更新。",
+  "categories": ["overlays"]
+}

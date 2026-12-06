@@ -1,0 +1,6 @@
+{
+  "name": "tool-call-approval",
+  "title": "Tool call approval",
+  "description": "AI 执行终端指令前的审批卡片，允许后收拢为单行运行胶囊并汇报测试结果，支持始终允许标记。",
+  "categories": ["ai"]
+}

@@ -1,6 +1,6 @@
 {
   "name": "drag-to-confirm",
   "title": "Drag to Confirm",
-  "description": "A slider that must be dragged to the end to confirm a critical action, with a keyboard alternative.",
+  "description": "需拖动至终点才能确认关键操作的滑动确认条，同时提供键盘无障碍替代方式。",
   "categories": ["buttons"]
 }

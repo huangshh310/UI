@@ -1,0 +1,6 @@
+{
+  "name": "scheduled-outbox",
+  "title": "Scheduled outbox",
+  "description": "定时邮件发件箱卡片管理待发邮件，点击预约时段即可修改发送时间，或点击发送箭头跳过等待立即发出。",
+  "categories": ["blocks"]
+}

@@ -5,7 +5,7 @@ export const REASONING_EFFORT_DOC: ComponentDoc = {
   slug: "reasoning-effort",
   name: "ReasoningEffort",
   description:
-    "对标 AICSS Reasoning Effort 的极简单色推理深度档位选择器，通过 4 阶精密信号柱在快速、均衡、深度、极致四档间切换思考预算。",
+    "极简单色推理深度档位选择器，通过 4 阶精密信号柱在快速、均衡、深度、极致四档间切换思考预算。",
   category: "ai",
   registryName: "reasoning-effort",
   dependencies: ["class-variance-authority", "clsx", "tailwind-merge"],

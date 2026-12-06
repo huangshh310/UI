@@ -1,0 +1,6 @@
+{
+  "name": "csv-mapping",
+  "title": "CSV field mapper",
+  "description": "将导入表格列与系统目标字段逐一关联的 CSV 映射器，若两列指向同一字段会即时发出冲突警告。",
+  "categories": ["editors"]
+}

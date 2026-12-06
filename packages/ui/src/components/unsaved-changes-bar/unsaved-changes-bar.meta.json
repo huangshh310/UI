@@ -1,0 +1,6 @@
+{
+  "name": "unsaved-changes-bar",
+  "title": "Unsaved changes bar",
+  "description": "修改配置后自顶部滑落并滚动计数的未保存提示条，拦截误离操作并提供保存提交与放弃还原。",
+  "categories": ["overlays"]
+}

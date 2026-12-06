@@ -1,5 +1,5 @@
 /**
- * SelectionActions 的样式定义（对标 BeautifulUI 20 Selection Actions 极简单色悬浮胶囊）。
+ * SelectionActions 的样式定义（极简单色悬浮胶囊）。
  */
 import { cva } from "class-variance-authority";
 

@@ -1,0 +1,6 @@
+{
+  "name": "testimonial-carousel",
+  "title": "Face-picker testimonial carousel",
+  "description": "带头像进度环的评价轮播器，当前发言人头像放大并随倒计时推进，支持拖拽或点头像跳转。",
+  "categories": ["commerce"]
+}

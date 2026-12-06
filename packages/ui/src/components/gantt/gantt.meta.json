@@ -1,0 +1,6 @@
+{
+  "name": "gantt",
+  "title": "Task duration editor",
+  "description": "周视图任务工期甘特编辑器，拖拽色条可调整开始日期，拖拽尾端手柄可伸缩任务持续天数。",
+  "categories": ["editors"]
+}

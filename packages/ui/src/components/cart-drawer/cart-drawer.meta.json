@@ -1,0 +1,6 @@
+{
+  "name": "cart-drawer",
+  "title": "Cart drawer with free-shipping bar",
+  "description": "带免邮进度条的右侧滑入购物车抽屉，加购触发闪烁高亮并随数量增减实时滚动汇总金额。",
+  "categories": ["commerce"]
+}

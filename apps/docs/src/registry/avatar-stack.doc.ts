@@ -8,7 +8,7 @@ export const AVATAR_STACK_DOC: ComponentDoc = {
   name: "Avatar Stack",
   description:
     "叠放头像组，支持四档尺寸（xs/sm/md/lg）、四态在线指示点、背景融合描边环、悬停浮出提示与可交互 +N 溢出折叠。",
-  category: "overlays",
+  category: "display",
   registryName: "avatar-stack",
   dependencies: ["@base-ui/react", "class-variance-authority"],
   usage: `import { AvatarStack } from "@/components/ui/avatar-stack";

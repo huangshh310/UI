@@ -1,0 +1,6 @@
+{
+  "name": "resource-allocation",
+  "title": "Capacity budget split",
+  "description": "团队算力配额分配器让三组共享总核心上限，修改任一数值时上方分配条实时重分并动态限制可调上限。",
+  "categories": ["blocks"]
+}

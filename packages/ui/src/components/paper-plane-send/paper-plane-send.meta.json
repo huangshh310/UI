@@ -1,0 +1,6 @@
+{
+  "name": "paper-plane-send",
+  "title": "Paper plane send button",
+  "description": "纸飞机发送按钮点击后飞机起飞盘旋并留下虚线轨迹，进度环化为对勾同时消息气泡滑入聊天区。",
+  "categories": ["buttons"]
+}

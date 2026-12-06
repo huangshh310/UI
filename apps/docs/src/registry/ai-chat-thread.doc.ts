@@ -6,7 +6,7 @@ export const AI_CHAT_THREAD_DOC: ComponentDoc = {
   slug: "ai-chat-thread",
   name: "AI Chat Thread",
   description:
-    "对标 HextaUI Chat Thread 的 C 端 AI 对话消息流，支持模型切换分隔线、可折叠思考轨迹、联网搜索摘要、行内引用胶囊、结构化对比表、右侧检查点导航、多版本分支切换与底部悬浮追问输入条。",
+    "面向终端用户的 AI 对话消息流，支持模型切换分隔线、可折叠思考轨迹、联网搜索摘要、行内引用胶囊、结构化对比表、右侧检查点导航、多版本分支切换与底部悬浮追问输入条。",
   category: "ai",
   registryName: "ai-chat-thread",
   dependencies: ["class-variance-authority", "lucide-react"],

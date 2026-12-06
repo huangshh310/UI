@@ -1,0 +1,6 @@
+{
+  "name": "bar-chart-hover",
+  "title": "Bar chart that changes shape",
+  "description": "支持周月年维度平滑变形过渡的柱状图，悬停或点击柱体时高亮单柱并更新汇总数值。",
+  "categories": ["charts"]
+}

@@ -1,0 +1,6 @@
+{
+  "name": "product-dropdown-menu",
+  "title": "Product dropdown",
+  "description": "悬停触发的产品下拉菜单从按钮下方弹性展开并翻转箭头，移动光标时菜单项柔和背景随之丝滑跟随。",
+  "categories": ["navigation"]
+}

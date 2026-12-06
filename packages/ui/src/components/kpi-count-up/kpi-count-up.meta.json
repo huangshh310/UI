@@ -1,0 +1,6 @@
+{
+  "name": "kpi-count-up",
+  "title": "Live metric with rolling digits",
+  "description": "关键指标数字滚轮卡片，仅变化数位独立上下滚动并同步左移趋势折线，切换指标时线形平滑变形。",
+  "categories": ["charts"]
+}

@@ -1,0 +1,6 @@
+{
+  "name": "ridgeline",
+  "title": "Year-shifting temperature ridgeline",
+  "description": "跨年代每日气温山脊图按月叠放曲线并依均温冷暖着色，切换年份后全体曲线右移变暖且支持悬停聚焦。",
+  "categories": ["charts"]
+}

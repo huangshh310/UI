@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * AiChatThread：对标 HextaUI Chat Thread 的极简 AI 对话消息流，
+ * AiChatThread：极简 AI 对话消息流，
  * 支持模型切换分隔线、可折叠思考轨迹、联网搜索摘要、行内来源微胶囊、对比表、多版本分支切换与悬浮追问输入条。
  */
 import { cn } from "@matt-ui/utils";

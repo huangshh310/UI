@@ -1,0 +1,6 @@
+{
+  "name": "tooltip-arrow",
+  "title": "Gliding tooltip",
+  "description": "同一工具栏内快速移动指针时无需等待直接平滑滑移的提示气泡，边缘自动内收保持箭头对准。",
+  "categories": ["overlays"]
+}

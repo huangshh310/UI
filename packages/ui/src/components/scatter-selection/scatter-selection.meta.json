@@ -1,0 +1,6 @@
+{
+  "name": "scatter-selection",
+  "title": "Scatter plot picker",
+  "description": "实验成本与准确率散点选择器支持开启上限开关淡出超支点，点击任意散点即可查看该次实验的详细数据。",
+  "categories": ["charts"]
+}

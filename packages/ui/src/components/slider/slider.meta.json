@@ -2,5 +2,5 @@
   "name": "slider",
   "title": "Slider",
   "description": "精密单滑块与区间双滑块，支持激活轨道色调、刻度标记、浮动读数与键盘微调。",
-  "categories": ["navigation"]
+  "categories": ["forms"]
 }

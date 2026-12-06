@@ -1,0 +1,6 @@
+{
+  "name": "line-chart-scrub",
+  "title": "Stock line that splits as you scrub",
+  "description": "可擦洗分段股价折线图，指针左侧彩色展示而右侧置灰，跌破基准转红且切换周期时线条平滑变形。",
+  "categories": ["charts"]
+}

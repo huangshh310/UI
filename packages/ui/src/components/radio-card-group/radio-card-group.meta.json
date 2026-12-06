@@ -1,0 +1,6 @@
+{
+  "name": "radio-card-group",
+  "title": "Plan radio cards",
+  "description": "方案单选卡片组在切换时选框平滑滑移且圆点弹出，仅当前选中卡片的价格以完整对比度清晰高亮呈现。",
+  "categories": ["forms"]
+}

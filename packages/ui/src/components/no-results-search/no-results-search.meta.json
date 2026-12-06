@@ -1,0 +1,6 @@
+{
+  "name": "no-results-search",
+  "title": "Empty search that loosens filters",
+  "description": "无结果空搜索页面可自动测算移除各筛选条件后的结果数，支持拼写纠错建议与一键放宽过滤。",
+  "categories": ["display"]
+}

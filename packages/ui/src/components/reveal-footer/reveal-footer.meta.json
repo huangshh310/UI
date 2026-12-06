@@ -1,0 +1,6 @@
+{
+  "name": "reveal-footer",
+  "title": "Curtain-reveal footer",
+  "description": "幕布揭幕式固定页脚在滚至页面底端时由正文上移露出，伴随品牌字标浮现并提供带即时校验的订阅框。",
+  "categories": ["navigation"]
+}

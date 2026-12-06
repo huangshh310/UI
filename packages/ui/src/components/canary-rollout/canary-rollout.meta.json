@@ -1,0 +1,6 @@
+{
+  "name": "canary-rollout",
+  "title": "Canary rollout",
+  "description": "金丝雀灰度发布控制台，分步提升放量比例并同步点亮用户网格，支持随时一键回滚。",
+  "categories": ["blocks"]
+}

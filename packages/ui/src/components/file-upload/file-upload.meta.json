@@ -1,0 +1,6 @@
+{
+  "name": "file-upload",
+  "title": "File upload",
+  "description": "文件拖放上传区在文件落入后触发环形进度加载，上传完成后自动弹出绿色对勾反馈。",
+  "categories": ["forms"]
+}

@@ -1,0 +1,6 @@
+{
+  "name": "squash-toggle",
+  "title": "Stretchy switch",
+  "description": "切换状态时滑块圆钮如橡胶般拉伸回弹，内部符号重绘切换且支持直接左右拖拽。",
+  "categories": ["forms"]
+}

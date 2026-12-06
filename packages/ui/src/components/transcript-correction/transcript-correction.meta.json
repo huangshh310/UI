@@ -1,0 +1,6 @@
+{
+  "name": "transcript-correction",
+  "title": "Word-level transcript fix",
+  "description": "逐词绑定时间戳的语音转写校对编辑器，点击波形下方任意错词即可就地修正而不打乱时间轴。",
+  "categories": ["editors"]
+}

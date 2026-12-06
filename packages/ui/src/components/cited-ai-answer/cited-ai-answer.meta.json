@@ -1,0 +1,6 @@
+{
+  "name": "cited-ai-answer",
+  "title": "AI answer with traceable sources",
+  "description": "带可溯源编号的 AI 回答，悬停句末编号或下方来源卡片时双向高亮对应句子与原文摘录。",
+  "categories": ["ai"]
+}

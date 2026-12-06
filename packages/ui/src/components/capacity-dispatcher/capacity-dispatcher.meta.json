@@ -1,0 +1,6 @@
+{
+  "name": "capacity-dispatcher",
+  "title": "Workload dispatcher",
+  "description": "按成员剩余容量分配待办任务的工作负载调度器，点击成员即刻派单并刷新占用进度条。",
+  "categories": ["blocks"]
+}

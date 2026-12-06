@@ -1,0 +1,6 @@
+{
+  "name": "upload-toast-progress",
+  "title": "Upload progress panel",
+  "description": "顶部带总进度圆环与剩余时间的悬浮上传面板，单文件独立展示进度并在失败时提供重试与折叠列表。",
+  "categories": ["overlays"]
+}

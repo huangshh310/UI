@@ -13,7 +13,7 @@ export const CODE_SNIPPET_DECK_DOC: ComponentDoc = {
   name: "Code Snippet Deck",
   description:
     "多语言交互式代码面板：支持曜石黑终端、双层浮雕画框与极简命令条，实时高亮参数代入、一键预设芯片、行号槽与自动换行。",
-  category: "buttons",
+  category: "editors",
   registryName: "code-snippet-deck",
   dependencies: [
     "@base-ui/react",

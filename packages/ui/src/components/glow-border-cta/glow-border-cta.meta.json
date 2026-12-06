@@ -1,0 +1,6 @@
+{
+  "name": "glow-border-cta",
+  "title": "Glow-border sign-up CTA",
+  "description": "页面底部流光边框注册行动卡，流光随悬停加速，点击加载后切换为收件箱提示并累加团队数。",
+  "categories": ["commerce"]
+}

@@ -1,0 +1,6 @@
+{
+  "name": "regroup-bubbles",
+  "title": "Regrouping budget bubbles",
+  "description": "项目预算气泡图将三十六个气泡按预算大小排列，切换分组维度后碰撞重组并汇总各组名称与总预算。",
+  "categories": ["charts"]
+}

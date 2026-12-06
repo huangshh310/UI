@@ -1,6 +1,6 @@
 {
   "name": "typewriter-button",
   "title": "Typewriter Button",
-  "description": "A button that reveals its label character by character.",
+  "description": "按字符逐字展开标签文案的打字机动效按钮。",
   "categories": ["buttons"]
 }

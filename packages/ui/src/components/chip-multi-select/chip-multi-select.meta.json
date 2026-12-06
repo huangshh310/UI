@@ -1,0 +1,6 @@
+{
+  "name": "chip-multi-select",
+  "title": "Interest chips multi-select",
+  "description": "最多可选五项的兴趣标签多选器，选中时对勾滑出填色，超出上限则轻微摇头并闪烁提示。",
+  "categories": ["forms"]
+}

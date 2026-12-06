@@ -1,0 +1,6 @@
+{
+  "name": "terminal-demo",
+  "title": "Self-typing terminal demo",
+  "description": "模拟逐字敲击安装与启动命令的终端演示窗，步骤完成后生成可点击弹出微预览的本地地址。",
+  "categories": ["display"]
+}

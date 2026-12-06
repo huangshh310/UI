@@ -1,0 +1,6 @@
+{
+  "name": "offline-reconnect",
+  "title": "Offline message queue",
+  "description": "断网时滑出搜索横幅并将消息暂存为虚线队列气泡，重新联网后横幅转绿并按序自动补发消息。",
+  "categories": ["blocks"]
+}

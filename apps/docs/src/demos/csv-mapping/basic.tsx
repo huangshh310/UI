@@ -1,0 +1,6 @@
+/**
+ * 示例：CsvMapping 的基本用法。
+ */
+import { CsvMapping } from "@matt-ui/ui";
+
+export const CsvMappingBasic = () => <CsvMapping fit />;

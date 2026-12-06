@@ -1,0 +1,6 @@
+{
+  "name": "phone-country-input",
+  "title": "Country-aware phone number input",
+  "description": "支持国家区号搜索的手机号输入框，切换国家时旗帜与区号旋转更新，已输号码自动按当地格式重排。",
+  "categories": ["forms"]
+}

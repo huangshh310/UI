@@ -1,0 +1,6 @@
+{
+  "name": "popover-anchor",
+  "title": "Reaction popover",
+  "description": "锚点定位表情回应气泡从按钮处生长展开，选中表情后弹出计数标签并回缩收起，支持点击外部关闭。",
+  "categories": ["overlays"]
+}

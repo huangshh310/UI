@@ -10,7 +10,7 @@ export const LIQUID_TOGGLE_DOC: ComponentDoc = {
   slug: "liquid-toggle",
   name: "Liquid Toggle",
   description: "滑块移动时像液滴一样拉长、到位后回弹成圆形的开关。",
-  category: "buttons",
+  category: "forms",
   registryName: "liquid-toggle",
   dependencies: ["motion", "clsx", "tailwind-merge"],
   usage: `import { LiquidToggle } from "@/components/ui/liquid-toggle";

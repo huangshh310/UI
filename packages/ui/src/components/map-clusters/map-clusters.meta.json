@@ -1,0 +1,6 @@
+{
+  "name": "map-clusters",
+  "title": "Splitting map clusters",
+  "description": "地图聚合点随缩放层级动态拆分与聚拢，拖拽平移地图或点击聚合圆圈可逐级下钻查看单店评分。",
+  "categories": ["motion"]
+}

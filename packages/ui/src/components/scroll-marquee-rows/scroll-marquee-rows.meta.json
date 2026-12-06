@@ -1,0 +1,6 @@
+{
+  "name": "scroll-marquee-rows",
+  "title": "Scroll-driven marquee rows",
+  "description": "滚动驱动三行大字跑马灯默认反方向缓行，快速滚动时字行随之加速倾斜，向上滚动则反转当前漂移方向。",
+  "categories": ["motion"]
+}

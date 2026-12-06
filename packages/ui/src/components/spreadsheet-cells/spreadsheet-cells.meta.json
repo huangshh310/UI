@@ -1,0 +1,6 @@
+{
+  "name": "spreadsheet-cells",
+  "title": "Calculating cells",
+  "description": "支持实时计算汇总的轻量表格单元格，修改任意数值后每列小计与总计同步刷新。",
+  "categories": ["editors"]
+}

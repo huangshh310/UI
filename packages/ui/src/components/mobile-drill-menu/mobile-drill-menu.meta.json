@@ -1,0 +1,6 @@
+{
+  "name": "mobile-drill-menu",
+  "title": "Step-in mobile submenu",
+  "description": "移动端汉堡菜单展开后支持逐层钻取子菜单，左右滑动切换层级并同步更新顶部标题与返回按钮。",
+  "categories": ["navigation"]
+}

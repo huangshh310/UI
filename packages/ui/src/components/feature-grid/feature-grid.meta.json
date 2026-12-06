@@ -1,0 +1,6 @@
+{
+  "name": "feature-grid",
+  "title": "Feature tiles",
+  "description": "四宫格功能特性展示卡片，悬停或聚焦卡片时轻微上浮并触发对应图标的专属微动效。",
+  "categories": ["commerce"]
+}

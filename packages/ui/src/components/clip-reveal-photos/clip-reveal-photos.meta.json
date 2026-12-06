@@ -1,0 +1,6 @@
+{
+  "name": "clip-reveal-photos",
+  "title": "Widening photo reveal",
+  "description": "随滚动从中心窄缝向两侧拉开呈现的照片视效，图片微缩逼近并在展开完成时浮现标题说明。",
+  "categories": ["motion"]
+}

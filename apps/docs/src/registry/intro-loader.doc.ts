@@ -8,7 +8,7 @@ export const INTRO_LOADER_DOC: ComponentDoc = {
   name: "Intro Loader",
   description:
     "编辑器启动序列式品牌首屏遮罩，支持左对齐 kinetic type、default / minimal / spotlight 三种幕布风格、分段进度与减弱动效立即跳过。",
-  category: "overlays",
+  category: "motion",
   registryName: "intro-loader",
   dependencies: ["motion"],
   usage: `import { IntroLoader } from "@/components/ui/intro-loader";

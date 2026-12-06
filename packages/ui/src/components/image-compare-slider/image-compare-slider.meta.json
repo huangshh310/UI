@@ -1,0 +1,6 @@
+{
+  "name": "image-compare-slider",
+  "title": "Day–night compare slider",
+  "description": "昼夜同景图片对比滑块，拖拽中手柄放大且支持点击画面任意位置弹性跳转，靠近标签时自动淡出。",
+  "categories": ["display"]
+}

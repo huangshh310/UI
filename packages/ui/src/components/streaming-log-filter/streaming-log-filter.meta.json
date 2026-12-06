@@ -1,0 +1,6 @@
+{
+  "name": "streaming-log-filter",
+  "title": "Log error filter",
+  "description": "按时间顺序实时展示服务日志流，开启仅看错误开关即可瞬间过滤并保留异常日志行。",
+  "categories": ["charts"]
+}

@@ -1,0 +1,6 @@
+{
+  "name": "sankey-route",
+  "title": "Visit-to-purchase flow",
+  "description": "访客转化路径桑基图呈现各渠道流经兴趣至购买的分布，点击渠道名称即可单独保留并高亮其转化路径。",
+  "categories": ["charts"]
+}

@@ -1,0 +1,6 @@
+{
+  "name": "release-promotion",
+  "title": "Release promotion gate",
+  "description": "版本发布晋级门禁流程将包体依次推进至开发、预发与生产环境，每次点击先执行检查再流转并支持重演。",
+  "categories": ["blocks"]
+}

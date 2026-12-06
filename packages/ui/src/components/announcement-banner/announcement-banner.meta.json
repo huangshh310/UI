@@ -1,0 +1,6 @@
+{
+  "name": "announcement-banner",
+  "title": "Rolling announcement banner",
+  "description": "页面顶部公告条自动向上轮播并带倒计时条，支持悬停暂停、关闭收起及铃铛重开。",
+  "categories": ["overlays"]
+}

@@ -1,0 +1,6 @@
+{
+  "name": "dual-thumb-range",
+  "title": "Price histogram range filter",
+  "description": "双滑块价格直方图筛选器，区间外柱条沉降变灰，区间内柱条高亮并滚动更新结果数。",
+  "categories": ["forms"]
+}

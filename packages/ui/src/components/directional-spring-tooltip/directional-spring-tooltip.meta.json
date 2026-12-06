@@ -1,0 +1,6 @@
+{
+  "name": "directional-spring-tooltip",
+  "title": "Tooltip",
+  "description": "工具栏指针悬停即弹出带箭头与快捷键的提示气泡，平行移向相邻按钮时平滑滑动且零延迟。",
+  "categories": ["overlays"]
+}

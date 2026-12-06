@@ -1,0 +1,22 @@
+// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+"use client";
+
+/**
+ * NestedTree：嵌套层级文件树组件，支持展开或折叠文件夹查看缩进内容，并持续高亮当前选中的文件。
+ */
+
+import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
+
+export type NestedTreeProps = Omit<UxElementProps, "spec">;
+const NESTED_TREE_SPEC: UxElementSpec = {
+  id: "102",
+  slug: "nested-tree",
+  fluid: true,
+  css: ".u102{width:100%;max-width:340px;min-width:0;padding:8px 4px;font-size:13px;line-height:1.4;color:var(--ux-ink)}.u102 button{font:inherit;color:inherit;cursor:pointer;border:0;background:transparent;display:flex;align-items:center;gap:7px;min-height:32px;padding:5px 10px;text-align:left;width:100%;border-radius:8px;transition:background .15s,color .15s}.u102 button:hover{background:var(--ux-surface-2)}.u102 .folder{font-weight:650}.u102 .arrow{width:14px;height:14px;flex:none;display:grid;place-items:center;color:var(--ux-ink-3);transition:transform .2s var(--ux-ease)}.u102 .arrow svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.u102 [aria-expanded=true] .arrow{transform:rotate(90deg)}.u102 .ic{width:15px;height:15px;flex:none;color:var(--ux-ink-2);fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}.u102 .branch{margin-left:16px;padding-left:10px;border-left:1px solid var(--ux-line-2);display:flex;flex-direction:column;gap:2px}.u102 .file[aria-pressed=true]{background:var(--ux-accent-soft);color:var(--ux-accent);font-weight:600;box-shadow:inset 2px 0 0 var(--ux-accent)}.u102 .file[aria-pressed=true] .ic{color:var(--ux-accent)}",
+  html: '<div class="ux u102"><button class="folder" aria-expanded="true" aria-controls="u102-design"><span class="arrow" aria-hidden="true"><svg viewBox="0 0 12 12"><path d="M4.5 2.5L8 6l-3.5 3.5"/></svg></span><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4.5A1.5 1.5 0 0 1 3.5 3h3l1.4 1.5h4.6A1.5 1.5 0 0 1 14 6v5.5A1.5 1.5 0 0 1 12.5 13h-9A1.5 1.5 0 0 1 2 11.5z"/></svg><span>Design</span></button><div class="branch" id="u102-design"><button class="folder" aria-expanded="false" aria-controls="u102-brand"><span class="arrow" aria-hidden="true"><svg viewBox="0 0 12 12"><path d="M4.5 2.5L8 6l-3.5 3.5"/></svg></span><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4.5A1.5 1.5 0 0 1 3.5 3h3l1.4 1.5h4.6A1.5 1.5 0 0 1 14 6v5.5A1.5 1.5 0 0 1 12.5 13h-9A1.5 1.5 0 0 1 2 11.5z"/></svg><span>Brand</span></button><div class="branch" id="u102-brand" hidden><button class="file" aria-pressed="false"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5h5l3 3V13.5H4z"/><path d="M9 2.5v3h3"/><path d="M6.2 9.5l1.3-1.8 1.4 1.8 1-1.1 1 1.1"/></svg><span>logo.svg</span></button><button class="file" aria-pressed="false"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5h5l3 3V13.5H4z"/><path d="M9 2.5v3h3"/><path d="M6.5 9.2L5.5 10.2l1 1M9.5 9.2l1 1-1 1"/></svg><span>palette.json</span></button></div><button class="file" aria-pressed="true"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5h5l3 3V13.5H4z"/><path d="M9 2.5v3h3"/><rect x="6" y="8" width="4" height="3.2" rx=".6"/></svg><span>cover.fig</span></button></div><button class="folder" aria-expanded="false" aria-controls="u102-notes"><span class="arrow" aria-hidden="true"><svg viewBox="0 0 12 12"><path d="M4.5 2.5L8 6l-3.5 3.5"/></svg></span><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4.5A1.5 1.5 0 0 1 3.5 3h3l1.4 1.5h4.6A1.5 1.5 0 0 1 14 6v5.5A1.5 1.5 0 0 1 12.5 13h-9A1.5 1.5 0 0 1 2 11.5z"/></svg><span>Notes</span></button><div class="branch" id="u102-notes" hidden><button class="file" aria-pressed="false"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5h5l3 3V13.5H4z"/><path d="M9 2.5v3h3"/><path d="M6 8.5h4M6 10.8h3"/></svg><span>journal.md</span></button></div></div>',
+  script:
+    '(()=>{const root=document.currentScript.previousElementSibling,q=s=>root.querySelector(s),qa=s=>[...root.querySelectorAll(s)];qa(".folder").forEach(b=>b.onclick=()=>{const open=b.getAttribute("aria-expanded")!=="true";b.setAttribute("aria-expanded",open);q("#"+b.getAttribute("aria-controls")).hidden=!open});qa(".file").forEach(b=>b.onclick=()=>qa(".file").forEach(x=>x.setAttribute("aria-pressed",x===b)));})();',
+};
+export const NestedTree = (props: NestedTreeProps) => (
+  <UxElement spec={NESTED_TREE_SPEC} {...props} />
+);

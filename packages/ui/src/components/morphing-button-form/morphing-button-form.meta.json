@@ -1,0 +1,6 @@
+{
+  "name": "morphing-button-form",
+  "title": "Button that morphs into a form",
+  "description": "按钮点击后横向舒展为邮件订阅表单，提交时收缩为加载环并转为成功胶囊，格式有误会晃动提示。",
+  "categories": ["forms"]
+}

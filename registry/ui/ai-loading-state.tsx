@@ -2,7 +2,7 @@
 "use client";
 
 /**
- * AiLoadingState：对标 BeautifulUI 01 Loading State 的 3×3 像素矩阵智能体状态加载器，
+ * AiLoadingState：3×3 像素矩阵智能体状态加载器，
  * 搭配扫光渐变动词与 tabular-nums 实时计时器。
  */
 
@@ -101,7 +101,7 @@ export const computeMatrixOpacities = (
     return Math.min(1, colBright[col]! + centerBoost);
   });
 };
-/** 3×3 像素矩阵加载器的 4 种经典运动编排（对标 BeautifulUI 01 Loading State） */
+/** 3×3 像素矩阵加载器的 4 种运动编排 */
 export type AiLoadingPattern = "drive" | "dots" | "orbit" | "surfer";
 
 /** 展示形态：inline 无框内联、pill 发丝圆胶囊 */

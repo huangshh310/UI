@@ -1,0 +1,6 @@
+{
+  "name": "autogrow-textarea-counter",
+  "title": "Auto-growing reply box",
+  "description": "随内容自动增高的多行回复框，右下角圆环与倒计时同步提示剩余字数并拦截超限发送。",
+  "categories": ["forms"]
+}

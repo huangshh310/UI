@@ -1,0 +1,6 @@
+{
+  "name": "responsive-preview",
+  "title": "Drag-to-resize responsive preview",
+  "description": "响应式视口预览器支持切换设备尺寸或拖拽右缘手柄改变宽度，跨过断点时标尺闪烁且页面栅格自动重排。",
+  "categories": ["editors"]
+}

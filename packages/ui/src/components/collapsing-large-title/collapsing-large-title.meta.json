@@ -1,0 +1,6 @@
+{
+  "name": "collapsing-large-title",
+  "title": "Collapsing large title",
+  "description": "随列表上滑平滑收拢为顶栏居中标题的导航区，搜索框折叠隐去并呈现毛玻璃与细线分隔。",
+  "categories": ["navigation"]
+}

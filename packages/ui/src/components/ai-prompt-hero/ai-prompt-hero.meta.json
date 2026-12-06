@@ -1,0 +1,6 @@
+{
+  "name": "ai-prompt-hero",
+  "title": "Rotating-example AI prompt box",
+  "description": "带光圈描边与自动轮播示例的首屏 AI 提示词输入框，点击建议词即可填入并生成。",
+  "categories": ["ai"]
+}

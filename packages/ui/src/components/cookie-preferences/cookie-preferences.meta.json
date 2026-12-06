@@ -1,0 +1,6 @@
+{
+  "name": "cookie-preferences",
+  "title": "Cookie preferences",
+  "description": "与上方曲奇联动的偏好设置面板，每开启一个开关便往曲奇上压入一颗巧克力豆，保存时欢快跃起。",
+  "categories": ["overlays"]
+}

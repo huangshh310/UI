@@ -1,0 +1,6 @@
+{
+  "name": "floating-label-field",
+  "title": "Notched floating label field",
+  "description": "带缺口边框的浮动标签输入框，聚焦时标签升入边框缺口，校验失败震动并展开错误提示。",
+  "categories": ["forms"]
+}

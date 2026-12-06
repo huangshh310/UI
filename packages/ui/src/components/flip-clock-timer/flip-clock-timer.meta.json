@@ -1,0 +1,6 @@
+{
+  "name": "flip-clock-timer",
+  "title": "Folding flip timer",
+  "description": "机械翻页倒计时器，仅变动数字执行折叶翻转，最后十秒变橙提示并在结束时轻震提醒。",
+  "categories": ["display"]
+}

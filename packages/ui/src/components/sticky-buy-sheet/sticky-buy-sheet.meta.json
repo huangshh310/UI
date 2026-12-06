@@ -1,0 +1,6 @@
+{
+  "name": "sticky-buy-sheet",
+  "title": "Sticky buy bar with option sheet",
+  "description": "下滑离开原购买区后底部浮现吸顶购买栏，点击购买向上延展选码面板并在加购后折叠。",
+  "categories": ["commerce"]
+}

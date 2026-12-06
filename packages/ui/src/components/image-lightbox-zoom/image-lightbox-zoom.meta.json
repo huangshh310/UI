@@ -1,0 +1,6 @@
+{
+  "name": "image-lightbox-zoom",
+  "title": "Thumbnail-to-lightbox zoom",
+  "description": "缩略图平滑放大为全屏灯箱预览器，支持双击局部缩放拖拽、左右滑切图片以及下拉关闭还原。",
+  "categories": ["display"]
+}

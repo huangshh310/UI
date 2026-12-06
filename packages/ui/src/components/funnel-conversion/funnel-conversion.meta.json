@@ -1,0 +1,6 @@
+{
+  "name": "funnel-conversion",
+  "title": "Conversion funnel",
+  "description": "展示从访问到购买各环节流失比例的转化漏斗图，点击任意阶段可钻取查看主要流失原因。",
+  "categories": ["charts"]
+}

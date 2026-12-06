@@ -1,0 +1,6 @@
+{
+  "name": "regex-tester",
+  "title": "Regex playground",
+  "description": "正则表达式测试工具随输入实时在下方文本中高亮匹配片段、统计命中总数并及时标示语法错误。",
+  "categories": ["editors"]
+}

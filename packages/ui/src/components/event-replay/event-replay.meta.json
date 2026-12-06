@@ -1,0 +1,6 @@
+{
+  "name": "event-replay",
+  "title": "Event replay tape",
+  "description": "还原用户在表单上的光标轨迹、点击涟漪与逐字输入过程，底部时间轴支持拖拽定位。",
+  "categories": ["blocks"]
+}

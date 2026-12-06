@@ -1,0 +1,6 @@
+{
+  "name": "snapping",
+  "title": "Snap guides",
+  "description": "拖动图形靠近画布中心时自动出现参考线并吸附对齐，按回车键可直接居中。",
+  "categories": ["editors"]
+}

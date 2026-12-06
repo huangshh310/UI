@@ -4,8 +4,7 @@ import type { ComponentDoc } from "./registry.types";
 export const AGENT_SCREEN_DOC: ComponentDoc = {
   slug: "agent-screen",
   name: "AgentScreen",
-  description:
-    "对标 BeautifulUI 21 Agent Screen 的智能体实时操作屏幕视口容器，支持连接中态极简加载、实况工作画面与底栏状态控制。",
+  description: "智能体实时操作屏幕视口容器，支持连接中态极简加载、实况工作画面与底栏状态控制。",
   category: "ai",
   registryName: "agent-screen",
   dependencies: ["class-variance-authority", "clsx", "tailwind-merge"],

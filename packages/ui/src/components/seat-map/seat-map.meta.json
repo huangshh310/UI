@@ -1,0 +1,6 @@
+{
+  "name": "seat-map",
+  "title": "Theater seat map",
+  "description": "剧场选座交互地图支持点选空闲座位锁定及再次点击释放，下方实时统计已选席位与总价且屏蔽已售座位。",
+  "categories": ["editors"]
+}

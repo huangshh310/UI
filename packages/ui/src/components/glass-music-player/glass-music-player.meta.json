@@ -1,0 +1,6 @@
+{
+  "name": "glass-music-player",
+  "title": "Glass music player",
+  "description": "以专辑封面色调为背光的毛玻璃迷你音乐播放器，播放时封面弹性放大且进度条可拖拽调节。",
+  "categories": ["display"]
+}

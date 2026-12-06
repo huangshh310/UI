@@ -1,0 +1,6 @@
+{
+  "name": "request-waterfall",
+  "title": "Request timing waterfall",
+  "description": "网络请求耗时瀑布图将加载拆解为等待、TLS 与传输阶段，点击请求名称可聚焦高亮其传输阶段耗时。",
+  "categories": ["charts"]
+}

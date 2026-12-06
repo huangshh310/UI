@@ -20,6 +20,21 @@ const TOGGLE = `<matt-toggle pressed>
 const SLIDER = `<matt-slider value="60" min="0" max="100" label="音量" style="--matt-slider-percent: 60%">
   <input type="range" min="0" max="100" value="60" aria-label="音量">
 </matt-slider>`;
+const NUMBER_INPUT = `<matt-number-input value="8" min="1" max="32" step="1" label="工作线程">
+  <button type="button" data-decrement aria-label="减少">−</button>
+  <input type="text" inputmode="decimal" value="8" aria-label="工作线程">
+  <button type="button" data-increment aria-label="增加">+</button>
+</matt-number-input>`;
+const NUMBER_INPUT_FILLED = `<matt-number-input variant="filled" value="1280" min="0" max="10000" step="100" label="月度预算">
+  <button type="button" data-decrement aria-label="减少">−</button>
+  <input type="text" inputmode="decimal" value="1280" aria-label="月度预算">
+  <button type="button" data-increment aria-label="增加">+</button>
+</matt-number-input>`;
+const NUMBER_INPUT_STEPPER = `<matt-number-input variant="stepper" value="16" min="0" max="64" step="4" label="并发上限">
+  <input type="text" inputmode="decimal" value="16" aria-label="并发上限">
+  <button type="button" data-increment aria-label="增加">▲</button>
+  <button type="button" data-decrement aria-label="减少">▼</button>
+</matt-number-input>`;
 
 export const inputDocs = {
   input: {
@@ -126,5 +141,54 @@ export const inputDocs = {
     ],
     sourceFiles: ["slider.ts"],
     accessibility: ["内部保留原生 range input，方向键调节与 aria-label 由浏览器/元素共同提供。"],
+  },
+  "number-input": {
+    markup: NUMBER_INPUT,
+    interaction: {
+      eventName: "change",
+      readout: "(event as CustomEvent<{ value: number }>).detail.value",
+    },
+    summary:
+      "跨框架精密数值步进输入内核，采用 SSR-first Light DOM，支持 default / filled / stepper 变体、三档尺寸、边界自动禁用与键盘步进。",
+    examples: [
+      kernelExample(
+        "basic",
+        "默认步进",
+        "左右分置减号与加号按钮，支持点击步进、方向键增减与边界自动钳制。",
+        NUMBER_INPUT,
+      ),
+      kernelExample(
+        "filled",
+        "填充变体",
+        '通过 variant="filled" 呈现柔和浅底风格，聚焦时切回主表面色并显示内嵌焦点环。',
+        NUMBER_INPUT_FILLED,
+      ),
+      kernelExample(
+        "stepper",
+        "右侧堆叠步进",
+        '通过 variant="stepper" 将上下步进按钮收拢至右侧，适合高密度表单。',
+        NUMBER_INPUT_STEPPER,
+      ),
+    ],
+    api: [
+      numberAttribute("matt-number-input.value", "当前数值", '"0"'),
+      numberAttribute("matt-number-input.min", "允许的最小值", "-"),
+      numberAttribute("matt-number-input.max", "允许的最大值", "-"),
+      numberAttribute("matt-number-input.step", "每次步进增量", '"1"'),
+      stringAttribute(
+        "matt-number-input.variant",
+        "外观变体：default | filled | stepper",
+        '"default"',
+      ),
+      stringAttribute("matt-number-input.size", "尺寸：sm | md | lg", '"md"'),
+      stringAttribute("matt-number-input.label", "输入框无障碍名称", '"数值"'),
+      booleanAttribute("matt-number-input.invalid", "校验错误态并同步 aria-invalid"),
+      booleanAttribute("matt-number-input.disabled", "禁用输入与步进按钮"),
+    ],
+    sourceFiles: ["number-input.ts"],
+    accessibility: [
+      "保留原生 input 与 button 语义，增减按钮显式声明 aria-label 并在触达边界时自动禁用。",
+      "支持 ArrowUp / ArrowDown 按步长调节，以及 Home / End 快速跳转至边界值。",
+    ],
   },
 } satisfies Record<string, KernelComponentDoc>;

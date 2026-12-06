@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * AiLoadingState：对标 BeautifulUI 01 Loading State 的 3×3 像素矩阵智能体状态加载器，
+ * AiLoadingState：3×3 像素矩阵智能体状态加载器，
  * 搭配扫光渐变动词与 tabular-nums 实时计时器。
  */
 import { cn } from "@matt-ui/utils";

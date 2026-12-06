@@ -1,0 +1,6 @@
+{
+  "name": "stats-section",
+  "title": "Stats",
+  "description": "细线分隔的三栏核心指标卡片，进入视口时数字如里程表般滚动落定且支持悬停重播。",
+  "categories": ["charts"]
+}

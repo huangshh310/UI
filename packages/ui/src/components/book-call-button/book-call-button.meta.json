@@ -1,6 +1,6 @@
 {
   "name": "book-call-button",
   "title": "Book Call Button",
-  "description": "A pill whose accent capsule expands on hover to reveal a phone icon.",
+  "description": "悬停时展开强调色胶囊并滑出电话图标的预约按钮。",
   "categories": ["buttons"]
 }

@@ -1,0 +1,6 @@
+{
+  "name": "notification-bell",
+  "title": "Notification bell dropdown",
+  "description": "通知铃铛下拉面板在新消息到达时摇晃并弹出计数，支持单条标记已读及逐项清除全部未读圆点。",
+  "categories": ["overlays"]
+}

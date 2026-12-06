@@ -2,7 +2,7 @@
 "use client";
 
 /**
- * SelectionActions：对标 BeautifulUI 20 Selection Actions 的划词选中文本 AI 浮动微编辑条，
+ * SelectionActions：划词选中文本的 AI 浮动微编辑条，
  * 支持自然语言行内改写输入与快捷指令一键触发。
  */
 

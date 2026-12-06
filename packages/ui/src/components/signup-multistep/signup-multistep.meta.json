@@ -1,0 +1,6 @@
+{
+  "name": "signup-multistep",
+  "title": "One-question-at-a-time sign-up",
+  "description": "每次仅展示一题的分步注册流程，回答后收起为顶部摘要胶囊且支持点击回跳修改。",
+  "categories": ["blocks"]
+}

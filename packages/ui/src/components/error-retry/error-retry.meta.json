@@ -1,0 +1,6 @@
+{
+  "name": "error-retry",
+  "title": "Error widget that plugs back in",
+  "description": "加载失败的插头组件带自动重试倒计时环，连接成功时插头插回亮起绿灯并展开图表。",
+  "categories": ["display"]
+}

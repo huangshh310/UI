@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * AiChatThread 复刻 HextaUI Chat Thread 的富媒体子部件：
+ * AiChatThread 的富媒体子部件：
  * 模型分隔线、天空蓝微球思考折叠轨、联网检索摘要、行内来源微胶囊、圆角对比表、右侧刻度轨与悬浮追问输入条。
  */
 import { cn } from "@matt-ui/utils";
@@ -17,7 +17,7 @@ import type {
 const FOCUS_RING =
   "outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset";
 
-/** 对标 HextaUI 的 14px 天空蓝渐变迷你思考球 */
+/** 14px 天空蓝渐变迷你思考球 */
 const MiniSkyOrb = () => (
   <span
     aria-hidden="true"

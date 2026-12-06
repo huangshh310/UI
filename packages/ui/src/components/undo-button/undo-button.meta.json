@@ -1,0 +1,6 @@
+{
+  "name": "undo-button",
+  "title": "Undo button",
+  "description": "删除列表项时底部弹出的五秒倒计时撤销胶囊按钮，点击可将条目弹回原位，悬停时暂停倒计时。",
+  "categories": ["buttons"]
+}

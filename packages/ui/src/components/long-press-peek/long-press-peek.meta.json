@@ -1,0 +1,6 @@
+{
+  "name": "long-press-peek",
+  "title": "Long-press message peek",
+  "description": "长按会话行下沉并虚化背景，原位弹出消息预览卡片与快捷菜单，滑选松手即可执行置顶等操作。",
+  "categories": ["blocks"]
+}

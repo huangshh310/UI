@@ -1,6 +1,6 @@
 {
   "name": "neon-edge-button",
   "title": "Neon Edge Button",
-  "description": "A button with a light travelling around its border.",
+  "description": "沿按钮边框循环流转霓虹光带的交互按钮。",
   "categories": ["buttons"]
 }

@@ -1,0 +1,6 @@
+{
+  "name": "text-scramble-decode",
+  "title": "Scramble-decoding headline",
+  "description": "切换文案时所有字符位先随机乱码跳动再从左向右逐个解码落定，支持悬停重播与三档速度。",
+  "categories": ["motion"]
+}

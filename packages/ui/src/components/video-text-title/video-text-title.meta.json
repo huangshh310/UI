@@ -1,0 +1,6 @@
+{
+  "name": "video-text-title",
+  "title": "Video-through-text headline",
+  "description": "将动态实景视频镂空嵌入超大标题文字内部的视觉标题，支持切换场景芯片、暂停播放与指针微视差。",
+  "categories": ["motion"]
+}

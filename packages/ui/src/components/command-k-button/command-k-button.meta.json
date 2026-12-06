@@ -1,0 +1,6 @@
+{
+  "name": "command-k-button",
+  "title": "Command K button",
+  "description": "带快捷键帽的文档搜索按钮，按下快捷键或点击时键帽依次下沉回弹并向外扩散水波涟漪。",
+  "categories": ["buttons"]
+}

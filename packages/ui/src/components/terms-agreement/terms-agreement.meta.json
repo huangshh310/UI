@@ -1,0 +1,6 @@
+{
+  "name": "terms-agreement",
+  "title": "Terms agreement",
+  "description": "支持全选联动与半选状态的条款同意表，勾选全部必选项后确认按钮自左向右填充激活。",
+  "categories": ["blocks"]
+}

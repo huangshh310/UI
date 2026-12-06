@@ -1,0 +1,6 @@
+{
+  "name": "newsletter-subscribe",
+  "title": "Newsletter subscribe",
+  "description": "邮件订阅表单支持格式校验与晃动纠错，订阅成功后按钮收缩为对勾并飞出带心形封口的信封。",
+  "categories": ["forms"]
+}

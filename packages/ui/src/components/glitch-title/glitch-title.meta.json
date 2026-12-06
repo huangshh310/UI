@@ -1,0 +1,6 @@
+{
+  "name": "glitch-title",
+  "title": "Glitching signal title",
+  "description": "故障信号文字特效将标题切片错位并分离红青色差通道，支持开启持续不稳定抖动与强度调节。",
+  "categories": ["motion"]
+}

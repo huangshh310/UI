@@ -1,0 +1,6 @@
+{
+  "name": "starfield-warp",
+  "title": "Hold-to-warp starfield",
+  "description": "从中心迎面飞驰而来的星空粒子画布，长按加速拉长星轨并偏蓝跃迁，移动指针可微调方向。",
+  "categories": ["motion"]
+}

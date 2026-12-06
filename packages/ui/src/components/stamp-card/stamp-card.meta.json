@@ -1,0 +1,6 @@
+{
+  "name": "stamp-card",
+  "title": "Stamp-collecting coffee card",
+  "description": "十格咖啡集点卡，每次点击模拟印章落下盖印，集满十枚后卡片翻转揭晓免单奖励。",
+  "categories": ["commerce"]
+}

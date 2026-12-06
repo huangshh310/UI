@@ -1,0 +1,6 @@
+{
+  "name": "normalized-comparison",
+  "title": "Normalized comparison rails",
+  "description": "将重量、续航、价格等不同量纲指标排布于独立轨道，一键归一化为百分制得分以便直观对比。",
+  "categories": ["charts"]
+}

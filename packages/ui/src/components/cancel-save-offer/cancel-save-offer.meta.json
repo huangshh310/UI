@@ -1,0 +1,6 @@
+{
+  "name": "cancel-save-offer",
+  "title": "Save offer before canceling",
+  "description": "订阅取消挽留弹窗流程，根据用户选择的离开原因匹配专属折扣或暂停方案并更新卡片。",
+  "categories": ["commerce"]
+}

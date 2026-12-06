@@ -1,0 +1,6 @@
+{
+  "name": "card-format",
+  "title": "Card number formatter",
+  "description": "银行卡号实时四位分组格式化输入框，输入数字时自动识别发卡组织并同步渲染卡面预览。",
+  "categories": ["forms"]
+}

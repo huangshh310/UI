@@ -1,0 +1,6 @@
+{
+  "name": "google-sign-in-button",
+  "title": "Google sign-in button",
+  "description": "随场景明暗切换外观的第三方账号登录按钮，点击后图标化为四色旋转圆环并依次完成连接提示。",
+  "categories": ["buttons"]
+}

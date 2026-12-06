@@ -1,6 +1,6 @@
 {
   "name": "lock-input",
   "title": "Lock Input",
-  "description": "A text input whose focus ring scales in and locks cleanly onto the border.",
+  "description": "聚焦时高亮焦点环收缩并精准锁合到边框上的文本输入框。",
   "categories": ["forms"]
 }

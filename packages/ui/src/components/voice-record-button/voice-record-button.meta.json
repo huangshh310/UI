@@ -1,0 +1,6 @@
+{
+  "name": "voice-record-button",
+  "title": "Slide-to-cancel voice recorder",
+  "description": "按住麦克风开始录音并实时展现音量波形，左滑可抛入垃圾桶取消录音，松手则直接发送语音消息。",
+  "categories": ["buttons"]
+}

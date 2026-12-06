@@ -1,0 +1,6 @@
+{
+  "name": "ai-tldr",
+  "title": "AI TL;DR that folds long text",
+  "description": "点击总结后光束扫描正文并高亮关键句，随后折叠长文展开三行摘要并支持一键还原。",
+  "categories": ["ai"]
+}

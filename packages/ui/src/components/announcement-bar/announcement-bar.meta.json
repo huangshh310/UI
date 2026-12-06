@@ -1,0 +1,6 @@
+{
+  "name": "announcement-bar",
+  "title": "Announcement pill",
+  "description": "胶囊形态的多条公告轮播组件，支持悬停暂停与关闭后折叠为可再次展开的图标按钮。",
+  "categories": ["overlays"]
+}

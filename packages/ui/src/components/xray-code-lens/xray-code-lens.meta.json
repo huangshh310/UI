@@ -1,0 +1,6 @@
+{
+  "name": "xray-code-lens",
+  "title": "Code-revealing x-ray lens",
+  "description": "悬停定价卡片时跟随指针的圆形 X 光透视镜，镜内实时透出对应元素的源码且点击可全卡切换透视。",
+  "categories": ["motion"]
+}

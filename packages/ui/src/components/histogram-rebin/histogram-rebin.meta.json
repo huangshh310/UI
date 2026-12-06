@@ -1,0 +1,6 @@
+{
+  "name": "histogram-rebin",
+  "title": "Rebinning histogram",
+  "description": "支持动态分箱的响应时间直方图，切换分箱数量时柱条立即重新分组并高亮标出最密集的耗时区间。",
+  "categories": ["charts"]
+}

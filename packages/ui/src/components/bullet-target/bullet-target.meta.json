@@ -1,0 +1,6 @@
+{
+  "name": "bullet-target",
+  "title": "Bullet chart target",
+  "description": "在同一刻度条上对比实际业绩与目标线的子弹图，拖动目标滑块即可重算差额与达成率。",
+  "categories": ["charts"]
+}

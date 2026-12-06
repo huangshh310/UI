@@ -1,0 +1,6 @@
+{
+  "name": "conflict",
+  "title": "Schedule conflict fixer",
+  "description": "直观标出两场重叠会议的日程冲突修复工具，一键将较晚会议移入空闲时段并支持随时还原。",
+  "categories": ["editors"]
+}

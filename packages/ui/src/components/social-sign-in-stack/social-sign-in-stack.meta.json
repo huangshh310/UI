@@ -1,0 +1,6 @@
+{
+  "name": "social-sign-in-stack",
+  "title": "Social sign-in buttons",
+  "description": "等宽堆叠的第三方快捷登录按钮组，点击任一项后其余折叠退后并展示已连接状态。",
+  "categories": ["buttons"]
+}

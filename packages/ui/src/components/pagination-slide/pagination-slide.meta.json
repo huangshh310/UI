@@ -1,0 +1,6 @@
+{
+  "name": "pagination-slide",
+  "title": "Stretching pagination",
+  "description": "拉伸回弹分页器在切页时先伸长高亮胶囊再收拢到位，大号页码上下滚动并伴随上方图块飞入。",
+  "categories": ["navigation"]
+}

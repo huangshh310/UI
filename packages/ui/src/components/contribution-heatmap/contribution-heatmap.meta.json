@@ -1,0 +1,6 @@
+{
+  "name": "contribution-heatmap",
+  "title": "Weekly contribution grid",
+  "description": "按周排布的八十四天贡献度热力图，拖动下方日期滑块即可定位高亮当天格并展示具体提交数。",
+  "categories": ["charts"]
+}

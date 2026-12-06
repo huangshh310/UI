@@ -1,0 +1,6 @@
+{
+  "name": "image-optimizer",
+  "title": "Image optimizer with shrinking size",
+  "description": "图片压缩对比工具，切换格式与调节画质时体积条即时收缩，拖动分界线可对照画质。",
+  "categories": ["editors"]
+}

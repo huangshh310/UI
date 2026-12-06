@@ -1,0 +1,6 @@
+{
+  "name": "word-cloud",
+  "title": "Month-reshuffling review word cloud",
+  "description": "按月份重排的评价词云图，切换月份时保留词条平滑缩放移位，悬停词条或图例可单独隔离该分组。",
+  "categories": ["charts"]
+}

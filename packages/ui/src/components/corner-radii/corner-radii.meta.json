@@ -1,0 +1,6 @@
+{
+  "name": "corner-radii",
+  "title": "Linked corner radius",
+  "description": "同步调节矩形四角圆润度的交互编辑器，拖拽左上角手柄即可让四个圆角联动并实时更新数值。",
+  "categories": ["editors"]
+}

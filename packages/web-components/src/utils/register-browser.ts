@@ -4,6 +4,7 @@
  */
 export const registerBrowserElements = async (): Promise<void> => {
   if (typeof window === "undefined") return;
-  const { registerMattElements } = await import("../index.js");
+  const { registerMattElements, registerMattUxElements } = await import("../index.js");
   registerMattElements();
+  await registerMattUxElements();
 };

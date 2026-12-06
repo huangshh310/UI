@@ -1,0 +1,6 @@
+{
+  "name": "flow-field",
+  "title": "Swirling flow field",
+  "description": "生成式粒子流场画布，无数微粒沿无形气流滑行留下丝滑轨迹，悬停可汇聚为局部漩涡。",
+  "categories": ["motion"]
+}

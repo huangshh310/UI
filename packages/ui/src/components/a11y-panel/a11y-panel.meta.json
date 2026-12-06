@@ -1,0 +1,6 @@
+{
+  "name": "a11y-panel",
+  "title": "Live display settings panel",
+  "description": "点击角落按钮展开显示设置面板，可实时调节字号、高对比度、链接高亮与行距。",
+  "categories": ["navigation"]
+}

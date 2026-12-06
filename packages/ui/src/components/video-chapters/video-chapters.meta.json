@@ -1,0 +1,6 @@
+{
+  "name": "video-chapters",
+  "title": "Video chapter rail",
+  "description": "将视频按时间章节拆分的轨道播放器，点击下方任意章节即可同步跳转预览画面与播放进度时间。",
+  "categories": ["display"]
+}

@@ -1,0 +1,6 @@
+{
+  "name": "padlock-toggle",
+  "title": "Padlock toggle with lifting shackle",
+  "description": "挂锁开关点击时锁孔旋转且锁梁弹起解锁，开启共享后依次展示可见成员头像并联动切换颜色说明。",
+  "categories": ["forms"]
+}

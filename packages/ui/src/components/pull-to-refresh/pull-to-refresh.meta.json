@@ -1,0 +1,6 @@
+{
+  "name": "pull-to-refresh",
+  "title": "Pull to refresh",
+  "description": "下拉刷新列表提供阻尼橡皮筋手感与进度环旋转反馈，越过阈值松手后旋转加载并从顶部滑入新动态。",
+  "categories": ["display"]
+}

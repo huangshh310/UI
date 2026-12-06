@@ -1,0 +1,6 @@
+{
+  "name": "photo-trail",
+  "title": "Cursor-dropped photo trail",
+  "description": "光标轨迹掉落照片特效，移动鼠标沿途散落倾斜照片随后缩小消散，点击可在原地扇形展开一组。",
+  "categories": ["motion"]
+}

@@ -1,0 +1,6 @@
+{
+  "name": "force-network",
+  "title": "Springy relationship network",
+  "description": "弹性关系网络图以弹簧连线关联各圈层好友，支持拖拽甩动并点击节点聚焦其直连关系。",
+  "categories": ["motion"]
+}

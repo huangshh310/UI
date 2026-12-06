@@ -1,0 +1,6 @@
+{
+  "name": "minimap",
+  "title": "Canvas minimap",
+  "description": "大画板视口配全局缩略小地图，拖拽紫色视口框或按方向键即可同步平移主画布显示区域。",
+  "categories": ["editors"]
+}

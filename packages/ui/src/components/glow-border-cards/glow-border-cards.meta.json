@@ -1,0 +1,6 @@
+{
+  "name": "glow-border-cards",
+  "title": "Cursor-lit glowing card borders",
+  "description": "暗色网格卡片随指针位置点亮柔和边框光晕，光线还会跨越间隙照亮相邻卡片边缘如同一盏灯。",
+  "categories": ["motion"]
+}

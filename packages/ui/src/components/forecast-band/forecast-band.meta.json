@@ -1,0 +1,6 @@
+{
+  "name": "forecast-band",
+  "title": "Forecast confidence band",
+  "description": "在实测折线之外延伸出预测置信区间带，切换不同置信度时区间带宽与上下界同步平滑变化。",
+  "categories": ["charts"]
+}

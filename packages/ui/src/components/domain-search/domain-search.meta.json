@@ -1,0 +1,6 @@
+{
+  "name": "domain-search",
+  "title": "Domain search with live availability",
+  "description": "输入域名后依次检测常见后缀的可用性与价格，支持直接加购或标识已被占用。",
+  "categories": ["blocks"]
+}

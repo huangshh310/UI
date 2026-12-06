@@ -1,0 +1,6 @@
+{
+  "name": "typing-indicator",
+  "title": "Streaming AI answer",
+  "description": "AI 回复前先呈跳动三点，随后逐词轻柔上浮流式输出正文，并支持中途打断生成或重新作答。",
+  "categories": ["ai"]
+}

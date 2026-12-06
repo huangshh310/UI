@@ -1,0 +1,6 @@
+{
+  "name": "blur-up-gallery",
+  "title": "Blur-up photo loading",
+  "description": "渐进式模糊加载画廊，先呈现低清占位与进度条并在加载完成瞬间锐化定格与浮现标题。",
+  "categories": ["display"]
+}

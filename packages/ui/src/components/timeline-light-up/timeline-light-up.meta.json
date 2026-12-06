@@ -1,0 +1,6 @@
+{
+  "name": "timeline-light-up",
+  "title": "Timeline that lights up",
+  "description": "随页面向下滚动自顶向下点亮居中发光时间轴，触达节点时点亮圆点并从两侧交替滑入年份卡片。",
+  "categories": ["motion"]
+}

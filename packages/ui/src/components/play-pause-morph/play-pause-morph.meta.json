@@ -1,0 +1,6 @@
+{
+  "name": "play-pause-morph",
+  "title": "Play–pause morph",
+  "description": "播放暂停变形按钮将三角裂变为双竖线，播放时外环与声波同步填充推进，支持点击波形直接跳转。",
+  "categories": ["buttons"]
+}

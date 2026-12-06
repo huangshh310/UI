@@ -1,0 +1,6 @@
+{
+  "name": "platform-download",
+  "title": "Platform-aware download section",
+  "description": "自动识别系统平台的应用下载区块，切换平台标签时按钮图文翻转更新，点击下载后依次点亮安装步骤。",
+  "categories": ["commerce"]
+}

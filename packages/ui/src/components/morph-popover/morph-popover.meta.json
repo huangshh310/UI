@@ -1,0 +1,6 @@
+{
+  "name": "morph-popover",
+  "title": "Morphing popover",
+  "description": "新建胶囊按钮连续膨胀变形为功能菜单面板，选定操作后平滑回缩并短暂提示已完成状态。",
+  "categories": ["overlays"]
+}

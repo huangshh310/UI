@@ -1,0 +1,6 @@
+{
+  "name": "index-scrubber",
+  "title": "Scrubbable contact index",
+  "description": "联系人列表右侧可擦洗字母索引条，滑动时邻近字母向左凸起放大且悬浮气泡随手指精准跳转分组。",
+  "categories": ["navigation"]
+}

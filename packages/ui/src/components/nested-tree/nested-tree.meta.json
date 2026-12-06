@@ -1,0 +1,6 @@
+{
+  "name": "nested-tree",
+  "title": "Nested file tree",
+  "description": "嵌套层级文件树组件，支持展开或折叠文件夹查看缩进内容，并持续高亮当前选中的文件。",
+  "categories": ["navigation"]
+}

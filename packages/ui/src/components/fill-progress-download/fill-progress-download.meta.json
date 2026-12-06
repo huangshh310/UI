@@ -1,0 +1,6 @@
+{
+  "name": "fill-progress-download",
+  "title": "Progress download button",
+  "description": "下载按钮点击后先化为进度条实时填充，完成后收缩成圆并绘制对勾再展开为已保存状态。",
+  "categories": ["buttons"]
+}

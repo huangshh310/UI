@@ -1,0 +1,6 @@
+{
+  "name": "changelog-filter",
+  "title": "Filterable changelog",
+  "description": "按时间线排布的产品更新日志页，切换新增、优化或修复筛选标签时其余条目平滑折叠收起。",
+  "categories": ["display"]
+}

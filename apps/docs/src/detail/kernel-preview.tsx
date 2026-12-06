@@ -6,6 +6,14 @@
  */
 import { useEffect } from "react";
 
+const ensureWebComponents = () => {
+  if (typeof window !== "undefined") {
+    void import("@matt-ui/web-components");
+  }
+};
+
+ensureWebComponents();
+
 export const KernelPreview = ({
   markup,
   showLabel = true,
@@ -14,7 +22,7 @@ export const KernelPreview = ({
   showLabel?: boolean;
 }) => {
   useEffect(() => {
-    void import("@matt-ui/web-components");
+    ensureWebComponents();
   }, []);
 
   return (

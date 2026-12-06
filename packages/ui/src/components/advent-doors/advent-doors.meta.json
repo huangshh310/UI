@@ -1,0 +1,6 @@
+{
+  "name": "advent-doors",
+  "title": "One-door-a-day advent calendar",
+  "description": "倒数日历中可按日期推开今日及之前的小门查看惊喜，未到日期的小门会带锁抖动。",
+  "categories": ["motion"]
+}

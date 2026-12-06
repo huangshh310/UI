@@ -1,0 +1,6 @@
+{
+  "name": "detail-side-panel",
+  "title": "Detail side panel from a list row",
+  "description": "点击列表行从右侧滑出的详情侧边面板，支持通过顶部箭头或快捷键上下切换客户并联动高亮。",
+  "categories": ["overlays"]
+}

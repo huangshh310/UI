@@ -1,0 +1,6 @@
+{
+  "name": "speed-gauge",
+  "title": "Jittery-needle speed test",
+  "description": "点击开始测速后依次测量延迟、下载与上传速率，仪表指针随实时曲线抖动攀升。",
+  "categories": ["charts"]
+}

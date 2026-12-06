@@ -1,0 +1,6 @@
+{
+  "name": "team-invite",
+  "title": "Team invites through to acceptance",
+  "description": "工作区成员邀请管理流，发送邀请后顶部插入待接受行并在对方同意后点亮头像与身份切换。",
+  "categories": ["blocks"]
+}

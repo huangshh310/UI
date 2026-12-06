@@ -1,0 +1,6 @@
+{
+  "name": "donut-hover-expand",
+  "title": "Donut that re-splits",
+  "description": "悬停环形图扇区可外移加粗并展示占比详情，点击扇区或图例可动态剔除并重组。",
+  "categories": ["charts"]
+}

@@ -1,0 +1,6 @@
+{
+  "name": "stacked-area-isolate",
+  "title": "Stacked usage areas",
+  "description": "展示一周各服务资源占用的堆叠面积图，点击图例项可单独隔离查看对应层级与占比。",
+  "categories": ["charts"]
+}

@@ -1,0 +1,6 @@
+{
+  "name": "passkey-magic-link",
+  "title": "Passkey sign-in button",
+  "description": "Passkey 登录按钮点击后变形为正方形识别区并逐条绘制指纹纹路，扫描光束掠过后转为验证对勾。",
+  "categories": ["blocks"]
+}

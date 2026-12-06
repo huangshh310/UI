@@ -1,0 +1,6 @@
+{
+  "name": "circular-text-badge",
+  "title": "Spinning circular text badge",
+  "description": "沿圆周缓缓旋转的环形文字徽章，悬停加速而移出后惯性缓停，点击可逐字替换新文案。",
+  "categories": ["motion"]
+}

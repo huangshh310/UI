@@ -1,0 +1,6 @@
+{
+  "name": "inline-edit-field",
+  "title": "Inline title editing",
+  "description": "点击标题原位转为同字号输入框并展开底线，回车保存时扫过绿色高光并刷新编辑时间，Esc 取消。",
+  "categories": ["forms"]
+}

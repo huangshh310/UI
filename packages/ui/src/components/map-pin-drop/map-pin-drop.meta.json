@@ -1,0 +1,6 @@
+{
+  "name": "map-pin-drop",
+  "title": "Bouncing map pin drop",
+  "description": "在地图空位点击时图钉从天而降弹跳落定并扩散涟漪，底部卡片同步滑出该位置地址，再点拔除。",
+  "categories": ["forms"]
+}

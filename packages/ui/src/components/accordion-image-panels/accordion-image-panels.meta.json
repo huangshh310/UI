@@ -1,0 +1,6 @@
+{
+  "name": "accordion-image-panels",
+  "title": "Side-expanding photo panels",
+  "description": "悬停五条竖排图片面板中的任意一条即可横向展开详情，其余面板自动收窄。",
+  "categories": ["display"]
+}

@@ -1,0 +1,6 @@
+{
+  "name": "typography",
+  "title": "Type specimen",
+  "description": "用于直观对比不同字重视觉效果的字体样本展板，拖动字重滑块即可同步更新上下双行字号预览。",
+  "categories": ["editors"]
+}

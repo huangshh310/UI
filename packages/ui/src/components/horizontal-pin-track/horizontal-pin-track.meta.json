@@ -1,0 +1,6 @@
+{
+  "name": "horizontal-pin-track",
+  "title": "Vertical scroll, horizontal track",
+  "description": "纵向滚动驱动的横向钉住轨道，卡片内容随纵滚横向平移并伴随大号数字错层视差与进度指示。",
+  "categories": ["motion"]
+}

@@ -1,0 +1,6 @@
+{
+  "name": "spacing",
+  "title": "Spacing ruler",
+  "description": "可视化调节两个元素间距的标尺工具，拖动滑块时标注线与像素数值实时联动更新。",
+  "categories": ["editors"]
+}

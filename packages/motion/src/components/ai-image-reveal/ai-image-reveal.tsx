@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * AiImageReveal：对标 AICSS 极简单色语言的 AI 图像生成显影组件，
+ * AiImageReveal：极简单色风格的 AI 图像生成显影组件，
  * 呈现径向呼吸点阵等待、扫光状态标题、柔焦凝聚与渐进式光学显影。
  */
 import { cn } from "@matt-ui/utils";

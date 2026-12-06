@@ -1,0 +1,6 @@
+{
+  "name": "merge-conflict",
+  "title": "Conflict sentence merge",
+  "description": "文本冲突行合并视图，逐行选择保留己方或团队版本后即可在原地实时拼接生成最终文档。",
+  "categories": ["editors"]
+}

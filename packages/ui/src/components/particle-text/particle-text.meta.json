@@ -1,0 +1,6 @@
+{
+  "name": "particle-text",
+  "title": "Particles that form words",
+  "description": "光点粒子文字汇集动画使微粒弹性聚合成词，光标靠近时自动散开避让，点击可重组切换下一词汇。",
+  "categories": ["motion"]
+}

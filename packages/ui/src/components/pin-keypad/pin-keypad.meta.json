@@ -1,0 +1,6 @@
+{
+  "name": "pin-keypad",
+  "title": "PIN keypad",
+  "description": "仿银行应用六位随机数字键盘，输错时圆点变红晃动清空并重排按键，输对则聚合为绿色对勾。",
+  "categories": ["forms"]
+}

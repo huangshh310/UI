@@ -1,0 +1,6 @@
+{
+  "name": "search-autocomplete",
+  "title": "Search autocomplete",
+  "description": "带快捷键提示的搜索自动补全框，键入关键词即弹出匹配字母加粗的联想列表，支持键盘上下选定与回车。",
+  "categories": ["forms"]
+}

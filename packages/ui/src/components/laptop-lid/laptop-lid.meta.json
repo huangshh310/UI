@@ -1,0 +1,6 @@
+{
+  "name": "laptop-lid",
+  "title": "Laptop that wakes when opened",
+  "description": "可交互 3D 笔记本电脑，掀开屏幕跨过阈值即触发开机进度条、桌面亮起与键盘背光呼吸效果。",
+  "categories": ["motion"]
+}

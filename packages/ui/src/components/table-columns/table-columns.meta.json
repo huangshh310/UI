@@ -1,0 +1,6 @@
+{
+  "name": "table-columns",
+  "title": "Column order editor",
+  "description": "点击表头即可弹出菜单调整列顺序或隐藏列，选择后表格视图立即按新配置重绘。",
+  "categories": ["editors"]
+}

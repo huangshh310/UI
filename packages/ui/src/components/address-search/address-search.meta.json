@@ -1,0 +1,6 @@
+{
+  "name": "address-search",
+  "title": "Search-to-fill shipping address",
+  "description": "输入街道名即展开高匹配度地址列表，选中后自动填入邮编与地址并聚焦门牌输入。",
+  "categories": ["forms"]
+}

@@ -1,0 +1,6 @@
+{
+  "name": "proximity-weight",
+  "title": "Proximity-weighted letters",
+  "description": "距离感应可变字重标题使字母随光标距离平滑变粗而不引起行宽晃动，点击可切换为近细远粗反转模式。",
+  "categories": ["motion"]
+}

@@ -1,5 +1,5 @@
 /**
- * AgentScreen 的样式映射（对标 BeautifulUI 21 Agent Screen 极简暗色视口框）。
+ * AgentScreen 的样式映射（极简暗色视口框）。
  */
 import { cva } from "class-variance-authority";
 

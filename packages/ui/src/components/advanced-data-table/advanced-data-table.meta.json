@@ -2,5 +2,5 @@
   "name": "advanced-data-table",
   "title": "Advanced Data Table",
   "description": "支持分面筛选、列显隐、行密度切换、批量操作栏与 CSV 导出的高级数据表格。",
-  "categories": ["forms"]
+  "categories": ["charts"]
 }

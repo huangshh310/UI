@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * ReasoningEffort：对标 AICSS Reasoning Effort 的单色推理深度档位选择器，
+ * ReasoningEffort：单色推理深度档位选择器，
  * 以精密信号柱微图标直观表达低/中/高/极致四档思考预算。
  */
 import { cn } from "@matt-ui/utils";

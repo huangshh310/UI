@@ -1,0 +1,6 @@
+{
+  "name": "select-listbox",
+  "title": "Custom select listbox",
+  "description": "点击展开自定义下拉选项列表，支持方向键平滑移动高亮与首字母快速跳转。",
+  "categories": ["forms"]
+}

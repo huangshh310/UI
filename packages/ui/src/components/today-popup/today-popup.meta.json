@@ -1,0 +1,6 @@
+{
+  "name": "today-popup",
+  "title": "Don’t-show-today event popup",
+  "description": "支持拖拽切换三组轮播横幅的活动弹窗，勾选今日不再显示后收缩至右下角礼盒按钮并留言告别。",
+  "categories": ["overlays"]
+}

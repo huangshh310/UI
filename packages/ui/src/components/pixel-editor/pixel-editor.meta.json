@@ -1,0 +1,6 @@
+{
+  "name": "pixel-editor",
+  "title": "Pixel icon workbench",
+  "description": "基于 8×8 网格的像素图标绘制工作台，点击或连续拖拽方格即可填色与擦除，轻松绘制极简图标。",
+  "categories": ["editors"]
+}

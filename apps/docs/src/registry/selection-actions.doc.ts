@@ -4,8 +4,7 @@ import type { ComponentDoc } from "./registry.types";
 export const SELECTION_ACTIONS_DOC: ComponentDoc = {
   slug: "selection-actions",
   name: "SelectionActions",
-  description:
-    "对标 BeautifulUI 20 Selection Actions 的划词选中文本 AI 浮动微编辑条，集成自然语言改写输入与快捷指令按钮。",
+  description: "划词选中文本的 AI 浮动微编辑条，集成自然语言改写输入与快捷指令按钮。",
   category: "ai",
   registryName: "selection-actions",
   dependencies: ["class-variance-authority", "lucide-react", "clsx", "tailwind-merge"],

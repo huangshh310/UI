@@ -1,0 +1,6 @@
+{
+  "name": "waffle-chart",
+  "title": "Flipping-cell waffle chart",
+  "description": "用百格方阵展示出行方式分布的华夫图，切换年龄组时仅变动格子沿对角波浪翻转并支持图例聚焦。",
+  "categories": ["charts"]
+}

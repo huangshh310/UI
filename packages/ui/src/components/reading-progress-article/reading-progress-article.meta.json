@@ -1,0 +1,6 @@
+{
+  "name": "reading-progress-article",
+  "title": "Reading-progress article card",
+  "description": "文章阅读进度卡片随滚动同步填充顶部细线与右侧圆环并倒数剩余时间，目录标签跟随切换且触底打勾。",
+  "categories": ["display"]
+}

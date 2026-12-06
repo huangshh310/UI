@@ -1,0 +1,6 @@
+{
+  "name": "store-locator",
+  "title": "Store locator map synced with a list",
+  "description": "上方地图标记与下方门店列表双向联动的寻店视图，悬停弹跳标点，点击平滑居中定位。",
+  "categories": ["blocks"]
+}

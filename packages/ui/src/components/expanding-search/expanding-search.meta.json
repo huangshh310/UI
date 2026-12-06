@@ -1,0 +1,6 @@
+{
+  "name": "expanding-search",
+  "title": "Expanding top-bar search",
+  "description": "点击顶部放大镜后菜单退让并展开搜索框，下方呈现最近搜索且实时高亮匹配关键词。",
+  "categories": ["forms"]
+}

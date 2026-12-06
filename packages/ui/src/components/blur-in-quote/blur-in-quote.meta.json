@@ -1,0 +1,6 @@
+{
+  "name": "blur-in-quote",
+  "title": "Word-by-word focus quote",
+  "description": "名言文字逐词从模糊散景聚拢清晰落位，切换时前句虚化散开而作者名由下方滑入。",
+  "categories": ["motion"]
+}

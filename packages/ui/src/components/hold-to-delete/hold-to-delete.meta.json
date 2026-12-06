@@ -1,0 +1,6 @@
+{
+  "name": "hold-to-delete",
+  "title": "Hold to delete",
+  "description": "防误触长按删除按钮，持续按住时红色填充逐步蓄满才触发销毁纸张动效，并支持一键撤销恢复。",
+  "categories": ["buttons"]
+}

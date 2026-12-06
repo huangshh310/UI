@@ -2,5 +2,5 @@
   "name": "intro-loader",
   "title": "Intro Loader",
   "description": "编辑器启动序列式品牌首屏遮罩，带左对齐 kinetic type、分段进度与减弱动效立即跳过。",
-  "categories": ["overlays"]
+  "categories": ["motion"]
 }

@@ -1,0 +1,6 @@
+{
+  "name": "metro",
+  "title": "Transit route picker",
+  "description": "在线路图上对比直达与换乘出行方案，切换路线即可加深高亮对应区段并突出显示预计耗时。",
+  "categories": ["navigation"]
+}

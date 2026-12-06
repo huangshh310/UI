@@ -1,0 +1,6 @@
+{
+  "name": "quote-share-tooltip",
+  "title": "Selection quote-share tooltip",
+  "description": "文章划词高亮与引用工具气泡，选中句子后上方弹出操作栏，支持涂色永久高亮或一键复制引用文本。",
+  "categories": ["overlays"]
+}

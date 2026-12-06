@@ -1,0 +1,6 @@
+{
+  "name": "form-error-jump",
+  "title": "Form validation that takes you to errors",
+  "description": "提交表单后顶部汇总错误数量并自动滚动聚焦首个错项，点击摘要条目可直达对应输入框。",
+  "categories": ["forms"]
+}

@@ -1,0 +1,6 @@
+{
+  "name": "spotlight-news-card",
+  "title": "Spotlight-tilt news card",
+  "description": "随指针倾斜并汇聚表面高光与边框光晕的新闻卡片，支持一键切换已读状态与微弱圆点。",
+  "categories": ["display"]
+}

@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * AiImageReveal 的浮层与动效部件（对标 AICSS Image Processing 极简单色语言）：
+ * AiImageReveal 的浮层与动效部件：
  * 纯净单色等待底板、渐进光学扫光前沿、等宽尺寸微标、流光扫字状态标题与成图操作条。
  */
 import { cn } from "@matt-ui/utils";
@@ -87,7 +87,7 @@ export const RevealScanCurtain = ({
   );
 };
 
-/** 对标 AICSS / BeautifulUI 的流光扫字状态文案 */
+/** 流光扫字状态文案 */
 export const RevealShimmerHeading = ({ label, reduce }: { label: string; reduce: boolean }) => (
   <span className="relative inline-block text-sm font-medium tracking-tight text-foreground">
     {reduce ? (

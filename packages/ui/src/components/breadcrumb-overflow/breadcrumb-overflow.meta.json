@@ -1,0 +1,6 @@
+{
+  "name": "breadcrumb-overflow",
+  "title": "Breadcrumb",
+  "description": "自动折叠中间路径的面包屑导航，点击省略号横向弹开隐藏层级并支持回退截断后续路径。",
+  "categories": ["navigation"]
+}

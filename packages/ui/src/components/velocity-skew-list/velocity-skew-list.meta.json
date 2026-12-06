@@ -1,0 +1,6 @@
+{
+  "name": "velocity-skew-list",
+  "title": "List that leans with velocity",
+  "description": "随滚动速度动态产生方向性倾斜与轻微拉伸的列表卡片，停止瞬间弹性回正且顶部显示实时滚速。",
+  "categories": ["motion"]
+}

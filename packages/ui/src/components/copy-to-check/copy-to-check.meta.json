@@ -1,0 +1,6 @@
+{
+  "name": "copy-to-check",
+  "title": "Copy button that turns into a check",
+  "description": "一键复制安装命令的动态按钮，点击后图标重绘为对勾并伴随扫光掠过命令与已复制气泡提示。",
+  "categories": ["buttons"]
+}

@@ -1,0 +1,6 @@
+{
+  "name": "json-tree",
+  "title": "JSON value tree",
+  "description": "嵌套结构 JSON 值树编辑器，根据字符串、数字与布尔类型自动匹配控件以保持原数据类型。",
+  "categories": ["editors"]
+}

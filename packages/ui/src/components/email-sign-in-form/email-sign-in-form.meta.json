@@ -1,0 +1,6 @@
+{
+  "name": "email-sign-in-form",
+  "title": "Email sign-in form",
+  "description": "带浮动标签与密码显隐眨眼的邮箱登录表单，输错时震动提示，通过则收缩为完成对勾。",
+  "categories": ["blocks"]
+}

@@ -1,0 +1,6 @@
+{
+  "name": "pip-corner-throw",
+  "title": "Picture-in-picture corner throw",
+  "description": "画中画小窗投掷交互，最小化后播放器缩至右下角，拖拽甩出可按速度吸附至四角或半贴边隐藏。",
+  "categories": ["display"]
+}

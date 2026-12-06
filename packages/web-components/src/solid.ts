@@ -21,6 +21,7 @@ import type {
   MattMenuAttributes,
   MattMenuItemAttributes,
   MattMeterAttributes,
+  MattNumberInputAttributes,
   MattOptionAttributes,
   MattPopoverAttributes,
   MattRadioAttributes,
@@ -34,6 +35,7 @@ import type {
   MattSliderAttributes,
   MattTextareaAttributes,
   MattToggleAttributes,
+  MattUxElementAttributes,
 } from "./framework-types.js";
 import type { MattAccordion } from "./components/accordion.js";
 import type { MattAccordionItem } from "./components/accordion-item.js";
@@ -49,6 +51,7 @@ import type { MattInput } from "./components/input.js";
 import type { MattMenu } from "./components/menu.js";
 import type { MattMenuItem } from "./components/menu-item.js";
 import type { MattMeter } from "./components/meter.js";
+import type { MattNumberInput } from "./components/number-input.js";
 import type { MattOption } from "./components/option.js";
 import type { MattPopover } from "./components/popover.js";
 import type { MattRadio } from "./components/radio.js";
@@ -62,15 +65,22 @@ import type { MattSelect } from "./components/select.js";
 import type { MattSlider } from "./components/slider.js";
 import type { MattTextarea } from "./components/textarea.js";
 import type { MattToggle } from "./components/toggle.js";
+import type { MattUxElement } from "./components/ux-element.js";
+import type { MattUxTagName } from "./ux/tags.js";
 
 type SolidCustomElement<
   Element extends HTMLElement,
   Attributes,
 > = SolidJSX.HTMLAttributes<Element> & Attributes;
 
+type MattUxSolidElements = Record<
+  MattUxTagName,
+  SolidCustomElement<MattUxElement, MattUxElementAttributes>
+>;
+
 declare module "@solidjs/web" {
   namespace JSX {
-    interface IntrinsicElements {
+    interface IntrinsicElements extends MattUxSolidElements {
       "matt-accordion": SolidCustomElement<MattAccordion, MattAccordionAttributes>;
       "matt-accordion-item": SolidCustomElement<MattAccordionItem, MattAccordionItemAttributes>;
       "matt-avatar": SolidCustomElement<MattAvatar, MattAvatarAttributes>;
@@ -87,6 +97,7 @@ declare module "@solidjs/web" {
       "matt-menu": SolidCustomElement<MattMenu, MattMenuAttributes>;
       "matt-menu-item": SolidCustomElement<MattMenuItem, MattMenuItemAttributes>;
       "matt-meter": SolidCustomElement<MattMeter, MattMeterAttributes>;
+      "matt-number-input": SolidCustomElement<MattNumberInput, MattNumberInputAttributes>;
       "matt-option": SolidCustomElement<MattOption, MattOptionAttributes>;
       "matt-popover": SolidCustomElement<MattPopover, MattPopoverAttributes>;
       "matt-radio": SolidCustomElement<MattRadio, MattRadioAttributes>;

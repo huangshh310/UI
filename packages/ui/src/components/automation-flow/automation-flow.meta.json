@@ -1,0 +1,6 @@
+{
+  "name": "automation-flow",
+  "title": "Step-by-step automation flow",
+  "description": "可视化自动化分流工作流，点击运行后光点沿连线穿梭驱动 AI 分类与并行通知节点。",
+  "categories": ["editors"]
+}

@@ -39,6 +39,7 @@ const html = `<!doctype html>
     <matt-input id="input"><input type="email" placeholder="you@example.com" aria-label="邮箱"></matt-input>
     <matt-textarea id="textarea" rows="4"><textarea rows="4" aria-label="说明"></textarea></matt-textarea>
     <matt-slider id="slider" value="60" min="0" max="100" label="音量" style="--matt-slider-percent: 60%"><input type="range" min="0" max="100" value="60" aria-label="音量"></matt-slider>
+    <matt-number-input id="number-input" value="8" min="1" max="32" step="1" label="工作线程"><button type="button" data-decrement aria-label="减少">−</button><input type="text" inputmode="decimal" value="8" aria-label="工作线程"><button type="button" data-increment aria-label="增加">+</button></matt-number-input>
     <matt-meter id="meter" value="65" max="100" label="存储用量" style="--matt-meter-percent: 65%"><div role="meter"><div data-fill></div></div></matt-meter>
     <matt-avatar id="avatar" name="Ada Lovelace"><span data-fallback>AL</span></matt-avatar>
   </body>
@@ -91,6 +92,7 @@ test("第一批控制件在注册前已有 SSR 视觉，注册后 adopt 同一�
     );
     await expect(page.locator("#toggle > button")).toHaveCSS("height", "36px");
     await expect(page.locator("#input > input")).toHaveCSS("height", "38px");
+    await expect(page.locator("#number-input")).toHaveCSS("height", "38px");
     await expect(page.locator("#textarea > textarea")).toHaveCSS("min-height", "72px");
     await expect(page.locator("#meter [data-fill]")).toHaveCSS(
       "background-color",
@@ -105,6 +107,7 @@ test("第一批控制件在注册前已有 SSR 视觉，注册后 adopt 同一�
           switchButton: document.querySelector("#switch > button"),
           checkboxInput: document.querySelector("#checkbox > input"),
           input: document.querySelector("#input > input"),
+          numberInput: document.querySelector("#number-input > input"),
           meter: document.querySelector("#meter [role='meter']"),
         },
       });
@@ -121,6 +124,7 @@ test("第一批控制件在注册前已有 SSR 视觉，注册后 adopt 同一�
         sameSwitch: document.querySelector("#switch > button") === nodes.switchButton,
         sameCheckbox: document.querySelector("#checkbox > input") === nodes.checkboxInput,
         sameInput: document.querySelector("#input > input") === nodes.input,
+        sameNumberInput: document.querySelector("#number-input > input") === nodes.numberInput,
         sameMeter: document.querySelector("#meter [role='meter']") === nodes.meter,
       };
     });
@@ -129,6 +133,7 @@ test("第一批控制件在注册前已有 SSR 视觉，注册后 adopt 同一�
       sameSwitch: true,
       sameCheckbox: true,
       sameInput: true,
+      sameNumberInput: true,
       sameMeter: true,
     });
 
@@ -144,6 +149,10 @@ test("第一批控制件在注册前已有 SSR 视觉，注册后 adopt 同一�
 
     await page.locator("#textarea > textarea").fill("第一行\n第二行");
     await expect(page.locator("#textarea")).toHaveAttribute("value", "第一行\n第二行");
+
+    await page.locator("#number-input > button[data-increment]").click();
+    await expect(page.locator("#number-input")).toHaveAttribute("value", "9");
+    await expect(page.locator("#number-input > input")).toHaveValue("9");
   } finally {
     await new Promise<void>((resolve) => server.close(() => resolve()));
   }

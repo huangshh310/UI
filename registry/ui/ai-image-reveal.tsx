@@ -2,7 +2,7 @@
 "use client";
 
 /**
- * AiImageReveal：对标 AICSS 极简单色语言的 AI 图像生成显影组件，
+ * AiImageReveal：极简单色风格的 AI 图像生成显影组件，
  * 呈现径向呼吸点阵等待、扫光状态标题、柔焦凝聚与渐进式光学显影。
  */
 
@@ -45,7 +45,7 @@ export const REVEAL_STAGE_RADIUS: Record<AiImageRevealRadius, string> = {
 export const REVEAL_MEDIA_CHIP =
   "border border-solid border-white/15 bg-neutral-950/76 text-white backdrop-blur-md";
 
-/** 等待态画布内的极简等宽角标（对标 AICSS 1024 × 1024 微标） */
+/** 等待态画布内的极简等宽角标 */
 export const REVEAL_WAIT_CHIP =
   "border border-solid border-black/[0.06] bg-white/90 text-neutral-700 backdrop-blur-sm dark:border-white/[0.08] dark:bg-white/[0.08] dark:text-neutral-300";
 export type AiImageRevealPhase = "idle" | "gather" | "refine" | "done" | "error";
@@ -111,7 +111,7 @@ const isDarkDocument = () => {
   return window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? false;
 };
 
-/** 绘制对标 AICSS Image Processing 的精密径向呼吸圆点矩阵 */
+/** 绘制精密径向呼吸圆点矩阵 */
 const drawRadialDotMatrix = (
   ctx: CanvasRenderingContext2D,
   w: number,
@@ -401,7 +401,7 @@ const RevealScanCurtain = ({
   );
 };
 
-/** 对标 AICSS / BeautifulUI 的流光扫字状态文案 */
+/** 流光扫字状态文案 */
 const RevealShimmerHeading = ({ label, reduce }: { label: string; reduce: boolean }) => (
   <span className="relative inline-block text-sm font-medium tracking-tight text-foreground">
     {reduce ? (

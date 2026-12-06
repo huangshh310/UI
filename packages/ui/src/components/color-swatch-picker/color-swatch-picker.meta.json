@@ -1,0 +1,6 @@
+{
+  "name": "color-swatch-picker",
+  "title": "Product color picker",
+  "description": "选中色点后色彩自底向上注满随行杯并点亮背光，选中光环弹性滑动而颜色名称同步滚动。",
+  "categories": ["forms"]
+}

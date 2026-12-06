@@ -1,0 +1,6 @@
+{
+  "name": "stagger-reveal-grid",
+  "title": "Staggered scroll-in feature cards",
+  "description": "滚动进入视口时卡片自左向右错峰上浮入场，图标轻微弹性缩放且标题下划线同步绘出。",
+  "categories": ["motion"]
+}

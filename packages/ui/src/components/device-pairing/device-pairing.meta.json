@@ -1,0 +1,6 @@
+{
+  "name": "device-pairing",
+  "title": "Device pairing radar",
+  "description": "持续旋转扫描并伴随中心波纹扩散的设备配对雷达，光束扫过即闪现周边设备且点击可连线配对。",
+  "categories": ["blocks"]
+}

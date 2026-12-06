@@ -11,10 +11,12 @@ import { CategoryJumpNav } from "./category-jump-nav";
 import { ComponentCard } from "./component-card";
 import { useDirectoryFilter } from "./use-directory-filter";
 
-const gridClass = (category: string) =>
-  category === "blocks"
-    ? "grid grid-cols-1 gap-5"
-    : "grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3";
+const WIDE_SLUGS = new Set(["data-table", "advanced-data-table"]);
+
+const isWideCard = (component: ComponentDoc): boolean =>
+  component.slug.endsWith("-block") || WIDE_SLUGS.has(component.slug);
+
+const GRID_CLASS = "grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3";
 
 const SearchBox = ({
   query,
@@ -56,22 +58,45 @@ const CategoryIndex = ({ groups }: { groups: [string, ComponentDoc[]][] }) => (
 
 const ComponentGrid = ({
   components,
-  category,
   recentSlugs,
+  eagerFirst = false,
 }: {
   components: ComponentDoc[];
-  category: string;
   recentSlugs: string[];
+  eagerFirst?: boolean;
 }) => (
-  <div className={gridClass(category)}>
+  <div className={GRID_CLASS}>
     {components.map((component, index) => (
       <ComponentCard
         key={component.slug}
         component={component}
         index={index}
         isNew={recentSlugs.includes(component.slug)}
-        wide={category === "blocks"}
+        wide={isWideCard(component)}
+        eager={eagerFirst && index < 6}
       />
+    ))}
+  </div>
+);
+
+const CategorySections = ({
+  groups,
+  recentSlugs,
+}: {
+  groups: [string, ComponentDoc[]][];
+  recentSlugs: string[];
+}) => (
+  <div className="flex flex-col gap-12">
+    {groups.map(([id, items], groupIndex) => (
+      <section key={id} id={id} aria-labelledby={`${id}-title`} className="scroll-mt-24">
+        <div className="mb-4 flex items-baseline justify-between gap-3">
+          <h2 id={`${id}-title`} className="text-lg font-semibold tracking-tight">
+            {CATEGORIES.find((category) => category.id === id)?.label}
+          </h2>
+          <span className="font-mono text-[11px] text-muted-foreground">{items.length}</span>
+        </div>
+        <ComponentGrid components={items} recentSlugs={recentSlugs} eagerFirst={groupIndex === 0} />
+      </section>
     ))}
   </div>
 );
@@ -104,23 +129,9 @@ export const SpecimenDirectory = ({ recentSlugs }: { recentSlugs: string[] }) =>
             <p className="text-sm text-muted-foreground">没有匹配的组件</p>
           </div>
         ) : searching ? (
-          <ComponentGrid components={components} category="all" recentSlugs={recentSlugs} />
+          <ComponentGrid components={components} recentSlugs={recentSlugs} eagerFirst />
         ) : (
-          <div className="flex flex-col gap-12">
-            {groups.map(([id, items]) => (
-              <section key={id} id={id} aria-labelledby={`${id}-title`} className="scroll-mt-24">
-                <div className="mb-4 flex items-baseline justify-between gap-3">
-                  <h2 id={`${id}-title`} className="text-lg font-semibold tracking-tight">
-                    {CATEGORIES.find((category) => category.id === id)?.label}
-                  </h2>
-                  <span className="font-mono text-[11px] text-muted-foreground">
-                    {items.length}
-                  </span>
-                </div>
-                <ComponentGrid components={items} category={id} recentSlugs={recentSlugs} />
-              </section>
-            ))}
-          </div>
+          <CategorySections groups={groups} recentSlugs={recentSlugs} />
         )}
       </div>
       {!searching && <CategoryIndex groups={groups} />}

@@ -16,6 +16,7 @@ import { MattInput } from "./components/input.js";
 import { MattMenu } from "./components/menu.js";
 import { MattMenuItem } from "./components/menu-item.js";
 import { MattMeter } from "./components/meter.js";
+import { MattNumberInput } from "./components/number-input.js";
 import { MattOption } from "./components/option.js";
 import { MattPopover } from "./components/popover.js";
 import { MattRadio } from "./components/radio.js";
@@ -29,7 +30,14 @@ import { MattSelect } from "./components/select.js";
 import { MattSlider } from "./components/slider.js";
 import { MattTextarea } from "./components/textarea.js";
 import { MattToggle } from "./components/toggle.js";
+import { MattUxElement } from "./components/ux-element.js";
 import { defineElement } from "./utils/dom.js";
+
+/** 按需加载并注册全部 480 个跨框架 UX/UI 自定义元素，不阻塞核心元素首屏升级 */
+export const registerMattUxElements = async (): Promise<readonly string[]> => {
+  const { registerMattUxElements: registerAll } = await import("./ux/register.js");
+  return registerAll();
+};
 
 export {
   MattAccordion,
@@ -48,6 +56,7 @@ export {
   MattMenu,
   MattMenuItem,
   MattMeter,
+  MattNumberInput,
   MattOption,
   MattPopover,
   MattRadio,
@@ -61,6 +70,7 @@ export {
   MattSlider,
   MattTextarea,
   MattToggle,
+  MattUxElement,
 };
 
 export const registerMattElements = (): void => {
@@ -80,6 +90,7 @@ export const registerMattElements = (): void => {
   defineElement("matt-menu", MattMenu);
   defineElement("matt-menu-item", MattMenuItem);
   defineElement("matt-meter", MattMeter);
+  defineElement("matt-number-input", MattNumberInput);
   defineElement("matt-option", MattOption);
   defineElement("matt-popover", MattPopover);
   defineElement("matt-radio", MattRadio);
@@ -93,6 +104,9 @@ export const registerMattElements = (): void => {
   defineElement("matt-tabs", MattTabs);
   defineElement("matt-textarea", MattTextarea);
   defineElement("matt-toggle", MattToggle);
+  if (typeof customElements !== "undefined") {
+    void registerMattUxElements();
+  }
 };
 
 registerMattElements();

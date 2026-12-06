@@ -1,0 +1,6 @@
+{
+  "name": "pixel-dissolve-slider",
+  "title": "Pixel-dissolve photo transition",
+  "description": "像素溶解切图轮播器将画面拆分为网格逐块浮现新照片，并支持切换波浪、中心扩散或随机传播模式。",
+  "categories": ["display"]
+}

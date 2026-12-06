@@ -106,6 +106,7 @@ import { TOGGLE_GROUP_DOC } from "./toggle-group.doc";
 import { TOOLTIP_DOC } from "./tooltip.doc";
 import { TREE_DOC } from "./tree.doc";
 import { TYPEWRITER_BUTTON_DOC } from "./typewriter-button.doc";
+import { UX_COMPONENT_DOCS } from "./ux-docs";
 import type { ComponentDoc } from "./registry.types";
 
 export const COMPONENTS: ComponentDoc[] = [
@@ -216,4 +217,5 @@ export const COMPONENTS: ComponentDoc[] = [
   AI_WORKSPACE_BLOCK_DOC,
   AI_AGENT_COCKPIT_BLOCK_DOC,
   ONBOARDING_WIZARD_BLOCK_DOC,
+  ...UX_COMPONENT_DOCS,
 ];

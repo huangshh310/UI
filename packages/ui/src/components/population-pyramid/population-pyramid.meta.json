@@ -1,0 +1,6 @@
+{
+  "name": "population-pyramid",
+  "title": "Year-by-year population pyramid",
+  "description": "跨世纪人口金字塔动态演变图，左右对比男女各年龄段占比，可拖动年份条追踪特定队列并悬停看详情。",
+  "categories": ["charts"]
+}

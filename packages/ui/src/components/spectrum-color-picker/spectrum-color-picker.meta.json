@@ -1,0 +1,6 @@
+{
+  "name": "spectrum-color-picker",
+  "title": "Color picker",
+  "description": "提供饱和度面板、色相条与 HEX 输入的拾色器，选色切换时手柄以弹性轨迹跳转。",
+  "categories": ["forms"]
+}

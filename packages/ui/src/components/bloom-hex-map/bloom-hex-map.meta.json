@@ -1,0 +1,6 @@
+{
+  "name": "bloom-hex-map",
+  "title": "Northbound cherry-blossom hex map",
+  "description": "六边形网格地图随时间轴推进自南向北绽放樱花，悬停任意区域可查看花期与绽放阶段。",
+  "categories": ["charts"]
+}

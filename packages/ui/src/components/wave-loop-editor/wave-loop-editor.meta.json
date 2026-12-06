@@ -1,0 +1,6 @@
+{
+  "name": "wave-loop-editor",
+  "title": "Audio loop region",
+  "description": "用于在音频波形上标记循环播放区间的编辑器，拖动左右手柄实时重算时长并支持开启局部循环。",
+  "categories": ["editors"]
+}

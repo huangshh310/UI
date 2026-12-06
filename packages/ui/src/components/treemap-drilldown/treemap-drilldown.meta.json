@@ -1,0 +1,6 @@
+{
+  "name": "treemap-drilldown",
+  "title": "Drill-down treemap",
+  "description": "按文件夹体积切分面积的矩形树图，点击任意分类区块可下钻查看内部构成并支持返回上一级。",
+  "categories": ["charts"]
+}

@@ -1,0 +1,6 @@
+{
+  "name": "searchable-select",
+  "title": "Searchable assignee select",
+  "description": "可搜索负责人下拉选择器在点击后弹性展开成员列表，输入姓名即时过滤并在选定后弹出对勾更新按钮。",
+  "categories": ["forms"]
+}

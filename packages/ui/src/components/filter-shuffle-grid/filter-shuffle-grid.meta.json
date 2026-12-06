@@ -1,0 +1,6 @@
+{
+  "name": "filter-shuffle-grid",
+  "title": "Filter-and-reflow gallery",
+  "description": "筛选图库时未匹配图块缩放退场，其余图块平滑前移补位重排并滚动更新剩余数量统计。",
+  "categories": ["display"]
+}

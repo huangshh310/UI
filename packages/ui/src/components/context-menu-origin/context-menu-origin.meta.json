@@ -1,0 +1,6 @@
+{
+  "name": "context-menu-origin",
+  "title": "Right-click context menu",
+  "description": "从光标处绽放的右键上下文菜单，靠近边缘自动反向展开且二级分享菜单由侧方滑入。",
+  "categories": ["navigation"]
+}

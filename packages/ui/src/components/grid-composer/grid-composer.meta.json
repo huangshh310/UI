@@ -1,0 +1,6 @@
+{
+  "name": "grid-composer",
+  "title": "Grid layout builder",
+  "description": "响应式网格布局编排器，滑动调整列数时四个内容区块会自动重排流动到对应的新网格位置。",
+  "categories": ["editors"]
+}

@@ -3,6 +3,8 @@
  * React 是完整 canonical 实现；其余五入口共享 @matt-ui/web-components 内核。
  * “存在内核”不等于已经达到完整 SSR 与视觉/行为 parity，因此支持状态必须分层表达。
  */
+import { UX_WEB_COMPONENT_SLUGS } from "./ux-kernel-slugs";
+
 export type FrameworkId = "react" | "vue" | "svelte" | "solid" | "angular" | "web";
 
 export const FRAMEWORKS: { id: FrameworkId; label: string }[] = [
@@ -27,6 +29,7 @@ export const WEB_COMPONENT_KERNEL_SLUGS = [
   "input",
   "menu",
   "meter",
+  "number-input",
   "popover",
   "radio-group",
   "select",
@@ -45,17 +48,22 @@ export type WebComponentKernelSlug = (typeof WEB_COMPONENT_KERNEL_SLUGS)[number]
  */
 export const FULL_PARITY_KERNEL_SLUGS = [
   "button",
+  "number-input",
 ] as const satisfies readonly WebComponentKernelSlug[];
 
 export type KernelSupportLevel = "react-only" | "behavior-kernel" | "full-parity";
 
 const WEB_COMPONENT_SLUGS = new Set<string>(WEB_COMPONENT_KERNEL_SLUGS);
+const UX_COMPONENT_SLUGS = new Set<string>(UX_WEB_COMPONENT_SLUGS);
 const FULL_PARITY_SLUGS = new Set<string>(FULL_PARITY_KERNEL_SLUGS);
 
-export const hasWebComponentKernel = (slug: string): slug is WebComponentKernelSlug =>
-  WEB_COMPONENT_SLUGS.has(slug);
+export const isUxWebComponentSlug = (slug: string): boolean => UX_COMPONENT_SLUGS.has(slug);
 
-export const hasFullParityKernel = (slug: string): boolean => FULL_PARITY_SLUGS.has(slug);
+export const hasWebComponentKernel = (slug: string): boolean =>
+  WEB_COMPONENT_SLUGS.has(slug) || UX_COMPONENT_SLUGS.has(slug);
+
+export const hasFullParityKernel = (slug: string): boolean =>
+  FULL_PARITY_SLUGS.has(slug) || UX_COMPONENT_SLUGS.has(slug);
 
 export const kernelSupportLevel = (slug: string): KernelSupportLevel => {
   if (hasFullParityKernel(slug)) return "full-parity";

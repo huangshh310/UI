@@ -1,0 +1,6 @@
+{
+  "name": "blinds-slice-slider",
+  "title": "Venetian-blind slide flip",
+  "description": "切换幻灯片时画面分裂为八条竖向百叶窗依次翻转，边缘随角度变暗呈现出立体厚度感。",
+  "categories": ["motion"]
+}

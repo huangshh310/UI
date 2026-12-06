@@ -1,0 +1,6 @@
+{
+  "name": "control-handoff",
+  "title": "Shared control handoff",
+  "description": "用于多人协作场景的编辑控制权移交面板，点击协作者光标即可瞬间交接权限并同步编辑动作。",
+  "categories": ["blocks"]
+}

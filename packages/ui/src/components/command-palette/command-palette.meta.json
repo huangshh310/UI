@@ -1,0 +1,6 @@
+{
+  "name": "command-palette",
+  "title": "Command palette",
+  "description": "从搜索胶囊向下展开的全局命令面板，输入实时高亮过滤结果并支持键盘上下选择与执行。",
+  "categories": ["overlays"]
+}

@@ -5,7 +5,7 @@ export const AI_LOADING_STATE_DOC: ComponentDoc = {
   slug: "ai-loading-state",
   name: "AiLoadingState",
   description:
-    "对标 BeautifulUI 01 Loading State 的 3×3 像素矩阵智能体加载指示器，支持 drive、dots、orbit、surfer 四种单色编排与实时等宽计时器。",
+    "3×3 像素矩阵智能体加载指示器，支持 drive、dots、orbit、surfer 四种单色编排与实时等宽计时器。",
   category: "ai",
   registryName: "ai-loading-state",
   dependencies: ["class-variance-authority", "clsx", "tailwind-merge"],

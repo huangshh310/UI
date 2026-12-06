@@ -1,0 +1,6 @@
+{
+  "name": "breathing-coach",
+  "title": "Breathing pacer",
+  "description": "通过圆环缩放引导四秒吸气、两秒屏息与四秒呼气的呼吸节奏器，全程实时显示倒计时。",
+  "categories": ["blocks"]
+}

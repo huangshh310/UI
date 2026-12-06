@@ -1,0 +1,6 @@
+{
+  "name": "orbit-spinner",
+  "title": "Orbit sync spinner",
+  "description": "多轨道行星环绕同步加载动效，核心呼吸发光并更新阶段计数，同步完成时轨道收拢化为波纹对勾。",
+  "categories": ["display"]
+}

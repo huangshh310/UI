@@ -1,0 +1,6 @@
+{
+  "name": "music-player-card",
+  "title": "Vinyl record player card",
+  "description": "黑胶唱片机播放卡片，点击播放时唱片滑出旋转且唱针落下，支持切歌换封面与进度条拖拽。",
+  "categories": ["display"]
+}

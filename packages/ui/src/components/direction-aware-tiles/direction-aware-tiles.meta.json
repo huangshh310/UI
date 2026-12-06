@@ -1,0 +1,6 @@
+{
+  "name": "direction-aware-tiles",
+  "title": "Enter-side overlay tiles",
+  "description": "能感知指针切入与离开方向的项目瓷砖网格，说明遮罩总从进入一侧滑入并顺着离开一侧抽离。",
+  "categories": ["motion"]
+}

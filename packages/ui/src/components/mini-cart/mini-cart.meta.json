@@ -1,0 +1,6 @@
+{
+  "name": "mini-cart",
+  "title": "Add to cart",
+  "description": "点击加购后商品图沿弧线飞入购物车图标，图标随之轻晃并弹出弹性递增的数量徽章。",
+  "categories": ["commerce"]
+}

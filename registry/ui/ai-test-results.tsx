@@ -534,7 +534,7 @@ const DEFAULT_RESULTS_CFG = {
 };
 
 /**
- * AI 测试执行报告面板，对标 HextaUI Test Results：
+ * AI 测试执行报告面板：
  * 展示通过/失败/跳过汇总、状态筛选胶囊、文件级折叠树以及默认展开的失败断言 Diff。
  */
 export function AiTestResults(props: AiTestResultsProps) {

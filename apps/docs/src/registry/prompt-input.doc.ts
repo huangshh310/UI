@@ -12,7 +12,7 @@ export const PROMPT_INPUT_DOC: ComponentDoc = {
   name: "Prompt Input",
   description:
     "面向 AI 对话与指令工作流的极简多模态输入器，支持斜杠命令毛玻璃面板、@ 上下文与附件标签、视觉变体、流式入队、IME 防误触及复合子部件拼装。",
-  category: "forms",
+  category: "ai",
   registryName: "prompt-input",
   dependencies: ["class-variance-authority", "lucide-react", "clsx", "tailwind-merge"],
   usage: `import { PromptInput } from "@/components/ui/prompt-input";

@@ -1,0 +1,6 @@
+{
+  "name": "product-add-to-cart",
+  "title": "Add-to-cart product card",
+  "description": "商品加购卡片在切换配色时瓶身自上而下重新填色，点击加购后小瓶沿弧线飞入右上角晃动的购物车。",
+  "categories": ["commerce"]
+}

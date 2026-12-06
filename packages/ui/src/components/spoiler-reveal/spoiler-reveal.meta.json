@@ -1,0 +1,6 @@
+{
+  "name": "spoiler-reveal",
+  "title": "Tap-to-reveal spoiler cover",
+  "description": "将剧透文字遮盖在闪烁沙粒下方，点击后沙粒自触点向四周散开并渐显完整内容。",
+  "categories": ["motion"]
+}

@@ -1,0 +1,6 @@
+{
+  "name": "calendar-date-picker",
+  "title": "Date picker",
+  "description": "单月日历选择器，选中圆圈弹性跳跃至目标日期，切换月份左右滑动且自动禁用过去日期。",
+  "categories": ["forms"]
+}

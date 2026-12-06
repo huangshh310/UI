@@ -1,0 +1,6 @@
+{
+  "name": "envelope-address",
+  "title": "Envelope address layout",
+  "description": "直接在信封表面编辑收件人姓名与地址，排版字体实时原位更新，所见即所得。",
+  "categories": ["forms"]
+}

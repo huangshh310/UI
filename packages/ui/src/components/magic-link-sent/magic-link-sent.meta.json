@@ -1,0 +1,6 @@
+{
+  "name": "magic-link-sent",
+  "title": "Envelope magic-link sign-in",
+  "description": "信封魔法链接登录流程，点击发送后信纸折入信封飞离屏幕，随后转入带重发倒计时环的查收页。",
+  "categories": ["blocks"]
+}

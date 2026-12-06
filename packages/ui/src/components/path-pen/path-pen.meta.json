@@ -1,0 +1,6 @@
+{
+  "name": "path-pen",
+  "title": "Vector pen path",
+  "description": "矢量钢笔路径编辑器，拖拽虚线两端的圆形控制手柄即可实时调整曲线弯曲度，也支持键盘微调。",
+  "categories": ["editors"]
+}

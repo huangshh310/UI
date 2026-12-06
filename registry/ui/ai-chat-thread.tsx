@@ -2,7 +2,7 @@
 "use client";
 
 /**
- * AiChatThread：对标 HextaUI Chat Thread 的极简 AI 对话消息流，
+ * AiChatThread：极简 AI 对话消息流，
  * 支持模型切换分隔线、可折叠思考轨迹、联网搜索摘要、行内来源微胶囊、对比表、多版本分支切换与悬浮追问输入条。
  */
 
@@ -138,7 +138,7 @@ export interface AiChatMessage {
   content: string;
   /** 消息上方居中水平分隔提示（如 "已切换至 Nova 3 Max" / "今天"） */
   divider?: string;
-  /** 可折叠思考轨迹（对标 HextaUI Thought for 3s 竖向时间轴） */
+  /** 可折叠思考轨迹（竖向时间轴） */
   thinking?: AiChatThinking;
   /** 联网搜索摘要行 */
   webSearch?: AiChatWebSearch;
@@ -165,7 +165,7 @@ export interface AiChatThreadProps {
   initialMessages?: AiChatMessage[];
   /** 底部快捷追问建议词 */
   followUps?: string[];
-  /** 是否显示 HextaUI 风格的底部悬浮追问输入条，默认 true */
+  /** 是否显示底部悬浮追问输入条，默认 true */
   showComposer?: boolean;
   /** 底部输入条占位提示，默认 "继续追问…" */
   composerPlaceholder?: string;
@@ -384,7 +384,7 @@ const UserBubble = ({
 const FOCUS_RING =
   "outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset";
 
-/** 对标 HextaUI 的 14px 天空蓝渐变迷你思考球 */
+/** 14px 天空蓝渐变迷你思考球 */
 const MiniSkyOrb = () => (
   <span
     aria-hidden="true"

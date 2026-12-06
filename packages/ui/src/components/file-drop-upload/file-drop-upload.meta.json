@@ -1,0 +1,6 @@
+{
+  "name": "file-drop-upload",
+  "title": "Drag-and-drop upload",
+  "description": "多文件拖拽上传区，拖入时虚线边框游动扩张，列表独立显示进度并支持失败任务重试。",
+  "categories": ["forms"]
+}

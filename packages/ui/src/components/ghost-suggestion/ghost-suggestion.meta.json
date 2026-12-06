@@ -1,0 +1,6 @@
+{
+  "name": "ghost-suggestion",
+  "title": "Ghost suggestion",
+  "description": "写作停顿时光标后方浮现灰色 AI 续写幽灵文本，按 Tab 键墨水填充采纳或 Esc 取消。",
+  "categories": ["ai"]
+}

@@ -1,0 +1,6 @@
+{
+  "name": "sign-up-form",
+  "title": "Sign-up password",
+  "description": "聚焦密码校验的注册表单，随输入推进四段强度条并在满足全部规则后激活提交按钮。",
+  "categories": ["blocks"]
+}

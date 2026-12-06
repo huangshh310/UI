@@ -1,0 +1,6 @@
+{
+  "name": "rating-breakdown",
+  "title": "Review filter by star bars",
+  "description": "商品评分分布与筛选区块以小数精度填充星级，点击任意星级条柱可过滤对应评价并支持单条点赞计数。",
+  "categories": ["commerce"]
+}

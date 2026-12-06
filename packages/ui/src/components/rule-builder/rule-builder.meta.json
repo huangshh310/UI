@@ -1,0 +1,6 @@
+{
+  "name": "rule-builder",
+  "title": "Condition branch builder",
+  "description": "受众筛选条件分支编辑器，通过且或逻辑组合购买次数与地域条件，修改条件值或逻辑符即刻重算人数。",
+  "categories": ["editors"]
+}

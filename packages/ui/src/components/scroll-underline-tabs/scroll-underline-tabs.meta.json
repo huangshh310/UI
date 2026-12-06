@@ -1,0 +1,6 @@
+{
+  "name": "scroll-underline-tabs",
+  "title": "Swipe-linked underline tabs",
+  "description": "滑动联动下划线选项卡在横向划动卡片时将指示线跟手拉伸至下一标签，选中标签自动居中且两端渐隐提示。",
+  "categories": ["navigation"]
+}

@@ -1,0 +1,6 @@
+{
+  "name": "feedback-pins",
+  "title": "Feedback pins on the page",
+  "description": "在页面预览中开启批注模式后可任意落点插针发表评论，解决后图钉转为绿色完成标记。",
+  "categories": ["blocks"]
+}

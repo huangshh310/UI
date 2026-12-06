@@ -1,0 +1,6 @@
+{
+  "name": "faq-section",
+  "title": "FAQ accordion",
+  "description": "四项问答组成的页面级折叠区块，切换问题时回答平滑展开且加号竖笔旋转平放为减号。",
+  "categories": ["commerce"]
+}

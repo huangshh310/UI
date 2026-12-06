@@ -1,0 +1,6 @@
+{
+  "name": "sliding-tabs-pill",
+  "title": "Sliding pill tabs",
+  "description": "切换标签时黑色胶囊指示器弹性拉伸滑移，下方列表按切换方向逐行滑入展示。",
+  "categories": ["navigation"]
+}

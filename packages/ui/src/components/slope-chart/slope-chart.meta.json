@@ -1,0 +1,6 @@
+{
+  "name": "slope-chart",
+  "title": "Score-or-rank slope chart",
+  "description": "对比多部门两年满意度变化的斜率图，支持在分数与排名视图间切换并高亮单条连线。",
+  "categories": ["charts"]
+}

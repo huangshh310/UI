@@ -1,0 +1,6 @@
+{
+  "name": "scrollspy-toc",
+  "title": "Scroll-following table of contents",
+  "description": "滚动监听目录大纲实时加深当前阅读章节条目，右侧垂直指示条随可视范围跨章节伸缩并支持平滑跳转。",
+  "categories": ["navigation"]
+}

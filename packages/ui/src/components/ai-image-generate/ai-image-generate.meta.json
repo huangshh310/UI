@@ -1,0 +1,6 @@
+{
+  "name": "ai-image-generate",
+  "title": "AI image generation from noise",
+  "description": "输入提示词生成四宫格图像，噪点逐步收敛清晰后可选中单图按同色系继续变体生成。",
+  "categories": ["ai"]
+}

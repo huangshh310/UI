@@ -1,0 +1,6 @@
+{
+  "name": "tag-input",
+  "title": "Colored tag input",
+  "description": "回车即可将输入文本转为彩色标签并支持点击推荐词填充，空框连按退格键可高亮并删去末项。",
+  "categories": ["forms"]
+}

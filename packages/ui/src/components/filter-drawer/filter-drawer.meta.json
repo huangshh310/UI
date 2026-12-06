@@ -1,0 +1,6 @@
+{
+  "name": "filter-drawer",
+  "title": "Filter drawer with live result count",
+  "description": "移动端商品筛选抽屉，实时滚动计算匹配数量，确认后列表精简重排并在顶部保留条件标签。",
+  "categories": ["overlays"]
+}

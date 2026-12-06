@@ -1,0 +1,6 @@
+{
+  "name": "contrast",
+  "title": "Contrast checker",
+  "description": "实时计算前景色与背景色对比度的无障碍检测器，输入色值即可预览效果并判断是否达标。",
+  "categories": ["editors"]
+}

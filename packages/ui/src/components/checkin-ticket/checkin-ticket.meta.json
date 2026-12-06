@@ -1,0 +1,6 @@
+{
+  "name": "checkin-ticket",
+  "title": "Ticket check-in",
+  "description": "模拟现场扫码入场的电子票核验界面，点击票面完成核验标记并支持再次点击签发新票。",
+  "categories": ["blocks"]
+}

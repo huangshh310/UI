@@ -1,0 +1,6 @@
+{
+  "name": "line-cleaner",
+  "title": "Line tidier",
+  "description": "列表文本行快速清理工具，一键依次去除多余空格、删除重复项并排序，支持快捷键撤销还原。",
+  "categories": ["editors"]
+}

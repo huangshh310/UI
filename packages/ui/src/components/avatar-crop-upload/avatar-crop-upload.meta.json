@@ -1,0 +1,6 @@
+{
+  "name": "avatar-crop-upload",
+  "title": "Avatar crop editor",
+  "description": "支持拖拽取景、滚轮或滑块缩放与旋转的圆形头像裁剪编辑器，保存后飞入头像位。",
+  "categories": ["forms"]
+}

@@ -1,0 +1,6 @@
+{
+  "name": "character-limit",
+  "title": "Character limit",
+  "description": "限长四十字符的简介输入卡片，超限时圆环变红抖动、溢出文本标红并锁定保存按钮。",
+  "categories": ["forms"]
+}

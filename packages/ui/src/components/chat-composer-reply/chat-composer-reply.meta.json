@@ -1,0 +1,6 @@
+{
+  "name": "chat-composer-reply",
+  "title": "Swipe-to-reply chat",
+  "description": "支持右滑消息触发引用回复的聊天组件，发送气泡从输入框升起并伴随对方输入中动态回应。",
+  "categories": ["blocks"]
+}

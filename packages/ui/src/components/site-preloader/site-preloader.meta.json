@@ -1,0 +1,6 @@
+{
+  "name": "site-preloader",
+  "title": "Count-up site preloader",
+  "description": "百分比计数配合进度条升至满值后，加载遮罩上下对开退场并依次展现首屏内容。",
+  "categories": ["display"]
+}

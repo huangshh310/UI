@@ -1,0 +1,6 @@
+{
+  "name": "slide-to-confirm",
+  "title": "Slide to confirm",
+  "description": "带扫光引导的滑动支付确认轨道，滑到底部自动压缩为绿色完成胶囊并绘出对勾。",
+  "categories": ["buttons"]
+}

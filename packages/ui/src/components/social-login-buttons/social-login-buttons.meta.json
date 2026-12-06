@@ -1,0 +1,6 @@
+{
+  "name": "social-login-buttons",
+  "title": "Social sign-in buttons",
+  "description": "选择第三方登录方式后其余按钮收起折叠，连接完成展示已绑定账号并支持切换重试。",
+  "categories": ["buttons"]
+}

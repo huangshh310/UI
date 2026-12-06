@@ -5,7 +5,7 @@ export const AI_TEST_RESULTS_DOC: ComponentDoc = {
   slug: "ai-test-results",
   name: "AI Test Results",
   description:
-    "对标 HextaUI Test Results 的智能体测试报告面板，支持通过/失败/跳过汇总、状态筛选胶囊、文件分组与失败断言 Expected/Received Diff。",
+    "智能体测试报告面板，支持通过/失败/跳过汇总、状态筛选胶囊、文件分组与失败断言 Expected/Received Diff。",
   category: "ai",
   registryName: "ai-test-results",
   dependencies: ["class-variance-authority", "lucide-react"],

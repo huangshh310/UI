@@ -1,0 +1,6 @@
+{
+  "name": "exposure-slider",
+  "title": "Exposure slider",
+  "description": "模拟相机曝光补偿刻度尺，横向拖拽伴随惯性与橡皮筋回弹并实时调节上方照片明暗。",
+  "categories": ["forms"]
+}

@@ -1,0 +1,6 @@
+{
+  "name": "seo-preview",
+  "title": "Live search result preview",
+  "description": "输入页面标题与描述时实时更新搜索结果和链接分享预览，并在超长时标红截断。",
+  "categories": ["editors"]
+}

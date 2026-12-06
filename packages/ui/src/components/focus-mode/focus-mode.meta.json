@@ -1,0 +1,6 @@
+{
+  "name": "focus-mode",
+  "title": "Focus mode",
+  "description": "开启专注模式后四周通知标签依次模糊退场，月牙图标呼吸发光并启动二十五分钟倒计时。",
+  "categories": ["blocks"]
+}

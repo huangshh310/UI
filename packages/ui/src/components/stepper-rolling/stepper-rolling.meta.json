@@ -1,0 +1,6 @@
+{
+  "name": "stepper-rolling",
+  "title": "Rolling quantity stepper",
+  "description": "加减操作时数字如机械表盘般垂直滚转，总价同步计算且达到上下限边界时轻晃提示。",
+  "categories": ["forms"]
+}

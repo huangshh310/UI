@@ -1,0 +1,6 @@
+{
+  "name": "key-rotation",
+  "title": "Key rotation vault",
+  "description": "分步演示 API 密钥轮换的安全保险库，新密钥启用同时旧密钥进入宽限期并在下一步彻底吊销。",
+  "categories": ["blocks"]
+}

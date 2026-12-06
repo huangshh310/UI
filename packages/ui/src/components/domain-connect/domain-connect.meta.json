@@ -1,0 +1,6 @@
+{
+  "name": "domain-connect",
+  "title": "Step-by-step domain connection",
+  "description": "引导配置域名解析与证书签发的连接面板，逐条复制记录并验证时地图节点将随全球传播逐一点亮。",
+  "categories": ["blocks"]
+}

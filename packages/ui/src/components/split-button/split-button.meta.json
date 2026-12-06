@@ -1,6 +1,6 @@
 {
   "name": "split-button",
   "title": "Split Button",
-  "description": "A primary action fused with a trigger that opens a menu of related actions.",
+  "description": "将主操作按钮与关联动作下拉触发器融为一体的组合按钮。",
   "categories": ["buttons"]
 }

@@ -1,0 +1,6 @@
+{
+  "name": "responsive-site-header",
+  "title": "Mobile header menu",
+  "description": "手机端顶部导航栏点击汉堡图标时双线交叉为关闭符，栏体向下伸展依次落入导航链接与行动按钮。",
+  "categories": ["navigation"]
+}

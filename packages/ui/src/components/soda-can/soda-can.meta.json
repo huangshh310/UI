@@ -1,0 +1,6 @@
+{
+  "name": "soda-can",
+  "title": "Spin-and-open soda can",
+  "description": "支持横向拖拽旋转的 3D 圆柱饮料罐，可切换多种口味贴图并在拉环开启时冒出气泡。",
+  "categories": ["motion"]
+}

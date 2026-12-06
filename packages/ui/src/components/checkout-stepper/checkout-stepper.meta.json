@@ -1,0 +1,6 @@
+{
+  "name": "checkout-stepper",
+  "title": "Checkout steps",
+  "description": "串联购物车、配送、支付与完成的结账步骤条，推进时连接线注满色彩且当前步带呼吸光环。",
+  "categories": ["commerce"]
+}

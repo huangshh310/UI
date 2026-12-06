@@ -1,0 +1,6 @@
+{
+  "name": "flip-info-card",
+  "title": "Flip-around membership card",
+  "description": "支持 3D 拖拽翻转的会员卡，正面全息光泽随倾角流动，锁定后卡片转为灰度沉降状态。",
+  "categories": ["display"]
+}

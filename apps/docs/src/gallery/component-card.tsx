@@ -9,15 +9,23 @@ import { cliCommand } from "@/registry/registry";
 import { frameworkSupportLabel } from "@/registry/framework-support";
 import type { ComponentDoc } from "@/registry/registry.types";
 import { NewBadge } from "./new-badge";
+import { ViewportDemo } from "./viewport-demo";
 
 interface ComponentCardProps {
   component: ComponentDoc;
   index: number;
   isNew: boolean;
   wide?: boolean;
+  eager?: boolean;
 }
 
-export const ComponentCard = ({ component, index, isNew, wide = false }: ComponentCardProps) => {
+export const ComponentCard = ({
+  component,
+  index,
+  isNew,
+  wide = false,
+  eager = false,
+}: ComponentCardProps) => {
   const Demo = component.specimens[0]?.Demo;
 
   return (
@@ -32,13 +40,16 @@ export const ComponentCard = ({ component, index, isNew, wide = false }: Compone
         <CopyButton text={cliCommand(component)} label={`复制 ${component.name} 的安装命令`} />
       </div>
 
-      <div className="flex min-h-44 items-center justify-center px-5 pt-6 pb-4">
+      <div
+        style={wide ? undefined : ({ "--ux-fit-max-h": "260px" } as CSSProperties)}
+        className="flex min-h-56 flex-1 items-center justify-center px-5 pt-6 pb-4"
+      >
         <div className="relative z-10 flex w-full max-w-full min-w-0 justify-center">
-          {Demo ? <Demo /> : null}
+          {Demo ? <ViewportDemo Demo={Demo} eager={eager} /> : null}
         </div>
       </div>
 
-      <footer className="flex min-w-0 flex-col gap-1.5 px-4 pb-4">
+      <footer className="mt-auto flex min-w-0 flex-col gap-1.5 px-4 pb-4">
         <div className="flex items-center justify-between gap-3">
           <h3 className="truncate text-[15px] font-semibold tracking-tight text-foreground">
             <Link

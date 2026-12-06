@@ -1,0 +1,6 @@
+{
+  "name": "compass-calibration",
+  "title": "Compass calibration",
+  "description": "对比传感器读数与参考航向偏差的指南针组件，调整参考角度并点击校准即可将指针归零对齐。",
+  "categories": ["display"]
+}

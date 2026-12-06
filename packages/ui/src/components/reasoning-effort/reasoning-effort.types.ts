@@ -3,7 +3,7 @@
  */
 import type { ComponentProps } from "react";
 
-/** 推理思考深度档位（对标 AICSS Reasoning Effort） */
+/** 推理思考深度档位 */
 export type ReasoningEffortLevel = "low" | "medium" | "high" | "max";
 
 /** 展示变体：segmented 紧凑分段器、cards 详细档位卡 */

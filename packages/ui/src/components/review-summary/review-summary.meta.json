@@ -1,0 +1,6 @@
+{
+  "name": "review-summary",
+  "title": "Rating summary",
+  "description": "评价评分概览与分布条在入场时从零计数并按半星填充，悬停某星级条柱可高亮该行并显示具体评价人数。",
+  "categories": ["commerce"]
+}

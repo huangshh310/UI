@@ -1,0 +1,6 @@
+{
+  "name": "coupon-apply",
+  "title": "Apply a coupon",
+  "description": "输入优惠码后在券面重重盖上已应用印章、划掉原价并向下滚动显示折后价的优惠券输入框。",
+  "categories": ["commerce"]
+}

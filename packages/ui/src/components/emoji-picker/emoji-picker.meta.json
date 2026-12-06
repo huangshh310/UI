@@ -1,0 +1,6 @@
+{
+  "name": "emoji-picker",
+  "title": "Emoji picker",
+  "description": "位于聊天气泡下方的紧凑表情选择器，支持分类搜索与悬停放大，选中后飞入气泡角标。",
+  "categories": ["forms"]
+}

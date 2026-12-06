@@ -1,0 +1,6 @@
+{
+  "name": "sequencer",
+  "title": "Rhythm step sequencer",
+  "description": "支持底鼓、军鼓和踩镲的三行八步鼓机编曲器，点击步格即可编排节奏并播放。",
+  "categories": ["editors"]
+}

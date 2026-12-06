@@ -1,0 +1,6 @@
+{
+  "name": "plan-compare-table",
+  "title": "Plan comparison with differences only",
+  "description": "三档方案横向对比表支持表头吸顶与悬停整列高亮，开启仅看差异开关即可自动折叠完全相同的行。",
+  "categories": ["commerce"]
+}

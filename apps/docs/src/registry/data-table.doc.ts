@@ -11,7 +11,7 @@ export const DATA_TABLE_DOC: ComponentDoc = {
   name: "Data Table",
   description:
     "极简声明式数据表格，支持列排序、全局搜索与一键清除、分页、行选择、外观与密度变体、斑马纹及骨架加载。",
-  category: "forms",
+  category: "charts",
   registryName: "data-table",
   dependencies: [
     "@tanstack/react-table",

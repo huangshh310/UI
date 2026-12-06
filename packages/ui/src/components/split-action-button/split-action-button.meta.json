@@ -1,0 +1,6 @@
+{
+  "name": "split-action-button",
+  "title": "Split action button",
+  "description": "集成了主操作与下拉菜单的拆分按钮，选定方式后可直接触发按钮内嵌进度与完成态。",
+  "categories": ["buttons"]
+}

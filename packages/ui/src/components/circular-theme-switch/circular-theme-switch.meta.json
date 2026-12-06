@@ -1,0 +1,6 @@
+{
+  "name": "circular-theme-switch",
+  "title": "Circular-reveal dark mode",
+  "description": "从顶栏图标位置向外圆形扩散切换深浅色主题的开关，文字、卡片与图表配色同步实时切换。",
+  "categories": ["forms"]
+}

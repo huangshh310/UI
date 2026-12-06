@@ -1,0 +1,6 @@
+{
+  "name": "notification-priming",
+  "title": "Ask-first notification permission",
+  "description": "在请求浏览器通知权限前先以友好卡片征询意愿，点击开启后弹出顶部气泡指引用户点击允许。",
+  "categories": ["blocks"]
+}

@@ -1,0 +1,6 @@
+{
+  "name": "hover-preview-list",
+  "title": "Photo-following work list",
+  "description": "悬停大字项目列表时预览图随指针滞后跟随并随移动方向微倾，切换行时图片条同步平滑上下滑动。",
+  "categories": ["motion"]
+}

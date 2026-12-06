@@ -1,0 +1,6 @@
+{
+  "name": "mention-comment",
+  "title": "Mention list that follows @",
+  "description": "评论框输入 @ 时在光标处弹出成员列表并高亮匹配字母，选中后插入正文并更新下方通知头像。",
+  "categories": ["forms"]
+}

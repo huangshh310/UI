@@ -1,6 +1,6 @@
 {
   "name": "liquid-toggle",
   "title": "Liquid Toggle",
-  "description": "A switch whose thumb stretches like a liquid drop as it travels.",
-  "categories": ["buttons"]
+  "description": "滑块在切换行程中如液滴般拉伸回弹的弹性开关。",
+  "categories": ["forms"]
 }

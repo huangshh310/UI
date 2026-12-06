@@ -11,7 +11,7 @@ export const ADVANCED_DATA_TABLE_DOC: ComponentDoc = {
   name: "Advanced Data Table",
   description:
     "支持多选分面筛选、毛玻璃列显隐弹层、行密度切换、斑马纹、骨架态、批量动作栏与 CSV 导出的高级数据表格。",
-  category: "forms",
+  category: "charts",
   registryName: "advanced-data-table",
   dependencies: [
     "@base-ui/react",

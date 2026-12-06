@@ -34,7 +34,7 @@ export interface AiChatMessage {
   content: string;
   /** 消息上方居中水平分隔提示（如 "已切换至 Nova 3 Max" / "今天"） */
   divider?: string;
-  /** 可折叠思考轨迹（对标 HextaUI Thought for 3s 竖向时间轴） */
+  /** 可折叠思考轨迹（竖向时间轴） */
   thinking?: AiChatThinking;
   /** 联网搜索摘要行 */
   webSearch?: AiChatWebSearch;
@@ -61,7 +61,7 @@ export interface AiChatThreadProps {
   initialMessages?: AiChatMessage[];
   /** 底部快捷追问建议词 */
   followUps?: string[];
-  /** 是否显示 HextaUI 风格的底部悬浮追问输入条，默认 true */
+  /** 是否显示底部悬浮追问输入条，默认 true */
   showComposer?: boolean;
   /** 底部输入条占位提示，默认 "继续追问…" */
   composerPlaceholder?: string;

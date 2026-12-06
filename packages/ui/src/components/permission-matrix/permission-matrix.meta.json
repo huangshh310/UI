@@ -1,0 +1,6 @@
+{
+  "name": "permission-matrix",
+  "title": "Role permission matrix",
+  "description": "角色权限矩阵表用于按角色开关查看、编辑与分享权限，点击单元格即可切换且所有者核心权限锁定。",
+  "categories": ["blocks"]
+}

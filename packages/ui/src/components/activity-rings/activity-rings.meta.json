@@ -1,0 +1,6 @@
+{
+  "name": "activity-rings",
+  "title": "Activity rings that lap",
+  "description": "三层活动圆环依次向内填充并支持超额套圈，切换星期时数值与环长联动平滑过渡。",
+  "categories": ["charts"]
+}

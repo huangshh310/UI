@@ -1,0 +1,6 @@
+{
+  "name": "code-fold",
+  "title": "Foldable code blocks",
+  "description": "支持按函数逐块折叠与展开的代码编辑器，折叠函数体后左侧行号自动跳过隐藏行保持准确。",
+  "categories": ["editors"]
+}

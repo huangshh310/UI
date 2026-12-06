@@ -1,0 +1,6 @@
+{
+  "name": "dot-grid-wave",
+  "title": "Dot grid waves from the cursor",
+  "description": "指针掠过点阵时触发局部色彩波纹扩散，点击画布则释放全场叠加扩散的脉冲波。",
+  "categories": ["motion"]
+}

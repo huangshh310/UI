@@ -1,0 +1,6 @@
+{
+  "name": "spring-tuner",
+  "title": "Spring tuning bench",
+  "description": "可实时调节刚度与阻尼的弹簧物理调试台，拖拽滑块释放后下方同步绘制位移波形。",
+  "categories": ["motion"]
+}

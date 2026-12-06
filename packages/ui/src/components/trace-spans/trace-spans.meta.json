@@ -1,0 +1,6 @@
+{
+  "name": "trace-spans",
+  "title": "Trace span breakdown",
+  "description": "将单次请求拆解为嵌套调用跨度的链路追踪视图，点击任意横条即可高亮该阶段并显示耗时详情。",
+  "categories": ["charts"]
+}

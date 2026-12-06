@@ -1,0 +1,6 @@
+{
+  "name": "otp-code-input",
+  "title": "6-digit code input",
+  "description": "六位验证码输入框逐格弹出数字并自动跳格，填满后触发波浪校验，通过变绿失败则震动清空。",
+  "categories": ["forms"]
+}

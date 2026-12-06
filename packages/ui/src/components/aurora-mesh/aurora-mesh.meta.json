@@ -1,0 +1,6 @@
+{
+  "name": "aurora-mesh",
+  "title": "Cursor-following aurora background",
+  "description": "五层极光色块随指针缓慢漂移并带颗粒质感，切换色板时背景色彩柔和渐融过渡。",
+  "categories": ["motion"]
+}

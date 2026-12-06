@@ -1,5 +1,5 @@
 /**
- * AiChatThread 视觉变体与内置 HextaUI 风格示例对话。
+ * AiChatThread 视觉变体与内置示例对话。
  */
 import { cva } from "class-variance-authority";
 import type { AiChatMessage } from "./ai-chat-thread.types.js";

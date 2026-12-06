@@ -1,0 +1,6 @@
+{
+  "name": "pricing-three-tier",
+  "title": "Plan switch",
+  "description": "月付年付单卡切换器，切至年付时开关滑块平滑移动，价格数字如里程表般滚动并弹出优惠月份徽章。",
+  "categories": ["commerce"]
+}

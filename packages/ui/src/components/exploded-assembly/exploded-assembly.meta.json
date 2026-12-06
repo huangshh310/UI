@@ -1,0 +1,6 @@
+{
+  "name": "exploded-assembly",
+  "title": "Device that assembles on scroll",
+  "description": "手机各硬件层以爆炸图悬浮并附带标注，向下滚动页面时逐层锁合组装并点亮屏幕。",
+  "categories": ["motion"]
+}

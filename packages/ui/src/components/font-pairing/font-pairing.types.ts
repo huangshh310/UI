@@ -1,0 +1,6 @@
+/**
+ * FontPairing 的类型定义。
+ */
+import type { UxElementProps } from "../ux-element/index.js";
+
+export type FontPairingProps = Omit<UxElementProps, "spec">;

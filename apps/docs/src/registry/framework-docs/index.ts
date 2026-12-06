@@ -2,9 +2,19 @@
  * 按框架生成共享内核文档。
  * SSR 结构保持一致，但事件绑定、模板语法与 JSX void elements 必须按框架真实生成。
  */
-import { hasWebComponentKernel, type FrameworkId } from "../framework-support";
+import {
+  hasWebComponentKernel,
+  isUxWebComponentSlug,
+  type FrameworkId,
+  type WebComponentKernelSlug,
+} from "../framework-support";
 import { KERNEL_COMPONENT_DOCS } from "./components";
-import type { FrameworkDoc, KernelFrameworkId, KernelInteraction } from "./types";
+import type {
+  FrameworkDoc,
+  KernelComponentDoc,
+  KernelFrameworkId,
+  KernelInteraction,
+} from "./types";
 
 export const KERNEL_PACKAGE = "@matt-ui/web-components";
 
@@ -163,11 +173,73 @@ const usageFor = (
   return webUsage(markup, kernel.interaction);
 };
 
+const UX_KERNEL_SHARED_API = [
+  {
+    name: "theme",
+    type: '"light" | "dark"',
+    defaultValue: "-",
+    description: "局部覆盖浅色或深色主题；省略时跟随宿主文档主题。",
+  },
+  {
+    name: "reduced-motion",
+    type: "boolean",
+    defaultValue: "false",
+    description: "存在该属性时强制启用减少动态效果模式；默认跟随系统偏好。",
+  },
+  {
+    name: "fit",
+    type: "boolean",
+    defaultValue: "false",
+    description: "按宿主容器尺寸等比自适应缩放，避免在窄容器中溢出。",
+  },
+];
+
+const UX_KERNEL_ACCESSIBILITY = [
+  "与 canonical React 版本共享完全一致的 DOM 语义标签、ARIA 属性与键盘交互。",
+  "响应 prefers-reduced-motion: reduce 与 reduced-motion 属性，动态效果立即收敛。",
+  "卸载时在 disconnectedCallback 中自动清理所有全局事件监听、定时器与 Observer。",
+];
+
+const buildUxKernelDoc = (slug: string): KernelComponentDoc => {
+  const tag = `matt-${slug}`;
+  return {
+    summary: `基于 @matt-ui/web-components 的跨框架共享自定义元素 <${tag}>，与 canonical React 版本共用相同的结构、Token 与交互行为，原生支持 Web、Vue、Svelte、Solid、Angular 与 React。`,
+    markup: `<${tag}></${tag}>`,
+    sourceFiles: ["ux-element.ts", "ux-runtime.ts"],
+    api: [
+      {
+        name: tag,
+        type: "HTMLElement",
+        defaultValue: "-",
+        description: "自定义元素标签名；导入对应框架适配入口后在浏览器自动注册。",
+      },
+      ...UX_KERNEL_SHARED_API,
+    ],
+    examples: [
+      {
+        slug: `${slug}-web-basic`,
+        name: "默认用法",
+        description: `直接渲染 <${tag}> 自定义元素，自动继承宿主文档的浅色/深色主题。`,
+        markup: `<${tag}></${tag}>`,
+      },
+      {
+        slug: `${slug}-web-dark`,
+        name: "局部深色主题",
+        description: '通过 theme="dark" 在局部区域独立呈现深色主题效果。',
+        markup: `<${tag} theme="dark"></${tag}>`,
+      },
+    ],
+    accessibility: UX_KERNEL_ACCESSIBILITY,
+  };
+};
+
 /** 返回某组件在指定共享内核框架中的文档；React 或缺失内核时返回 undefined */
 export const frameworkDoc = (slug: string, framework: FrameworkId): FrameworkDoc | undefined => {
   if (framework === "react") return undefined;
   if (!hasWebComponentKernel(slug)) return undefined;
-  const kernel = KERNEL_COMPONENT_DOCS[slug];
+  const kernel = isUxWebComponentSlug(slug)
+    ? buildUxKernelDoc(slug)
+    : KERNEL_COMPONENT_DOCS[slug as WebComponentKernelSlug];
   const id: KernelFrameworkId = framework;
   return {
     ...kernel,

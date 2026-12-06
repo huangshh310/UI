@@ -1,0 +1,6 @@
+{
+  "name": "document-replace",
+  "title": "Find and replace",
+  "description": "实时高亮正文中所有匹配词并支持一键全部替换的查找替换面板，大幅简化文本批量修订操作。",
+  "categories": ["editors"]
+}

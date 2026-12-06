@@ -1,0 +1,6 @@
+{
+  "name": "shared-element-detail",
+  "title": "Card that expands into detail",
+  "description": "点击卡片原地平滑放大铺满屏幕展开详情，关闭时沿原路径收缩回列表卡片位置。",
+  "categories": ["overlays"]
+}

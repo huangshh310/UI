@@ -1,0 +1,6 @@
+{
+  "name": "dropdown-menu-stagger",
+  "title": "Account switcher menu",
+  "description": "点击底部账号胶囊向上展开工作区菜单，菜单项依次浮现且高亮条随指针流畅跟随。",
+  "categories": ["navigation"]
+}

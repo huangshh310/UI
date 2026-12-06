@@ -1,0 +1,6 @@
+{
+  "name": "range-date-picker",
+  "title": "Date range calendar",
+  "description": "日期区间日历在选定起止日前使色带随光标延伸，锁定后同步更新顶部双框并在切月时横向滑动切换。",
+  "categories": ["forms"]
+}

@@ -1,0 +1,6 @@
+{
+  "name": "section-color-shift",
+  "title": "Background that shifts per section",
+  "description": "随页面滚动平滑过渡整屏背景色调，居中固定的罐体同步旋转并切换口味标签。",
+  "categories": ["motion"]
+}

@@ -1,0 +1,6 @@
+{
+  "name": "number-pagination",
+  "title": "Pagination",
+  "description": "等宽七槽数字分页条，当前页高亮胶囊随切换弹性滑移，翻页窗口滚动更新且首尾按钮自动置灰。",
+  "categories": ["navigation"]
+}

@@ -1,0 +1,6 @@
+{
+  "name": "range-slider-bubble",
+  "title": "Tilting value bubble slider",
+  "description": "动态倾角气泡滑块在快速拖动时数值气泡随速度反向倾斜，停稳后弹性回正并联动更新进度条与刻度。",
+  "categories": ["forms"]
+}

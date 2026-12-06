@@ -1,0 +1,6 @@
+{
+  "name": "split-curtain-menu",
+  "title": "Split-curtain menu",
+  "description": "悬停或聚焦菜单文字时字母上下幕布裂开，露出夹层说明且开口幅度随指针位置变化。",
+  "categories": ["navigation"]
+}

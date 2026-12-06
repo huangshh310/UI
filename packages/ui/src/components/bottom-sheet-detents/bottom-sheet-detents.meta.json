@@ -1,0 +1,6 @@
+{
+  "name": "bottom-sheet-detents",
+  "title": "Bottom sheet with three detents",
+  "description": "支持三段停靠高度的底部抽屉，拖拽跟手并结合惯性弹性吸附，完全展开时背景微缩变暗。",
+  "categories": ["overlays"]
+}

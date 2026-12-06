@@ -1,0 +1,6 @@
+{
+  "name": "inline-alert-dismiss",
+  "title": "Collapsing inline alerts",
+  "description": "可折叠关闭的内联告警列表，移除条目时下方告警平滑补位，错误行支持展开日志并在清空后恢复。",
+  "categories": ["overlays"]
+}

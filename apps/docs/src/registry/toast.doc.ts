@@ -6,7 +6,7 @@ export const TOAST_DOC: ComponentDoc = {
   slug: "toast",
   name: "Toast",
   description: "磨砂悬浮堆叠通知系统，内置柔光状态图标、动作按钮、悬停暂停与多方位停靠。",
-  category: "display",
+  category: "overlays",
   registryName: "toast",
   dependencies: ["@base-ui/react", "lucide-react"],
   usage: `import { ToastProvider, useToast } from "@/components/ui/toast";

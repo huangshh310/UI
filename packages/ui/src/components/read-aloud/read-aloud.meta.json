@@ -1,0 +1,6 @@
+{
+  "name": "read-aloud",
+  "title": "Read aloud",
+  "description": "逐词同步高亮朗读播放器，播放时文字按语速从左向右填色并伴随下划线推进，点击任意单词可跳转。",
+  "categories": ["display"]
+}

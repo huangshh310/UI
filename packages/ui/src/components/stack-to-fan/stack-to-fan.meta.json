@@ -1,0 +1,6 @@
+{
+  "name": "stack-to-fan",
+  "title": "Photo stack that fans out",
+  "description": "悬停轻度扇形展开的拍立得叠片，点击铺开为整齐网格，再点任意照片重新收拢置顶。",
+  "categories": ["display"]
+}

@@ -1,0 +1,6 @@
+{
+  "name": "feature-vote-board",
+  "title": "Feature request board that reorders on votes",
+  "description": "产品需求投票看板，投票后票数滚动增加并依据排名自动上移重排，同时附带进度徽章。",
+  "categories": ["blocks"]
+}

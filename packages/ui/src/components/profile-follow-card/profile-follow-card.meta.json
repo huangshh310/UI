@@ -1,0 +1,6 @@
+{
+  "name": "profile-follow-card",
+  "title": "Follow profile card",
+  "description": "个人资料关注卡片点击关注后转为已关注状态并滚动变更数字，下方列表同步切换为相似用户推荐。",
+  "categories": ["display"]
+}

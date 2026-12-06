@@ -1,0 +1,6 @@
+{
+  "name": "channel-mixer",
+  "title": "Three-channel mixer",
+  "description": "人声、配乐与环境音三通道混音器，拖动推子调节音量比例或点击通道名称快速切换静音。",
+  "categories": ["editors"]
+}

@@ -1,0 +1,6 @@
+{
+  "name": "achievement-badges",
+  "title": "Glowing unlockable badges",
+  "description": "解锁成就徽章时进度条蓄满、挂锁弹飞并迸发扫光火花，已解锁徽章支持点击翻转。",
+  "categories": ["motion"]
+}

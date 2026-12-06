@@ -1,0 +1,6 @@
+{
+  "name": "regression-drag",
+  "title": "Drag-to-refit regression line",
+  "description": "可拖拽重拟合回归散点图，拖动数据点时回归线与置信带弹性倾斜并重算公式，开启残差可示偏离程度。",
+  "categories": ["charts"]
+}

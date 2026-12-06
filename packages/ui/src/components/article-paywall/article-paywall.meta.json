@@ -1,0 +1,6 @@
+{
+  "name": "article-paywall",
+  "title": "Mid-article membership paywall",
+  "description": "长文读至中段自然渐隐截断并弹出会员付费墙，支持月付年付切换与一键解锁全文。",
+  "categories": ["commerce"]
+}

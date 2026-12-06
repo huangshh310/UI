@@ -1,0 +1,6 @@
+{
+  "name": "theme-mode-toggle",
+  "title": "Day–night dark mode toggle",
+  "description": "内置昼夜天色画面的暗黑模式开关，点击后太阳化作月牙，云朵沉落同时星光闪耀且不受外部主题影响。",
+  "categories": ["forms"]
+}

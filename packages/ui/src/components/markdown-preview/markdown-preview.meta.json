@@ -1,0 +1,6 @@
+{
+  "name": "markdown-preview",
+  "title": "Markdown twin note",
+  "description": "单页双面 Markdown 笔记，点击编辑即可在原地切换源码编辑态与标题列表渲染预览态。",
+  "categories": ["editors"]
+}

@@ -1,0 +1,6 @@
+{
+  "name": "payment-methods",
+  "title": "Payment method",
+  "description": "结账支付方式单选卡片组，展示银行卡与多种本地电子钱包标识，选框随切换弹性滑移并点亮圆点。",
+  "categories": ["commerce"]
+}

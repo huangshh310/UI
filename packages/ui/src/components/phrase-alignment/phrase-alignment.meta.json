@@ -1,0 +1,6 @@
+{
+  "name": "phrase-alignment",
+  "title": "Translation phrase pairing",
+  "description": "双语短语翻译对齐工具，先点选左侧源语言短语再点击右侧对应译文，即可赋予相同序号完成配对。",
+  "categories": ["editors"]
+}

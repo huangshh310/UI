@@ -1,0 +1,6 @@
+{
+  "name": "radar-comparison",
+  "title": "Overlapping skill radar",
+  "description": "五维能力对比雷达图叠加呈现两位成员的数据轮廓，点击下方图例可切换置前成员并突显其最强能力项。",
+  "categories": ["charts"]
+}

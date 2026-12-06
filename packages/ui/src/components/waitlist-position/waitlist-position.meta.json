@@ -1,0 +1,6 @@
+{
+  "name": "waitlist-position",
+  "title": "Waitlist position that moves up with referrals",
+  "description": "填写邮箱加入内测候补后卡片翻转公布当前排位，每成功邀请一位好友即可前移一百名并滑移圆点。",
+  "categories": ["commerce"]
+}

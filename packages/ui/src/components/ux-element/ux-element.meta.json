@@ -1,0 +1,6 @@
+{
+  "name": "ux-element",
+  "title": "UX Element Host",
+  "description": "自包含交互组件的 React 宿主运行时，提供主题 Token 桥接、作用域样式去重与严格模式资源回收。",
+  "categories": ["display"]
+}

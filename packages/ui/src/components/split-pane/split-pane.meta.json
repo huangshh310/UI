@@ -1,0 +1,6 @@
+{
+  "name": "split-pane",
+  "title": "Split workspace",
+  "description": "支持文档与预览并排展示的分栏工作区，可通过拖拽分割线或键盘方向键调整比例。",
+  "categories": ["editors"]
+}

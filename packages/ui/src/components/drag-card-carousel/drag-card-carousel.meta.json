@@ -1,0 +1,6 @@
+{
+  "name": "drag-card-carousel",
+  "title": "Drag-and-snap card carousel",
+  "description": "支持惯性拖拽与自动吸附的横向卡片轮播，配合顶部箭头与底部进度条实时指示位置。",
+  "categories": ["display"]
+}

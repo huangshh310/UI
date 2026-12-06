@@ -2,7 +2,7 @@
 
 /**
  * AiImageReveal 画布驱动与图像预加载 Hook：
- * 等待态渲染 AICSS 风格径向呼吸点阵矩阵，图像就绪后平滑过渡至柔焦采样凝聚与高清显影。
+ * 等待态渲染径向呼吸点阵矩阵，图像就绪后平滑过渡至柔焦采样凝聚与高清显影。
  */
 import { useEffect, useLayoutEffect, useState } from "react";
 import type { AiImageRevealPhase } from "./ai-image-reveal.types.js";
@@ -27,7 +27,7 @@ const isDarkDocument = () => {
   return window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? false;
 };
 
-/** 绘制对标 AICSS Image Processing 的精密径向呼吸圆点矩阵 */
+/** 绘制精密径向呼吸圆点矩阵 */
 const drawRadialDotMatrix = (
   ctx: CanvasRenderingContext2D,
   w: number,

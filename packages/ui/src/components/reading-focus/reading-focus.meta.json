@@ -1,0 +1,6 @@
+{
+  "name": "reading-focus",
+  "title": "Sentence-following reading focus",
+  "description": "句级聚焦阅读特效仅让当前句子保持清晰而淡化其余内容，左侧指示条随句高弹性滑移并更新句序计数。",
+  "categories": ["motion"]
+}

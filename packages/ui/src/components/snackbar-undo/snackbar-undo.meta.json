@@ -1,0 +1,6 @@
+{
+  "name": "snackbar-undo",
+  "title": "Swipe-to-delete with undo",
+  "description": "左滑行条目即可触发折叠删除，底部弹出带倒计时圆环的通知条并支持一键撤销恢复。",
+  "categories": ["overlays"]
+}

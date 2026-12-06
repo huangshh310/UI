@@ -1,0 +1,6 @@
+{
+  "name": "editorial-hover-reveal",
+  "title": "Layered editorial card",
+  "description": "具备多层景深视差的编辑推荐卡片，悬停时标题上移并展开内容摘要与阅读按钮。",
+  "categories": ["display"]
+}

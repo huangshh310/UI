@@ -1,0 +1,6 @@
+{
+  "name": "currency-input-tick",
+  "title": "Money transfer amount",
+  "description": "仅让变动数字从下方弹入并自动插入千分位的转账金额框，超额时整行变红抖动并锁定发送。",
+  "categories": ["forms"]
+}

@@ -1,0 +1,6 @@
+{
+  "name": "ranked-ballot",
+  "title": "Ranked ballot",
+  "description": "排序选择投票面板支持在投票前通过箭头调整各选项的优先顺位，提交后按顺位权重自动计分排名。",
+  "categories": ["blocks"]
+}

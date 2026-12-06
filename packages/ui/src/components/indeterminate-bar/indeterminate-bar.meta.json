@@ -1,0 +1,6 @@
+{
+  "name": "indeterminate-bar",
+  "title": "Queue bar turning into progress",
+  "description": "从不确定排队状态平滑过渡为真实进度的构建条，日志逐行变绿打勾并同步切换状态徽章配色。",
+  "categories": ["display"]
+}

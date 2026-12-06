@@ -1,0 +1,6 @@
+{
+  "name": "drum-time-picker",
+  "title": "Rolling drum time picker",
+  "description": "三列圆柱滚轮选择器带来 3D 弧面透视滚动体验，松手自动吸附并实时更新剩余时长。",
+  "categories": ["forms"]
+}

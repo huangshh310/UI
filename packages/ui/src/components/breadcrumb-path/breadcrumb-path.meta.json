@@ -1,0 +1,6 @@
+{
+  "name": "breadcrumb-path",
+  "title": "Breadcrumb path",
+  "description": "支持单行路径跳转的嵌套文件夹面包屑，点击上级目录向上回溯并可从下方进入子目录。",
+  "categories": ["navigation"]
+}

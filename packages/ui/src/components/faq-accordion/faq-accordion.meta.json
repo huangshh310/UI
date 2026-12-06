@@ -1,0 +1,6 @@
+{
+  "name": "faq-accordion",
+  "title": "FAQ accordion",
+  "description": "手风琴式常见问题面板，点击问题时展开回答并将加号平滑旋转为减号，保持单项展开。",
+  "categories": ["commerce"]
+}

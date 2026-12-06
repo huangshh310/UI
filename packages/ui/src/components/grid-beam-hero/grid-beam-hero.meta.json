@@ -1,0 +1,6 @@
+{
+  "name": "grid-beam-hero",
+  "title": "Grid-beam hero background",
+  "description": "暗色首屏背景中光束沿网格线纵横穿梭拖尾，指针移动时会仅点亮周围的局部网格线条。",
+  "categories": ["commerce"]
+}

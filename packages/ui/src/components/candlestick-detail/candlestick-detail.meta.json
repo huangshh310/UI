@@ -1,0 +1,6 @@
+{
+  "name": "candlestick-detail",
+  "title": "Daily candlesticks",
+  "description": "展示五个交易日开盘、最高、最低与收盘价的 K 线图，点击单根柱体即可查看当日明细。",
+  "categories": ["charts"]
+}

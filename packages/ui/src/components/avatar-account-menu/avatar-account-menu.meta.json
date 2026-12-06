@@ -1,0 +1,6 @@
+{
+  "name": "avatar-account-menu",
+  "title": "Account menu",
+  "description": "从用户头像处弹性展开的账户操作菜单，菜单项依次浮现并支持键盘导航与折叠收起。",
+  "categories": ["navigation"]
+}

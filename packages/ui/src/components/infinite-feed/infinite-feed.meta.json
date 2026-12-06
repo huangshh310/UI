@@ -1,0 +1,6 @@
+{
+  "name": "infinite-feed",
+  "title": "Endlessly appending feed",
+  "description": "触底自动加载新卡片的无限信息流，上方积攒新动态时滑出提示胶囊，点击可平滑回顶并高亮新帖。",
+  "categories": ["motion"]
+}

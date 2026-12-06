@@ -1,6 +1,6 @@
 {
   "name": "code-snippet-deck",
   "title": "Code Snippet Deck",
-  "description": "A multi-language code snippet deck with editable parameters substituted into every snippet.",
-  "categories": ["buttons"]
+  "description": "支持多语言切换与可编辑参数实时替换的代码片段卡片组。",
+  "categories": ["editors"]
 }

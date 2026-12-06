@@ -1,0 +1,6 @@
+{
+  "name": "terms-scroll-consent",
+  "title": "Read-to-agree terms",
+  "description": "阅读进度随条款滚动填充边框，滑到底部后解锁必选勾选框并依次勾亮同意按钮。",
+  "categories": ["blocks"]
+}

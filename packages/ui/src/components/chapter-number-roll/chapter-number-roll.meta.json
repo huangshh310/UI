@@ -1,0 +1,6 @@
+{
+  "name": "chapter-number-roll",
+  "title": "Rolling chapter numbers",
+  "description": "随右侧正文滚动连续滚动的巨型章节数字，搭配下方阅读进度环与向上滑入的章节标题。",
+  "categories": ["motion"]
+}

@@ -1,6 +1,6 @@
 {
   "name": "magnetic-button",
   "title": "Magnetic Button",
-  "description": "A button pulled toward the cursor by a spring and released when the pointer leaves.",
+  "description": "由弹簧物理驱动、随指针靠近轻柔吸附并在离开后回弹归位的磁吸按钮。",
   "categories": ["buttons"]
 }

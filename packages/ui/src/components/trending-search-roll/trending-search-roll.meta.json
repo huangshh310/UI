@@ -1,0 +1,6 @@
+{
+  "name": "trending-search-roll",
+  "title": "Rolling trending searches",
+  "description": "搜索框下方滚动播放实时热搜词条与排名标记，点击展开前十榜单并在更新时动态换位且支持填入。",
+  "categories": ["forms"]
+}

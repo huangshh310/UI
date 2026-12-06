@@ -1,0 +1,6 @@
+{
+  "name": "mega-menu-morph",
+  "title": "Morphing mega menu",
+  "description": "顶部菜单悬停切换时，下拉面板平滑变形并滑移至对应菜单下方，内部内容随移动方向横移。",
+  "categories": ["navigation"]
+}

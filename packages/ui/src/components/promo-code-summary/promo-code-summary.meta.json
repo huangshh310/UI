@@ -1,0 +1,6 @@
+{
+  "name": "promo-code-summary",
+  "title": "Order summary that recalculates with a promo code",
+  "description": "结账订单优惠码结算框支持输错晃动报错，应用有效码后折叠为标签并划掉原价实时重算省钱总额。",
+  "categories": ["commerce"]
+}

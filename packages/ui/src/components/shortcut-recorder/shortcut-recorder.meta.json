@@ -1,0 +1,6 @@
+{
+  "name": "shortcut-recorder",
+  "title": "Shortcut recorder",
+  "description": "通过直接按键录制快捷键的输入框，点击键帽并按下修饰组合键即可完成绑定。",
+  "categories": ["forms"]
+}

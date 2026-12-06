@@ -1,0 +1,6 @@
+{
+  "name": "sort-flip-list",
+  "title": "Sort list with flying rows",
+  "description": "切换排序规则时列表行按升降分层平滑飞移重排，并按移动跨度高亮当前排序数值。",
+  "categories": ["display"]
+}

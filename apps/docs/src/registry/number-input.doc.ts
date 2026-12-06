@@ -8,7 +8,7 @@ export const NUMBER_INPUT_DOC: ComponentDoc = {
   name: "Number Input",
   description:
     "精密数值步进输入框，支持 default / filled / stepper 变体、三档尺寸、前后缀单位、标签拖拽微调与校验态。",
-  category: "navigation",
+  category: "forms",
   registryName: "number-input",
   dependencies: ["@base-ui/react", "class-variance-authority", "lucide-react"],
   usage: `import { NumberInput } from "@/components/ui/number-input";

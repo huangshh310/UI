@@ -1,0 +1,6 @@
+{
+  "name": "support-chat-widget",
+  "title": "Support chat from a launcher bubble",
+  "description": "从右下角气泡原地展开的客服聊天窗，支持快捷提问自动回复帮助卡片及转接人工坐席。",
+  "categories": ["blocks"]
+}

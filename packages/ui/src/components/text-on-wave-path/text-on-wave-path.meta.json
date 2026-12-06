@@ -1,0 +1,6 @@
+{
+  "name": "text-on-wave-path",
+  "title": "Text flowing along a wave",
+  "description": "沿起伏波浪曲线持续流动的字符路径动画，输入任意文字并调节波幅与流速即可实时重绘。",
+  "categories": ["motion"]
+}

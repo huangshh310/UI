@@ -1,0 +1,6 @@
+{
+  "name": "site-footer",
+  "title": "Footer",
+  "description": "包含品牌标识、分组链接与社交图标的页脚，悬停时下划线展开且图标上浮变色。",
+  "categories": ["navigation"]
+}

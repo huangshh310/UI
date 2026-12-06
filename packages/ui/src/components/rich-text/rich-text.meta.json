@@ -1,0 +1,6 @@
+{
+  "name": "rich-text",
+  "title": "Selection formatting",
+  "description": "富文本选区格式化工具栏可对所选文字或整段应用加粗、斜体与对齐方式，各按钮实时同步当前样式态。",
+  "categories": ["editors"]
+}

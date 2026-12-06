@@ -1,0 +1,6 @@
+{
+  "name": "diff-hunk",
+  "title": "Change hunk review",
+  "description": "用于逐块审阅代码变更的 Diff 审阅面板，点击采纳或保留原版即可立刻清理对应增删行。",
+  "categories": ["editors"]
+}

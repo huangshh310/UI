@@ -1,0 +1,6 @@
+{
+  "name": "drag-to-trash",
+  "title": "Drag-to-trash bin",
+  "description": "将文件拖近废纸篓时盖子会微张，松手后吸入计数并支持一键撤销还原到原位。",
+  "categories": ["blocks"]
+}

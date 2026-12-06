@@ -344,7 +344,7 @@ const DEFAULT_SUBAGENTS_CFG = {
 };
 
 /**
- * 并行子代理监控列表，对标 HextaUI Subagents：
+ * 并行子代理监控列表：
  * 展示运行态发光微球、队列态虚线圈、模型标识、工具调用次数与逐条/批量中止控制。
  */
 export function AiSubagents(props: AiSubagentsProps) {

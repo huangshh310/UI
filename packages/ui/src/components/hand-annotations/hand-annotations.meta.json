@@ -1,0 +1,6 @@
+{
+  "name": "hand-annotations",
+  "title": "Hand-drawn annotations",
+  "description": "为句子关键词绘制带双遍笔触的手绘下划线、圆圈、方框与删除线，切换样式会逆向擦除重绘。",
+  "categories": ["motion"]
+}

@@ -1,6 +1,6 @@
 {
   "name": "button",
   "title": "Button",
-  "description": "A native button with seven variants, four sizes and a loading state that blocks repeat activation while staying focusable.",
+  "description": "支持七种变体、四种尺寸与防重复触发加载态的原生按钮，加载期间仍保持可聚焦。",
   "categories": ["buttons"]
 }

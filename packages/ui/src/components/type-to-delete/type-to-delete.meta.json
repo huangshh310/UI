@@ -1,0 +1,6 @@
+{
+  "name": "type-to-delete",
+  "title": "Type-the-name delete confirmation",
+  "description": "危险操作删除确认弹窗，需准确输入项目全称逐字点亮校验后方可执行，删除后卡片碎片消散并留撤销。",
+  "categories": ["overlays"]
+}

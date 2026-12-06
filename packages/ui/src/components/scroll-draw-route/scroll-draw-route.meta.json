@@ -1,0 +1,6 @@
+{
+  "name": "scroll-draw-route",
+  "title": "Scroll-drawn travel route",
+  "description": "滚动绘制旅行航线特效随页面下滚逐步绘出路径并引导飞机转向飞行，到达站点时自动展开城市与日期卡。",
+  "categories": ["motion"]
+}

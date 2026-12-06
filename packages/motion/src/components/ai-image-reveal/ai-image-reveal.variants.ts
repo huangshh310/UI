@@ -1,5 +1,5 @@
 /**
- * AiImageReveal 的样式映射（纯类型化 Tailwind 查表，对标 AICSS / BeautifulUI 极简克制单色语言）。
+ * AiImageReveal 的样式映射（纯类型化 Tailwind 查表，极简克制单色风格）。
  */
 import type { AiImageRevealRadius, AiImageRevealVariant } from "./ai-image-reveal.types.js";
 
@@ -27,6 +27,6 @@ export const REVEAL_STAGE_RADIUS: Record<AiImageRevealRadius, string> = {
 export const REVEAL_MEDIA_CHIP =
   "border border-solid border-white/15 bg-neutral-950/76 text-white backdrop-blur-md";
 
-/** 等待态画布内的极简等宽角标（对标 AICSS 1024 × 1024 微标） */
+/** 等待态画布内的极简等宽角标 */
 export const REVEAL_WAIT_CHIP =
   "border border-solid border-black/[0.06] bg-white/90 text-neutral-700 backdrop-blur-sm dark:border-white/[0.08] dark:bg-white/[0.08] dark:text-neutral-300";
