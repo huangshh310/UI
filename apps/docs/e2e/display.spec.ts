@@ -32,6 +32,18 @@ test("Alert 可关闭按钮正常收起横幅", async ({ page }) => {
   await expect(block.getByText("发现 1 个待更新的锁版本依赖")).toBeHidden();
 });
 
+test("Alert accent 不使用加粗左侧色条作为状态标识", async ({ page }) => {
+  await page.goto("/components/alert");
+  const accent = page.locator('[data-slot="alert"][data-appearance="accent"]').first();
+
+  await expect(accent).toBeVisible();
+  const borders = await accent.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return { left: style.borderLeftWidth, top: style.borderTopWidth };
+  });
+  expect(borders.left).toBe(borders.top);
+});
+
 for (const slug of DISPLAY_SLUGS) {
   for (const theme of ["light", "dark"] as const) {
     test(`${slug} 的详情页在${theme === "light" ? "浅色" : "深色"}主题下没有 axe 违规`, async ({

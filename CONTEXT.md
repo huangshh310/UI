@@ -27,7 +27,7 @@ _Avoid_：文字色
 _Avoid_：强调色、品牌色、accent
 
 **accent**：
-悬停、选中等交互反馈所用的弱表面，语义与 shadcn 的 accent 相同。
+悬停、选中等交互反馈所用的弱表面。
 _Avoid_：强调色（会与信号色混淆）
 
 **刻度**：
@@ -53,7 +53,7 @@ _Avoid_：主文件、barrel
 _Avoid_：模板、页面
 
 **Registry**：
-以 shadcn Registry 协议描述的源码分发目录，使用者通过它把组件源码复制进自己的项目。
+以 matt-ui Registry 协议描述的源码分发目录，使用者通过它把组件源码复制进自己的项目。
 _Avoid_：组件市场
 
 **示例**：

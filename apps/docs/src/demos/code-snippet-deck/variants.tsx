@@ -9,8 +9,8 @@ const SHORT_SNIPPETS = [
 ];
 
 const STATIC_SNIPPETS = [
-  { language: "pnpm", label: "pnpm", code: "pnpm dlx shadcn@latest add huangshh310/UI/button" },
-  { language: "npm", label: "npm", code: "npx shadcn@latest add huangshh310/UI/button" },
+  { language: "pnpm", label: "pnpm", code: "pnpm dlx @matt-ui/cli add huangshh310/UI/button" },
+  { language: "npm", label: "npm", code: "npx @matt-ui/cli add huangshh310/UI/button" },
 ];
 
 const SHARED_PARAMS = [{ name: "resource", label: "资源路径", defaultValue: "components" }];

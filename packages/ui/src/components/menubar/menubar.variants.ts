@@ -1,0 +1,15 @@
+/** Menubar 的样式定义。 */
+import { cva } from "class-variance-authority";
+
+export const menubarVariants = cva(
+  "flex w-fit items-center gap-1 rounded-xl border border-solid border-border/70 bg-background p-1 shadow-sm",
+  {
+    variants: {
+      orientation: {
+        horizontal: "flex-row",
+        vertical: "flex-col items-stretch",
+      },
+    },
+    defaultVariants: { orientation: "horizontal" },
+  },
+);

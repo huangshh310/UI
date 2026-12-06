@@ -1,0 +1,6 @@
+{
+  "name": "radio-group",
+  "title": "RadioGroup",
+  "description": "共享一个值的一组单选项，支持方向键漫游和卡片式选项。",
+  "categories": ["forms"]
+}

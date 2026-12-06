@@ -35,16 +35,20 @@ const DocsPage = () => (
     </header>
 
     <div className="flex flex-col gap-5">
-      <Section title="初始化项目">
-        <p>需要 React 19 与 Tailwind CSS v4：</p>
-        <DocCommand command="pnpm dlx shadcn@latest init" />
+      <Section title="项目要求">
+        <p>
+          需要已有 React 19 与 Tailwind CSS v4 项目。CLI 会检测 <Code>src/index.css</Code>、
+          <Code>src/app/globals.css</Code> 或 <Code>app/globals.css</Code>；都不存在时创建
+          <Code>src/index.css</Code>。
+        </p>
       </Section>
 
       <Section title="安装组件">
         <p>以安装 Button 为例：</p>
-        <DocCommand command={`pnpm dlx shadcn@latest add ${REGISTRY_ADDRESS}/button`} />
+        <DocCommand command={`pnpm dlx @matt-ui/cli add ${REGISTRY_ADDRESS}/button`} />
         <p>
-          源文件写入 <Code>components/ui/</Code>，依赖与主题变量自动同步至项目配置。
+          源文件写入 <Code>src/components/ui/</Code>，工具函数写入 <Code>src/lib/utils.ts</Code>
+          ，精确版本依赖与主题变量自动同步至项目。
         </p>
       </Section>
 

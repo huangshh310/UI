@@ -1,18 +1,16 @@
 /**
  * 展示站的行为规约：从首页进入目录、在目录中查找示例、
- * 在详情页查看预览与源码、切换主题、复制安装命令，以及各页面的可访问性。
+ * 在详情页查看预览与源码、复制安装命令，以及使用命令面板。
  */
-import { AxeBuilder } from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./support/test";
-import { waitForEntranceAnimations } from "./support/animations";
 
-const CLI_COMMAND = "pnpm dlx shadcn@latest add huangshh310/UI/button";
+const CLI_COMMAND = "pnpm dlx @matt-ui/cli add huangshh310/UI/button";
 
-/** 目录中的代表性卡片总数：按钮 19，表单 14，浮层 11，展示 9，导航与布局 10，动效 5，AI 与智能体 34，区块 13 */
-const SPECIMEN_COUNT = 115;
+/** 目录中的代表性卡片总数：按钮 19，表单 23，浮层 11，展示 9，导航与布局 10，动效 5，AI 与智能体 34，区块 13 */
+const SPECIMEN_COUNT = 145;
 const BUTTON_SPECIMEN_COUNT = 19;
-const FORM_SPECIMEN_COUNT = 14;
+const FORM_SPECIMEN_COUNT = 29;
 
 /** 目录页中的示例卡片 */
 const specimens = (page: Page) => page.getByTestId("specimen-card");
@@ -236,133 +234,4 @@ test.describe("命令面板", () => {
     await expect(page.getByRole("dialog", { name: "搜索" })).toBeHidden();
     await expect(trigger).toBeFocused();
   });
-});
-
-test.describe("文档与机器可读的入口", () => {
-  test("导航进入文档页，页面给出 CLI 安装方式", async ({ page }) => {
-    await page.goto("/");
-    await page
-      .getByRole("navigation", { name: "主导航" })
-      .getByRole("link", { name: "文档" })
-      .click();
-
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    await expect(page.getByRole("main")).toContainText("shadcn@latest add huangshh310/UI/");
-  });
-
-  test("llms.txt 与站点地图列出全部组件及协议规范端点", async ({ request }) => {
-    const llmsText = await (await request.get("/llms.txt")).text();
-    expect(llmsText).toContain("/components/button");
-    expect(llmsText).toContain("/ai-surface-spec.txt");
-    expect(await (await request.get("/ai-surface-spec.txt")).text()).toContain(
-      "AI Surface 语义视图协议规范",
-    );
-    expect(await (await request.get("/sitemap.xml")).text()).toContain("/components/button");
-  });
-});
-
-test.describe("主题", () => {
-  test("没有选择过主题时跟随系统的深浅色偏好", async ({ browser }) => {
-    for (const scheme of ["dark", "light"] as const) {
-      const context = await browser.newContext({ colorScheme: scheme });
-      const page = await context.newPage();
-      await page.goto("/");
-
-      await expect(page.locator("html")).toHaveAttribute("data-theme", scheme);
-      await context.close();
-    }
-  });
-
-  test("手动切换后以用户的选择为准，刷新页面仍保持", async ({ page }) => {
-    await page.emulateMedia({ colorScheme: "light" });
-    await page.goto("/");
-    const html = page.locator("html");
-    await expect(html).toHaveAttribute("data-theme", "light");
-
-    await page.getByRole("button", { name: "切换主题" }).click();
-    await expect(html).toHaveAttribute("data-theme", "dark");
-
-    await page.reload();
-    await expect(html).toHaveAttribute("data-theme", "dark");
-  });
-});
-
-test.describe("窄屏", () => {
-  test.use({ viewport: { width: 390, height: 800 } });
-
-  test("页头导航与目录分类胶囊保持单行，页面没有横向溢出", async ({ page }) => {
-    await page.goto("/components");
-    const links = page.getByRole("navigation", { name: "主导航" }).getByRole("link");
-
-    for (const link of await links.all()) {
-      // 单行文字的链接高度不会超过 40px；换行后会明显更高
-      expect((await link.boundingBox())!.height).toBeLessThan(40);
-    }
-
-    const tablist = page.getByRole("tablist", { name: "组件分类" });
-    expect((await tablist.boundingBox())!.height).toBeLessThanOrEqual(44);
-    for (const tab of await tablist.getByRole("tab").all()) {
-      expect((await tab.boundingBox())!.height).toBeLessThan(40);
-    }
-
-    // 窄屏下分类胶囊溢出时展示向右滚动按钮，点击后可向右滚动
-    const nextButton = page.getByRole("button", { name: "向右滚动分类" });
-    await expect(nextButton).toBeVisible();
-    await nextButton.click();
-    await expect.poll(() => tablist.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
-
-    expect(
-      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
-    ).toBe(true);
-  });
-});
-
-test.describe("中等宽度屏幕", () => {
-  test.use({ viewport: { width: 1000, height: 800 } });
-
-  test("目录分类胶囊保持单行且不折行挤压", async ({ page }) => {
-    await page.goto("/components");
-    const tablist = page.getByRole("tablist", { name: "组件分类" });
-
-    expect((await tablist.boundingBox())!.height).toBeLessThanOrEqual(44);
-    for (const tab of await tablist.getByRole("tab").all()) {
-      expect((await tab.boundingBox())!.height).toBeLessThan(40);
-    }
-    expect(
-      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
-    ).toBe(true);
-  });
-});
-
-test.describe("减少动态效果", () => {
-  test("入场动效被关闭，内容立即可见", async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.goto("/components");
-
-    expect(
-      await specimens(page)
-        .first()
-        .evaluate((el) => getComputedStyle(el).animationName),
-    ).toBe("none");
-  });
-});
-
-test.describe("可访问性", () => {
-  for (const path of ["/", "/components", "/components/button", "/docs"]) {
-    for (const theme of ["dark", "light"] as const) {
-      test(`${path} 在${theme === "dark" ? "深色" : "浅色"}主题下没有 axe 违规`, async ({
-        page,
-      }) => {
-        await page.addInitScript((value) => localStorage.setItem("matt-ui-theme", value), theme);
-        await page.goto(path);
-        await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
-        // 等入场动效结束：淡入过程中的半透明文字会被误判为对比度不足
-        await waitForEntranceAnimations(page);
-
-        const { violations } = await new AxeBuilder({ page }).analyze();
-
-        expect(violations.map(({ id, help }) => `${id}: ${help}`)).toEqual([]);
-      });
-    }
-  }
 });

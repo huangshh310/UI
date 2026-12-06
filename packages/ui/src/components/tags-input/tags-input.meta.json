@@ -1,0 +1,6 @@
+{
+  "name": "tags-input",
+  "title": "TagsInput",
+  "description": "普通字符串标签输入框，支持 Enter/逗号添加、去重、上限、删除与清空。",
+  "categories": ["forms"]
+}

@@ -2,7 +2,7 @@
 
 /**
  * FolderTabCard：立体多层文件夹标签切换卡片。
- * 结合共享 layoutId 弹簧文件夹页签、顶部微指示条与底部等宽指标凹槽，支持键盘方向键导航与图标徽标。
+ * 结合几何咬合文件夹页签、共享 layoutId 过渡与底部等宽指标区，支持键盘方向键导航与细分隔徽标。
  */
 import { cn } from "@matt-ui/utils";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
@@ -16,7 +16,6 @@ import {
   FOLDER_BADGE_ACTIVE,
   FOLDER_BADGE_INACTIVE,
   FOLDER_CONTENT_SPRING,
-  FOLDER_INDICATOR_VARIANTS,
   FOLDER_PANEL_VARIANTS,
   FOLDER_SHELL_BASE,
   FOLDER_SHELL_VARIANTS,
@@ -24,28 +23,13 @@ import {
   FOLDER_TAB_SPRING,
 } from "./folder-tab-card.variants.js";
 
-const ActiveTabSurface = ({
-  uid,
-  variant,
-  reduced,
-}: {
-  uid: string;
-  variant: FolderTabCardVariant;
-  reduced: boolean;
-}) => (
+const ActiveTabSurface = ({ uid, reduced }: { uid: string; reduced: boolean }) => (
   <motion.span
+    data-slot="folder-tab-active-surface"
     layoutId={`folder-tab-${uid}`}
     transition={reduced ? { duration: 0 } : FOLDER_TAB_SPRING}
-    className="absolute inset-0 rounded-t-[14px] border border-b-0 border-solid border-border/85 bg-card shadow-[0_-1px_4px_rgba(0,0,0,0.03)]"
-  >
-    <span
-      aria-hidden="true"
-      className={cn(
-        "absolute inset-x-3.5 top-0 h-[2px] rounded-full",
-        FOLDER_INDICATOR_VARIANTS[variant],
-      )}
-    />
-  </motion.span>
+    className="absolute inset-0 rounded-t-[12px] border border-b-0 border-solid border-border/85 bg-card shadow-[0_-1px_4px_rgba(0,0,0,0.03)]"
+  />
 );
 
 interface FolderTabButtonProps {
@@ -81,10 +65,10 @@ const FolderTabButton = ({
     onKeyDown={onKeyDown}
     className={cn(
       FOLDER_TAB_BUTTON_BASE,
-      selected ? "text-foreground" : "text-muted-foreground hover:text-foreground",
+      selected ? "z-20 text-foreground" : "z-0 text-muted-foreground hover:text-foreground",
     )}
   >
-    {selected && <ActiveTabSurface uid={uid} variant={variant} reduced={reduced} />}
+    {selected && <ActiveTabSurface uid={uid} reduced={reduced} />}
     <span className="relative z-10 inline-flex items-center gap-1.5">
       {tab.icon && (
         <span aria-hidden="true" className="inline-flex items-center">
@@ -95,7 +79,7 @@ const FolderTabButton = ({
       {tab.badge && (
         <span
           className={cn(
-            "rounded-full px-1.5 py-px font-mono text-[10px] leading-tight font-medium",
+            "ml-0.5 border-l border-solid border-border/70 pl-1.5 font-mono text-[10px] leading-tight font-medium",
             selected ? FOLDER_BADGE_ACTIVE[variant] : FOLDER_BADGE_INACTIVE,
           )}
         >
@@ -162,14 +146,8 @@ const TabBar = ({ tabs, activeId, uid, variant, reduced, onSelect }: TabBarProps
   );
 };
 
-const TabMetricFooter = ({
-  active,
-  variant,
-}: {
-  active: FolderTabItem;
-  variant: FolderTabCardVariant;
-}) => (
-  <div className="flex items-end justify-between gap-3 border-t border-solid border-border/75 pt-3.5">
+const TabMetricFooter = ({ active }: { active: FolderTabItem }) => (
+  <div className="flex items-end gap-3 border-t border-solid border-border/75 pt-3.5">
     <div>
       {active.metric && (
         <p className="m-0 font-mono text-2xl font-semibold tracking-tight text-foreground tabular-nums">
@@ -180,25 +158,10 @@ const TabMetricFooter = ({
         <p className="m-0 mt-0.5 text-xs text-muted-foreground">{active.caption}</p>
       )}
     </div>
-    <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-secondary px-2.5 py-1 text-[11px] font-medium text-foreground">
-      <span
-        aria-hidden="true"
-        className={cn("size-1.5 rounded-full", FOLDER_INDICATOR_VARIANTS[variant])}
-      />
-      {active.label}
-    </span>
   </div>
 );
 
-const TabBody = ({
-  active,
-  variant,
-  reduced,
-}: {
-  active: FolderTabItem;
-  variant: FolderTabCardVariant;
-  reduced: boolean;
-}) => (
+const TabBody = ({ active, reduced }: { active: FolderTabItem; reduced: boolean }) => (
   <AnimatePresence mode="wait" initial={false}>
     <motion.div
       key={active.id}
@@ -209,7 +172,7 @@ const TabBody = ({
       className="relative z-10 flex flex-col gap-4"
     >
       <div className="text-[13px] leading-relaxed text-foreground">{active.content}</div>
-      {(active.metric || active.caption) && <TabMetricFooter active={active} variant={variant} />}
+      {(active.metric || active.caption) && <TabMetricFooter active={active} />}
     </motion.div>
   </AnimatePresence>
 );
@@ -254,11 +217,11 @@ export const FolderTabCard = ({
           role="tabpanel"
           aria-labelledby={`folder-tab-${uid}-${active.id}`}
           className={cn(
-            "relative overflow-hidden rounded-[18px] border border-solid p-5",
+            "relative -mt-px overflow-hidden rounded-[18px] border border-solid p-5",
             FOLDER_PANEL_VARIANTS[variant],
           )}
         >
-          <TabBody active={active} variant={variant} reduced={reduced} />
+          <TabBody active={active} reduced={reduced} />
         </div>
       </div>
     </MotionConfig>

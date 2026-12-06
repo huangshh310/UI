@@ -1,0 +1,6 @@
+{
+  "name": "menu",
+  "title": "Menu",
+  "description": "由按钮触发的动作菜单，支持键盘漫游、禁用与破坏性动作。",
+  "categories": ["navigation"]
+}

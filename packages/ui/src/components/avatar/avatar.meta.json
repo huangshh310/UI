@@ -1,0 +1,6 @@
+{
+  "name": "avatar",
+  "title": "Avatar",
+  "description": "用户或实体头像，图片不可用时回退到姓名缩写。",
+  "categories": ["display"]
+}

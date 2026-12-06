@@ -44,8 +44,11 @@ rmSync(TARBALLS, { recursive: true, force: true });
 mkdirSync(TARBALLS, { recursive: true });
 PACKAGES.forEach(pack);
 
-// 每次都重新安装：tarball 的内容会变，不能复用上一次的 node_modules
+// 每次都重新安装：tarball 的内容会变，不能复用上一次的 node_modules。
+// 固定文件名的本地 tarball 不会改变依赖 specifier；同时移除 fixture 锁文件，
+// 强制 pnpm 重新计算 tarball integrity，避免从 store 中复原上一轮的旧包内容。
 rmSync(join(FIXTURE, "node_modules"), { recursive: true, force: true });
+rmSync(join(FIXTURE, "pnpm-lock.yaml"), { force: true });
 run("pnpm install --no-frozen-lockfile", FIXTURE);
 run("pnpm typecheck", FIXTURE);
 // 已安装时这一步立即返回；CI 的全新环境还需要一并安装浏览器的系统依赖

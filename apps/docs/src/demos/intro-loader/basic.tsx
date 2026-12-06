@@ -24,13 +24,13 @@ export default function IntroLoaderBasicDemo() {
           />
           <span className="relative z-10 inline-flex items-center gap-1.5 rounded-full bg-signal/12 px-2.5 py-0.5 font-mono text-[11px] font-medium text-info dark:bg-signal/22">
             <span aria-hidden="true" className="size-1.5 rounded-full bg-signal" />
-            Brand Motion Splash
+            Startup Sequence
           </span>
           <p className="relative z-10 m-0 text-sm font-semibold tracking-tight text-foreground">
             首屏过渡已完成
           </p>
           <p className="relative z-10 m-0 text-xs text-muted-foreground">
-            柔焦字标切换 · 减少动效时自动跳过
+            左对齐字标切换 · 减少动效时自动跳过
           </p>
           <Button
             size="sm"

@@ -8,8 +8,8 @@ export default function AlertAppearancesDemo() {
       <Alert
         appearance="accent"
         variant="success"
-        title="左侧强调条（Accent）"
-        description="干净卡片底色搭配 3px 左侧语义线，适合表单与详情页嵌入式状态反馈。"
+        title="图标强调（Accent）"
+        description="干净卡片边界搭配小型语义图标底衬，适合表单与详情页嵌入式状态反馈。"
       />
       <Alert
         appearance="soft"

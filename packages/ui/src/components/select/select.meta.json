@@ -1,0 +1,6 @@
+{
+  "name": "select",
+  "title": "Select",
+  "description": "标准下拉选择器，支持单选、多选、分组、清除与表单集成。",
+  "categories": ["forms"]
+}

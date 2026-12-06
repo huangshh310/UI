@@ -1,0 +1,163 @@
+// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+"use client";
+
+/**
+ * RadioGroup：共享一个值的一组单选项。
+ * 键盘漫游、隐藏表单输入与选中状态只来自 底层单选组原语。
+ */
+
+import { cn } from "@/lib/utils";
+import { Radio } from "@base-ui/react/radio";
+import { RadioGroup as BaseRadioGroup } from "@base-ui/react/radio-group";
+import { cva } from "class-variance-authority";
+import { type ComponentProps, type ReactNode, type Ref, useId } from "react";
+
+export const radioGroupVariants = cva("w-full", {
+  variants: {
+    orientation: {
+      vertical: "flex flex-col gap-2",
+      horizontal: "flex flex-row flex-wrap gap-x-5 gap-y-2",
+    },
+  },
+  defaultVariants: { orientation: "vertical" },
+});
+
+export const radioItemVariants = cva(
+  "group/radio-item flex cursor-pointer items-start gap-3 rounded-lg font-sans select-none transition-colors duration-(--ui-duration-fast) data-disabled:pointer-events-none data-disabled:opacity-50",
+  {
+    variants: {
+      variant: {
+        default: "px-1 py-0.5",
+        card: "border border-solid border-input bg-card p-3.5 shadow-2xs hover:border-foreground/22 hover:bg-accent/35 has-data-checked:border-signal/60 has-data-checked:bg-signal/8 dark:hover:border-white/22",
+        minimal: "px-2 py-1.5 hover:bg-accent/45 has-data-checked:bg-accent/55",
+      },
+    },
+    defaultVariants: { variant: "default" },
+  },
+);
+
+export const radioControlVariants = cva(
+  "mt-0.5 inline-flex size-[17px] shrink-0 items-center justify-center rounded-full border border-solid border-input bg-card transition-colors duration-(--ui-duration-fast) outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset data-checked:border-signal data-checked:bg-signal data-disabled:pointer-events-none data-disabled:opacity-50",
+);
+export type RadioGroupOrientation = "vertical" | "horizontal";
+export type RadioGroupVariant = "default" | "card" | "minimal";
+
+export interface RadioGroupOption {
+  value: string;
+  label: string;
+  description?: string;
+  badge?: ReactNode;
+  disabled?: boolean;
+}
+
+/** 单个 radio 控制件逃生舱，供高层 RadioGroup 与 FormRadioItem 复用。 */
+export interface RadioItemControlProps extends Omit<ComponentProps<"span">, "onChange"> {
+  value: string;
+  disabled?: boolean;
+  readOnly?: boolean;
+  required?: boolean;
+  inputRef?: Ref<HTMLInputElement>;
+}
+
+export interface RadioGroupProps {
+  options: RadioGroupOption[];
+  value?: string;
+  defaultValue?: string;
+  onValueChange?: (value: string) => void;
+  name?: string;
+  form?: string;
+  orientation?: RadioGroupOrientation;
+  variant?: RadioGroupVariant;
+  disabled?: boolean;
+  readOnly?: boolean;
+  required?: boolean;
+  className?: string;
+  "aria-label"?: string;
+  "aria-labelledby"?: string;
+}
+/** 单个 radio 控制件逃生舱：只负责控制件本身，不负责标签布局。 */
+export const RadioItemControl = ({ className, ...props }: RadioItemControlProps) => (
+  <Radio.Root
+    {...props}
+    data-slot="radio-item-control"
+    className={cn(radioControlVariants(), className)}
+  >
+    <Radio.Indicator className="size-1.5 rounded-full bg-signal-foreground transition-transform duration-(--ui-duration-fast) data-starting-style:scale-0" />
+  </Radio.Root>
+);
+
+const RadioOption = ({
+  option,
+  variant,
+  disabled,
+}: {
+  option: RadioGroupProps["options"][number];
+  variant: NonNullable<RadioGroupProps["variant"]>;
+  disabled?: boolean;
+}) => {
+  const labelId = useId();
+  const descriptionId = useId();
+  return (
+    <label
+      data-slot="radio-group-item"
+      data-disabled={disabled || option.disabled ? "" : undefined}
+      className={radioItemVariants({ variant })}
+    >
+      <RadioItemControl
+        value={option.value}
+        disabled={disabled || option.disabled}
+        aria-labelledby={labelId}
+        aria-describedby={option.description ? descriptionId : undefined}
+      />
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="flex items-center justify-between gap-2">
+          <span id={labelId} className="text-[13px] leading-snug font-medium text-foreground">
+            {option.label}
+          </span>
+          {option.badge}
+        </span>
+        {option.description && (
+          <span id={descriptionId} className="text-xs leading-relaxed text-muted-foreground">
+            {option.description}
+          </span>
+        )}
+      </span>
+    </label>
+  );
+};
+
+export const RadioGroup = ({
+  options,
+  value,
+  defaultValue,
+  onValueChange,
+  name,
+  form,
+  orientation = "vertical",
+  variant = "default",
+  disabled,
+  readOnly,
+  required,
+  className,
+  "aria-label": ariaLabel,
+  "aria-labelledby": ariaLabelledBy,
+}: RadioGroupProps) => (
+  <BaseRadioGroup
+    value={value}
+    defaultValue={defaultValue}
+    name={name}
+    form={form}
+    disabled={disabled}
+    readOnly={readOnly}
+    required={required}
+    aria-label={ariaLabel}
+    aria-labelledby={ariaLabelledBy}
+    onValueChange={(next) => onValueChange?.(String(next))}
+    data-slot="radio-group"
+    className={cn(radioGroupVariants({ orientation }), className)}
+  >
+    {options.map((option) => (
+      <RadioOption key={option.value} option={option} variant={variant} disabled={disabled} />
+    ))}
+  </BaseRadioGroup>
+);

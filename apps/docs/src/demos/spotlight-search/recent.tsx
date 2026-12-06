@@ -33,7 +33,7 @@ const DOC_ITEMS = [
     shortcut: "F",
     meta: "WAI-ARIA Tree",
     icon: <FolderTree className="size-3.5" />,
-    preview: "基于锁版本 @ui-sdk/react/tree 提供完整无障碍树语义。",
+    preview: "提供完整无障碍树语义。",
   },
 ];
 

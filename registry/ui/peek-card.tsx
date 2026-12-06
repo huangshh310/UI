@@ -5,8 +5,8 @@
  * PeekCard：支持悬停防抖与键盘聚焦触发的磨砂富内容链接预览卡片。
  */
 
+import { PreviewCard } from "@/components/ui/preview-card";
 import { cn } from "@/lib/utils";
-import { PreviewCard } from "@base-ui/react/preview-card";
 import { cva } from "class-variance-authority";
 import { type ReactElement, type ReactNode } from "react";
 
@@ -218,38 +218,37 @@ export const PeekCard = (props: PeekCardProps) => {
     onOpenChange,
   } = props;
 
+  const triggerElement = trigger ?? (
+    <a href={href} className={TRIGGER_LINK_CLASS}>
+      {triggerLabel}
+    </a>
+  );
+
   return (
-    <PreviewCard.Root open={open} onOpenChange={(next) => onOpenChange?.(next)}>
-      {trigger ? (
-        <PreviewCard.Trigger delay={delay} render={trigger} />
-      ) : (
-        <PreviewCard.Trigger delay={delay} href={href} className={TRIGGER_LINK_CLASS}>
-          {triggerLabel}
-        </PreviewCard.Trigger>
-      )}
-      <PreviewCard.Portal>
-        <PreviewCard.Positioner side={side} align={align} sideOffset={10} className="z-50">
-          <PreviewCard.Popup
-            data-slot="peek-card"
-            data-size={size}
-            className={cn(peekCardPopupVariants({ size }), props.className)}
-          >
-            <PeekCardBody
-              title={props.title}
-              subtitle={props.subtitle}
-              badge={props.badge}
-              value={props.value}
-              identity={props.identity}
-              metrics={props.metrics}
-              footerLeft={props.footerLeft}
-              status={props.status}
-              statusTone={statusTone}
-            >
-              {props.children}
-            </PeekCardBody>
-          </PreviewCard.Popup>
-        </PreviewCard.Positioner>
-      </PreviewCard.Portal>
-    </PreviewCard.Root>
+    <PreviewCard
+      trigger={triggerElement}
+      open={open}
+      onOpenChange={onOpenChange}
+      side={side}
+      align={align}
+      sideOffset={10}
+      delay={delay}
+      popupDataAttributes={{ "data-slot": "peek-card", "data-size": size }}
+      className={cn(peekCardPopupVariants({ size }), props.className)}
+    >
+      <PeekCardBody
+        title={props.title}
+        subtitle={props.subtitle}
+        badge={props.badge}
+        value={props.value}
+        identity={props.identity}
+        metrics={props.metrics}
+        footerLeft={props.footerLeft}
+        status={props.status}
+        statusTone={statusTone}
+      >
+        {props.children}
+      </PeekCardBody>
+    </PreviewCard>
   );
 };

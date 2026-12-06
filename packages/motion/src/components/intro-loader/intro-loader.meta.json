@@ -1,6 +1,6 @@
 {
   "name": "intro-loader",
   "title": "Intro Loader",
-  "description": "极简品牌首屏入场遮罩，带柔焦字标轮播、钴蓝细进度条与减弱动效立即跳过。",
+  "description": "编辑器启动序列式品牌首屏遮罩，带左对齐 kinetic type、分段进度与减弱动效立即跳过。",
   "categories": ["overlays"]
 }

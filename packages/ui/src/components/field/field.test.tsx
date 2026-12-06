@@ -1,0 +1,37 @@
+/**
+ * Field 的行为规约。
+ * 测试接缝：@matt-ui/ui 的公开入口。
+ */
+import { cleanup, render, screen } from "@testing-library/react";
+import { userEvent } from "@testing-library/user-event";
+import { afterEach, describe, expect, it } from "vitest";
+import { Button, Field, Form, Input } from "../../index.js";
+
+afterEach(cleanup);
+
+describe("Field", () => {
+  it("关联标签与描述，并在自定义校验失败时展示错误", async () => {
+    render(
+      <Form>
+        <Field
+          name="username"
+          label="用户名"
+          description="将展示在个人主页"
+          control={<Input placeholder="输入用户名" />}
+          validate={(value) =>
+            String(value ?? "").trim().length < 3 ? "用户名至少 3 个字符" : null
+          }
+        />
+        <Button type="submit">提交</Button>
+      </Form>,
+    );
+
+    const input = screen.getByRole("textbox", { name: "用户名" });
+    expect(input.getAttribute("aria-describedby")).toBeTruthy();
+
+    await userEvent.type(input, "ab");
+    await userEvent.click(screen.getByRole("button", { name: "提交" }));
+
+    expect(screen.getByText("用户名至少 3 个字符")).toBeTruthy();
+  });
+});

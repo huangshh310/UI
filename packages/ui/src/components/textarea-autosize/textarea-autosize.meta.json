@@ -1,0 +1,6 @@
+{
+  "name": "textarea-autosize",
+  "title": "TextareaAutosize",
+  "description": "随内容自动增长的多行文本框，可限制最小与最大行数。",
+  "categories": ["forms"]
+}

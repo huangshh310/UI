@@ -3,18 +3,15 @@
  */
 import type { VariantProps } from "class-variance-authority";
 import type { ReactNode } from "react";
-import type {
-  drawCheckboxBoxVariants,
-  drawCheckboxItemVariants,
-} from "./draw-checkbox.variants.js";
+import type { CheckboxShape, CheckboxSize, CheckboxTone } from "../checkbox/index.js";
+import type { drawCheckboxItemVariants } from "./draw-checkbox.variants.js";
 
-type BoxVariantProps = VariantProps<typeof drawCheckboxBoxVariants>;
 type ItemVariantProps = VariantProps<typeof drawCheckboxItemVariants>;
 
 export type DrawCheckboxVariant = NonNullable<ItemVariantProps["variant"]>;
-export type DrawCheckboxShape = NonNullable<BoxVariantProps["shape"]>;
-export type DrawCheckboxSize = NonNullable<BoxVariantProps["size"]>;
-export type DrawCheckboxTone = NonNullable<BoxVariantProps["tone"]>;
+export type DrawCheckboxShape = CheckboxShape;
+export type DrawCheckboxSize = CheckboxSize;
+export type DrawCheckboxTone = CheckboxTone;
 export type DrawCheckboxControlPosition = "left" | "right";
 
 export interface DrawCheckboxProps {

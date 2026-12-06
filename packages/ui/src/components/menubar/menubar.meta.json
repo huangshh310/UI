@@ -1,0 +1,6 @@
+{
+  "name": "menubar",
+  "title": "Menubar",
+  "description": "横向组织多个动作菜单的应用菜单条。",
+  "categories": ["navigation"]
+}

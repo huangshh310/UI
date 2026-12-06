@@ -1,0 +1,6 @@
+{
+  "name": "checkbox",
+  "title": "Checkbox",
+  "description": "标准复选框。支持标签、说明、错误、半选与表单隐藏输入。",
+  "categories": ["forms"]
+}

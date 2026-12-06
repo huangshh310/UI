@@ -1,0 +1,217 @@
+/** 展示站全部组件文档数据的聚合清单。 */
+import { ACCORDION_DOC } from "./accordion.doc";
+import { ACTIVITY_FEED_BLOCK_DOC } from "./activity-feed-block.doc";
+import { ADVANCED_DATA_TABLE_DOC } from "./advanced-data-table.doc";
+import { AI_AGENT_COCKPIT_BLOCK_DOC } from "./ai-agent-cockpit-block.doc";
+import { AI_COMPONENT_DOCS } from "./ai-docs";
+import { AI_WORKSPACE_BLOCK_DOC } from "./ai-workspace-block.doc";
+import { ALERT_DOC } from "./alert.doc";
+import { ALERT_DIALOG_DOC } from "./alert-dialog.doc";
+import { ANIMATED_FILE_UPLOAD_DOC } from "./animated-file-upload.doc";
+import { ANIMATED_TEXT_DOC } from "./animated-text.doc";
+import { AUTOCOMPLETE_DOC } from "./autocomplete.doc";
+import { AUTH_BLOCK_DOC } from "./auth-block.doc";
+import { AVATAR_DOC } from "./avatar.doc";
+import { AVATAR_STACK_DOC } from "./avatar-stack.doc";
+import { BADGE_DOC } from "./badge.doc";
+import { BILLING_USAGE_BLOCK_DOC } from "./billing-usage-block.doc";
+import { BOOK_CALL_BUTTON_DOC } from "./book-call-button.doc";
+import { BREADCRUMB_DOC } from "./breadcrumb.doc";
+import { BUTTON_DOC } from "./button.doc";
+import { CALENDAR_DOC } from "./calendar.doc";
+import { CARD_DOC } from "./card.doc";
+import { CODE_SNIPPET_DECK_DOC } from "./code-snippet-deck.doc";
+import { CHECKBOX_DOC } from "./checkbox.doc";
+import { CHECKBOX_GROUP_DOC } from "./checkbox-group.doc";
+import { COLOR_PICKER_DOC } from "./color-picker.doc";
+import { COLLAPSIBLE_DOC } from "./collapsible.doc";
+import { COMBOBOX_DOC } from "./combobox.doc";
+import { COMMAND_MENU_DOC } from "./command-menu.doc";
+import { DASHBOARD_SHELL_BLOCK_DOC } from "./dashboard-shell-block.doc";
+import { DATA_TABLE_DOC } from "./data-table.doc";
+import { DATE_PICKER_DOC } from "./date-picker.doc";
+import { DIALOG_DOC } from "./dialog.doc";
+import { DRAWER_DOC } from "./drawer.doc";
+import { DIRECTIONAL_TOOLTIP_DOC } from "./directional-tooltip.doc";
+import { DRAG_TO_CONFIRM_DOC } from "./drag-to-confirm.doc";
+import { DRAW_CHECKBOX_DOC } from "./draw-checkbox.doc";
+import { EMPTY_STATE_DOC } from "./empty-state.doc";
+import { FILE_MANAGER_BLOCK_DOC } from "./file-manager-block.doc";
+import { FOLDER_TAB_CARD_DOC } from "./folder-tab-card.doc";
+import { FIELD_DOC } from "./field.doc";
+import { FIELDSET_DOC } from "./fieldset.doc";
+import { FORM_DOC } from "./form.doc";
+import { HERO_BENTO_BLOCK_DOC } from "./hero-bento-block.doc";
+import { HOLD_TO_CONFIRM_DOC } from "./hold-to-confirm.doc";
+import { INPUT_DOC } from "./input.doc";
+import { INTRO_LOADER_DOC } from "./intro-loader.doc";
+import { LIQUID_RIPPLE_BUTTON_DOC } from "./liquid-ripple-button.doc";
+import { LIQUID_TOGGLE_DOC } from "./liquid-toggle.doc";
+import { LOCK_INPUT_DOC } from "./lock-input.doc";
+import { MAGNETIC_BUTTON_DOC } from "./magnetic-button.doc";
+import { MENU_DOC } from "./menu.doc";
+import { MENUBAR_DOC } from "./menubar.doc";
+import { CONTEXT_MENU_DOC } from "./context-menu.doc";
+import { NAVIGATION_MENU_DOC } from "./navigation-menu.doc";
+import { METER_DOC } from "./meter.doc";
+import { MORPHING_BUTTON_DOC } from "./morphing-button.doc";
+import { MORPHING_DIALOG_DOC } from "./morphing-dialog.doc";
+import { NEON_EDGE_BUTTON_DOC } from "./neon-edge-button.doc";
+import { NUMBER_FLOW_DOC } from "./number-flow.doc";
+import { NUMBER_INPUT_DOC } from "./number-input.doc";
+import { ONBOARDING_WIZARD_BLOCK_DOC } from "./onboarding-wizard-block.doc";
+import { ORIGIN_DROPDOWN_DOC } from "./origin-dropdown.doc";
+import { OTP_INPUT_DOC } from "./otp-input.doc";
+import { PAGINATION_DOC } from "./pagination.doc";
+import { PEEK_CARD_DOC } from "./peek-card.doc";
+import { POPOVER_DOC } from "./popover.doc";
+import { PRESS_BUTTON_DOC } from "./press-button.doc";
+import { PREVIEW_CARD_DOC } from "./preview-card.doc";
+import { PRICING_BLOCK_DOC } from "./pricing-block.doc";
+import { PROGRESS_DOC } from "./progress.doc";
+import { PROMPT_INPUT_DOC } from "./prompt-input.doc";
+import { RADIO_GROUP_DOC } from "./radio-group.doc";
+import { REORDER_LIST_DOC } from "./reorder-list.doc";
+import { RESIZABLE_PANELS_DOC } from "./resizable-panels.doc";
+import { SEGMENTED_CONTROL_DOC } from "./segmented-control.doc";
+import { SELECTION_BASKET_DOC } from "./selection-basket.doc";
+import { SEPARATOR_DOC } from "./separator.doc";
+import { SETTINGS_BLOCK_DOC } from "./settings-block.doc";
+import { SETTLE_MODAL_DOC } from "./settle-modal.doc";
+import { SHEET_DOC } from "./sheet.doc";
+import { SKELETON_DOC } from "./skeleton.doc";
+import { SLIDER_DOC } from "./slider.doc";
+import { SPINNER_DOC } from "./spinner.doc";
+import { SPLIT_BUTTON_DOC } from "./split-button.doc";
+import { SPOTLIGHT_CARD_DOC } from "./spotlight-card.doc";
+import { SPOTLIGHT_SEARCH_DOC } from "./spotlight-search.doc";
+import { SPRING_SELECT_DOC } from "./spring-select.doc";
+import { STAGGERED_LIST_DOC } from "./staggered-list.doc";
+import { STATS_OVERVIEW_BLOCK_DOC } from "./stats-overview-block.doc";
+import { STRETCH_SWITCH_DOC } from "./stretch-switch.doc";
+import { SWITCH_DOC } from "./switch.doc";
+import { TAGS_INPUT_DOC } from "./tags-input.doc";
+import { PASSWORD_INPUT_DOC } from "./password-input.doc";
+import { SCROLL_AREA_DOC } from "./scroll-area.doc";
+import { SEARCH_FIELD_DOC } from "./search-field.doc";
+import { TABS_DOC } from "./tabs.doc";
+import { TEXTAREA_DOC } from "./textarea.doc";
+import { TEXTAREA_AUTOSIZE_DOC } from "./textarea-autosize.doc";
+import { TEAM_MEMBERS_BLOCK_DOC } from "./team-members-block.doc";
+import { TOAST_DOC } from "./toast.doc";
+import { TOOLBAR_DOC } from "./toolbar.doc";
+import { TOGGLE_DOC } from "./toggle.doc";
+import { TOGGLE_GROUP_DOC } from "./toggle-group.doc";
+import { TOOLTIP_DOC } from "./tooltip.doc";
+import { TREE_DOC } from "./tree.doc";
+import { TYPEWRITER_BUTTON_DOC } from "./typewriter-button.doc";
+import type { ComponentDoc } from "./registry.types";
+
+export const COMPONENTS: ComponentDoc[] = [
+  BUTTON_DOC,
+  PRESS_BUTTON_DOC,
+  LIQUID_RIPPLE_BUTTON_DOC,
+  NEON_EDGE_BUTTON_DOC,
+  BOOK_CALL_BUTTON_DOC,
+  TYPEWRITER_BUTTON_DOC,
+  SPLIT_BUTTON_DOC,
+  MAGNETIC_BUTTON_DOC,
+  MORPHING_BUTTON_DOC,
+  DRAG_TO_CONFIRM_DOC,
+  HOLD_TO_CONFIRM_DOC,
+  LIQUID_TOGGLE_DOC,
+  CODE_SNIPPET_DECK_DOC,
+  LOCK_INPUT_DOC,
+  DRAW_CHECKBOX_DOC,
+  STRETCH_SWITCH_DOC,
+  SPRING_SELECT_DOC,
+  COMBOBOX_DOC,
+  AUTOCOMPLETE_DOC,
+  OTP_INPUT_DOC,
+  INPUT_DOC,
+  TEXTAREA_DOC,
+  TEXTAREA_AUTOSIZE_DOC,
+  CHECKBOX_DOC,
+  CHECKBOX_GROUP_DOC,
+  RADIO_GROUP_DOC,
+  SWITCH_DOC,
+  FIELD_DOC,
+  FIELDSET_DOC,
+  TAGS_INPUT_DOC,
+  PASSWORD_INPUT_DOC,
+  SEARCH_FIELD_DOC,
+  TOGGLE_DOC,
+  TOGGLE_GROUP_DOC,
+  FORM_DOC,
+  CALENDAR_DOC,
+  DATE_PICKER_DOC,
+  COLOR_PICKER_DOC,
+  ANIMATED_FILE_UPLOAD_DOC,
+  PROMPT_INPUT_DOC,
+  DATA_TABLE_DOC,
+  ADVANCED_DATA_TABLE_DOC,
+  DIALOG_DOC,
+  DRAWER_DOC,
+  ALERT_DIALOG_DOC,
+  POPOVER_DOC,
+  SETTLE_MODAL_DOC,
+  SHEET_DOC,
+  DIRECTIONAL_TOOLTIP_DOC,
+  TOOLTIP_DOC,
+  PREVIEW_CARD_DOC,
+  ORIGIN_DROPDOWN_DOC,
+  PEEK_CARD_DOC,
+  MORPHING_DIALOG_DOC,
+  COMMAND_MENU_DOC,
+  SPOTLIGHT_SEARCH_DOC,
+  SELECTION_BASKET_DOC,
+  AVATAR_DOC,
+  AVATAR_STACK_DOC,
+  INTRO_LOADER_DOC,
+  CARD_DOC,
+  BADGE_DOC,
+  ALERT_DOC,
+  TOAST_DOC,
+  PROGRESS_DOC,
+  METER_DOC,
+  SKELETON_DOC,
+  SEPARATOR_DOC,
+  SPINNER_DOC,
+  EMPTY_STATE_DOC,
+  SCROLL_AREA_DOC,
+  TABS_DOC,
+  SEGMENTED_CONTROL_DOC,
+  ACCORDION_DOC,
+  COLLAPSIBLE_DOC,
+  SLIDER_DOC,
+  NUMBER_INPUT_DOC,
+  TREE_DOC,
+  REORDER_LIST_DOC,
+  RESIZABLE_PANELS_DOC,
+  BREADCRUMB_DOC,
+  TOOLBAR_DOC,
+  MENU_DOC,
+  MENUBAR_DOC,
+  CONTEXT_MENU_DOC,
+  NAVIGATION_MENU_DOC,
+  PAGINATION_DOC,
+  NUMBER_FLOW_DOC,
+  ANIMATED_TEXT_DOC,
+  SPOTLIGHT_CARD_DOC,
+  FOLDER_TAB_CARD_DOC,
+  STAGGERED_LIST_DOC,
+  ...AI_COMPONENT_DOCS,
+  AUTH_BLOCK_DOC,
+  PRICING_BLOCK_DOC,
+  DASHBOARD_SHELL_BLOCK_DOC,
+  SETTINGS_BLOCK_DOC,
+  FILE_MANAGER_BLOCK_DOC,
+  HERO_BENTO_BLOCK_DOC,
+  STATS_OVERVIEW_BLOCK_DOC,
+  TEAM_MEMBERS_BLOCK_DOC,
+  BILLING_USAGE_BLOCK_DOC,
+  ACTIVITY_FEED_BLOCK_DOC,
+  AI_WORKSPACE_BLOCK_DOC,
+  AI_AGENT_COCKPIT_BLOCK_DOC,
+  ONBOARDING_WIZARD_BLOCK_DOC,
+];

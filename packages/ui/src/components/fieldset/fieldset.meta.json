@@ -1,0 +1,6 @@
+{
+  "name": "fieldset",
+  "title": "Fieldset",
+  "description": "用一个共享 legend 组织相关控制件。",
+  "categories": ["forms"]
+}

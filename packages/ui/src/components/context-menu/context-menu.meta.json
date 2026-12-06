@@ -1,0 +1,6 @@
+{
+  "name": "context-menu",
+  "title": "ContextMenu",
+  "description": "由右键或长按区域触发的上下文动作菜单。",
+  "categories": ["navigation"]
+}

@@ -2,14 +2,18 @@
 "use client";
 
 /**
- * Form：模块化、可组合的表单系统，涵盖字段、标签、输入框、多行文本框、单选组、分组与操作栏。
- * 内置完整的校验生命周期、无障碍字段描述关联与单选组方向键导航。
+ * Form：模块化、可组合的表单系统根部件。
+ *
+ * 本文件只保留表单容器、字段、标签、描述、错误、分组与操作栏；文本控制件和单选组
+ * 分别拆到 form-controls.tsx 与 form-radio.tsx，避免单文件同时承担多个职责。
  */
 
+import { Input } from "@/components/ui/input";
+import { RadioItemControl } from "@/components/ui/radio-group";
+import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { Field } from "@base-ui/react/field";
 import { Form as BaseForm } from "@base-ui/react/form";
-import { Radio } from "@base-ui/react/radio";
 import { RadioGroup } from "@base-ui/react/radio-group";
 import { cva } from "class-variance-authority";
 import { createContext, type ComponentProps, type ReactNode, useContext, useId } from "react";
@@ -258,6 +262,110 @@ const FormStyleContext = createContext<FormStyleContextValue>({
   controlRadius: "md",
 });
 
+const useFormStyle = () => useContext(FormStyleContext);
+const FormInput = ({ variant, size, radius, ...props }: FormInputProps) => {
+  const ctx = useFormStyle();
+  return (
+    <Input
+      variant={variant ?? ctx.controlVariant}
+      size={size ?? ctx.controlSize}
+      radius={radius ?? ctx.controlRadius}
+      {...props}
+    />
+  );
+};
+
+const FormTextarea = ({ variant, size, radius = "md", rows = 3, ...props }: FormTextareaProps) => {
+  const ctx = useFormStyle();
+  return (
+    <Textarea
+      variant={variant ?? ctx.controlVariant}
+      size={size ?? ctx.controlSize}
+      radius={radius}
+      rows={rows}
+      {...props}
+    />
+  );
+};
+const FormRadioGroup = ({
+  name,
+  value,
+  defaultValue,
+  onValueChange,
+  orientation = "vertical",
+  disabled,
+  readOnly,
+  required,
+  className,
+  children,
+  "aria-label": ariaLabel,
+  "aria-labelledby": ariaLabelledBy,
+}: FormRadioGroupProps) => (
+  <RadioGroup
+    data-slot="form-radio-group"
+    data-orientation={orientation}
+    name={name}
+    value={value}
+    defaultValue={defaultValue}
+    disabled={disabled}
+    readOnly={readOnly}
+    required={required}
+    aria-label={ariaLabel}
+    aria-labelledby={ariaLabelledBy}
+    onValueChange={(next) => onValueChange?.(String(next))}
+    className={cn(formRadioGroupVariants({ orientation }), className)}
+  >
+    {children}
+  </RadioGroup>
+);
+
+const FormRadioItem = ({
+  value,
+  label,
+  description,
+  badge,
+  variant = "card",
+  disabled = false,
+  className,
+}: FormRadioItemProps) => {
+  const labelId = useId();
+  const descId = useId();
+  return (
+    <label
+      data-slot="form-radio-item"
+      data-variant={variant}
+      data-disabled={disabled ? "" : undefined}
+      className={cn(formRadioItemVariants({ variant }), className)}
+    >
+      <RadioItemControl
+        value={value}
+        disabled={disabled}
+        aria-labelledby={labelId}
+        aria-describedby={description ? descId : undefined}
+        className="data-checked:shadow-[inset_0_1px_0_rgba(255,255,255,0.22)]"
+      />
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="flex items-center justify-between gap-2">
+          <span id={labelId} className="text-[13px] leading-snug font-medium text-foreground">
+            {label}
+          </span>
+          {badge && (
+            <span className="shrink-0 rounded-full border border-solid border-border/75 bg-secondary/70 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground dark:border-white/10">
+              {badge}
+            </span>
+          )}
+        </span>
+        {description && (
+          <span id={descId} className="text-xs leading-relaxed text-muted-foreground">
+            {description}
+          </span>
+        )}
+      </span>
+    </label>
+  );
+};
+export { FormInput, FormTextarea, FormRadioGroup, FormRadioItem };
+
 export const Form = ({
   validationMode = "onSubmit",
   errors,
@@ -338,51 +446,6 @@ export const FormLabel = ({
   </Field.Label>
 );
 
-export const FormInput = ({ variant, size, radius, className, ...props }: FormInputProps) => {
-  const ctx = useContext(FormStyleContext);
-  return (
-    <Field.Control
-      data-slot="form-input"
-      className={cn(
-        formControlVariants({
-          variant: variant ?? ctx.controlVariant,
-          size: size ?? ctx.controlSize,
-          radius: radius ?? ctx.controlRadius,
-        }),
-        className,
-      )}
-      {...props}
-    />
-  );
-};
-
-export const FormTextarea = ({
-  variant,
-  size,
-  radius = "md",
-  className,
-  rows = 3,
-  ...props
-}: FormTextareaProps) => {
-  const ctx = useContext(FormStyleContext);
-  const resolvedSize = size ?? ctx.controlSize;
-  return (
-    <Field.Control
-      data-slot="form-textarea"
-      render={<textarea rows={rows} {...props} />}
-      className={cn(
-        formControlVariants({
-          variant: variant ?? ctx.controlVariant,
-          size: resolvedSize,
-          radius,
-        }),
-        formTextareaSizeVariants({ size: resolvedSize }),
-        className,
-      )}
-    />
-  );
-};
-
 export const FormDescription = ({ className, ...props }: FormDescriptionProps) => (
   <Field.Description
     data-slot="form-description"
@@ -439,89 +502,3 @@ export const FormActions = ({ align = "between", className, ...props }: FormActi
     {...props}
   />
 );
-
-export const FormRadioGroup = ({
-  name,
-  value,
-  defaultValue,
-  onValueChange,
-  orientation = "vertical",
-  disabled,
-  readOnly,
-  required,
-  className,
-  children,
-  "aria-label": ariaLabel,
-  "aria-labelledby": ariaLabelledBy,
-}: FormRadioGroupProps) => (
-  <RadioGroup
-    data-slot="form-radio-group"
-    data-orientation={orientation}
-    name={name}
-    value={value}
-    defaultValue={defaultValue}
-    disabled={disabled}
-    readOnly={readOnly}
-    required={required}
-    aria-label={ariaLabel}
-    aria-labelledby={ariaLabelledBy}
-    onValueChange={(next) => onValueChange?.(String(next))}
-    className={cn(formRadioGroupVariants({ orientation }), className)}
-  >
-    {children}
-  </RadioGroup>
-);
-
-const RADIO_CIRCLE_CLASSES = cn(
-  "mt-0.5 inline-flex size-[17px] shrink-0 items-center justify-center rounded-full border border-solid border-input bg-card transition-colors duration-(--ui-duration-fast)",
-  "outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset",
-  "data-checked:border-signal data-checked:bg-signal data-checked:shadow-[inset_0_1px_0_rgba(255,255,255,0.22)]",
-);
-
-export const FormRadioItem = ({
-  value,
-  label,
-  description,
-  badge,
-  variant = "card",
-  disabled = false,
-  className,
-}: FormRadioItemProps) => {
-  const labelId = useId();
-  const descId = useId();
-  return (
-    <label
-      data-slot="form-radio-item"
-      data-variant={variant}
-      data-disabled={disabled ? "" : undefined}
-      className={cn(formRadioItemVariants({ variant }), className)}
-    >
-      <Radio.Root
-        value={value}
-        disabled={disabled}
-        aria-labelledby={labelId}
-        aria-describedby={description ? descId : undefined}
-        className={RADIO_CIRCLE_CLASSES}
-      >
-        <Radio.Indicator className="size-1.5 rounded-full bg-signal-foreground transition-transform duration-(--ui-duration-fast) data-starting-style:scale-0" />
-      </Radio.Root>
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="flex items-center justify-between gap-2">
-          <span id={labelId} className="text-[13px] leading-snug font-medium text-foreground">
-            {label}
-          </span>
-          {badge && (
-            <span className="shrink-0 rounded-full border border-solid border-border/75 bg-secondary/70 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground dark:border-white/10">
-              {badge}
-            </span>
-          )}
-        </span>
-        {description && (
-          <span id={descId} className="text-xs leading-relaxed text-muted-foreground">
-            {description}
-          </span>
-        )}
-      </span>
-    </label>
-  );
-};

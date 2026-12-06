@@ -2,10 +2,11 @@
 "use client";
 
 /**
- * DirectionalTooltip：方向感知磨砂提示气泡，支持方位自适应动效、快捷键键帽与反色变体。
+ * DirectionalTooltip：方向感知磨砂提示气泡。
+ * 行为由 canonical Tooltip 提供，这里只负责方向动效、反色变体与快捷键标注。
  */
 
-import { cn } from "@/lib/utils";
+import { Tooltip as CanonicalTooltip } from "@/components/ui/tooltip";
 import { Tooltip } from "@base-ui/react/tooltip";
 import { cva } from "class-variance-authority";
 import { type ReactElement, type ReactNode } from "react";
@@ -151,20 +152,30 @@ export const DirectionalTooltip = ({
   showArrow = true,
   className,
 }: DirectionalTooltipProps) => (
-  <Tooltip.Root open={open} onOpenChange={(next) => onOpenChange?.(next)}>
-    <Tooltip.Trigger delay={delay} render={children} />
-    <Tooltip.Portal>
-      <Tooltip.Positioner side={side} align={align} sideOffset={sideOffset} className="z-50">
-        <Tooltip.Popup
-          data-slot="directional-tooltip"
-          data-variant={variant}
-          className={cn(directionalTooltipPopupVariants({ variant, size }), className)}
-        >
-          {showArrow && <Tooltip.Arrow className={directionalTooltipArrowVariants({ variant })} />}
-          <span>{content}</span>
-          {shortcut && <kbd className={directionalTooltipKbdVariants({ variant })}>{shortcut}</kbd>}
-        </Tooltip.Popup>
-      </Tooltip.Positioner>
-    </Tooltip.Portal>
-  </Tooltip.Root>
+  <CanonicalTooltip
+    trigger={children}
+    content={
+      <>
+        <span>{content}</span>
+        {shortcut && <kbd className={directionalTooltipKbdVariants({ variant })}>{shortcut}</kbd>}
+      </>
+    }
+    open={open}
+    onOpenChange={onOpenChange}
+    side={side}
+    align={align}
+    sideOffset={sideOffset}
+    delay={delay}
+    showArrow={showArrow}
+    className={cnDirectionalPopup({ variant, size, className })}
+    arrowClassName={directionalTooltipArrowVariants({ variant })}
+    popupDataAttributes={{ "data-slot": "directional-tooltip", "data-variant": variant }}
+  />
 );
+
+const cnDirectionalPopup = ({
+  variant,
+  size,
+  className,
+}: Pick<DirectionalTooltipProps, "variant" | "size" | "className">) =>
+  [directionalTooltipPopupVariants({ variant, size }), className].filter(Boolean).join(" ");

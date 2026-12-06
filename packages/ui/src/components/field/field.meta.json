@@ -1,0 +1,6 @@
+{
+  "name": "field",
+  "title": "Field",
+  "description": "一个完整表单字段。把标签、说明、控制件和校验规则组合为一个高层接口。",
+  "categories": ["forms"]
+}

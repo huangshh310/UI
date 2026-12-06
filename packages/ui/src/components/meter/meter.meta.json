@@ -1,0 +1,6 @@
+{
+  "name": "meter",
+  "title": "Meter",
+  "description": "表示已知范围内静态测量值的仪表。",
+  "categories": ["display"]
+}

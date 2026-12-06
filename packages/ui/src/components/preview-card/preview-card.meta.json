@@ -1,0 +1,6 @@
+{
+  "name": "preview-card",
+  "title": "PreviewCard",
+  "description": "悬停或聚焦触发器时展示的富内容预览浮层。",
+  "categories": ["overlays"]
+}

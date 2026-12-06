@@ -1,0 +1,6 @@
+{
+  "name": "toolbar",
+  "title": "Toolbar",
+  "description": "把相关命令按钮组织为一个可键盘漫游的工具条。",
+  "categories": ["navigation"]
+}

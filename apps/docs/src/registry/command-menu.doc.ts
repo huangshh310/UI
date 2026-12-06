@@ -72,7 +72,5 @@ export const COMMAND_MENU_DOC: ComponentDoc = {
       description: "无匹配结果文案",
     },
   ],
-  accessibility: [
-    "遵循 ADR-001，由精确锁版本的 @ui-sdk/react 单底座驱动，提供原生顶层对话框与标准 listbox 键盘导航。",
-  ],
+  accessibility: ["由单一交互底座驱动，提供原生顶层对话框与标准 listbox 键盘导航。"],
 };

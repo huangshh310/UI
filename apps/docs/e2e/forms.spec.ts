@@ -13,6 +13,7 @@ const SLUGS = [
   "stretch-switch",
   "spring-select",
   "combobox",
+  "autocomplete",
   "otp-input",
   "form",
   "calendar",
@@ -136,6 +137,23 @@ test("Combobox：输入过滤与高亮、键盘选中保持焦点在输入框、
   await input.click();
   await page.keyboard.type("zzz");
   await expect(page.getByText("没有匹配的框架")).toBeVisible();
+});
+
+test("Autocomplete：输入过滤建议，键盘选择后回填输入文本而不是选中值", async ({ page }) => {
+  const main = await openMain(page, "autocomplete");
+  const input = main.getByRole("combobox", { name: "搜索技术" });
+
+  await input.click();
+  await page.keyboard.type("vitest");
+  await expect(page.getByRole("option", { name: /Next\.js/ })).toHaveCount(0);
+  const option = page.getByRole("option", { name: /Vitest/ });
+  await expect(option).toHaveCount(1);
+
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(input).toHaveValue("Vitest");
+  await expect(main.getByTestId("autocomplete-value")).toHaveText("输入值：Vitest");
+  await expect(input).toBeFocused();
 });
 
 test("Combobox：浮层打开时追踪 Base UI 已知的 aria-hidden-focus 偏差（ADR-001）", async ({

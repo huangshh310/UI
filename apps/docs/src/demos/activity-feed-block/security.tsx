@@ -17,7 +17,7 @@ const SECURITY_EVENTS = [
     id: "s2",
     actor: "合规巡检",
     initials: "合",
-    title: "发布锁已锁定 @ui-sdk/react@0.1.0-beta.13",
+    title: "发布锁已锁定交互底座版本",
     detail: "依赖哈希校验一致，允许进入生产流水线。",
     time: "1 小时前",
     category: "deploy" as const,

@@ -1,0 +1,6 @@
+{
+  "name": "textarea",
+  "title": "Textarea",
+  "description": "多行文本输入框。与 Input 共用同一套 Field 集成和表面样式。",
+  "categories": ["forms"]
+}

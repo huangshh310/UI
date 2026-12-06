@@ -1,0 +1,9 @@
+{
+  // 类型检查配置：覆盖源码与测试，不产出文件。
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "target": "es2023",
+    "lib": ["es2023", "dom", "dom.iterable"]
+  },
+  "include": ["src"]
+}

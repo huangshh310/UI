@@ -1,0 +1,6 @@
+{
+  "name": "toggle",
+  "title": "Toggle",
+  "description": "双状态按钮，用于即时切换格式或视图状态。",
+  "categories": ["forms"]
+}

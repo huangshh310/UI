@@ -1,0 +1,6 @@
+{
+  "name": "alert-dialog",
+  "title": "AlertDialog",
+  "description": "需要用户明确确认的决策对话框。",
+  "categories": ["overlays"]
+}

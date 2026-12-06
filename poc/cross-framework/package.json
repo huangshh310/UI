@@ -1,0 +1,13 @@
+{
+  "name": "@matt-ui/poc-cross-framework",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "build": "mitosis build --config mitosis.config.cjs"
+  },
+  "devDependencies": {
+    "@builder.io/mitosis": "catalog:",
+    "@builder.io/mitosis-cli": "catalog:"
+  }
+}

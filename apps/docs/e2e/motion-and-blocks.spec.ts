@@ -70,6 +70,30 @@ test("AI 组件交互：Context 浮层压缩上下文、Message 分支切换与 
   await expect(planBlock.getByText(/2 \/ 4 步/)).toBeVisible();
 });
 
+test("FolderTabCard 激活页签与面板几何咬合且不重复状态信息", async ({ page }) => {
+  await page.goto("/components/folder-tab-card");
+  const card = page.locator('[data-slot="folder-tab-card"]').first();
+  const activeSurface = card.locator('[data-slot="folder-tab-active-surface"]');
+  await expect(activeSurface).toBeVisible();
+  const geometry = await page.evaluate(() => {
+    const surface = document.querySelector('[data-slot="folder-tab-active-surface"]');
+    const panelNode = document.querySelector('[data-slot="folder-tab-card"] [role="tabpanel"]');
+    if (!surface || !panelNode) return null;
+    return {
+      surfaceBottom: surface.getBoundingClientRect().bottom,
+      panelTop: panelNode.getBoundingClientRect().top,
+    };
+  });
+  expect(geometry).not.toBeNull();
+  expect(geometry?.surfaceBottom ?? 0).toBeGreaterThan(geometry?.panelTop ?? 0);
+
+  await expect(card.locator('[role="tabpanel"]').getByText("核心原语")).toHaveCount(0);
+  const badge = card.getByRole("tab", { name: /核心原语/ }).getByText("46");
+  await expect
+    .poll(() => badge.evaluate((element) => getComputedStyle(element).backgroundColor))
+    .toBe("rgba(0, 0, 0, 0)");
+});
+
 test("区块详情页支持桌面/平板/移动预览宽度实时切换", async ({ page }) => {
   await page.goto("/components/team-members-block");
   const main = page.getByTestId("component-main");

@@ -1,0 +1,6 @@
+{
+  "name": "input",
+  "title": "Input",
+  "description": "单行文本输入框。基于 底层字段控制原语，自动接入字段标签、描述、校验与禁用状态。",
+  "categories": ["forms"]
+}

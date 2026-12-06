@@ -1,0 +1,59 @@
+"use client";
+
+/** Drawer：从屏幕底部升起的模态抽屉，适合移动端设置、筛选与详情操作。 */
+import { Drawer as BaseDrawer } from "@base-ui/react/drawer";
+import { cn } from "@matt-ui/utils";
+import { X } from "lucide-react";
+import type { DrawerProps } from "./drawer.types.js";
+import { drawerBackdropVariants, drawerPopupVariants } from "./drawer.variants.js";
+
+export const Drawer = ({
+  trigger,
+  title,
+  description,
+  children,
+  footer,
+  open,
+  defaultOpen,
+  onOpenChange,
+  className,
+}: DrawerProps) => (
+  <BaseDrawer.Root
+    open={open}
+    defaultOpen={defaultOpen}
+    onOpenChange={(next) => onOpenChange?.(next)}
+  >
+    <BaseDrawer.Trigger render={trigger} />
+    <BaseDrawer.Portal>
+      <BaseDrawer.Backdrop className={drawerBackdropVariants()} />
+      <BaseDrawer.Popup data-slot="drawer" className={cn(drawerPopupVariants(), className)}>
+        <div
+          className="mx-auto mt-2 h-1.5 w-10 rounded-full bg-muted-foreground/25"
+          aria-hidden="true"
+        />
+        <div className="flex items-start justify-between gap-3 px-5 pt-4 pb-3">
+          <div>
+            <BaseDrawer.Title className="m-0 text-base font-semibold tracking-tight text-foreground">
+              {title}
+            </BaseDrawer.Title>
+            {description && (
+              <BaseDrawer.Description className="m-0 mt-1 text-sm text-muted-foreground">
+                {description}
+              </BaseDrawer.Description>
+            )}
+          </div>
+          <BaseDrawer.Close
+            aria-label="关闭抽屉"
+            className="inline-flex size-8 items-center justify-center rounded-lg text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+          >
+            <X aria-hidden="true" className="size-4" />
+          </BaseDrawer.Close>
+        </div>
+        {children && (
+          <div className="overflow-y-auto px-5 pb-5 text-sm text-foreground">{children}</div>
+        )}
+        {footer && <div className="border-t border-solid border-border/75 px-5 py-3">{footer}</div>}
+      </BaseDrawer.Popup>
+    </BaseDrawer.Portal>
+  </BaseDrawer.Root>
+);

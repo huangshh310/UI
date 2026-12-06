@@ -1,7 +1,7 @@
 /**
  * 从 Design Token 的 CSS 中取出需要随组件分发的变量。
  *
- * 通过 shadcn 安装的组件运行在使用者自己的主题里，但有两类变量标准 shadcn 主题没有：
+ * 通过 Registry 安装的组件运行在使用者自己的主题里，但有两类变量标准消费方主题没有：
  * 本项目独有的语义色，以及组件过渡用到的时长与缓动。这里把它们读出来写进 Registry 条目。
  */
 import { readFileSync } from "node:fs";
@@ -23,7 +23,7 @@ const extraColors = (theme) => {
   return Object.fromEntries(EXTRA_COLOR_TOKENS.map((token) => [token, all[token]]));
 };
 
-/** Registry 条目的 cssVars：shadcn CLI 会把它们写进使用者的样式表，并注册为 Tailwind 颜色 */
+/** Registry 条目的 cssVars：matt-ui CLI 会把它们写进使用者的样式表，并注册为 Tailwind 颜色 */
 export const themeCssVars = () => ({ light: extraColors("light"), dark: extraColors("dark") });
 
 /**

@@ -7,13 +7,11 @@ export {
   FormDescription,
   FormError,
   FormField,
-  FormInput,
   FormLabel,
-  FormRadioGroup,
-  FormRadioItem,
   FormSection,
-  FormTextarea,
 } from "./form.js";
+export { FormInput, FormTextarea } from "./form-controls.js";
+export { FormRadioGroup, FormRadioItem } from "./form-radio.js";
 export type {
   FormActionsProps,
   FormControlRadius,

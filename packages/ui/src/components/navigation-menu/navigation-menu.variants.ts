@@ -1,0 +1,10 @@
+/** NavigationMenu 的样式定义。 */
+import { cva } from "class-variance-authority";
+
+export const navigationMenuTriggerVariants = cva(
+  "inline-flex h-9 items-center gap-1 rounded-lg px-3 text-sm font-medium text-foreground outline-none transition-colors duration-(--ui-duration-fast) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/50 data-popup-open:bg-accent",
+);
+
+export const navigationMenuLinkVariants = cva(
+  "inline-flex h-9 items-center rounded-lg px-3 text-sm font-medium text-foreground no-underline outline-none transition-colors duration-(--ui-duration-fast) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/50 data-active:bg-accent data-active:font-semibold",
+);

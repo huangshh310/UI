@@ -1,0 +1,28 @@
+/**
+ * TagsInput 的控制器：组合值状态、键盘提交、退格删除与粘贴拆分。
+ */
+import { useId, type ClipboardEvent, type KeyboardEvent } from "react";
+import type { TagsInputProps } from "./tags-input.types.js";
+import { useTagsInput } from "./use-tags-input.js";
+
+export const useTagsInputController = (props: TagsInputProps) => {
+  const autoId = useId();
+  const inputId = props.id ?? autoId;
+  const state = useTagsInput(props);
+  const invalid = Boolean(props.error);
+  const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (!state.editable) return;
+    if (event.key === "Enter" || event.key === "," || event.key === "，") {
+      event.preventDefault();
+      state.addFromInput();
+    }
+    if (event.key === "Backspace" && state.inputValue.length === 0) state.removeLast();
+  };
+  const handlePaste = (event: ClipboardEvent<HTMLInputElement>) => {
+    const text = event.clipboardData.getData("text");
+    if (!/[,，\n]/.test(text)) return;
+    event.preventDefault();
+    state.addTexts(text.split(/[,，\n]/));
+  };
+  return { inputId, state, invalid, handleKeyDown, handlePaste };
+};

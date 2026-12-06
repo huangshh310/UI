@@ -7,7 +7,7 @@ export const FOLDER_TAB_CARD_DOC: ComponentDoc = {
   slug: "folder-tab-card",
   name: "Folder Tab Card",
   description:
-    "立体多层文件夹标签切换卡片，结合共享弹簧页签过渡、顶部微指示条、标签图标徽标与底部等宽指标区。",
+    "立体多层文件夹标签切换卡片，结合几何咬合页签、共享弹簧过渡、细分隔标签徽标与底部等宽指标区。",
   category: "motion",
   registryName: "folder-tab-card",
   dependencies: ["motion", "clsx", "tailwind-merge"],
@@ -34,7 +34,7 @@ export const FOLDER_TAB_CARD_DOC: ComponentDoc = {
     {
       slug: "variants",
       name: "三种文件夹材质切换对比",
-      description: "交互预览 default / elevated / tinted 三套外框层级与激活指示条风格。",
+      description: "交互预览 default / elevated / tinted 三套外框层级与激活页签材质。",
       file: "folder-tab-card/variants.tsx",
       Demo: FolderTabCardVariantsDemo,
       directory: false,

@@ -6,48 +6,20 @@
  * 内置完整的无障碍复选框语义与键盘空格切换，支持行内、卡片、胶囊、列表行与待办划线模式。
  */
 
+import {
+  CheckboxControl as StandardCheckboxControl,
+  checkboxControlVariants,
+  type CheckboxShape,
+  type CheckboxSize,
+  type CheckboxTone,
+} from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
-import { Checkbox } from "@base-ui/react/checkbox";
 import { cva, type VariantProps } from "class-variance-authority";
 import { AlertCircle } from "lucide-react";
 import { type ReactNode, useId } from "react";
 
-const BOX_BASE = [
-  "group/cb relative inline-flex shrink-0 cursor-pointer items-center justify-center",
-  "border border-solid border-foreground/22 bg-background shadow-[0_1px_2px_rgba(0,0,0,0.04)] dark:bg-card",
-  "transition-[transform,background-color,border-color,box-shadow] duration-(--ui-duration-fast) ease-[cubic-bezier(0.34,1.56,0.64,1)]",
-  "hover:border-foreground/38 active:scale-[0.88] motion-reduce:active:scale-100",
-  "outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid",
-  "data-invalid:border-destructive data-disabled:pointer-events-none data-disabled:opacity-50",
-].join(" ");
-
-export const drawCheckboxBoxVariants = cva(BOX_BASE, {
-  variants: {
-    size: {
-      sm: "size-4",
-      md: "size-[18px]",
-      lg: "size-[22px]",
-    },
-    shape: {
-      rounded: "rounded-[6px]",
-      circle: "rounded-full",
-      square: "rounded-[3px]",
-    },
-    tone: {
-      primary:
-        "data-checked:border-primary data-checked:bg-primary data-checked:text-primary-foreground data-checked:shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] data-indeterminate:border-primary data-indeterminate:bg-primary data-indeterminate:text-primary-foreground",
-      signal:
-        "data-checked:border-signal data-checked:bg-signal data-checked:text-signal-foreground data-checked:shadow-[inset_0_1px_0_rgba(255,255,255,0.24)] data-indeterminate:border-signal data-indeterminate:bg-signal data-indeterminate:text-signal-foreground",
-      destructive:
-        "data-checked:border-destructive data-checked:bg-destructive data-checked:text-destructive-foreground data-checked:shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] data-indeterminate:border-destructive data-indeterminate:bg-destructive data-indeterminate:text-destructive-foreground",
-    },
-  },
-  defaultVariants: {
-    size: "md",
-    shape: "rounded",
-    tone: "primary",
-  },
-});
+/** 兼容既有公开导出；视觉定义的唯一来源是 CheckboxControl。 */
+export const drawCheckboxBoxVariants = checkboxControlVariants;
 
 export const drawCheckboxGlyphVariants = cva("shrink-0", {
   variants: {
@@ -160,13 +132,12 @@ export const drawCheckboxTitleVariants = cva(
     },
   },
 );
-type BoxVariantProps = VariantProps<typeof drawCheckboxBoxVariants>;
 type ItemVariantProps = VariantProps<typeof drawCheckboxItemVariants>;
 
 export type DrawCheckboxVariant = NonNullable<ItemVariantProps["variant"]>;
-export type DrawCheckboxShape = NonNullable<BoxVariantProps["shape"]>;
-export type DrawCheckboxSize = NonNullable<BoxVariantProps["size"]>;
-export type DrawCheckboxTone = NonNullable<BoxVariantProps["tone"]>;
+export type DrawCheckboxShape = CheckboxShape;
+export type DrawCheckboxSize = CheckboxSize;
+export type DrawCheckboxTone = CheckboxTone;
 export type DrawCheckboxControlPosition = "left" | "right";
 
 export interface DrawCheckboxProps {
@@ -351,28 +322,23 @@ const CheckboxControl = ({
   const invalid = Boolean(props.error);
 
   return (
-    <Checkbox.Root
+    <StandardCheckboxControl
       {...stripVisualProps(props)}
       id={controlId}
       indeterminate={indeterminate}
       aria-label={props.label ? undefined : props["aria-label"]}
       aria-invalid={invalid || undefined}
       aria-describedby={invalid ? errorId : undefined}
-      onCheckedChange={(next) => props.onCheckedChange?.(next)}
-      data-slot="draw-checkbox"
-      data-shape={shape}
-      data-size={size}
+      onCheckedChange={props.onCheckedChange}
+      slot="draw-checkbox"
+      size={size}
+      shape={shape}
+      tone={tone}
       data-invalid={invalid ? "" : undefined}
-      className={cn(
-        drawCheckboxBoxVariants({ size, shape, tone }),
-        alignStart && "mt-0.5",
-        !props.label && props.className,
-      )}
+      className={cn(alignStart && "mt-0.5", !props.label && props.className)}
     >
-      <Checkbox.Indicator keepMounted className="inline-flex items-center justify-center">
-        <CheckGlyph indeterminate={indeterminate} size={size} />
-      </Checkbox.Indicator>
-    </Checkbox.Root>
+      <CheckGlyph indeterminate={indeterminate} size={size} />
+    </StandardCheckboxControl>
   );
 };
 

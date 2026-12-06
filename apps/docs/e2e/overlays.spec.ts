@@ -67,6 +67,27 @@ test.describe("SettleModal 与 Base UI 偏差 #1 监控", () => {
   });
 });
 
+test("IntroLoader 使用左对齐启动序列排版与分段进度，而不是居中模板式加载器", async ({ page }) => {
+  await page.goto("/components/intro-loader");
+  const loader = page.locator('[data-slot="intro-loader"]').first();
+  await expect(loader).toBeVisible();
+  await expect(loader.locator('[data-slot="intro-progress-segment"]')).toHaveCount(4);
+
+  const boxes = await page.evaluate(() => {
+    const root = document.querySelector('[data-slot="intro-loader"]');
+    const greeting = root?.querySelector('[data-slot="intro-greeting"] > span');
+    if (!root || !greeting) return null;
+    const rootRect = root.getBoundingClientRect();
+    const greetingRect = greeting.getBoundingClientRect();
+    return {
+      rootCenter: rootRect.x + rootRect.width / 2,
+      greetingCenter: greetingRect.x + greetingRect.width / 2,
+    };
+  });
+  expect(boxes).not.toBeNull();
+  expect(boxes?.greetingCenter ?? 0).toBeLessThan((boxes?.rootCenter ?? 0) - 24);
+});
+
 test.describe("其余核心浮层交互", () => {
   test("Sheet 默认以四周圆角悬浮留白模式从右侧展开，并可按 Escape 关闭", async ({ page }) => {
     await page.goto("/components/sheet");

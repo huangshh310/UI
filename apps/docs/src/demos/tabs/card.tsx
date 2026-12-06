@@ -23,7 +23,7 @@ export default function TabsCardDemo() {
             label: "Registry 源码",
             content: (
               <p className="m-0 font-mono text-xs text-muted-foreground">
-                pnpm dlx shadcn@latest add huangshh310/UI/tabs
+                pnpm dlx @matt-ui/cli add huangshh310/UI/tabs
               </p>
             ),
           },

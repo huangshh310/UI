@@ -1,0 +1,103 @@
+/**
+ * Solid 适配入口。
+ * Solid 原生支持自定义元素；本模块只负责注册元素并补全 JSX 类型。
+ */
+import { registerBrowserElements } from "./utils/register-browser.js";
+import type { JSX as SolidJSX } from "@solidjs/web";
+import type {
+  MattAvatarAttributes,
+  MattButtonAttributes,
+  MattCheckboxAttributes,
+  MattCollapsibleAttributes,
+  MattComboboxAttributes,
+  MattDataCellAttributes,
+  MattDataColumnAttributes,
+  MattDataRowAttributes,
+  MattDataTableAttributes,
+  MattDialogAttributes,
+  MattInputAttributes,
+  MattMenuAttributes,
+  MattMenuItemAttributes,
+  MattMeterAttributes,
+  MattOptionAttributes,
+  MattPopoverAttributes,
+  MattRadioAttributes,
+  MattRadioGroupAttributes,
+  MattSwitchAttributes,
+  MattTabAttributes,
+  MattTabListAttributes,
+  MattTabPanelAttributes,
+  MattTabsAttributes,
+  MattSelectAttributes,
+  MattSliderAttributes,
+  MattTextareaAttributes,
+  MattToggleAttributes,
+} from "./framework-types.js";
+import type { MattAvatar } from "./components/avatar.js";
+import type { MattButton } from "./components/button.js";
+import type { MattCheckbox } from "./components/checkbox.js";
+import type { MattCollapsible } from "./components/collapsible.js";
+import type { MattCombobox } from "./components/combobox.js";
+import type { MattDataTable } from "./components/data-table.js";
+import type { MattDataCell, MattDataColumn, MattDataRow } from "./components/data-table-data.js";
+import type { MattDialog } from "./components/dialog.js";
+import type { MattInput } from "./components/input.js";
+import type { MattMenu } from "./components/menu.js";
+import type { MattMenuItem } from "./components/menu-item.js";
+import type { MattMeter } from "./components/meter.js";
+import type { MattOption } from "./components/option.js";
+import type { MattPopover } from "./components/popover.js";
+import type { MattRadio } from "./components/radio.js";
+import type { MattRadioGroup } from "./components/radio-group.js";
+import type { MattSwitch } from "./components/switch.js";
+import type { MattTab } from "./components/tab.js";
+import type { MattTabList } from "./components/tab-list.js";
+import type { MattTabPanel } from "./components/tab-panel.js";
+import type { MattTabs } from "./components/tabs.js";
+import type { MattSelect } from "./components/select.js";
+import type { MattSlider } from "./components/slider.js";
+import type { MattTextarea } from "./components/textarea.js";
+import type { MattToggle } from "./components/toggle.js";
+
+type SolidCustomElement<
+  Element extends HTMLElement,
+  Attributes,
+> = SolidJSX.HTMLAttributes<Element> & Attributes;
+
+declare module "@solidjs/web" {
+  namespace JSX {
+    interface IntrinsicElements {
+      "matt-avatar": SolidCustomElement<MattAvatar, MattAvatarAttributes>;
+      "matt-button": SolidCustomElement<MattButton, MattButtonAttributes>;
+      "matt-checkbox": SolidCustomElement<MattCheckbox, MattCheckboxAttributes>;
+      "matt-collapsible": SolidCustomElement<MattCollapsible, MattCollapsibleAttributes>;
+      "matt-combobox": SolidCustomElement<MattCombobox, MattComboboxAttributes>;
+      "matt-data-table": SolidCustomElement<MattDataTable, MattDataTableAttributes>;
+      "matt-data-column": SolidCustomElement<MattDataColumn, MattDataColumnAttributes>;
+      "matt-data-row": SolidCustomElement<MattDataRow, MattDataRowAttributes>;
+      "matt-data-cell": SolidCustomElement<MattDataCell, MattDataCellAttributes>;
+      "matt-dialog": SolidCustomElement<MattDialog, MattDialogAttributes>;
+      "matt-input": SolidCustomElement<MattInput, MattInputAttributes>;
+      "matt-menu": SolidCustomElement<MattMenu, MattMenuAttributes>;
+      "matt-menu-item": SolidCustomElement<MattMenuItem, MattMenuItemAttributes>;
+      "matt-meter": SolidCustomElement<MattMeter, MattMeterAttributes>;
+      "matt-option": SolidCustomElement<MattOption, MattOptionAttributes>;
+      "matt-popover": SolidCustomElement<MattPopover, MattPopoverAttributes>;
+      "matt-radio": SolidCustomElement<MattRadio, MattRadioAttributes>;
+      "matt-radio-group": SolidCustomElement<MattRadioGroup, MattRadioGroupAttributes>;
+      "matt-select": SolidCustomElement<MattSelect, MattSelectAttributes>;
+      "matt-slider": SolidCustomElement<MattSlider, MattSliderAttributes>;
+      "matt-switch": SolidCustomElement<MattSwitch, MattSwitchAttributes>;
+      "matt-tab": SolidCustomElement<MattTab, MattTabAttributes>;
+      "matt-tab-list": SolidCustomElement<MattTabList, MattTabListAttributes>;
+      "matt-tab-panel": SolidCustomElement<MattTabPanel, MattTabPanelAttributes>;
+      "matt-tabs": SolidCustomElement<MattTabs, MattTabsAttributes>;
+      "matt-textarea": SolidCustomElement<MattTextarea, MattTextareaAttributes>;
+      "matt-toggle": SolidCustomElement<MattToggle, MattToggleAttributes>;
+    }
+  }
+}
+
+export const registerMattSolidElements = (): Promise<void> => registerBrowserElements();
+
+void registerMattSolidElements();

@@ -31,7 +31,6 @@
     "@playwright/test": "catalog:",
     "oxlint": "catalog:",
     "prettier": "catalog:",
-    "shadcn": "catalog:",
     "turbo": "catalog:",
     "typescript": "catalog:"
   }

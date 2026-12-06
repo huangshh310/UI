@@ -1,0 +1,6 @@
+{
+  "name": "popover",
+  "title": "Popover",
+  "description": "锚定到触发元素的轻量内容弹层。",
+  "categories": ["overlays"]
+}

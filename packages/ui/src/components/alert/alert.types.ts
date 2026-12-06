@@ -6,7 +6,7 @@ export type AlertAppearance = "soft" | "accent" | "solid" | "banner";
 export interface AlertProps {
   /** 语义级别 */
   variant?: AlertVariant;
-  /** 视觉呈现形态：柔和底色 / 左侧强调条 / 实色高强调 / 通栏横幅 */
+  /** 视觉呈现形态：柔和底色 / 图标强调 / 实色高强调 / 通栏横幅 */
   appearance?: AlertAppearance;
   /** 提示标题 */
   title: string;

@@ -7,17 +7,17 @@ const INSTALL_SNIPPETS = [
   {
     language: "pnpm",
     label: "pnpm",
-    code: "pnpm dlx shadcn@latest add huangshh310/UI/{{component}}",
+    code: "pnpm dlx @matt-ui/cli add huangshh310/UI/{{component}}",
   },
   {
     language: "npm",
     label: "npm",
-    code: "npx shadcn@latest add huangshh310/UI/{{component}}",
+    code: "npx @matt-ui/cli add huangshh310/UI/{{component}}",
   },
   {
     language: "bun",
     label: "bun",
-    code: "bunx shadcn@latest add huangshh310/UI/{{component}}",
+    code: "bunx @matt-ui/cli add huangshh310/UI/{{component}}",
   },
 ];
 

@@ -1,0 +1,6 @@
+{
+  "name": "scroll-area",
+  "title": "ScrollArea",
+  "description": "统一滚动条外观并暴露溢出状态的滚动容器。",
+  "categories": ["display"]
+}

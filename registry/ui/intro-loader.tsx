@@ -2,7 +2,8 @@
 "use client";
 
 /**
- * IntroLoader：品牌/页面首屏磨砂入场遮罩，支持柔焦字标切换、柔光氛围、跳过控制与减弱动效即时跳过。
+ * IntroLoader：品牌/页面首屏入场遮罩。
+ * 以编辑器启动序列式的左对齐 kinetic type、分段进度与受控光束呈现，支持跳过与减弱动效即时完成。
  */
 
 import { cn } from "@/lib/utils";
@@ -10,13 +11,13 @@ import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/
 import { useEffect, useState } from "react";
 
 export const INTRO_SURFACE_VARIANT: Record<IntroLoaderVariant, string> = {
-  default: "bg-card/95 backdrop-blur-2xl dark:bg-card/92",
-  minimal: "bg-background/98 backdrop-blur-md dark:bg-background/96",
-  spotlight: "bg-card/96 backdrop-blur-2xl dark:bg-card/94",
+  default: "bg-background/96 backdrop-blur-md dark:bg-card/94",
+  minimal: "bg-background/98 dark:bg-background/96",
+  spotlight: "bg-card/96 backdrop-blur-lg dark:bg-card/95",
 };
 
 export const INTRO_INLINE_CLASS =
-  "min-h-52 w-full rounded-[22px] border border-solid border-border/80 p-7 shadow-[0_14px_40px_-12px_rgba(0,0,0,0.12),0_2px_8px_-2px_rgba(0,0,0,0.04)] dark:border-white/10 dark:shadow-[0_20px_54px_-12px_rgba(0,0,0,0.72)]";
+  "min-h-64 w-full rounded-[20px] border border-solid border-border/80 py-10 shadow-[0_14px_40px_-12px_rgba(0,0,0,0.10),0_2px_8px_-2px_rgba(0,0,0,0.04)] dark:border-white/10 dark:shadow-[0_20px_54px_-12px_rgba(0,0,0,0.72)]";
 
 export const INTRO_PROGRESS_FILL: Record<IntroLoaderTone, string> = {
   neutral: "bg-foreground",
@@ -96,42 +97,47 @@ const useIntroTimer = (
   return active ? Math.min(step, Math.max(0, count - 1)) : 0;
 };
 
-const LoaderProgressBar = ({
-  lang,
-  progress,
+const SegmentedProgress = ({
+  count,
+  step,
   tone,
 }: {
-  lang?: string;
-  progress: number;
+  count: number;
+  step: number;
   tone: IntroLoaderTone;
 }) => (
-  <div className="relative z-10 mt-6 flex items-center gap-3">
-    {lang && (
-      <span className="rounded-full border border-solid border-border/80 bg-secondary/75 px-2 py-0.5 font-mono text-[10px] font-medium text-muted-foreground dark:border-white/10 dark:bg-white/8">
-        {lang}
+  <div aria-hidden="true" className="flex items-center gap-1.5">
+    {Array.from({ length: count }, (_, index) => (
+      <span
+        key={index}
+        data-slot="intro-progress-segment"
+        className="h-1.5 w-7 overflow-hidden rounded-full bg-foreground/12 dark:bg-white/12"
+      >
+        <span
+          className={cn(
+            "block h-full w-full origin-left rounded-full transition-transform duration-300 ease-out",
+            INTRO_PROGRESS_FILL[tone],
+            index <= step ? "scale-x-100" : "scale-x-0",
+          )}
+        />
       </span>
-    )}
-    <div className="h-1 w-36 overflow-hidden rounded-full bg-secondary/90 dark:bg-white/10">
-      <motion.div
-        className={cn("h-full rounded-full", INTRO_PROGRESS_FILL[tone])}
-        initial={{ width: "0%" }}
-        animate={{ width: `${progress}%` }}
-        transition={{ duration: 0.28, ease: "easeOut" }}
-      />
-    </div>
+    ))}
   </div>
 );
 
 const AnimatedGreeting = ({ text }: { text: string }) => (
-  <div className="relative z-10 flex min-h-14 items-center justify-center">
+  <div
+    data-slot="intro-greeting"
+    className="relative z-10 flex min-h-20 items-end overflow-hidden sm:min-h-24"
+  >
     <AnimatePresence mode="wait" initial={false}>
       <motion.span
         key={text}
-        initial={{ opacity: 0, scale: 0.94, filter: "blur(8px)" }}
-        animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }}
-        exit={{ opacity: 0, scale: 1.04, filter: "blur(8px)" }}
-        transition={{ duration: 0.24 }}
-        className="font-sans text-3xl font-semibold tracking-tight text-foreground sm:text-4xl"
+        initial={{ y: "108%", opacity: 0 }}
+        animate={{ y: "0%", opacity: 1 }}
+        exit={{ y: "-108%", opacity: 0 }}
+        transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
+        className="block font-sans text-5xl font-semibold tracking-[-0.055em] text-foreground sm:text-6xl"
       >
         {text}
       </motion.span>
@@ -141,7 +147,8 @@ const AnimatedGreeting = ({ text }: { text: string }) => (
 
 interface LoaderCurtainProps {
   current: IntroGreeting;
-  progress: number;
+  step: number;
+  total: number;
   fullscreen: boolean;
   skippable: boolean;
   variant: IntroLoaderVariant;
@@ -152,9 +159,57 @@ interface LoaderCurtainProps {
   className?: string;
 }
 
+const LoaderMeta = ({ lang, tone }: { lang?: string; tone: IntroLoaderTone }) => (
+  <div className="relative z-10 mb-6 flex items-center gap-3 font-mono text-[11px] font-medium tracking-[0.08em] text-muted-foreground">
+    {lang && <span className={tone === "signal" ? "text-info" : "text-foreground"}>{lang}</span>}
+    <span aria-hidden="true" className="h-px min-w-12 flex-1 bg-border/90 dark:bg-white/12" />
+  </div>
+);
+
+const SpotlightBeam = () => (
+  <>
+    <span
+      aria-hidden="true"
+      className="pointer-events-none absolute top-1/2 left-[7%] h-px w-[72%] bg-gradient-to-r from-transparent via-signal/55 to-transparent dark:via-signal/70"
+    />
+    <span
+      aria-hidden="true"
+      className="pointer-events-none absolute top-1/2 left-[7%] h-28 w-[72%] -translate-y-1/2 bg-signal/8 blur-2xl dark:bg-signal/14"
+    />
+  </>
+);
+
+const LoaderContent = ({
+  current,
+  step,
+  total,
+  tone,
+  subtitle,
+}: {
+  current: IntroGreeting;
+  step: number;
+  total: number;
+  tone: IntroLoaderTone;
+  subtitle?: string;
+}) => (
+  <div className="relative z-10 w-full max-w-2xl px-7 sm:px-10">
+    <LoaderMeta lang={current.lang} tone={tone} />
+    <AnimatedGreeting text={current.text} />
+    <div className="relative z-10 mt-8 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+      <SegmentedProgress count={total} step={step} tone={tone} />
+      {subtitle && (
+        <p className="m-0 max-w-64 text-right font-mono text-[11px] leading-relaxed text-muted-foreground">
+          {subtitle}
+        </p>
+      )}
+    </div>
+  </div>
+);
+
 const LoaderCurtain = ({
   current,
-  progress,
+  step,
+  total,
   fullscreen,
   skippable,
   variant,
@@ -179,19 +234,8 @@ const LoaderCurtain = ({
       className,
     )}
   >
-    {variant === "spotlight" && (
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-14 size-56 rounded-full bg-signal/16 blur-3xl dark:bg-signal/22"
-      />
-    )}
-    <AnimatedGreeting text={current.text} />
-    <LoaderProgressBar lang={current.lang} progress={progress} tone={tone} />
-    {subtitle && (
-      <p className="relative z-10 m-0 mt-3 font-mono text-[11px] text-muted-foreground">
-        {subtitle}
-      </p>
-    )}
+    {variant === "spotlight" && <SpotlightBeam />}
+    <LoaderContent current={current} step={step} total={total} tone={tone} subtitle={subtitle} />
     {skippable && (
       <button type="button" onClick={onSkip} className={INTRO_SKIP_BUTTON_CLASS}>
         {skipLabel}
@@ -236,7 +280,6 @@ export const IntroLoader = (props: IntroLoaderProps) => {
   useIntroEscape(props.active, core.skippable, props.onComplete);
 
   const current = core.greetings[step] ?? core.greetings[0];
-  const progress = Math.round(((step + 1) / Math.max(1, core.greetings.length)) * 100);
 
   return (
     <MotionConfig reducedMotion="user">
@@ -244,7 +287,8 @@ export const IntroLoader = (props: IntroLoaderProps) => {
         {props.active && current && (
           <LoaderCurtain
             current={current}
-            progress={progress}
+            step={step}
+            total={core.greetings.length}
             fullscreen={core.fullscreen}
             skippable={core.skippable}
             variant={visual.variant}

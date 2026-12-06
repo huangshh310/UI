@@ -20,7 +20,7 @@ export default function IntroLoaderMinimalDemo() {
         />
       </div>
       <Button size="sm" variant="outline" onClick={() => setActive(true)}>
-        重播三段品牌过场
+        重播启动序列
       </Button>
     </div>
   );

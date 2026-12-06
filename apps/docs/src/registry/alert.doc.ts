@@ -8,7 +8,7 @@ export const ALERT_DOC: ComponentDoc = {
   slug: "alert",
   name: "Alert",
   description:
-    "语义状态提示组件，支持柔和底色、左侧强调条、实色高强调与通栏横幅四种形态，内置图标与可关闭交互。",
+    "语义状态提示组件，支持柔和底色、图标强调、实色高强调与通栏横幅四种形态，内置图标与可关闭交互。",
   category: "display",
   registryName: "alert",
   dependencies: ["class-variance-authority", "lucide-react"],
@@ -43,7 +43,7 @@ export const ALERT_DOC: ComponentDoc = {
     {
       slug: "appearances",
       name: "四种视觉呈现形态",
-      description: "对比 accent 左侧强调条、soft 柔和底色、solid 实色与 banner 通栏公告样式。",
+      description: "对比 accent 图标强调、soft 柔和底色、solid 实色与 banner 通栏公告样式。",
       file: "alert/appearances.tsx",
       Demo: AlertAppearancesDemo,
       directory: false,
@@ -60,7 +60,7 @@ export const ALERT_DOC: ComponentDoc = {
       name: "appearance",
       type: '"soft" | "accent" | "solid" | "banner"',
       defaultValue: '"soft"',
-      description: "视觉呈现形态（柔和底色 / 左侧强调条 / 实色 / 通栏横幅）",
+      description: "视觉呈现形态（柔和底色 / 图标强调 / 实色 / 通栏横幅）",
     },
     { name: "title", type: "string", defaultValue: "必填", description: "标题文案" },
     { name: "description", type: "ReactNode", defaultValue: "—", description: "补充说明内容" },

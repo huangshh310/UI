@@ -1,0 +1,9 @@
+{
+  // Solid 2 JSX 消费方类型验证，不产出文件。
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "jsx": "preserve",
+    "jsxImportSource": "@solidjs/web"
+  },
+  "include": ["type-fixtures/solid.tsx"]
+}

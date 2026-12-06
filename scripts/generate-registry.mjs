@@ -1,7 +1,7 @@
 /**
- * 生成 shadcn Registry：
+ * 生成 matt-ui Registry：
  *   - registry/ui/<name>.tsx  每个组件一个可独立使用的源文件
- *   - registry.json           仓库根目录的清单，shadcn CLI 通过它安装组件
+ *   - registry.json           仓库根目录的清单，matt-ui CLI 通过它安装组件
  *
  * 组件的实现只写在 packages/ui 与 packages/motion 里，这里的产物全部由它们生成。
  * 用法：pnpm registry:generate
@@ -12,7 +12,6 @@ import {
   COMPONENT_DIRS,
   GENERATED_BANNER,
   HOMEPAGE,
-  PINNED_NPM_DEPENDENCIES,
   REGISTRY_ADDRESS,
   REGISTRY_JSON,
   REGISTRY_NAME,
@@ -21,6 +20,7 @@ import {
 } from "./registry/constants.mjs";
 import { flattenComponent } from "./registry/flatten.mjs";
 import { motionCss, themeCssVars } from "./registry/theme.mjs";
+import { lockedDependencyVersion } from "./registry/versions.mjs";
 
 /** 模块说明符对应的 npm 包名：去掉子路径，例如 @base-ui/react/menu -> @base-ui/react */
 const packageName = (specifier) =>
@@ -36,9 +36,10 @@ const npmDependencies = (modules) => [
       .filter((name) => !name.startsWith("@/"))
       .map(packageName)
       .filter((name) => !["react", "react-dom"].includes(name))
-      .map((name) =>
-        PINNED_NPM_DEPENDENCIES[name] ? `${name}@${PINNED_NPM_DEPENDENCIES[name]}` : name,
-      ),
+      .map((name) => {
+        const version = lockedDependencyVersion(name);
+        return version ? `${name}@${version}` : name;
+      }),
   ),
 ];
 
@@ -56,7 +57,7 @@ const buildItem = ({ base, name }) => {
     description: meta.description,
     categories: meta.categories,
     dependencies: npmDependencies(modules),
-    // utils 是 shadcn 内置条目，提供 @/lib/utils 中的 cn()；
+    // utils 是 matt-ui CLI 内置条目，提供 @/lib/utils 中的 cn()；
     // 本仓库内的其他组件要用完整的 GitHub 地址声明
     registryDependencies: ["utils", ...siblings.map((sibling) => `${REGISTRY_ADDRESS}/${sibling}`)],
     files: [
@@ -83,7 +84,6 @@ rmSync(REGISTRY_UI_DIR, { recursive: true, force: true });
 mkdirSync(REGISTRY_UI_DIR, { recursive: true });
 
 const registry = {
-  $schema: "https://ui.shadcn.com/schema/registry.json",
   name: REGISTRY_NAME,
   homepage: HOMEPAGE,
   items: componentEntries().map(buildItem),

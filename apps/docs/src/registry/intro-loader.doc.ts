@@ -7,7 +7,7 @@ export const INTRO_LOADER_DOC: ComponentDoc = {
   slug: "intro-loader",
   name: "Intro Loader",
   description:
-    "极简磨砂品牌首屏入场遮罩，支持柔焦字标轮播、default / minimal / spotlight 三种幕布风格、信号蓝进度条与减弱动效立即跳过。",
+    "编辑器启动序列式品牌首屏遮罩，支持左对齐 kinetic type、default / minimal / spotlight 三种幕布风格、分段进度与减弱动效立即跳过。",
   category: "overlays",
   registryName: "intro-loader",
   dependencies: ["motion"],
@@ -46,13 +46,13 @@ export const INTRO_LOADER_DOC: ComponentDoc = {
       name: "greetings",
       type: "IntroGreeting[]",
       defaultValue: "中英法品牌词",
-      description: "轮播字标序列（可选 lang 胶囊标号）",
+      description: "轮播字标序列（可选 lang 元信息标号）",
     },
     {
       name: "variant / tone",
       type: '"default" | "minimal" | "spotlight" / "neutral" | "signal"',
       defaultValue: '"default" / "neutral"',
-      description: "幕布视觉风格与进度条色调",
+      description: "幕布视觉风格与分段进度色调",
     },
     {
       name: "subtitle / skipLabel",

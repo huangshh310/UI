@@ -1,0 +1,8 @@
+{
+  // React JSX 消费方类型验证，不产出文件。
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "jsx": "react-jsx"
+  },
+  "include": ["type-fixtures/react.tsx"]
+}

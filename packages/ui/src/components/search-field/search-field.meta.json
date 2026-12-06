@@ -1,0 +1,6 @@
+{
+  "name": "search-field",
+  "title": "SearchField",
+  "description": "带搜索图标与一键清空按钮的搜索输入框。",
+  "categories": ["forms"]
+}

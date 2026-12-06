@@ -4,13 +4,13 @@
 import type { IntroLoaderTone, IntroLoaderVariant } from "./intro-loader.types.js";
 
 export const INTRO_SURFACE_VARIANT: Record<IntroLoaderVariant, string> = {
-  default: "bg-card/95 backdrop-blur-2xl dark:bg-card/92",
-  minimal: "bg-background/98 backdrop-blur-md dark:bg-background/96",
-  spotlight: "bg-card/96 backdrop-blur-2xl dark:bg-card/94",
+  default: "bg-background/96 backdrop-blur-md dark:bg-card/94",
+  minimal: "bg-background/98 dark:bg-background/96",
+  spotlight: "bg-card/96 backdrop-blur-lg dark:bg-card/95",
 };
 
 export const INTRO_INLINE_CLASS =
-  "min-h-52 w-full rounded-[22px] border border-solid border-border/80 p-7 shadow-[0_14px_40px_-12px_rgba(0,0,0,0.12),0_2px_8px_-2px_rgba(0,0,0,0.04)] dark:border-white/10 dark:shadow-[0_20px_54px_-12px_rgba(0,0,0,0.72)]";
+  "min-h-64 w-full rounded-[20px] border border-solid border-border/80 py-10 shadow-[0_14px_40px_-12px_rgba(0,0,0,0.10),0_2px_8px_-2px_rgba(0,0,0,0.04)] dark:border-white/10 dark:shadow-[0_20px_54px_-12px_rgba(0,0,0,0.72)]";
 
 export const INTRO_PROGRESS_FILL: Record<IntroLoaderTone, string> = {
   neutral: "bg-foreground",

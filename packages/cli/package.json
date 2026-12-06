@@ -1,0 +1,29 @@
+{
+  "name": "@matt-ui/cli",
+  "version": "0.0.0",
+  "description": "matt-ui Registry 安装 CLI。",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "matt-ui": "./dist/index.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

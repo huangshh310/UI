@@ -12,7 +12,8 @@ export const alertVariants = cva(
     variants: {
       appearance: {
         soft: "rounded-xl shadow-xs",
-        accent: "rounded-xl border-border/90 border-l-[3px] bg-card text-foreground shadow-xs",
+        accent:
+          "rounded-xl border-border/90 bg-card text-foreground shadow-xs [&_[data-slot=alert-icon]]:mt-0 [&_[data-slot=alert-icon]]:rounded-lg [&_[data-slot=alert-icon]]:p-1.5",
         solid: "rounded-xl shadow-sm [&_[data-slot=alert-icon]]:text-current",
         banner: "rounded-none border-x-0 border-y py-3 shadow-none",
       },
@@ -56,33 +57,36 @@ export const alertVariants = cva(
         class:
           "border-transparent bg-destructive/8 text-foreground [&_[data-slot=alert-icon]]:text-destructive dark:bg-destructive/14",
       },
-      // accent：干净卡片底配 3px 左侧语义强调条
+      // accent：干净卡片底配小型语义图标底衬
       {
         appearance: "accent",
         variant: "neutral",
-        class: "border-l-foreground/45 [&_[data-slot=alert-icon]]:text-foreground/75",
+        class:
+          "[&_[data-slot=alert-icon]]:bg-secondary [&_[data-slot=alert-icon]]:text-foreground/75",
       },
       {
         appearance: "accent",
         variant: "info",
-        class: "border-l-signal [&_[data-slot=alert-icon]]:text-info",
+        class:
+          "[&_[data-slot=alert-icon]]:bg-signal/10 dark:[&_[data-slot=alert-icon]]:bg-signal/18 [&_[data-slot=alert-icon]]:text-info",
       },
       {
         appearance: "accent",
         variant: "success",
         class:
-          "border-l-emerald-600 dark:border-l-emerald-400 [&_[data-slot=alert-icon]]:text-emerald-700 dark:[&_[data-slot=alert-icon]]:text-emerald-400",
+          "[&_[data-slot=alert-icon]]:bg-emerald-500/10 dark:[&_[data-slot=alert-icon]]:bg-emerald-400/14 [&_[data-slot=alert-icon]]:text-emerald-700 dark:[&_[data-slot=alert-icon]]:text-emerald-400",
       },
       {
         appearance: "accent",
         variant: "warning",
         class:
-          "border-l-amber-500 dark:border-l-amber-400 [&_[data-slot=alert-icon]]:text-amber-700 dark:[&_[data-slot=alert-icon]]:text-amber-400",
+          "[&_[data-slot=alert-icon]]:bg-amber-500/12 dark:[&_[data-slot=alert-icon]]:bg-amber-400/14 [&_[data-slot=alert-icon]]:text-amber-700 dark:[&_[data-slot=alert-icon]]:text-amber-400",
       },
       {
         appearance: "accent",
         variant: "destructive",
-        class: "border-l-destructive [&_[data-slot=alert-icon]]:text-destructive",
+        class:
+          "[&_[data-slot=alert-icon]]:bg-destructive/10 dark:[&_[data-slot=alert-icon]]:bg-destructive/16 [&_[data-slot=alert-icon]]:text-destructive",
       },
       // solid：实色高强调，双主题满足 WCAG AA 对比度
       {
@@ -125,7 +129,7 @@ export type AlertAppearance = "soft" | "accent" | "solid" | "banner";
 export interface AlertProps {
   /** 语义级别 */
   variant?: AlertVariant;
-  /** 视觉呈现形态：柔和底色 / 左侧强调条 / 实色高强调 / 通栏横幅 */
+  /** 视觉呈现形态：柔和底色 / 图标强调 / 实色高强调 / 通栏横幅 */
   appearance?: AlertAppearance;
   /** 提示标题 */
   title: string;

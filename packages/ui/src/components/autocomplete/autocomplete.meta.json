@@ -1,0 +1,6 @@
+{
+  "name": "autocomplete",
+  "title": "Autocomplete",
+  "description": "以输入文本为值的搜索建议框，支持过滤、键盘高亮与建议回填。",
+  "categories": ["forms"]
+}

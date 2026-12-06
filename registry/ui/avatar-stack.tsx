@@ -5,12 +5,12 @@
  * AvatarStack：支持在线状态指示、溢出计数与方向感知悬停提示的叠放头像组。
  */
 
+import { Avatar } from "@/components/ui/avatar";
 import {
   DirectionalTooltip,
   DirectionalTooltipProvider,
 } from "@/components/ui/directional-tooltip";
 import { cn } from "@/lib/utils";
-import { Avatar } from "@base-ui/react/avatar";
 import { cva } from "class-variance-authority";
 
 export const avatarStackGroupVariants = cva("inline-flex items-center", {
@@ -149,17 +149,12 @@ const getInitials = (item: AvatarStackItem) =>
   item.initials ?? item.name.trim().slice(0, 2).toUpperCase();
 
 const AvatarGraphic = ({ item, tone }: { item: AvatarStackItem; tone?: string }) => (
-  <Avatar.Root
-    className={cn(
-      "inline-flex size-full items-center justify-center overflow-hidden rounded-full border border-solid border-foreground/10 font-semibold dark:border-white/15",
-      tone,
-    )}
-  >
-    {item.src && <Avatar.Image src={item.src} alt={item.name} className="size-full object-cover" />}
-    <Avatar.Fallback className="inline-flex size-full items-center justify-center">
-      {getInitials(item)}
-    </Avatar.Fallback>
-  </Avatar.Root>
+  <Avatar
+    name={item.name}
+    src={item.src}
+    fallback={getInitials(item)}
+    className={cn("size-full border-foreground/10 dark:border-white/15", tone)}
+  />
 );
 
 const AvatarCell = ({

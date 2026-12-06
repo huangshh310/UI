@@ -1,5 +1,4 @@
 {
-  "$schema": "https://ui.shadcn.com/schema/registry.json",
   "name": "matt-ui",
   "homepage": "https://github.com/huangshh310/UI",
   "items": [
@@ -9,7 +8,11 @@
       "title": "Accordion",
       "description": "无障碍折叠面板，支持单开与多开模式、发丝分隔与盒装变体及平滑高度过渡。",
       "categories": ["navigation"],
-      "dependencies": ["class-variance-authority", "@base-ui/react", "lucide-react"],
+      "dependencies": [
+        "class-variance-authority@0.7.1",
+        "@base-ui/react@1.9.0",
+        "lucide-react@1.73.0"
+      ],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -63,7 +66,7 @@
       "title": "Activity Feed Block",
       "description": "由 Card、Tabs、Badge、EmptyState 与 Button 组合的分类通知中心与系统审计动态流区块。",
       "categories": ["blocks"],
-      "dependencies": ["lucide-react"],
+      "dependencies": ["lucide-react@1.73.0"],
       "registryDependencies": [
         "utils",
         "huangshh310/UI/badge",
@@ -125,10 +128,10 @@
       "description": "支持分面筛选、列显隐、行密度切换、批量操作栏与 CSV 导出的高级数据表格。",
       "categories": ["forms"],
       "dependencies": [
-        "class-variance-authority",
-        "@tanstack/react-table",
-        "lucide-react",
-        "@base-ui/react"
+        "class-variance-authority@0.7.1",
+        "@tanstack/react-table@9.3.1",
+        "lucide-react@1.73.0",
+        "@base-ui/react@1.9.0"
       ],
       "registryDependencies": [
         "utils",
@@ -187,7 +190,7 @@
       "title": "Agent Screen",
       "description": "对标 BeautifulUI 21 Agent Screen 的智能体实时操作屏幕视口容器，支持连接中加载态、实况画面与底栏状态切换。",
       "categories": ["ai"],
-      "dependencies": ["class-variance-authority"],
+      "dependencies": ["class-variance-authority@0.7.1"],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -241,7 +244,7 @@
       "title": "AI Agent Activity",
       "description": "极简克制的 AI 智能体工具调用轨迹与推理时间线，支持复合子部件、参数/代码/输出明细抽屉与一键全部展开收起。",
       "categories": ["ai", "motion"],
-      "dependencies": ["lucide-react", "motion"],
+      "dependencies": ["lucide-react@1.73.0", "motion@14.14.0"],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -295,7 +298,7 @@
       "title": "AI Agent Cockpit Block",
       "description": "由 AiOrb、AudioWaves、AiReasoning、SegmentedControl 与 NumberFlow 组合的 C 端多模态智能体驾驶舱区块。",
       "categories": ["ai", "blocks"],
-      "dependencies": ["lucide-react"],
+      "dependencies": ["lucide-react@1.73.0"],
       "registryDependencies": [
         "utils",
         "huangshh310/UI/ai-orb",
@@ -355,7 +358,7 @@
       "type": "registry:ui",
       "title": "AI Agent Plan",
       "description": "自主智能体多步任务规划与执行进度追踪器，支持工具标签、进度动画与步进推进。",
-      "dependencies": ["lucide-react", "motion"],
+      "dependencies": ["lucide-react@1.73.0", "motion@14.14.0"],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -409,7 +412,7 @@
       "title": "AI Approval Card",
       "description": "人机协同（Human-in-the-Loop）敏感动作审批与问卷确认卡片。",
       "categories": ["ai"],
-      "dependencies": ["class-variance-authority", "lucide-react"],
+      "dependencies": ["class-variance-authority@0.7.1", "lucide-react@1.73.0"],
       "registryDependencies": ["utils", "huangshh310/UI/button"],
       "files": [
         {
@@ -463,7 +466,7 @@
       "title": "AI Artifact",
       "description": "AI 生成代码与交互预览分栏产物卡片，支持版本标记、预览/源码切换与一键复制。",
       "categories": ["ai"],
-      "dependencies": ["class-variance-authority", "lucide-react"],
+      "dependencies": ["class-variance-authority@0.7.1", "lucide-react@1.73.0"],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -516,7 +519,7 @@
       "type": "registry:ui",
       "title": "AI Chat Thread",
       "description": "C 端 AI 对话消息流，支持用户/助手气泡、多版本回复分支切换、复制反馈与快捷追问。",
-      "dependencies": ["class-variance-authority", "lucide-react"],
+      "dependencies": ["class-variance-authority@0.7.1", "lucide-react@1.73.0"],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -570,7 +573,7 @@
       "title": "AI Citation",
       "description": "行内角标引用胶囊与 RAG 检索上下文卡片，支持点击切换知识片段与匹配度评分。",
       "categories": ["ai"],
-      "dependencies": ["class-variance-authority", "lucide-react"],
+      "dependencies": ["class-variance-authority@0.7.1", "lucide-react@1.73.0"],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -624,7 +627,7 @@
       "title": "AI Diff Review",
       "description": "AI 代码与配置变更行级审阅卡片，支持单行勾选采纳与一键应用。",
       "categories": ["ai"],
-      "dependencies": ["class-variance-authority", "lucide-react"],
+      "dependencies": ["class-variance-authority@0.7.1", "lucide-react@1.73.0"],
       "registryDependencies": ["utils", "huangshh310/UI/button"],
       "files": [
         {
@@ -678,7 +681,7 @@
       "title": "AI Image Reveal",
       "description": "C 端 AI 图像生成显影组件，以克制的胶片暗房光雾等待、柔焦银盐凝聚、纯净光学渐进光幕与美术馆级毛玻璃浮层呈现成图过程。",
       "categories": ["ai", "motion"],
-      "dependencies": ["lucide-react", "motion"],
+      "dependencies": ["lucide-react@1.73.0", "motion@14.14.0"],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -732,7 +735,7 @@
       "title": "AI Loading State",
       "description": "对标 BeautifulUI 的 3×3 像素矩阵智能体加载状态器，内置 drive、dots、orbit、surfer 四种单色编排与实时等宽计时器。",
       "categories": ["ai"],
-      "dependencies": ["class-variance-authority"],
+      "dependencies": ["class-variance-authority@0.7.1"],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -786,7 +789,7 @@
       "title": "AI Orb",
       "description": "AI 语音与智能体状态球，支持流光球体（aurora）与 3x3 像素点阵（lattice）两种形态及胶囊模式。",
       "categories": ["ai", "motion"],
-      "dependencies": ["motion"],
+      "dependencies": ["motion@14.14.0"],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -840,7 +843,7 @@
       "title": "AI Reasoning",
       "description": "AI 深度思考与思维链（Chain-of-Thought）可折叠推理轨迹卡片。",
       "categories": ["ai", "motion"],
-      "dependencies": ["lucide-react", "motion"],
+      "dependencies": ["lucide-react@1.73.0", "motion@14.14.0"],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -894,7 +897,7 @@
       "title": "AI Response",
       "description": "流式 AI 回复容器，内置安全 Markdown 渲染、工具调用折叠摘要、参考来源卡片与反馈操作栏。",
       "categories": ["ai", "motion"],
-      "dependencies": ["lucide-react", "motion"],
+      "dependencies": ["lucide-react@1.73.0", "motion@14.14.0"],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -948,7 +951,7 @@
       "title": "AI Stack Trace",
       "description": "对标 HextaUI Stack Trace 的智能体错误堆栈与源码上下文面板，支持命令退出码条、高亮源码行、框架帧折叠、Caused by 根因链与一键请求修复。",
       "categories": ["ai"],
-      "dependencies": ["class-variance-authority", "lucide-react"],
+      "dependencies": ["class-variance-authority@0.7.1", "lucide-react@1.73.0"],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -1002,7 +1005,7 @@
       "title": "AI Subagents",
       "description": "对标 HextaUI Subagents 的并行子代理执行面板，展示发光运行微球、排队态、工具调用次数、模型标签与逐条/批量停止操作。",
       "categories": ["ai"],
-      "dependencies": ["class-variance-authority", "lucide-react"],
+      "dependencies": ["class-variance-authority@0.7.1", "lucide-react@1.73.0"],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -1056,7 +1059,7 @@
       "title": "AI Surface",
       "description": "面向 Agent 的受限语义视图协议、JSON Schema 校验、rankWith 优先级渲染内核与纯文本降级容器。",
       "categories": ["ai"],
-      "dependencies": ["class-variance-authority"],
+      "dependencies": ["class-variance-authority@0.7.1"],
       "registryDependencies": [
         "utils",
         "huangshh310/UI/alert",
@@ -1189,7 +1192,7 @@
       "title": "AI Test Results",
       "description": "对标 HextaUI Test Results 的智能体测试报告面板，支持通过/失败/跳过汇总、状态筛选、文件级分组与失败断言 Expected/Received Diff。",
       "categories": ["ai"],
-      "dependencies": ["class-variance-authority", "lucide-react"],
+      "dependencies": ["class-variance-authority@0.7.1", "lucide-react@1.73.0"],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -1243,7 +1246,7 @@
       "title": "AI Tool Call",
       "description": "智能体工具调用与流水线步骤检查器卡片，支持展开查看入参与返回 JSON 载荷。",
       "categories": ["ai"],
-      "dependencies": ["class-variance-authority", "lucide-react"],
+      "dependencies": ["class-variance-authority@0.7.1", "lucide-react@1.73.0"],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -1296,7 +1299,7 @@
       "type": "registry:ui",
       "title": "AI Voice Stage",
       "description": "C 端全模态实时语音交互舞台，集成流体极光状态球、实时字幕与圆形通话控制栏。",
-      "dependencies": ["lucide-react", "motion"],
+      "dependencies": ["lucide-react@1.73.0", "motion@14.14.0"],
       "registryDependencies": ["utils", "huangshh310/UI/ai-orb"],
       "files": [
         {
@@ -1350,7 +1353,7 @@
       "title": "AI Workspace Block",
       "description": "由 PromptInput、Badge、Button 与多会话侧栏组合的 AI 对话与提示词工作台区块。",
       "categories": ["blocks"],
-      "dependencies": ["lucide-react"],
+      "dependencies": ["lucide-react@1.73.0"],
       "registryDependencies": ["utils", "huangshh310/UI/prompt-input"],
       "files": [
         {
@@ -1404,7 +1407,7 @@
       "title": "Alert",
       "description": "柔和浅底与清晰语义图标的横幅通知组件，支持操作槽与可关闭交互。",
       "categories": ["display"],
-      "dependencies": ["class-variance-authority", "lucide-react"],
+      "dependencies": ["class-variance-authority@0.7.1", "lucide-react@1.73.0"],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -1453,12 +1456,66 @@
       }
     },
     {
+      "name": "alert-dialog",
+      "type": "registry:ui",
+      "title": "AlertDialog",
+      "description": "需要用户明确确认的决策对话框。",
+      "categories": ["overlays"],
+      "dependencies": ["class-variance-authority@0.7.1", "@base-ui/react@1.9.0"],
+      "registryDependencies": ["utils"],
+      "files": [
+        {
+          "path": "registry/ui/alert-dialog.tsx",
+          "type": "registry:ui",
+          "target": "@ui/alert-dialog.tsx"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#ffffff",
+          "success": "#16a34a",
+          "success-foreground": "#131418",
+          "warning": "#d97706",
+          "warning-foreground": "#131418",
+          "info": "#6547d4",
+          "info-foreground": "#ffffff"
+        },
+        "dark": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#111216",
+          "success": "#34d399",
+          "success-foreground": "#111216",
+          "warning": "#fbbf24",
+          "warning-foreground": "#111216",
+          "info": "#b49eff",
+          "info-foreground": "#111216"
+        }
+      },
+      "css": {
+        "@layer base": {
+          ":root": {
+            "--ui-duration-instant": "80ms",
+            "--ui-duration-fast": "140ms",
+            "--ui-duration-normal": "220ms",
+            "--ui-duration-slow": "360ms",
+            "--ui-ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
+            "--ui-ease-out": "cubic-bezier(0.16, 1, 0.3, 1)",
+            "--ui-ease-in": "cubic-bezier(0.7, 0, 0.84, 0)",
+            "--ui-ease-in-out": "cubic-bezier(0.65, 0, 0.35, 1)"
+          }
+        }
+      }
+    },
+    {
       "name": "animated-file-upload",
       "type": "registry:ui",
       "title": "Animated File Upload",
       "description": "支持拖拽高光、类型与体积校验、图片缩略图、适配器上传进度与弹簧列表动效的文件上传组件。",
       "categories": ["forms"],
-      "dependencies": ["lucide-react", "motion"],
+      "dependencies": ["lucide-react@1.73.0", "motion@14.14.0"],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -1512,7 +1569,7 @@
       "title": "Animated Text",
       "description": "克制的排版微动效组件，支持逐词柔和显现、短语轮播切换与 AI 思考流光扫掠。",
       "categories": ["motion"],
-      "dependencies": ["motion"],
+      "dependencies": ["motion@14.14.0"],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -1566,7 +1623,7 @@
       "title": "Audio Waves",
       "description": "AI 语音声波律动条与听写胶囊，支持实时声波动画、聆听/暂停切换与计时读数。",
       "categories": ["ai", "motion"],
-      "dependencies": ["lucide-react", "motion"],
+      "dependencies": ["lucide-react@1.73.0", "motion@14.14.0"],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -1620,7 +1677,7 @@
       "title": "Auth Block",
       "description": "由 Card、LockInput、Separator 与 Button 组合而成的登录/注册认证区块。",
       "categories": ["blocks"],
-      "dependencies": ["class-variance-authority", "lucide-react"],
+      "dependencies": ["class-variance-authority@0.7.1", "lucide-react@1.73.0"],
       "registryDependencies": [
         "utils",
         "huangshh310/UI/button",
@@ -1675,13 +1732,129 @@
       }
     },
     {
+      "name": "autocomplete",
+      "type": "registry:ui",
+      "title": "Autocomplete",
+      "description": "以输入文本为值的搜索建议框，支持过滤、键盘高亮与建议回填。",
+      "categories": ["forms"],
+      "dependencies": [
+        "class-variance-authority@0.7.1",
+        "@base-ui/react@1.9.0",
+        "lucide-react@1.73.0"
+      ],
+      "registryDependencies": ["utils"],
+      "files": [
+        {
+          "path": "registry/ui/autocomplete.tsx",
+          "type": "registry:ui",
+          "target": "@ui/autocomplete.tsx"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#ffffff",
+          "success": "#16a34a",
+          "success-foreground": "#131418",
+          "warning": "#d97706",
+          "warning-foreground": "#131418",
+          "info": "#6547d4",
+          "info-foreground": "#ffffff"
+        },
+        "dark": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#111216",
+          "success": "#34d399",
+          "success-foreground": "#111216",
+          "warning": "#fbbf24",
+          "warning-foreground": "#111216",
+          "info": "#b49eff",
+          "info-foreground": "#111216"
+        }
+      },
+      "css": {
+        "@layer base": {
+          ":root": {
+            "--ui-duration-instant": "80ms",
+            "--ui-duration-fast": "140ms",
+            "--ui-duration-normal": "220ms",
+            "--ui-duration-slow": "360ms",
+            "--ui-ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
+            "--ui-ease-out": "cubic-bezier(0.16, 1, 0.3, 1)",
+            "--ui-ease-in": "cubic-bezier(0.7, 0, 0.84, 0)",
+            "--ui-ease-in-out": "cubic-bezier(0.65, 0, 0.35, 1)"
+          }
+        }
+      }
+    },
+    {
+      "name": "avatar",
+      "type": "registry:ui",
+      "title": "Avatar",
+      "description": "用户或实体头像，图片不可用时回退到姓名缩写。",
+      "categories": ["display"],
+      "dependencies": ["class-variance-authority@0.7.1", "@base-ui/react@1.9.0"],
+      "registryDependencies": ["utils"],
+      "files": [
+        {
+          "path": "registry/ui/avatar.tsx",
+          "type": "registry:ui",
+          "target": "@ui/avatar.tsx"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#ffffff",
+          "success": "#16a34a",
+          "success-foreground": "#131418",
+          "warning": "#d97706",
+          "warning-foreground": "#131418",
+          "info": "#6547d4",
+          "info-foreground": "#ffffff"
+        },
+        "dark": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#111216",
+          "success": "#34d399",
+          "success-foreground": "#111216",
+          "warning": "#fbbf24",
+          "warning-foreground": "#111216",
+          "info": "#b49eff",
+          "info-foreground": "#111216"
+        }
+      },
+      "css": {
+        "@layer base": {
+          ":root": {
+            "--ui-duration-instant": "80ms",
+            "--ui-duration-fast": "140ms",
+            "--ui-duration-normal": "220ms",
+            "--ui-duration-slow": "360ms",
+            "--ui-ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
+            "--ui-ease-out": "cubic-bezier(0.16, 1, 0.3, 1)",
+            "--ui-ease-in": "cubic-bezier(0.7, 0, 0.84, 0)",
+            "--ui-ease-in-out": "cubic-bezier(0.65, 0, 0.35, 1)"
+          }
+        }
+      }
+    },
+    {
       "name": "avatar-stack",
       "type": "registry:ui",
       "title": "Avatar Stack",
       "description": "叠放头像组，支持图片回退首字母、在线状态点、悬停抬起与方向提示以及 +N 溢出计数。",
       "categories": ["overlays"],
-      "dependencies": ["class-variance-authority", "@base-ui/react"],
-      "registryDependencies": ["utils", "huangshh310/UI/directional-tooltip"],
+      "dependencies": ["class-variance-authority@0.7.1"],
+      "registryDependencies": [
+        "utils",
+        "huangshh310/UI/avatar",
+        "huangshh310/UI/directional-tooltip"
+      ],
       "files": [
         {
           "path": "registry/ui/avatar-stack.tsx",
@@ -1734,7 +1907,7 @@
       "title": "Badge",
       "description": "克制的柔和语义徽章与状态标签，支持 7 种变体、状态圆点与胶囊/标签两种形态。",
       "categories": ["display"],
-      "dependencies": ["class-variance-authority"],
+      "dependencies": ["class-variance-authority@0.7.1"],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -1788,7 +1961,7 @@
       "title": "Billing Usage Block",
       "description": "由 Card、Badge、Alert、Progress 与 DataTable 组合的订阅套餐、资源配额与账单历史区块。",
       "categories": ["blocks"],
-      "dependencies": ["lucide-react"],
+      "dependencies": ["lucide-react@1.73.0"],
       "registryDependencies": [
         "utils",
         "huangshh310/UI/alert",
@@ -1851,7 +2024,7 @@
       "title": "Book Call Button",
       "description": "A pill whose accent capsule expands on hover to reveal a phone icon.",
       "categories": ["buttons"],
-      "dependencies": ["class-variance-authority", "lucide-react"],
+      "dependencies": ["class-variance-authority@0.7.1", "lucide-react@1.73.0"],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -1905,7 +2078,7 @@
       "title": "Breadcrumb",
       "description": "语义化面包屑导航，支持深层级自动折叠省略号展开与末级当前页标记。",
       "categories": ["navigation"],
-      "dependencies": ["class-variance-authority", "lucide-react"],
+      "dependencies": ["class-variance-authority@0.7.1", "lucide-react@1.73.0"],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -1959,7 +2132,7 @@
       "title": "Button",
       "description": "A native button with seven variants, four sizes and a loading state that blocks repeat activation while staying focusable.",
       "categories": ["buttons"],
-      "dependencies": ["class-variance-authority"],
+      "dependencies": ["class-variance-authority@0.7.1"],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -2013,7 +2186,7 @@
       "title": "Calendar",
       "description": "零外部日期库依赖的月历组件，支持单日/区间选择、双月并排、禁用约束与完整方向键导航。",
       "categories": ["forms"],
-      "dependencies": ["class-variance-authority", "lucide-react"],
+      "dependencies": ["class-variance-authority@0.7.1", "lucide-react@1.73.0"],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -2067,7 +2240,7 @@
       "title": "Card",
       "description": "克制的圆角发丝边线卡片容器，提供页头、标题、说明、主体与托盘页脚组合插槽。",
       "categories": ["display"],
-      "dependencies": ["class-variance-authority"],
+      "dependencies": ["class-variance-authority@0.7.1"],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -2116,12 +2289,128 @@
       }
     },
     {
+      "name": "checkbox",
+      "type": "registry:ui",
+      "title": "Checkbox",
+      "description": "标准复选框。支持标签、说明、错误、半选与表单隐藏输入。",
+      "categories": ["forms"],
+      "dependencies": [
+        "class-variance-authority@0.7.1",
+        "@base-ui/react@1.9.0",
+        "lucide-react@1.73.0"
+      ],
+      "registryDependencies": ["utils"],
+      "files": [
+        {
+          "path": "registry/ui/checkbox.tsx",
+          "type": "registry:ui",
+          "target": "@ui/checkbox.tsx"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#ffffff",
+          "success": "#16a34a",
+          "success-foreground": "#131418",
+          "warning": "#d97706",
+          "warning-foreground": "#131418",
+          "info": "#6547d4",
+          "info-foreground": "#ffffff"
+        },
+        "dark": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#111216",
+          "success": "#34d399",
+          "success-foreground": "#111216",
+          "warning": "#fbbf24",
+          "warning-foreground": "#111216",
+          "info": "#b49eff",
+          "info-foreground": "#111216"
+        }
+      },
+      "css": {
+        "@layer base": {
+          ":root": {
+            "--ui-duration-instant": "80ms",
+            "--ui-duration-fast": "140ms",
+            "--ui-duration-normal": "220ms",
+            "--ui-duration-slow": "360ms",
+            "--ui-ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
+            "--ui-ease-out": "cubic-bezier(0.16, 1, 0.3, 1)",
+            "--ui-ease-in": "cubic-bezier(0.7, 0, 0.84, 0)",
+            "--ui-ease-in-out": "cubic-bezier(0.65, 0, 0.35, 1)"
+          }
+        }
+      }
+    },
+    {
+      "name": "checkbox-group",
+      "type": "registry:ui",
+      "title": "CheckboxGroup",
+      "description": "共享一个字符串数组值的一组复选框，可显示父级全选控制。",
+      "categories": ["forms"],
+      "dependencies": ["class-variance-authority@0.7.1", "@base-ui/react@1.9.0"],
+      "registryDependencies": ["utils", "huangshh310/UI/checkbox"],
+      "files": [
+        {
+          "path": "registry/ui/checkbox-group.tsx",
+          "type": "registry:ui",
+          "target": "@ui/checkbox-group.tsx"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#ffffff",
+          "success": "#16a34a",
+          "success-foreground": "#131418",
+          "warning": "#d97706",
+          "warning-foreground": "#131418",
+          "info": "#6547d4",
+          "info-foreground": "#ffffff"
+        },
+        "dark": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#111216",
+          "success": "#34d399",
+          "success-foreground": "#111216",
+          "warning": "#fbbf24",
+          "warning-foreground": "#111216",
+          "info": "#b49eff",
+          "info-foreground": "#111216"
+        }
+      },
+      "css": {
+        "@layer base": {
+          ":root": {
+            "--ui-duration-instant": "80ms",
+            "--ui-duration-fast": "140ms",
+            "--ui-duration-normal": "220ms",
+            "--ui-duration-slow": "360ms",
+            "--ui-ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
+            "--ui-ease-out": "cubic-bezier(0.16, 1, 0.3, 1)",
+            "--ui-ease-in": "cubic-bezier(0.7, 0, 0.84, 0)",
+            "--ui-ease-in-out": "cubic-bezier(0.65, 0, 0.35, 1)"
+          }
+        }
+      }
+    },
+    {
       "name": "code-snippet-deck",
       "type": "registry:ui",
       "title": "Code Snippet Deck",
       "description": "A multi-language code snippet deck with editable parameters substituted into every snippet.",
       "categories": ["buttons"],
-      "dependencies": ["class-variance-authority", "lucide-react", "@base-ui/react"],
+      "dependencies": [
+        "class-variance-authority@0.7.1",
+        "lucide-react@1.73.0",
+        "@base-ui/react@1.9.0"
+      ],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -2170,12 +2459,70 @@
       }
     },
     {
+      "name": "collapsible",
+      "type": "registry:ui",
+      "title": "Collapsible",
+      "description": "单个可展开内容区域，用于渐进披露信息。",
+      "categories": ["navigation"],
+      "dependencies": [
+        "class-variance-authority@0.7.1",
+        "@base-ui/react@1.9.0",
+        "lucide-react@1.73.0"
+      ],
+      "registryDependencies": ["utils"],
+      "files": [
+        {
+          "path": "registry/ui/collapsible.tsx",
+          "type": "registry:ui",
+          "target": "@ui/collapsible.tsx"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#ffffff",
+          "success": "#16a34a",
+          "success-foreground": "#131418",
+          "warning": "#d97706",
+          "warning-foreground": "#131418",
+          "info": "#6547d4",
+          "info-foreground": "#ffffff"
+        },
+        "dark": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#111216",
+          "success": "#34d399",
+          "success-foreground": "#111216",
+          "warning": "#fbbf24",
+          "warning-foreground": "#111216",
+          "info": "#b49eff",
+          "info-foreground": "#111216"
+        }
+      },
+      "css": {
+        "@layer base": {
+          ":root": {
+            "--ui-duration-instant": "80ms",
+            "--ui-duration-fast": "140ms",
+            "--ui-duration-normal": "220ms",
+            "--ui-duration-slow": "360ms",
+            "--ui-ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
+            "--ui-ease-out": "cubic-bezier(0.16, 1, 0.3, 1)",
+            "--ui-ease-in": "cubic-bezier(0.7, 0, 0.84, 0)",
+            "--ui-ease-in-out": "cubic-bezier(0.65, 0, 0.35, 1)"
+          }
+        }
+      }
+    },
+    {
       "name": "color-picker",
       "type": "registry:ui",
       "title": "Color Picker",
       "description": "多色彩空间拾色器，支持二维色盘、OKLCH 色域画布、色相与透明度滑轨、预设色板及色值输入。",
       "categories": ["forms"],
-      "dependencies": ["@ui-sdk/react@0.1.0-beta.13", "lucide-react"],
+      "dependencies": ["@ui-sdk/react@0.1.0-beta.13", "lucide-react@1.73.0"],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -2229,7 +2576,11 @@
       "title": "Combobox",
       "description": "可搜索组合选择器，支持单选与多选芯片、命中高亮、一键清空及远程异步加载态。",
       "categories": ["forms"],
-      "dependencies": ["class-variance-authority", "@base-ui/react", "lucide-react"],
+      "dependencies": [
+        "class-variance-authority@0.7.1",
+        "@base-ui/react@1.9.0",
+        "lucide-react@1.73.0"
+      ],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -2283,7 +2634,11 @@
       "title": "Command Menu",
       "description": "磨砂全局命令面板，支持模糊匹配高亮、分组命令、全键盘导航与多级子页面栈。",
       "categories": ["overlays"],
-      "dependencies": ["class-variance-authority", "@ui-sdk/react@0.1.0-beta.13", "lucide-react"],
+      "dependencies": [
+        "class-variance-authority@0.7.1",
+        "@ui-sdk/react@0.1.0-beta.13",
+        "lucide-react@1.73.0"
+      ],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -2337,7 +2692,11 @@
       "title": "Context",
       "description": "AI 上下文窗口环形微胶囊与分段 Token 占用浮层检查器，支持一键压缩上下文。",
       "categories": ["ai"],
-      "dependencies": ["class-variance-authority", "lucide-react", "@base-ui/react"],
+      "dependencies": [
+        "class-variance-authority@0.7.1",
+        "lucide-react@1.73.0",
+        "@base-ui/react@1.9.0"
+      ],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -2386,12 +2745,66 @@
       }
     },
     {
+      "name": "context-menu",
+      "type": "registry:ui",
+      "title": "ContextMenu",
+      "description": "由右键或长按区域触发的上下文动作菜单。",
+      "categories": ["navigation"],
+      "dependencies": ["@base-ui/react@1.9.0"],
+      "registryDependencies": ["utils", "huangshh310/UI/menu"],
+      "files": [
+        {
+          "path": "registry/ui/context-menu.tsx",
+          "type": "registry:ui",
+          "target": "@ui/context-menu.tsx"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#ffffff",
+          "success": "#16a34a",
+          "success-foreground": "#131418",
+          "warning": "#d97706",
+          "warning-foreground": "#131418",
+          "info": "#6547d4",
+          "info-foreground": "#ffffff"
+        },
+        "dark": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#111216",
+          "success": "#34d399",
+          "success-foreground": "#111216",
+          "warning": "#fbbf24",
+          "warning-foreground": "#111216",
+          "info": "#b49eff",
+          "info-foreground": "#111216"
+        }
+      },
+      "css": {
+        "@layer base": {
+          ":root": {
+            "--ui-duration-instant": "80ms",
+            "--ui-duration-fast": "140ms",
+            "--ui-duration-normal": "220ms",
+            "--ui-duration-slow": "360ms",
+            "--ui-ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
+            "--ui-ease-out": "cubic-bezier(0.16, 1, 0.3, 1)",
+            "--ui-ease-in": "cubic-bezier(0.7, 0, 0.84, 0)",
+            "--ui-ease-in-out": "cubic-bezier(0.65, 0, 0.35, 1)"
+          }
+        }
+      }
+    },
+    {
       "name": "conversation",
       "type": "registry:ui",
       "title": "Conversation",
       "description": "流式对话滚动视口原语，支持智能贴底追踪、空态居中欢迎与未读回到底部悬浮胶囊。",
       "categories": ["ai"],
-      "dependencies": ["class-variance-authority", "lucide-react"],
+      "dependencies": ["class-variance-authority@0.7.1", "lucide-react@1.73.0"],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -2445,7 +2858,7 @@
       "title": "Dashboard Shell Block",
       "description": "由 Breadcrumb、CommandMenu、Card、Badge 与 DataTable 拼装而成的可折叠控制台骨架。",
       "categories": ["blocks"],
-      "dependencies": ["class-variance-authority", "lucide-react"],
+      "dependencies": ["class-variance-authority@0.7.1", "lucide-react@1.73.0"],
       "registryDependencies": [
         "utils",
         "huangshh310/UI/badge",
@@ -2507,7 +2920,11 @@
       "title": "Data Table",
       "description": "声明式数据表格，支持列排序、全局搜索、分页、行选择、骨架加载与空状态提示。",
       "categories": ["forms"],
-      "dependencies": ["class-variance-authority", "@tanstack/react-table", "lucide-react"],
+      "dependencies": [
+        "class-variance-authority@0.7.1",
+        "@tanstack/react-table@9.3.1",
+        "lucide-react@1.73.0"
+      ],
       "registryDependencies": ["utils", "huangshh310/UI/draw-checkbox"],
       "files": [
         {
@@ -2561,7 +2978,11 @@
       "title": "Date Picker",
       "description": "日期与日期区间选择器，内置毛玻璃浮层、左侧快捷预设、校验提示与一键清空。",
       "categories": ["forms"],
-      "dependencies": ["class-variance-authority", "@base-ui/react", "lucide-react"],
+      "dependencies": [
+        "class-variance-authority@0.7.1",
+        "@base-ui/react@1.9.0",
+        "lucide-react@1.73.0"
+      ],
       "registryDependencies": ["utils", "huangshh310/UI/calendar"],
       "files": [
         {
@@ -2610,13 +3031,71 @@
       }
     },
     {
+      "name": "dialog",
+      "type": "registry:ui",
+      "title": "Dialog",
+      "description": "标准模态对话框，提供焦点陷阱、滚动锁定、关闭按钮与焦点恢复。",
+      "categories": ["overlays"],
+      "dependencies": [
+        "class-variance-authority@0.7.1",
+        "@base-ui/react@1.9.0",
+        "lucide-react@1.73.0"
+      ],
+      "registryDependencies": ["utils"],
+      "files": [
+        {
+          "path": "registry/ui/dialog.tsx",
+          "type": "registry:ui",
+          "target": "@ui/dialog.tsx"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#ffffff",
+          "success": "#16a34a",
+          "success-foreground": "#131418",
+          "warning": "#d97706",
+          "warning-foreground": "#131418",
+          "info": "#6547d4",
+          "info-foreground": "#ffffff"
+        },
+        "dark": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#111216",
+          "success": "#34d399",
+          "success-foreground": "#111216",
+          "warning": "#fbbf24",
+          "warning-foreground": "#111216",
+          "info": "#b49eff",
+          "info-foreground": "#111216"
+        }
+      },
+      "css": {
+        "@layer base": {
+          ":root": {
+            "--ui-duration-instant": "80ms",
+            "--ui-duration-fast": "140ms",
+            "--ui-duration-normal": "220ms",
+            "--ui-duration-slow": "360ms",
+            "--ui-ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
+            "--ui-ease-out": "cubic-bezier(0.16, 1, 0.3, 1)",
+            "--ui-ease-in": "cubic-bezier(0.7, 0, 0.84, 0)",
+            "--ui-ease-in-out": "cubic-bezier(0.65, 0, 0.35, 1)"
+          }
+        }
+      }
+    },
+    {
       "name": "directional-tooltip",
       "type": "registry:ui",
       "title": "Directional Tooltip",
       "description": "方向感知气泡提示，按放置轴线轻微滑入，支持箭头指示与共享延迟组。",
       "categories": ["overlays"],
-      "dependencies": ["class-variance-authority", "@base-ui/react"],
-      "registryDependencies": ["utils"],
+      "dependencies": ["class-variance-authority@0.7.1", "@base-ui/react@1.9.0"],
+      "registryDependencies": ["utils", "huangshh310/UI/tooltip"],
       "files": [
         {
           "path": "registry/ui/directional-tooltip.tsx",
@@ -2669,7 +3148,7 @@
       "title": "Drag to Confirm",
       "description": "A slider that must be dragged to the end to confirm a critical action, with a keyboard alternative.",
       "categories": ["buttons"],
-      "dependencies": ["motion", "lucide-react"],
+      "dependencies": ["motion@14.14.0", "lucide-react@1.73.0"],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -2723,8 +3202,8 @@
       "title": "Draw Checkbox",
       "description": "勾选时沿 SVG 路径平滑绘出对勾的无障碍复选框，支持卡片、胶囊与待办划线模式。",
       "categories": ["forms"],
-      "dependencies": ["class-variance-authority", "lucide-react", "@base-ui/react"],
-      "registryDependencies": ["utils"],
+      "dependencies": ["class-variance-authority@0.7.1", "lucide-react@1.73.0"],
+      "registryDependencies": ["utils", "huangshh310/UI/checkbox"],
       "files": [
         {
           "path": "registry/ui/draw-checkbox.tsx",
@@ -2772,12 +3251,70 @@
       }
     },
     {
+      "name": "drawer",
+      "type": "registry:ui",
+      "title": "Drawer",
+      "description": "从屏幕底部升起的模态抽屉，适合移动端设置、筛选与详情操作。",
+      "categories": ["overlays"],
+      "dependencies": [
+        "class-variance-authority@0.7.1",
+        "@base-ui/react@1.9.0",
+        "lucide-react@1.73.0"
+      ],
+      "registryDependencies": ["utils"],
+      "files": [
+        {
+          "path": "registry/ui/drawer.tsx",
+          "type": "registry:ui",
+          "target": "@ui/drawer.tsx"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#ffffff",
+          "success": "#16a34a",
+          "success-foreground": "#131418",
+          "warning": "#d97706",
+          "warning-foreground": "#131418",
+          "info": "#6547d4",
+          "info-foreground": "#ffffff"
+        },
+        "dark": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#111216",
+          "success": "#34d399",
+          "success-foreground": "#111216",
+          "warning": "#fbbf24",
+          "warning-foreground": "#111216",
+          "info": "#b49eff",
+          "info-foreground": "#111216"
+        }
+      },
+      "css": {
+        "@layer base": {
+          ":root": {
+            "--ui-duration-instant": "80ms",
+            "--ui-duration-fast": "140ms",
+            "--ui-duration-normal": "220ms",
+            "--ui-duration-slow": "360ms",
+            "--ui-ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
+            "--ui-ease-out": "cubic-bezier(0.16, 1, 0.3, 1)",
+            "--ui-ease-in": "cubic-bezier(0.7, 0, 0.84, 0)",
+            "--ui-ease-in-out": "cubic-bezier(0.65, 0, 0.35, 1)"
+          }
+        }
+      }
+    },
+    {
       "name": "empty-state",
       "type": "registry:ui",
       "title": "Empty State",
       "description": "克制统一的空列表与无结果占位卡片，带圆角图标徽章、说明与主次操作槽。",
       "categories": ["display"],
-      "dependencies": ["class-variance-authority", "lucide-react"],
+      "dependencies": ["class-variance-authority@0.7.1", "lucide-react@1.73.0"],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -2826,12 +3363,120 @@
       }
     },
     {
+      "name": "field",
+      "type": "registry:ui",
+      "title": "Field",
+      "description": "一个完整表单字段。把标签、说明、控制件和校验规则组合为一个高层接口。",
+      "categories": ["forms"],
+      "dependencies": ["class-variance-authority@0.7.1", "@base-ui/react@1.9.0"],
+      "registryDependencies": ["utils"],
+      "files": [
+        {
+          "path": "registry/ui/field.tsx",
+          "type": "registry:ui",
+          "target": "@ui/field.tsx"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#ffffff",
+          "success": "#16a34a",
+          "success-foreground": "#131418",
+          "warning": "#d97706",
+          "warning-foreground": "#131418",
+          "info": "#6547d4",
+          "info-foreground": "#ffffff"
+        },
+        "dark": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#111216",
+          "success": "#34d399",
+          "success-foreground": "#111216",
+          "warning": "#fbbf24",
+          "warning-foreground": "#111216",
+          "info": "#b49eff",
+          "info-foreground": "#111216"
+        }
+      },
+      "css": {
+        "@layer base": {
+          ":root": {
+            "--ui-duration-instant": "80ms",
+            "--ui-duration-fast": "140ms",
+            "--ui-duration-normal": "220ms",
+            "--ui-duration-slow": "360ms",
+            "--ui-ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
+            "--ui-ease-out": "cubic-bezier(0.16, 1, 0.3, 1)",
+            "--ui-ease-in": "cubic-bezier(0.7, 0, 0.84, 0)",
+            "--ui-ease-in-out": "cubic-bezier(0.65, 0, 0.35, 1)"
+          }
+        }
+      }
+    },
+    {
+      "name": "fieldset",
+      "type": "registry:ui",
+      "title": "Fieldset",
+      "description": "用一个共享 legend 组织相关控制件。",
+      "categories": ["forms"],
+      "dependencies": ["@base-ui/react@1.9.0"],
+      "registryDependencies": ["utils"],
+      "files": [
+        {
+          "path": "registry/ui/fieldset.tsx",
+          "type": "registry:ui",
+          "target": "@ui/fieldset.tsx"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#ffffff",
+          "success": "#16a34a",
+          "success-foreground": "#131418",
+          "warning": "#d97706",
+          "warning-foreground": "#131418",
+          "info": "#6547d4",
+          "info-foreground": "#ffffff"
+        },
+        "dark": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#111216",
+          "success": "#34d399",
+          "success-foreground": "#111216",
+          "warning": "#fbbf24",
+          "warning-foreground": "#111216",
+          "info": "#b49eff",
+          "info-foreground": "#111216"
+        }
+      },
+      "css": {
+        "@layer base": {
+          ":root": {
+            "--ui-duration-instant": "80ms",
+            "--ui-duration-fast": "140ms",
+            "--ui-duration-normal": "220ms",
+            "--ui-duration-slow": "360ms",
+            "--ui-ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
+            "--ui-ease-out": "cubic-bezier(0.16, 1, 0.3, 1)",
+            "--ui-ease-in": "cubic-bezier(0.7, 0, 0.84, 0)",
+            "--ui-ease-in-out": "cubic-bezier(0.65, 0, 0.35, 1)"
+          }
+        }
+      }
+    },
+    {
       "name": "file-manager-block",
       "type": "registry:block",
       "title": "File Manager Block",
       "description": "由 AnimatedFileUpload 与 SelectionBasket 组合的文件资产管理区块，含目录卡与批量操作。",
       "categories": ["blocks"],
-      "dependencies": ["lucide-react"],
+      "dependencies": ["lucide-react@1.73.0"],
       "registryDependencies": [
         "utils",
         "huangshh310/UI/selection-basket",
@@ -2887,9 +3532,9 @@
       "name": "folder-tab-card",
       "type": "registry:ui",
       "title": "Folder Tab Card",
-      "description": "立体文件夹标签切换卡片，带共享 layoutId 激活标签与底部统计凹槽。",
+      "description": "立体文件夹标签切换卡片，以几何咬合页签、共享 layoutId 过渡与底部统计区呈现。",
       "categories": ["motion"],
-      "dependencies": ["motion"],
+      "dependencies": ["motion@14.14.0"],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -2943,8 +3588,13 @@
       "title": "Form",
       "description": "模块化无障碍表单系统，支持表面与控件变体继承、水平分栏布局及实时校验反馈。",
       "categories": ["forms"],
-      "dependencies": ["class-variance-authority", "@base-ui/react"],
-      "registryDependencies": ["utils"],
+      "dependencies": ["class-variance-authority@0.7.1", "@base-ui/react@1.9.0"],
+      "registryDependencies": [
+        "utils",
+        "huangshh310/UI/input",
+        "huangshh310/UI/textarea",
+        "huangshh310/UI/radio-group"
+      ],
       "files": [
         {
           "path": "registry/ui/form.tsx",
@@ -2997,7 +3647,7 @@
       "title": "Hero Bento Block",
       "description": "由 Badge、Button、AvatarStack、SpotlightCard 与 Progress 组合的落地页首屏与 Bento 特性网格区块。",
       "categories": ["blocks"],
-      "dependencies": ["class-variance-authority", "lucide-react"],
+      "dependencies": ["class-variance-authority@0.7.1", "lucide-react@1.73.0"],
       "registryDependencies": [
         "utils",
         "huangshh310/UI/avatar-stack",
@@ -3058,7 +3708,7 @@
       "title": "Hold to Confirm",
       "description": "C 端触感长按蓄力确认按钮，按住期间平滑填充进度，中途松手自动回弹防误触。",
       "categories": ["buttons", "motion"],
-      "dependencies": ["lucide-react", "motion"],
+      "dependencies": ["lucide-react@1.73.0", "motion@14.14.0"],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -3107,12 +3757,66 @@
       }
     },
     {
+      "name": "input",
+      "type": "registry:ui",
+      "title": "Input",
+      "description": "单行文本输入框。基于 底层字段控制原语，自动接入字段标签、描述、校验与禁用状态。",
+      "categories": ["forms"],
+      "dependencies": ["class-variance-authority@0.7.1", "@base-ui/react@1.9.0"],
+      "registryDependencies": ["utils"],
+      "files": [
+        {
+          "path": "registry/ui/input.tsx",
+          "type": "registry:ui",
+          "target": "@ui/input.tsx"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#ffffff",
+          "success": "#16a34a",
+          "success-foreground": "#131418",
+          "warning": "#d97706",
+          "warning-foreground": "#131418",
+          "info": "#6547d4",
+          "info-foreground": "#ffffff"
+        },
+        "dark": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#111216",
+          "success": "#34d399",
+          "success-foreground": "#111216",
+          "warning": "#fbbf24",
+          "warning-foreground": "#111216",
+          "info": "#b49eff",
+          "info-foreground": "#111216"
+        }
+      },
+      "css": {
+        "@layer base": {
+          ":root": {
+            "--ui-duration-instant": "80ms",
+            "--ui-duration-fast": "140ms",
+            "--ui-duration-normal": "220ms",
+            "--ui-duration-slow": "360ms",
+            "--ui-ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
+            "--ui-ease-out": "cubic-bezier(0.16, 1, 0.3, 1)",
+            "--ui-ease-in": "cubic-bezier(0.7, 0, 0.84, 0)",
+            "--ui-ease-in-out": "cubic-bezier(0.65, 0, 0.35, 1)"
+          }
+        }
+      }
+    },
+    {
       "name": "intro-loader",
       "type": "registry:ui",
       "title": "Intro Loader",
-      "description": "极简品牌首屏入场遮罩，带柔焦字标轮播、钴蓝细进度条与减弱动效立即跳过。",
+      "description": "编辑器启动序列式品牌首屏遮罩，带左对齐 kinetic type、分段进度与减弱动效立即跳过。",
       "categories": ["overlays"],
-      "dependencies": ["motion"],
+      "dependencies": ["motion@14.14.0"],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -3166,7 +3870,7 @@
       "title": "Liquid Ripple Button",
       "description": "A button whose ripple starts from the pointer position.",
       "categories": ["buttons"],
-      "dependencies": ["class-variance-authority"],
+      "dependencies": ["class-variance-authority@0.7.1"],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -3220,7 +3924,7 @@
       "title": "Liquid Toggle",
       "description": "A switch whose thumb stretches like a liquid drop as it travels.",
       "categories": ["buttons"],
-      "dependencies": ["motion"],
+      "dependencies": ["motion@14.14.0"],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -3274,7 +3978,7 @@
       "title": "Lock Input",
       "description": "A text input whose focus ring scales in and locks cleanly onto the border.",
       "categories": ["forms"],
-      "dependencies": ["class-variance-authority", "lucide-react"],
+      "dependencies": ["class-variance-authority@0.7.1", "lucide-react@1.73.0"],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -3328,7 +4032,7 @@
       "title": "Magnetic Button",
       "description": "A button pulled toward the cursor by a spring and released when the pointer leaves.",
       "categories": ["buttons"],
-      "dependencies": ["motion"],
+      "dependencies": ["motion@14.14.0"],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -3377,12 +4081,120 @@
       }
     },
     {
+      "name": "menu",
+      "type": "registry:ui",
+      "title": "Menu",
+      "description": "由按钮触发的动作菜单，支持键盘漫游、禁用与破坏性动作。",
+      "categories": ["navigation"],
+      "dependencies": ["class-variance-authority@0.7.1", "@base-ui/react@1.9.0"],
+      "registryDependencies": ["utils"],
+      "files": [
+        {
+          "path": "registry/ui/menu.tsx",
+          "type": "registry:ui",
+          "target": "@ui/menu.tsx"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#ffffff",
+          "success": "#16a34a",
+          "success-foreground": "#131418",
+          "warning": "#d97706",
+          "warning-foreground": "#131418",
+          "info": "#6547d4",
+          "info-foreground": "#ffffff"
+        },
+        "dark": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#111216",
+          "success": "#34d399",
+          "success-foreground": "#111216",
+          "warning": "#fbbf24",
+          "warning-foreground": "#111216",
+          "info": "#b49eff",
+          "info-foreground": "#111216"
+        }
+      },
+      "css": {
+        "@layer base": {
+          ":root": {
+            "--ui-duration-instant": "80ms",
+            "--ui-duration-fast": "140ms",
+            "--ui-duration-normal": "220ms",
+            "--ui-duration-slow": "360ms",
+            "--ui-ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
+            "--ui-ease-out": "cubic-bezier(0.16, 1, 0.3, 1)",
+            "--ui-ease-in": "cubic-bezier(0.7, 0, 0.84, 0)",
+            "--ui-ease-in-out": "cubic-bezier(0.65, 0, 0.35, 1)"
+          }
+        }
+      }
+    },
+    {
+      "name": "menubar",
+      "type": "registry:ui",
+      "title": "Menubar",
+      "description": "横向组织多个动作菜单的应用菜单条。",
+      "categories": ["navigation"],
+      "dependencies": ["class-variance-authority@0.7.1", "@base-ui/react@1.9.0"],
+      "registryDependencies": ["utils", "huangshh310/UI/menu"],
+      "files": [
+        {
+          "path": "registry/ui/menubar.tsx",
+          "type": "registry:ui",
+          "target": "@ui/menubar.tsx"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#ffffff",
+          "success": "#16a34a",
+          "success-foreground": "#131418",
+          "warning": "#d97706",
+          "warning-foreground": "#131418",
+          "info": "#6547d4",
+          "info-foreground": "#ffffff"
+        },
+        "dark": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#111216",
+          "success": "#34d399",
+          "success-foreground": "#111216",
+          "warning": "#fbbf24",
+          "warning-foreground": "#111216",
+          "info": "#b49eff",
+          "info-foreground": "#111216"
+        }
+      },
+      "css": {
+        "@layer base": {
+          ":root": {
+            "--ui-duration-instant": "80ms",
+            "--ui-duration-fast": "140ms",
+            "--ui-duration-normal": "220ms",
+            "--ui-duration-slow": "360ms",
+            "--ui-ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
+            "--ui-ease-out": "cubic-bezier(0.16, 1, 0.3, 1)",
+            "--ui-ease-in": "cubic-bezier(0.7, 0, 0.84, 0)",
+            "--ui-ease-in-out": "cubic-bezier(0.65, 0, 0.35, 1)"
+          }
+        }
+      }
+    },
+    {
       "name": "message",
       "type": "registry:ui",
       "title": "Message",
       "description": "单回合对话复合组件，涵盖无框助手流式排版、温润用户胶囊、多版本分支切换、原位编辑与异常重试。",
       "categories": ["ai"],
-      "dependencies": ["class-variance-authority", "lucide-react"],
+      "dependencies": ["class-variance-authority@0.7.1", "lucide-react@1.73.0"],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -3431,12 +4243,70 @@
       }
     },
     {
+      "name": "meter",
+      "type": "registry:ui",
+      "title": "Meter",
+      "description": "表示已知范围内静态测量值的仪表。",
+      "categories": ["display"],
+      "dependencies": ["class-variance-authority@0.7.1", "@base-ui/react@1.9.0"],
+      "registryDependencies": ["utils"],
+      "files": [
+        {
+          "path": "registry/ui/meter.tsx",
+          "type": "registry:ui",
+          "target": "@ui/meter.tsx"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#ffffff",
+          "success": "#16a34a",
+          "success-foreground": "#131418",
+          "warning": "#d97706",
+          "warning-foreground": "#131418",
+          "info": "#6547d4",
+          "info-foreground": "#ffffff"
+        },
+        "dark": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#111216",
+          "success": "#34d399",
+          "success-foreground": "#111216",
+          "warning": "#fbbf24",
+          "warning-foreground": "#111216",
+          "info": "#b49eff",
+          "info-foreground": "#111216"
+        }
+      },
+      "css": {
+        "@layer base": {
+          ":root": {
+            "--ui-duration-instant": "80ms",
+            "--ui-duration-fast": "140ms",
+            "--ui-duration-normal": "220ms",
+            "--ui-duration-slow": "360ms",
+            "--ui-ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
+            "--ui-ease-out": "cubic-bezier(0.16, 1, 0.3, 1)",
+            "--ui-ease-in": "cubic-bezier(0.7, 0, 0.84, 0)",
+            "--ui-ease-in-out": "cubic-bezier(0.65, 0, 0.35, 1)"
+          }
+        }
+      }
+    },
+    {
       "name": "model-selector",
       "type": "registry:ui",
       "title": "Model Selector",
       "description": "紧凑型 AI 模型、思考强度与联网能力浮层选择器，可直接嵌入输入器工具栏。",
       "categories": ["ai"],
-      "dependencies": ["class-variance-authority", "lucide-react", "@base-ui/react"],
+      "dependencies": [
+        "class-variance-authority@0.7.1",
+        "lucide-react@1.73.0",
+        "@base-ui/react@1.9.0"
+      ],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -3490,7 +4360,7 @@
       "title": "Morphing Button",
       "description": "A button that morphs between idle, loading, success and error states without layout jumps.",
       "categories": ["buttons"],
-      "dependencies": ["lucide-react", "motion"],
+      "dependencies": ["lucide-react@1.73.0", "motion@14.14.0"],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -3544,7 +4414,7 @@
       "title": "Morphing Dialog",
       "description": "共享元素形变对话框：点击卡片无缝展开为详情模态框，遵守减弱动效偏好。",
       "categories": ["overlays"],
-      "dependencies": ["@base-ui/react", "lucide-react", "motion"],
+      "dependencies": ["@base-ui/react@1.9.0", "lucide-react@1.73.0", "motion@14.14.0"],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -3593,12 +4463,66 @@
       }
     },
     {
+      "name": "navigation-menu",
+      "type": "registry:ui",
+      "title": "NavigationMenu",
+      "description": "站点级导航，支持普通链接和悬停/点击展开的链接分组。",
+      "categories": ["navigation"],
+      "dependencies": ["class-variance-authority@0.7.1", "@base-ui/react@1.9.0"],
+      "registryDependencies": ["utils"],
+      "files": [
+        {
+          "path": "registry/ui/navigation-menu.tsx",
+          "type": "registry:ui",
+          "target": "@ui/navigation-menu.tsx"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#ffffff",
+          "success": "#16a34a",
+          "success-foreground": "#131418",
+          "warning": "#d97706",
+          "warning-foreground": "#131418",
+          "info": "#6547d4",
+          "info-foreground": "#ffffff"
+        },
+        "dark": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#111216",
+          "success": "#34d399",
+          "success-foreground": "#111216",
+          "warning": "#fbbf24",
+          "warning-foreground": "#111216",
+          "info": "#b49eff",
+          "info-foreground": "#111216"
+        }
+      },
+      "css": {
+        "@layer base": {
+          ":root": {
+            "--ui-duration-instant": "80ms",
+            "--ui-duration-fast": "140ms",
+            "--ui-duration-normal": "220ms",
+            "--ui-duration-slow": "360ms",
+            "--ui-ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
+            "--ui-ease-out": "cubic-bezier(0.16, 1, 0.3, 1)",
+            "--ui-ease-in": "cubic-bezier(0.7, 0, 0.84, 0)",
+            "--ui-ease-in-out": "cubic-bezier(0.65, 0, 0.35, 1)"
+          }
+        }
+      }
+    },
+    {
       "name": "neon-edge-button",
       "type": "registry:ui",
       "title": "Neon Edge Button",
       "description": "A button with a light travelling around its border.",
       "categories": ["buttons"],
-      "dependencies": ["class-variance-authority"],
+      "dependencies": ["class-variance-authority@0.7.1"],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -3652,7 +4576,7 @@
       "title": "Number Flow",
       "description": "等宽金融与仪表盘滚动数字过渡，按字符位独立弹簧滚轮进出，支持货币与百分比格式。",
       "categories": ["motion"],
-      "dependencies": ["motion"],
+      "dependencies": ["motion@14.14.0"],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -3706,7 +4630,11 @@
       "title": "Number Input",
       "description": "精密数值步进输入框，支持加减步进、标签横向拖拽微调与货币/百分比格式化。",
       "categories": ["navigation"],
-      "dependencies": ["class-variance-authority", "@base-ui/react", "lucide-react"],
+      "dependencies": [
+        "class-variance-authority@0.7.1",
+        "@base-ui/react@1.9.0",
+        "lucide-react@1.73.0"
+      ],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -3760,7 +4688,7 @@
       "title": "Onboarding Wizard Block",
       "description": "由 StretchSwitch、OtpInput 与 NumberFlow 组合的三步工作区初始化引导向导区块。",
       "categories": ["blocks"],
-      "dependencies": ["lucide-react", "motion"],
+      "dependencies": ["lucide-react@1.73.0", "motion@14.14.0"],
       "registryDependencies": [
         "utils",
         "huangshh310/UI/number-flow",
@@ -3819,7 +4747,11 @@
       "title": "Origin Dropdown",
       "description": "从触发锚点缩放展开的下拉菜单，支持副标题说明、快捷键提示、勾选项与危险操作。",
       "categories": ["overlays"],
-      "dependencies": ["class-variance-authority", "@base-ui/react", "lucide-react"],
+      "dependencies": [
+        "class-variance-authority@0.7.1",
+        "@base-ui/react@1.9.0",
+        "lucide-react@1.73.0"
+      ],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -3873,7 +4805,7 @@
       "title": "OTP Input",
       "description": "一次性验证码输入框，支持四种槽位形态、自动推进、整段粘贴与弹簧落位反馈。",
       "categories": ["forms"],
-      "dependencies": ["@base-ui/react", "motion"],
+      "dependencies": ["@base-ui/react@1.9.0", "motion@14.14.0"],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -3927,7 +4859,7 @@
       "title": "Pagination",
       "description": "语义化分页导航，自动生成省略号区间、当前页高亮与上下页边界禁用。",
       "categories": ["navigation"],
-      "dependencies": ["class-variance-authority", "lucide-react"],
+      "dependencies": ["class-variance-authority@0.7.1", "lucide-react@1.73.0"],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -3976,18 +4908,126 @@
       }
     },
     {
+      "name": "password-input",
+      "type": "registry:ui",
+      "title": "PasswordInput",
+      "description": "带明文显隐切换的密码输入框。",
+      "categories": ["forms"],
+      "dependencies": ["lucide-react@1.73.0"],
+      "registryDependencies": ["utils", "huangshh310/UI/input"],
+      "files": [
+        {
+          "path": "registry/ui/password-input.tsx",
+          "type": "registry:ui",
+          "target": "@ui/password-input.tsx"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#ffffff",
+          "success": "#16a34a",
+          "success-foreground": "#131418",
+          "warning": "#d97706",
+          "warning-foreground": "#131418",
+          "info": "#6547d4",
+          "info-foreground": "#ffffff"
+        },
+        "dark": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#111216",
+          "success": "#34d399",
+          "success-foreground": "#111216",
+          "warning": "#fbbf24",
+          "warning-foreground": "#111216",
+          "info": "#b49eff",
+          "info-foreground": "#111216"
+        }
+      },
+      "css": {
+        "@layer base": {
+          ":root": {
+            "--ui-duration-instant": "80ms",
+            "--ui-duration-fast": "140ms",
+            "--ui-duration-normal": "220ms",
+            "--ui-duration-slow": "360ms",
+            "--ui-ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
+            "--ui-ease-out": "cubic-bezier(0.16, 1, 0.3, 1)",
+            "--ui-ease-in": "cubic-bezier(0.7, 0, 0.84, 0)",
+            "--ui-ease-in-out": "cubic-bezier(0.65, 0, 0.35, 1)"
+          }
+        }
+      }
+    },
+    {
       "name": "peek-card",
       "type": "registry:ui",
       "title": "Peek Card",
       "description": "悬停或聚焦链接时浮现的富内容预览卡片，内置身份信息块与等宽键值指标。",
       "categories": ["overlays"],
-      "dependencies": ["class-variance-authority", "@base-ui/react"],
-      "registryDependencies": ["utils"],
+      "dependencies": ["class-variance-authority@0.7.1"],
+      "registryDependencies": ["utils", "huangshh310/UI/preview-card"],
       "files": [
         {
           "path": "registry/ui/peek-card.tsx",
           "type": "registry:ui",
           "target": "@ui/peek-card.tsx"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#ffffff",
+          "success": "#16a34a",
+          "success-foreground": "#131418",
+          "warning": "#d97706",
+          "warning-foreground": "#131418",
+          "info": "#6547d4",
+          "info-foreground": "#ffffff"
+        },
+        "dark": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#111216",
+          "success": "#34d399",
+          "success-foreground": "#111216",
+          "warning": "#fbbf24",
+          "warning-foreground": "#111216",
+          "info": "#b49eff",
+          "info-foreground": "#111216"
+        }
+      },
+      "css": {
+        "@layer base": {
+          ":root": {
+            "--ui-duration-instant": "80ms",
+            "--ui-duration-fast": "140ms",
+            "--ui-duration-normal": "220ms",
+            "--ui-duration-slow": "360ms",
+            "--ui-ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
+            "--ui-ease-out": "cubic-bezier(0.16, 1, 0.3, 1)",
+            "--ui-ease-in": "cubic-bezier(0.7, 0, 0.84, 0)",
+            "--ui-ease-in-out": "cubic-bezier(0.65, 0, 0.35, 1)"
+          }
+        }
+      }
+    },
+    {
+      "name": "popover",
+      "type": "registry:ui",
+      "title": "Popover",
+      "description": "锚定到触发元素的轻量内容弹层。",
+      "categories": ["overlays"],
+      "dependencies": ["@base-ui/react@1.9.0"],
+      "registryDependencies": ["utils"],
+      "files": [
+        {
+          "path": "registry/ui/popover.tsx",
+          "type": "registry:ui",
+          "target": "@ui/popover.tsx"
         }
       ],
       "cssVars": {
@@ -4084,12 +5124,66 @@
       }
     },
     {
+      "name": "preview-card",
+      "type": "registry:ui",
+      "title": "PreviewCard",
+      "description": "悬停或聚焦触发器时展示的富内容预览浮层。",
+      "categories": ["overlays"],
+      "dependencies": ["@base-ui/react@1.9.0"],
+      "registryDependencies": ["utils"],
+      "files": [
+        {
+          "path": "registry/ui/preview-card.tsx",
+          "type": "registry:ui",
+          "target": "@ui/preview-card.tsx"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#ffffff",
+          "success": "#16a34a",
+          "success-foreground": "#131418",
+          "warning": "#d97706",
+          "warning-foreground": "#131418",
+          "info": "#6547d4",
+          "info-foreground": "#ffffff"
+        },
+        "dark": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#111216",
+          "success": "#34d399",
+          "success-foreground": "#111216",
+          "warning": "#fbbf24",
+          "warning-foreground": "#111216",
+          "info": "#b49eff",
+          "info-foreground": "#111216"
+        }
+      },
+      "css": {
+        "@layer base": {
+          ":root": {
+            "--ui-duration-instant": "80ms",
+            "--ui-duration-fast": "140ms",
+            "--ui-duration-normal": "220ms",
+            "--ui-duration-slow": "360ms",
+            "--ui-ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
+            "--ui-ease-out": "cubic-bezier(0.16, 1, 0.3, 1)",
+            "--ui-ease-in": "cubic-bezier(0.7, 0, 0.84, 0)",
+            "--ui-ease-in-out": "cubic-bezier(0.65, 0, 0.35, 1)"
+          }
+        }
+      }
+    },
+    {
       "name": "pricing-block",
       "type": "registry:block",
       "title": "Pricing Block",
       "description": "由 StretchSwitch 与 NumberFlow 组合而成的三档订阅定价区块，带钴蓝推荐档高亮。",
       "categories": ["blocks"],
-      "dependencies": ["lucide-react"],
+      "dependencies": ["lucide-react@1.73.0"],
       "registryDependencies": [
         "utils",
         "huangshh310/UI/number-flow",
@@ -4147,7 +5241,7 @@
       "title": "Progress",
       "description": "极细线性无障碍进度条，支持确定进度、不确定流光态、多语义色调与等宽百分比读数。",
       "categories": ["display"],
-      "dependencies": ["@base-ui/react"],
+      "dependencies": ["@base-ui/react@1.9.0"],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -4201,7 +5295,7 @@
       "title": "Prompt Input",
       "description": "面向 AI 对话的自适应多行指令输入器，支持附件标签、模型切换、中文输入法防误触与生成中停止。",
       "categories": ["forms"],
-      "dependencies": ["class-variance-authority", "lucide-react"],
+      "dependencies": ["class-variance-authority@0.7.1", "lucide-react@1.73.0"],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -4255,7 +5349,7 @@
       "title": "Prompt Queue",
       "description": "流式生成期间吸附于输入框上方的弹簧待发消息队列，支持立即插队发送、取回编辑与移除。",
       "categories": ["ai"],
-      "dependencies": ["lucide-react", "motion"],
+      "dependencies": ["lucide-react@1.73.0", "motion@14.14.0"],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -4304,12 +5398,66 @@
       }
     },
     {
+      "name": "radio-group",
+      "type": "registry:ui",
+      "title": "RadioGroup",
+      "description": "共享一个值的一组单选项，支持方向键漫游和卡片式选项。",
+      "categories": ["forms"],
+      "dependencies": ["class-variance-authority@0.7.1", "@base-ui/react@1.9.0"],
+      "registryDependencies": ["utils"],
+      "files": [
+        {
+          "path": "registry/ui/radio-group.tsx",
+          "type": "registry:ui",
+          "target": "@ui/radio-group.tsx"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#ffffff",
+          "success": "#16a34a",
+          "success-foreground": "#131418",
+          "warning": "#d97706",
+          "warning-foreground": "#131418",
+          "info": "#6547d4",
+          "info-foreground": "#ffffff"
+        },
+        "dark": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#111216",
+          "success": "#34d399",
+          "success-foreground": "#111216",
+          "warning": "#fbbf24",
+          "warning-foreground": "#111216",
+          "info": "#b49eff",
+          "info-foreground": "#111216"
+        }
+      },
+      "css": {
+        "@layer base": {
+          ":root": {
+            "--ui-duration-instant": "80ms",
+            "--ui-duration-fast": "140ms",
+            "--ui-duration-normal": "220ms",
+            "--ui-duration-slow": "360ms",
+            "--ui-ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
+            "--ui-ease-out": "cubic-bezier(0.16, 1, 0.3, 1)",
+            "--ui-ease-in": "cubic-bezier(0.7, 0, 0.84, 0)",
+            "--ui-ease-in-out": "cubic-bezier(0.65, 0, 0.35, 1)"
+          }
+        }
+      }
+    },
+    {
       "name": "reasoning-effort",
       "type": "registry:ui",
       "title": "Reasoning Effort",
       "description": "对标 AICSS Reasoning Effort 的极简单色推理深度选择器，内置 4 档阶梯信号柱、分段胶囊与卡片双变体。",
       "categories": ["ai"],
-      "dependencies": ["class-variance-authority"],
+      "dependencies": ["class-variance-authority@0.7.1"],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -4366,8 +5514,8 @@
       "dependencies": [
         "@ui-sdk/core@0.1.0-beta.13",
         "@ui-sdk/react@0.1.0-beta.13",
-        "lucide-react",
-        "motion"
+        "lucide-react@1.73.0",
+        "motion@14.14.0"
       ],
       "registryDependencies": ["utils"],
       "files": [
@@ -4422,7 +5570,11 @@
       "title": "Resizable Panels",
       "description": "可拖拽分栏布局面板，支持水平/垂直切分、最小最大尺寸约束与键盘方向键无障碍调节。",
       "categories": ["navigation"],
-      "dependencies": ["class-variance-authority", "@ui-sdk/react@0.1.0-beta.13", "lucide-react"],
+      "dependencies": [
+        "class-variance-authority@0.7.1",
+        "@ui-sdk/react@0.1.0-beta.13",
+        "lucide-react@1.73.0"
+      ],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -4471,12 +5623,120 @@
       }
     },
     {
+      "name": "scroll-area",
+      "type": "registry:ui",
+      "title": "ScrollArea",
+      "description": "统一滚动条外观并暴露溢出状态的滚动容器。",
+      "categories": ["display"],
+      "dependencies": ["@base-ui/react@1.9.0"],
+      "registryDependencies": ["utils"],
+      "files": [
+        {
+          "path": "registry/ui/scroll-area.tsx",
+          "type": "registry:ui",
+          "target": "@ui/scroll-area.tsx"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#ffffff",
+          "success": "#16a34a",
+          "success-foreground": "#131418",
+          "warning": "#d97706",
+          "warning-foreground": "#131418",
+          "info": "#6547d4",
+          "info-foreground": "#ffffff"
+        },
+        "dark": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#111216",
+          "success": "#34d399",
+          "success-foreground": "#111216",
+          "warning": "#fbbf24",
+          "warning-foreground": "#111216",
+          "info": "#b49eff",
+          "info-foreground": "#111216"
+        }
+      },
+      "css": {
+        "@layer base": {
+          ":root": {
+            "--ui-duration-instant": "80ms",
+            "--ui-duration-fast": "140ms",
+            "--ui-duration-normal": "220ms",
+            "--ui-duration-slow": "360ms",
+            "--ui-ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
+            "--ui-ease-out": "cubic-bezier(0.16, 1, 0.3, 1)",
+            "--ui-ease-in": "cubic-bezier(0.7, 0, 0.84, 0)",
+            "--ui-ease-in-out": "cubic-bezier(0.65, 0, 0.35, 1)"
+          }
+        }
+      }
+    },
+    {
+      "name": "search-field",
+      "type": "registry:ui",
+      "title": "SearchField",
+      "description": "带搜索图标与一键清空按钮的搜索输入框。",
+      "categories": ["forms"],
+      "dependencies": ["lucide-react@1.73.0"],
+      "registryDependencies": ["utils", "huangshh310/UI/input"],
+      "files": [
+        {
+          "path": "registry/ui/search-field.tsx",
+          "type": "registry:ui",
+          "target": "@ui/search-field.tsx"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#ffffff",
+          "success": "#16a34a",
+          "success-foreground": "#131418",
+          "warning": "#d97706",
+          "warning-foreground": "#131418",
+          "info": "#6547d4",
+          "info-foreground": "#ffffff"
+        },
+        "dark": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#111216",
+          "success": "#34d399",
+          "success-foreground": "#111216",
+          "warning": "#fbbf24",
+          "warning-foreground": "#111216",
+          "info": "#b49eff",
+          "info-foreground": "#111216"
+        }
+      },
+      "css": {
+        "@layer base": {
+          ":root": {
+            "--ui-duration-instant": "80ms",
+            "--ui-duration-fast": "140ms",
+            "--ui-duration-normal": "220ms",
+            "--ui-duration-slow": "360ms",
+            "--ui-ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
+            "--ui-ease-out": "cubic-bezier(0.16, 1, 0.3, 1)",
+            "--ui-ease-in": "cubic-bezier(0.7, 0, 0.84, 0)",
+            "--ui-ease-in-out": "cubic-bezier(0.65, 0, 0.35, 1)"
+          }
+        }
+      }
+    },
+    {
       "name": "segmented-control",
       "type": "registry:ui",
       "title": "Segmented Control",
       "description": "内凹轨道配物理抬升弹簧滑块的分段控制器，支持键盘左右方向键切换与徽章提示。",
       "categories": ["navigation", "motion"],
-      "dependencies": ["motion"],
+      "dependencies": ["motion@14.14.0"],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -4525,12 +5785,70 @@
       }
     },
     {
+      "name": "select",
+      "type": "registry:ui",
+      "title": "Select",
+      "description": "标准下拉选择器，支持单选、多选、分组、清除与表单集成。",
+      "categories": ["forms"],
+      "dependencies": [
+        "class-variance-authority@0.7.1",
+        "@base-ui/react@1.9.0",
+        "lucide-react@1.73.0"
+      ],
+      "registryDependencies": ["utils"],
+      "files": [
+        {
+          "path": "registry/ui/select.tsx",
+          "type": "registry:ui",
+          "target": "@ui/select.tsx"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#ffffff",
+          "success": "#16a34a",
+          "success-foreground": "#131418",
+          "warning": "#d97706",
+          "warning-foreground": "#131418",
+          "info": "#6547d4",
+          "info-foreground": "#ffffff"
+        },
+        "dark": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#111216",
+          "success": "#34d399",
+          "success-foreground": "#111216",
+          "warning": "#fbbf24",
+          "warning-foreground": "#111216",
+          "info": "#b49eff",
+          "info-foreground": "#111216"
+        }
+      },
+      "css": {
+        "@layer base": {
+          ":root": {
+            "--ui-duration-instant": "80ms",
+            "--ui-duration-fast": "140ms",
+            "--ui-duration-normal": "220ms",
+            "--ui-duration-slow": "360ms",
+            "--ui-ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
+            "--ui-ease-out": "cubic-bezier(0.16, 1, 0.3, 1)",
+            "--ui-ease-in": "cubic-bezier(0.7, 0, 0.84, 0)",
+            "--ui-ease-in-out": "cubic-bezier(0.65, 0, 0.35, 1)"
+          }
+        }
+      }
+    },
+    {
       "name": "selection-actions",
       "type": "registry:ui",
       "title": "Selection Actions",
       "description": "对标 BeautifulUI 20 Selection Actions 的划词选中文本 AI 浮动微编辑条，支持自然语言行内指令与快捷动作。",
       "categories": ["ai"],
-      "dependencies": ["class-variance-authority", "lucide-react"],
+      "dependencies": ["class-variance-authority@0.7.1", "lucide-react@1.73.0"],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -4584,7 +5902,7 @@
       "title": "Selection Basket",
       "description": "底部悬浮多选动作栏，带钴蓝计数跳动徽章、全选清空控制与无障碍实时播报。",
       "categories": ["overlays"],
-      "dependencies": ["lucide-react", "motion"],
+      "dependencies": ["lucide-react@1.73.0", "motion@14.14.0"],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -4638,7 +5956,7 @@
       "title": "Separator",
       "description": "1px 发丝语义分隔线，支持水平/垂直方向、实线/虚线/渐变样式与标签文字。",
       "categories": ["display"],
-      "dependencies": ["@base-ui/react"],
+      "dependencies": ["@base-ui/react@1.9.0"],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -4692,7 +6010,7 @@
       "title": "Settings Block",
       "description": "由 Card、SpringSelect、DrawCheckbox、AvatarStack、Separator 与 Button 组合的工作区设置区块。",
       "categories": ["blocks"],
-      "dependencies": ["class-variance-authority", "lucide-react"],
+      "dependencies": ["class-variance-authority@0.7.1", "lucide-react@1.73.0"],
       "registryDependencies": [
         "utils",
         "huangshh310/UI/spring-select",
@@ -4755,8 +6073,8 @@
       "title": "Settle Modal",
       "description": "居中模态对话框，带柔焦遮罩、阻尼落位动效与完整焦点陷阱。",
       "categories": ["overlays"],
-      "dependencies": ["class-variance-authority", "@base-ui/react", "lucide-react"],
-      "registryDependencies": ["utils"],
+      "dependencies": [],
+      "registryDependencies": ["utils", "huangshh310/UI/dialog"],
       "files": [
         {
           "path": "registry/ui/settle-modal.tsx",
@@ -4809,7 +6127,11 @@
       "title": "Sheet",
       "description": "四方向边缘滑入抽屉，支持尺寸预设、吸顶页头与独立滚动主体。",
       "categories": ["overlays"],
-      "dependencies": ["class-variance-authority", "@base-ui/react", "lucide-react"],
+      "dependencies": [
+        "class-variance-authority@0.7.1",
+        "@base-ui/react@1.9.0",
+        "lucide-react@1.73.0"
+      ],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -4863,7 +6185,7 @@
       "title": "Shimmer",
       "description": "面向 AI 流式等待态的微光扫掠文字与多行生成骨架原语。",
       "categories": ["ai"],
-      "dependencies": ["class-variance-authority"],
+      "dependencies": ["class-variance-authority@0.7.1"],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -4971,7 +6293,7 @@
       "title": "Slider",
       "description": "精密单滑块与区间双滑块，支持激活轨道色调、刻度标记、浮动读数与键盘微调。",
       "categories": ["navigation"],
-      "dependencies": ["class-variance-authority", "@base-ui/react"],
+      "dependencies": ["class-variance-authority@0.7.1", "@base-ui/react@1.9.0"],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -5079,7 +6401,11 @@
       "title": "Split Button",
       "description": "A primary action fused with a trigger that opens a menu of related actions.",
       "categories": ["buttons"],
-      "dependencies": ["class-variance-authority", "@base-ui/react", "lucide-react"],
+      "dependencies": [
+        "class-variance-authority@0.7.1",
+        "@base-ui/react@1.9.0",
+        "lucide-react@1.73.0"
+      ],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -5133,7 +6459,7 @@
       "title": "Spotlight Card",
       "description": "零额外运行时依赖的纯 CSS 指针跟随径向高光与微光边框卡片。",
       "categories": ["motion"],
-      "dependencies": ["class-variance-authority"],
+      "dependencies": ["class-variance-authority@0.7.1"],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -5187,7 +6513,7 @@
       "title": "Spotlight Search",
       "description": "轻量聚焦搜索弹层，支持分类快速筛选、最近搜索记录、结果预览分栏与弹性进出场。",
       "categories": ["overlays"],
-      "dependencies": ["lucide-react", "@base-ui/react", "motion"],
+      "dependencies": ["lucide-react@1.73.0", "@base-ui/react@1.9.0", "motion@14.14.0"],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -5241,8 +6567,8 @@
       "title": "Spring Select",
       "description": "弹性磨砂下拉选择器，支持单选与多选芯片、分组列表、状态圆点及完整键盘导航。",
       "categories": ["forms"],
-      "dependencies": ["class-variance-authority", "@base-ui/react", "lucide-react"],
-      "registryDependencies": ["utils"],
+      "dependencies": [],
+      "registryDependencies": ["utils", "huangshh310/UI/select"],
       "files": [
         {
           "path": "registry/ui/spring-select.tsx",
@@ -5295,7 +6621,7 @@
       "title": "Staggered List",
       "description": "克制紧凑的列表错峰入场与视口滚入显现容器，自动清理 Observer 并遵守减弱动效。",
       "categories": ["motion"],
-      "dependencies": ["motion"],
+      "dependencies": ["motion@14.14.0"],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -5349,7 +6675,7 @@
       "title": "Stats Overview Block",
       "description": "由 NumberFlow 滚动数字与周期分段切换组合的多维度业务 KPI 指标概览区块。",
       "categories": ["blocks"],
-      "dependencies": ["lucide-react"],
+      "dependencies": ["lucide-react@1.73.0"],
       "registryDependencies": ["utils", "huangshh310/UI/number-flow"],
       "files": [
         {
@@ -5403,7 +6729,7 @@
       "title": "Stretch Switch",
       "description": "按压时滑块弹性拉伸并以物理弹簧归位的触感无障碍开关。",
       "categories": ["forms"],
-      "dependencies": ["@base-ui/react", "motion"],
+      "dependencies": ["@base-ui/react@1.9.0", "motion@14.14.0"],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -5457,7 +6783,7 @@
       "title": "Suggestion",
       "description": "无外框 AI 灵感启动卡与流式追问胶囊组，支持分类筛选与复合子部件拼装。",
       "categories": ["ai"],
-      "dependencies": ["class-variance-authority", "lucide-react"],
+      "dependencies": ["class-variance-authority@0.7.1", "lucide-react@1.73.0"],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -5506,12 +6832,66 @@
       }
     },
     {
+      "name": "switch",
+      "type": "registry:ui",
+      "title": "Switch",
+      "description": "二元设置开关。支持标签、说明、受控状态和表单隐藏输入。",
+      "categories": ["forms"],
+      "dependencies": ["class-variance-authority@0.7.1", "@base-ui/react@1.9.0"],
+      "registryDependencies": ["utils"],
+      "files": [
+        {
+          "path": "registry/ui/switch.tsx",
+          "type": "registry:ui",
+          "target": "@ui/switch.tsx"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#ffffff",
+          "success": "#16a34a",
+          "success-foreground": "#131418",
+          "warning": "#d97706",
+          "warning-foreground": "#131418",
+          "info": "#6547d4",
+          "info-foreground": "#ffffff"
+        },
+        "dark": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#111216",
+          "success": "#34d399",
+          "success-foreground": "#111216",
+          "warning": "#fbbf24",
+          "warning-foreground": "#111216",
+          "info": "#b49eff",
+          "info-foreground": "#111216"
+        }
+      },
+      "css": {
+        "@layer base": {
+          ":root": {
+            "--ui-duration-instant": "80ms",
+            "--ui-duration-fast": "140ms",
+            "--ui-duration-normal": "220ms",
+            "--ui-duration-slow": "360ms",
+            "--ui-ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
+            "--ui-ease-out": "cubic-bezier(0.16, 1, 0.3, 1)",
+            "--ui-ease-in": "cubic-bezier(0.7, 0, 0.84, 0)",
+            "--ui-ease-in-out": "cubic-bezier(0.65, 0, 0.35, 1)"
+          }
+        }
+      }
+    },
+    {
       "name": "tabs",
       "type": "registry:ui",
       "title": "Tabs",
       "description": "带平滑滑动指示器的无障碍页签，支持胶囊分段、下划线、卡片与内嵌四种风格。",
       "categories": ["navigation"],
-      "dependencies": ["class-variance-authority", "@base-ui/react"],
+      "dependencies": ["class-variance-authority@0.7.1", "@base-ui/react@1.9.0"],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -5560,12 +6940,70 @@
       }
     },
     {
+      "name": "tags-input",
+      "type": "registry:ui",
+      "title": "TagsInput",
+      "description": "普通字符串标签输入框，支持 Enter/逗号添加、去重、上限、删除与清空。",
+      "categories": ["forms"],
+      "dependencies": [
+        "class-variance-authority@0.7.1",
+        "lucide-react@1.73.0",
+        "@base-ui/react@1.9.0"
+      ],
+      "registryDependencies": ["utils", "huangshh310/UI/input"],
+      "files": [
+        {
+          "path": "registry/ui/tags-input.tsx",
+          "type": "registry:ui",
+          "target": "@ui/tags-input.tsx"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#ffffff",
+          "success": "#16a34a",
+          "success-foreground": "#131418",
+          "warning": "#d97706",
+          "warning-foreground": "#131418",
+          "info": "#6547d4",
+          "info-foreground": "#ffffff"
+        },
+        "dark": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#111216",
+          "success": "#34d399",
+          "success-foreground": "#111216",
+          "warning": "#fbbf24",
+          "warning-foreground": "#111216",
+          "info": "#b49eff",
+          "info-foreground": "#111216"
+        }
+      },
+      "css": {
+        "@layer base": {
+          ":root": {
+            "--ui-duration-instant": "80ms",
+            "--ui-duration-fast": "140ms",
+            "--ui-duration-normal": "220ms",
+            "--ui-duration-slow": "360ms",
+            "--ui-ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
+            "--ui-ease-out": "cubic-bezier(0.16, 1, 0.3, 1)",
+            "--ui-ease-in": "cubic-bezier(0.7, 0, 0.84, 0)",
+            "--ui-ease-in-out": "cubic-bezier(0.65, 0, 0.35, 1)"
+          }
+        }
+      }
+    },
+    {
       "name": "team-members-block",
       "type": "registry:block",
       "title": "Team Members Block",
       "description": "由 Card、AvatarStack、SpringSelect、SettleModal 与 EmptyState 组合的团队成员与角色权限管理区块。",
       "categories": ["blocks"],
-      "dependencies": ["lucide-react"],
+      "dependencies": ["lucide-react@1.73.0"],
       "registryDependencies": [
         "utils",
         "huangshh310/UI/badge",
@@ -5623,12 +7061,120 @@
       }
     },
     {
+      "name": "textarea",
+      "type": "registry:ui",
+      "title": "Textarea",
+      "description": "多行文本输入框。与 Input 共用同一套 Field 集成和表面样式。",
+      "categories": ["forms"],
+      "dependencies": ["class-variance-authority@0.7.1"],
+      "registryDependencies": ["utils", "huangshh310/UI/input"],
+      "files": [
+        {
+          "path": "registry/ui/textarea.tsx",
+          "type": "registry:ui",
+          "target": "@ui/textarea.tsx"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#ffffff",
+          "success": "#16a34a",
+          "success-foreground": "#131418",
+          "warning": "#d97706",
+          "warning-foreground": "#131418",
+          "info": "#6547d4",
+          "info-foreground": "#ffffff"
+        },
+        "dark": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#111216",
+          "success": "#34d399",
+          "success-foreground": "#111216",
+          "warning": "#fbbf24",
+          "warning-foreground": "#111216",
+          "info": "#b49eff",
+          "info-foreground": "#111216"
+        }
+      },
+      "css": {
+        "@layer base": {
+          ":root": {
+            "--ui-duration-instant": "80ms",
+            "--ui-duration-fast": "140ms",
+            "--ui-duration-normal": "220ms",
+            "--ui-duration-slow": "360ms",
+            "--ui-ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
+            "--ui-ease-out": "cubic-bezier(0.16, 1, 0.3, 1)",
+            "--ui-ease-in": "cubic-bezier(0.7, 0, 0.84, 0)",
+            "--ui-ease-in-out": "cubic-bezier(0.65, 0, 0.35, 1)"
+          }
+        }
+      }
+    },
+    {
+      "name": "textarea-autosize",
+      "type": "registry:ui",
+      "title": "TextareaAutosize",
+      "description": "随内容自动增长的多行文本框，可限制最小与最大行数。",
+      "categories": ["forms"],
+      "dependencies": [],
+      "registryDependencies": ["utils", "huangshh310/UI/input", "huangshh310/UI/textarea"],
+      "files": [
+        {
+          "path": "registry/ui/textarea-autosize.tsx",
+          "type": "registry:ui",
+          "target": "@ui/textarea-autosize.tsx"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#ffffff",
+          "success": "#16a34a",
+          "success-foreground": "#131418",
+          "warning": "#d97706",
+          "warning-foreground": "#131418",
+          "info": "#6547d4",
+          "info-foreground": "#ffffff"
+        },
+        "dark": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#111216",
+          "success": "#34d399",
+          "success-foreground": "#111216",
+          "warning": "#fbbf24",
+          "warning-foreground": "#111216",
+          "info": "#b49eff",
+          "info-foreground": "#111216"
+        }
+      },
+      "css": {
+        "@layer base": {
+          ":root": {
+            "--ui-duration-instant": "80ms",
+            "--ui-duration-fast": "140ms",
+            "--ui-duration-normal": "220ms",
+            "--ui-duration-slow": "360ms",
+            "--ui-ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
+            "--ui-ease-out": "cubic-bezier(0.16, 1, 0.3, 1)",
+            "--ui-ease-in": "cubic-bezier(0.7, 0, 0.84, 0)",
+            "--ui-ease-in-out": "cubic-bezier(0.65, 0, 0.35, 1)"
+          }
+        }
+      }
+    },
+    {
       "name": "thinking-orb",
       "type": "registry:ui",
       "title": "Thinking Orb",
       "description": "3D 光学水晶星尘思考球，内置 9 种 AI 认知态平滑形变、体积极光丝带、精密刻度表圈与动态色温微光胶囊，纯 Canvas 驱动零动画库依赖。",
       "categories": ["ai"],
-      "dependencies": ["class-variance-authority"],
+      "dependencies": ["class-variance-authority@0.7.1"],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -5682,7 +7228,7 @@
       "title": "Toast",
       "description": "磨砂悬浮堆叠通知系统，支持多方位停靠、语义色调、动作按钮与悬停暂停。",
       "categories": ["display"],
-      "dependencies": ["@base-ui/react", "lucide-react"],
+      "dependencies": ["@base-ui/react@1.9.0", "lucide-react@1.73.0"],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -5731,12 +7277,124 @@
       }
     },
     {
+      "name": "toggle",
+      "type": "registry:ui",
+      "title": "Toggle",
+      "description": "双状态按钮，用于即时切换格式或视图状态。",
+      "categories": ["forms"],
+      "dependencies": ["class-variance-authority@0.7.1", "@base-ui/react@1.9.0"],
+      "registryDependencies": ["utils"],
+      "files": [
+        {
+          "path": "registry/ui/toggle.tsx",
+          "type": "registry:ui",
+          "target": "@ui/toggle.tsx"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#ffffff",
+          "success": "#16a34a",
+          "success-foreground": "#131418",
+          "warning": "#d97706",
+          "warning-foreground": "#131418",
+          "info": "#6547d4",
+          "info-foreground": "#ffffff"
+        },
+        "dark": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#111216",
+          "success": "#34d399",
+          "success-foreground": "#111216",
+          "warning": "#fbbf24",
+          "warning-foreground": "#111216",
+          "info": "#b49eff",
+          "info-foreground": "#111216"
+        }
+      },
+      "css": {
+        "@layer base": {
+          ":root": {
+            "--ui-duration-instant": "80ms",
+            "--ui-duration-fast": "140ms",
+            "--ui-duration-normal": "220ms",
+            "--ui-duration-slow": "360ms",
+            "--ui-ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
+            "--ui-ease-out": "cubic-bezier(0.16, 1, 0.3, 1)",
+            "--ui-ease-in": "cubic-bezier(0.7, 0, 0.84, 0)",
+            "--ui-ease-in-out": "cubic-bezier(0.65, 0, 0.35, 1)"
+          }
+        }
+      }
+    },
+    {
+      "name": "toggle-group",
+      "type": "registry:ui",
+      "title": "ToggleGroup",
+      "description": "共享选中状态的一组切换按钮。",
+      "categories": ["forms"],
+      "dependencies": ["class-variance-authority@0.7.1", "@base-ui/react@1.9.0"],
+      "registryDependencies": ["utils"],
+      "files": [
+        {
+          "path": "registry/ui/toggle-group.tsx",
+          "type": "registry:ui",
+          "target": "@ui/toggle-group.tsx"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#ffffff",
+          "success": "#16a34a",
+          "success-foreground": "#131418",
+          "warning": "#d97706",
+          "warning-foreground": "#131418",
+          "info": "#6547d4",
+          "info-foreground": "#ffffff"
+        },
+        "dark": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#111216",
+          "success": "#34d399",
+          "success-foreground": "#111216",
+          "warning": "#fbbf24",
+          "warning-foreground": "#111216",
+          "info": "#b49eff",
+          "info-foreground": "#111216"
+        }
+      },
+      "css": {
+        "@layer base": {
+          ":root": {
+            "--ui-duration-instant": "80ms",
+            "--ui-duration-fast": "140ms",
+            "--ui-duration-normal": "220ms",
+            "--ui-duration-slow": "360ms",
+            "--ui-ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
+            "--ui-ease-out": "cubic-bezier(0.16, 1, 0.3, 1)",
+            "--ui-ease-in": "cubic-bezier(0.7, 0, 0.84, 0)",
+            "--ui-ease-in-out": "cubic-bezier(0.65, 0, 0.35, 1)"
+          }
+        }
+      }
+    },
+    {
       "name": "token-input",
       "type": "registry:ui",
       "title": "TokenInput",
       "description": "结构化上下文标签输入框：在自然语言编辑流中内联混排文件、技能与实体胶囊，支持一键移除、多模式退格与触发菜单联动。",
       "categories": ["ai", "forms"],
-      "dependencies": ["class-variance-authority", "@ui-sdk/react@0.1.0-beta.13", "lucide-react"],
+      "dependencies": [
+        "class-variance-authority@0.7.1",
+        "@ui-sdk/react@0.1.0-beta.13",
+        "lucide-react@1.73.0"
+      ],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -5785,12 +7443,124 @@
       }
     },
     {
+      "name": "toolbar",
+      "type": "registry:ui",
+      "title": "Toolbar",
+      "description": "把相关命令按钮组织为一个可键盘漫游的工具条。",
+      "categories": ["navigation"],
+      "dependencies": ["class-variance-authority@0.7.1", "@base-ui/react@1.9.0"],
+      "registryDependencies": ["utils"],
+      "files": [
+        {
+          "path": "registry/ui/toolbar.tsx",
+          "type": "registry:ui",
+          "target": "@ui/toolbar.tsx"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#ffffff",
+          "success": "#16a34a",
+          "success-foreground": "#131418",
+          "warning": "#d97706",
+          "warning-foreground": "#131418",
+          "info": "#6547d4",
+          "info-foreground": "#ffffff"
+        },
+        "dark": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#111216",
+          "success": "#34d399",
+          "success-foreground": "#111216",
+          "warning": "#fbbf24",
+          "warning-foreground": "#111216",
+          "info": "#b49eff",
+          "info-foreground": "#111216"
+        }
+      },
+      "css": {
+        "@layer base": {
+          ":root": {
+            "--ui-duration-instant": "80ms",
+            "--ui-duration-fast": "140ms",
+            "--ui-duration-normal": "220ms",
+            "--ui-duration-slow": "360ms",
+            "--ui-ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
+            "--ui-ease-out": "cubic-bezier(0.16, 1, 0.3, 1)",
+            "--ui-ease-in": "cubic-bezier(0.7, 0, 0.84, 0)",
+            "--ui-ease-in-out": "cubic-bezier(0.65, 0, 0.35, 1)"
+          }
+        }
+      }
+    },
+    {
+      "name": "tooltip",
+      "type": "registry:ui",
+      "title": "Tooltip",
+      "description": "悬停或聚焦触发器时显示的简短上下文提示。",
+      "categories": ["overlays"],
+      "dependencies": ["class-variance-authority@0.7.1", "@base-ui/react@1.9.0"],
+      "registryDependencies": ["utils"],
+      "files": [
+        {
+          "path": "registry/ui/tooltip.tsx",
+          "type": "registry:ui",
+          "target": "@ui/tooltip.tsx"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#ffffff",
+          "success": "#16a34a",
+          "success-foreground": "#131418",
+          "warning": "#d97706",
+          "warning-foreground": "#131418",
+          "info": "#6547d4",
+          "info-foreground": "#ffffff"
+        },
+        "dark": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#111216",
+          "success": "#34d399",
+          "success-foreground": "#111216",
+          "warning": "#fbbf24",
+          "warning-foreground": "#111216",
+          "info": "#b49eff",
+          "info-foreground": "#111216"
+        }
+      },
+      "css": {
+        "@layer base": {
+          ":root": {
+            "--ui-duration-instant": "80ms",
+            "--ui-duration-fast": "140ms",
+            "--ui-duration-normal": "220ms",
+            "--ui-duration-slow": "360ms",
+            "--ui-ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
+            "--ui-ease-out": "cubic-bezier(0.16, 1, 0.3, 1)",
+            "--ui-ease-in": "cubic-bezier(0.7, 0, 0.84, 0)",
+            "--ui-ease-in-out": "cubic-bezier(0.65, 0, 0.35, 1)"
+          }
+        }
+      }
+    },
+    {
       "name": "tree",
       "type": "registry:ui",
       "title": "Tree",
       "description": "层级树形视图，带缩进参考线、分支展开折叠与完整 WAI-ARIA 键盘导航。",
       "categories": ["navigation"],
-      "dependencies": ["class-variance-authority", "@ui-sdk/react@0.1.0-beta.13", "lucide-react"],
+      "dependencies": [
+        "class-variance-authority@0.7.1",
+        "@ui-sdk/react@0.1.0-beta.13",
+        "lucide-react@1.73.0"
+      ],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -5844,7 +7614,11 @@
       "title": "TriggerMenu",
       "description": "光标跟随式上下文与指令触发浮层：键入 @、/ 或 # 时在输入光标处实时检索文件引用、斜杠指令与参数补全，可直接挂载于 PromptInput。",
       "categories": ["ai", "forms"],
-      "dependencies": ["class-variance-authority", "@ui-sdk/react@0.1.0-beta.13", "lucide-react"],
+      "dependencies": [
+        "class-variance-authority@0.7.1",
+        "@ui-sdk/react@0.1.0-beta.13",
+        "lucide-react@1.73.0"
+      ],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -5898,7 +7672,7 @@
       "title": "Typewriter Button",
       "description": "A button that reveals its label character by character.",
       "categories": ["buttons"],
-      "dependencies": ["class-variance-authority"],
+      "dependencies": ["class-variance-authority@0.7.1"],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -5952,7 +7726,11 @@
       "title": "Waterfall",
       "description": "智能体多步调用耗时火焰图与嵌套追踪瀑布流，支持树表键盘导航、里程碑标记与时间窗口缩放。",
       "categories": ["ai", "data-display"],
-      "dependencies": ["class-variance-authority", "@ui-sdk/react@0.1.0-beta.13", "lucide-react"],
+      "dependencies": [
+        "class-variance-authority@0.7.1",
+        "@ui-sdk/react@0.1.0-beta.13",
+        "lucide-react@1.73.0"
+      ],
       "registryDependencies": ["utils"],
       "files": [
         {

@@ -1,0 +1,6 @@
+{
+  "name": "checkbox-group",
+  "title": "CheckboxGroup",
+  "description": "共享一个字符串数组值的一组复选框，可显示父级全选控制。",
+  "categories": ["forms"]
+}

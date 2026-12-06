@@ -4,9 +4,9 @@
  * DrawCheckbox：勾选时对勾沿 SVG 路径平滑绘制出来的复选框。
  * 内置完整的无障碍复选框语义与键盘空格切换，支持行内、卡片、胶囊、列表行与待办划线模式。
  */
-import { Checkbox } from "@base-ui/react/checkbox";
 import { cn } from "@matt-ui/utils";
 import { useId, type ReactNode } from "react";
+import { CheckboxControl as StandardCheckboxControl } from "../checkbox/index.js";
 import {
   CheckboxError,
   CheckGlyph,
@@ -22,7 +22,7 @@ import type {
   DrawCheckboxTone,
   DrawCheckboxVariant,
 } from "./draw-checkbox.types.js";
-import { drawCheckboxBoxVariants, drawCheckboxItemVariants } from "./draw-checkbox.variants.js";
+import { drawCheckboxItemVariants } from "./draw-checkbox.variants.js";
 
 const resolveConfig = (props: DrawCheckboxProps) => ({
   variant: (props.variant ?? "default") as DrawCheckboxVariant,
@@ -72,28 +72,23 @@ const CheckboxControl = ({
   const invalid = Boolean(props.error);
 
   return (
-    <Checkbox.Root
+    <StandardCheckboxControl
       {...stripVisualProps(props)}
       id={controlId}
       indeterminate={indeterminate}
       aria-label={props.label ? undefined : props["aria-label"]}
       aria-invalid={invalid || undefined}
       aria-describedby={invalid ? errorId : undefined}
-      onCheckedChange={(next) => props.onCheckedChange?.(next)}
-      data-slot="draw-checkbox"
-      data-shape={shape}
-      data-size={size}
+      onCheckedChange={props.onCheckedChange}
+      slot="draw-checkbox"
+      size={size}
+      shape={shape}
+      tone={tone}
       data-invalid={invalid ? "" : undefined}
-      className={cn(
-        drawCheckboxBoxVariants({ size, shape, tone }),
-        alignStart && "mt-0.5",
-        !props.label && props.className,
-      )}
+      className={cn(alignStart && "mt-0.5", !props.label && props.className)}
     >
-      <Checkbox.Indicator keepMounted className="inline-flex items-center justify-center">
-        <CheckGlyph indeterminate={indeterminate} size={size} />
-      </Checkbox.Indicator>
-    </Checkbox.Root>
+      <CheckGlyph indeterminate={indeterminate} size={size} />
+    </StandardCheckboxControl>
   );
 };
 

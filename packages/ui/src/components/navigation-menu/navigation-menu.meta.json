@@ -1,0 +1,6 @@
+{
+  "name": "navigation-menu",
+  "title": "NavigationMenu",
+  "description": "站点级导航，支持普通链接和悬停/点击展开的链接分组。",
+  "categories": ["navigation"]
+}

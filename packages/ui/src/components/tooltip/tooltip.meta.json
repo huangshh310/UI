@@ -1,0 +1,6 @@
+{
+  "name": "tooltip",
+  "title": "Tooltip",
+  "description": "悬停或聚焦触发器时显示的简短上下文提示。",
+  "categories": ["overlays"]
+}

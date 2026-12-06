@@ -33,19 +33,13 @@ export const FOLDER_PANEL_VARIANTS: Record<FolderTabCardVariant, string> = {
   tinted: "border-signal/18 bg-card shadow-xs dark:border-signal/24",
 };
 
-export const FOLDER_INDICATOR_VARIANTS: Record<FolderTabCardVariant, string> = {
-  default: "bg-foreground/75",
-  elevated: "bg-foreground/85",
-  tinted: "bg-signal dark:bg-info",
-};
-
 export const FOLDER_BADGE_ACTIVE: Record<FolderTabCardVariant, string> = {
-  default: "bg-secondary text-foreground",
-  elevated: "bg-secondary text-foreground",
-  tinted: "bg-signal/12 text-info dark:bg-signal/24",
+  default: "text-foreground",
+  elevated: "text-foreground",
+  tinted: "text-info",
 };
 
-export const FOLDER_BADGE_INACTIVE = "bg-card/80 text-muted-foreground dark:bg-card/60";
+export const FOLDER_BADGE_INACTIVE = "text-muted-foreground";
 
 export const FOLDER_TAB_BUTTON_BASE =
   "relative inline-flex cursor-pointer items-center gap-1.5 rounded-t-[14px] border-0 bg-transparent px-3.5 py-2 font-sans text-xs font-medium tracking-[-0.01em] whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-3.5 [&_svg]:shrink-0";

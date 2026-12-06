@@ -1,0 +1,104 @@
+/**
+ * React 适配入口。
+ * React 19 原生支持自定义元素；本模块只负责注册元素并补全 JSX 类型。
+ */
+import { registerBrowserElements } from "./utils/register-browser.js";
+import type * as React from "react";
+import type {
+  MattAvatarAttributes,
+  MattButtonAttributes,
+  MattCheckboxAttributes,
+  MattCollapsibleAttributes,
+  MattComboboxAttributes,
+  MattDataCellAttributes,
+  MattDataColumnAttributes,
+  MattDataRowAttributes,
+  MattDataTableAttributes,
+  MattDialogAttributes,
+  MattInputAttributes,
+  MattMenuAttributes,
+  MattMenuItemAttributes,
+  MattMeterAttributes,
+  MattOptionAttributes,
+  MattPopoverAttributes,
+  MattRadioAttributes,
+  MattRadioGroupAttributes,
+  MattSwitchAttributes,
+  MattTabAttributes,
+  MattTabListAttributes,
+  MattTabPanelAttributes,
+  MattTabsAttributes,
+  MattSelectAttributes,
+  MattSliderAttributes,
+  MattTextareaAttributes,
+  MattToggleAttributes,
+} from "./framework-types.js";
+import type { MattAvatar } from "./components/avatar.js";
+import type { MattButton } from "./components/button.js";
+import type { MattCheckbox } from "./components/checkbox.js";
+import type { MattCollapsible } from "./components/collapsible.js";
+import type { MattCombobox } from "./components/combobox.js";
+import type { MattDataTable } from "./components/data-table.js";
+import type { MattDataCell, MattDataColumn, MattDataRow } from "./components/data-table-data.js";
+import type { MattDialog } from "./components/dialog.js";
+import type { MattInput } from "./components/input.js";
+import type { MattMenu } from "./components/menu.js";
+import type { MattMenuItem } from "./components/menu-item.js";
+import type { MattMeter } from "./components/meter.js";
+import type { MattOption } from "./components/option.js";
+import type { MattPopover } from "./components/popover.js";
+import type { MattRadio } from "./components/radio.js";
+import type { MattRadioGroup } from "./components/radio-group.js";
+import type { MattSwitch } from "./components/switch.js";
+import type { MattTab } from "./components/tab.js";
+import type { MattTabList } from "./components/tab-list.js";
+import type { MattTabPanel } from "./components/tab-panel.js";
+import type { MattTabs } from "./components/tabs.js";
+import type { MattSelect } from "./components/select.js";
+import type { MattSlider } from "./components/slider.js";
+import type { MattTextarea } from "./components/textarea.js";
+import type { MattToggle } from "./components/toggle.js";
+
+type ReactCustomElement<Element extends HTMLElement, Attributes> = React.DetailedHTMLProps<
+  React.HTMLAttributes<Element>,
+  Element
+> &
+  Attributes;
+
+declare module "react" {
+  namespace JSX {
+    interface IntrinsicElements {
+      "matt-avatar": ReactCustomElement<MattAvatar, MattAvatarAttributes>;
+      "matt-button": ReactCustomElement<MattButton, MattButtonAttributes>;
+      "matt-checkbox": ReactCustomElement<MattCheckbox, MattCheckboxAttributes>;
+      "matt-collapsible": ReactCustomElement<MattCollapsible, MattCollapsibleAttributes>;
+      "matt-combobox": ReactCustomElement<MattCombobox, MattComboboxAttributes>;
+      "matt-data-table": ReactCustomElement<MattDataTable, MattDataTableAttributes>;
+      "matt-data-column": ReactCustomElement<MattDataColumn, MattDataColumnAttributes>;
+      "matt-data-row": ReactCustomElement<MattDataRow, MattDataRowAttributes>;
+      "matt-data-cell": ReactCustomElement<MattDataCell, MattDataCellAttributes>;
+      "matt-dialog": ReactCustomElement<MattDialog, MattDialogAttributes>;
+      "matt-input": ReactCustomElement<MattInput, MattInputAttributes>;
+      "matt-menu": ReactCustomElement<MattMenu, MattMenuAttributes>;
+      "matt-menu-item": ReactCustomElement<MattMenuItem, MattMenuItemAttributes>;
+      "matt-meter": ReactCustomElement<MattMeter, MattMeterAttributes>;
+      "matt-option": ReactCustomElement<MattOption, MattOptionAttributes>;
+      "matt-popover": ReactCustomElement<MattPopover, MattPopoverAttributes>;
+      "matt-radio": ReactCustomElement<MattRadio, MattRadioAttributes>;
+      "matt-radio-group": ReactCustomElement<MattRadioGroup, MattRadioGroupAttributes>;
+      "matt-select": ReactCustomElement<MattSelect, MattSelectAttributes>;
+      "matt-slider": ReactCustomElement<MattSlider, MattSliderAttributes>;
+      "matt-switch": ReactCustomElement<MattSwitch, MattSwitchAttributes>;
+      "matt-tab": ReactCustomElement<MattTab, MattTabAttributes>;
+      "matt-tab-list": ReactCustomElement<MattTabList, MattTabListAttributes>;
+      "matt-tab-panel": ReactCustomElement<MattTabPanel, MattTabPanelAttributes>;
+      "matt-tabs": ReactCustomElement<MattTabs, MattTabsAttributes>;
+      "matt-textarea": ReactCustomElement<MattTextarea, MattTextareaAttributes>;
+      "matt-toggle": ReactCustomElement<MattToggle, MattToggleAttributes>;
+    }
+  }
+}
+
+export const registerMattReactElements = (): Promise<void> => registerBrowserElements();
+
+void registerMattReactElements();

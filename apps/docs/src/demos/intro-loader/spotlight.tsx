@@ -27,7 +27,7 @@ export default function IntroLoaderSpotlightDemo() {
       ) : (
         <div className="flex min-h-44 w-full flex-col items-center justify-center gap-2.5 rounded-[22px] border border-solid border-border/80 bg-card/90 p-6 text-center shadow-xs dark:border-white/10">
           <p className="m-0 text-sm font-semibold tracking-tight text-foreground">
-            Spotlight 柔光与信号蓝进度条
+            Spotlight 光束与信号蓝分段进度
           </p>
           <p className="m-0 text-xs text-muted-foreground">
             适合品牌发布页与产品引导首屏，支持随时点击跳过或按 Esc 退出。
