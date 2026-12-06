@@ -4,7 +4,7 @@
  * AiAgentActivity 内部状态图标、明细抽屉与页头控制子部件。
  */
 import { cn } from "@matt-ui/utils";
-import { AlertCircle, Check, ChevronDown, Loader2, Pause } from "lucide-react";
+import { AlertCircle, Check, ChevronDown, Pause } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import type {
   AiAgentActivityDetails,
@@ -30,7 +30,7 @@ export const ActivityHeaderTitle = ({
 }) => {
   if (!collapsible) {
     return (
-      <span className="truncate text-[13px] font-medium tracking-tight text-foreground">
+      <span className="truncate text-[13px] font-semibold tracking-tight text-foreground">
         {title}
       </span>
     );
@@ -41,7 +41,7 @@ export const ActivityHeaderTitle = ({
       aria-expanded={!collapsed}
       onClick={onToggle}
       className={cn(
-        "inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-solid border-transparent bg-transparent px-1 py-0.5 font-sans text-[13px] font-medium tracking-tight text-foreground transition-colors hover:bg-muted/60 dark:hover:bg-white/[0.05]",
+        "inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-solid border-transparent bg-transparent px-1 py-0.5 font-sans text-[13px] font-semibold tracking-tight text-foreground transition-colors hover:bg-secondary/75 dark:hover:bg-white/[0.06]",
         ACTIVITY_FOCUS_RING,
       )}
     >
@@ -63,7 +63,7 @@ export const ActivityHeaderProgressLine = ({ visible, pct }: { visible: boolean;
     <span
       aria-hidden="true"
       style={{ width: `${pct}%` }}
-      className="pointer-events-none absolute bottom-0 left-0 h-0.5 bg-signal/60 transition-[width] duration-(--ui-duration-normal)"
+      className="pointer-events-none absolute bottom-0 left-0 h-[1.5px] bg-foreground/45 transition-[width] duration-(--ui-duration-normal) dark:bg-white/40"
     />
   );
 };
@@ -77,14 +77,23 @@ export const ActivityHeaderStatus = ({
   completedCount: number;
   total: number;
 }) => (
-  <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+  <span className="inline-flex items-center gap-1.5 rounded-full bg-muted/75 px-2 py-0.5 text-[11px] text-muted-foreground dark:bg-white/[0.07]">
     {isRunning ? (
       <>
-        <span aria-hidden="true" className="size-1.5 rounded-full bg-signal" />
+        <span className="relative inline-flex size-1.5">
+          <span
+            aria-hidden="true"
+            className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-500/60 motion-reduce:hidden"
+          />
+          <span
+            aria-hidden="true"
+            className="relative inline-flex size-1.5 rounded-full bg-emerald-500"
+          />
+        </span>
         <span className="font-medium text-foreground">运行中</span>
       </>
     ) : (
-      <span className="font-mono text-[11px] tabular-nums">
+      <span className="font-mono tabular-nums">
         已完成 {completedCount} / {total}
       </span>
     )}
@@ -94,10 +103,10 @@ export const ActivityHeaderStatus = ({
 export const ActivityStatusGlyph = ({ status }: { status: AiAgentActivityStatus }) => {
   if (status === "running") {
     return (
-      <Loader2
-        aria-hidden="true"
-        className="size-3 animate-spin text-signal motion-reduce:animate-none"
-      />
+      <span aria-hidden="true" className="relative inline-flex size-2 items-center justify-center">
+        <span className="absolute size-3 animate-ping rounded-full bg-foreground/25 motion-reduce:hidden" />
+        <span className="relative size-1.5 rounded-full bg-foreground" />
+      </span>
     );
   }
   if (status === "error") {
@@ -107,9 +116,9 @@ export const ActivityStatusGlyph = ({ status }: { status: AiAgentActivityStatus 
     return <Pause aria-hidden="true" className="size-2.5 text-muted-foreground" />;
   }
   if (status === "success") {
-    return <Check aria-hidden="true" className="size-3 stroke-[2.25]" />;
+    return <Check aria-hidden="true" className="size-3 stroke-[2.5]" />;
   }
-  return <span aria-hidden="true" className="size-1.5 rounded-full bg-border dark:bg-white/25" />;
+  return <span aria-hidden="true" className="size-1.5 rounded-full bg-muted-foreground/45" />;
 };
 
 export const ActivityHeaderControls = ({
@@ -119,25 +128,22 @@ export const ActivityHeaderControls = ({
   onExpandAll: () => void;
   onCollapseAll: () => void;
 }) => (
-  <div className="flex shrink-0 items-center gap-0.5 text-xs text-muted-foreground">
+  <div className="inline-flex shrink-0 items-center rounded-lg border border-solid border-border/80 bg-background/80 p-0.5 text-[11px] dark:border-white/10 dark:bg-white/[0.04]">
     <button
       type="button"
       onClick={onExpandAll}
       className={cn(
-        "cursor-pointer rounded-md border border-solid border-transparent bg-transparent px-1.5 py-0.5 font-sans text-xs text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground dark:hover:bg-white/[0.06]",
+        "cursor-pointer rounded-md border-0 bg-transparent px-2 py-0.5 font-sans text-[11px] text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground",
         ACTIVITY_FOCUS_RING,
       )}
     >
       全部展开
     </button>
-    <span aria-hidden="true" className="text-border dark:text-white/15">
-      /
-    </span>
     <button
       type="button"
       onClick={onCollapseAll}
       className={cn(
-        "cursor-pointer rounded-md border border-solid border-transparent bg-transparent px-1.5 py-0.5 font-sans text-xs text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground dark:hover:bg-white/[0.06]",
+        "cursor-pointer rounded-md border-0 bg-transparent px-2 py-0.5 font-sans text-[11px] text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground",
         ACTIVITY_FOCUS_RING,
       )}
     >
@@ -158,12 +164,14 @@ const PayloadBlock = ({
   body: string;
   mono?: boolean;
 }) => (
-  <div className="flex flex-col gap-1">
-    <span className="text-[11px] font-medium text-muted-foreground">{label}</span>
+  <div className="overflow-hidden rounded-xl border border-solid border-border/80 bg-muted/30 dark:border-white/10 dark:bg-white/[0.03]">
+    <div className="border-b border-solid border-border/70 bg-muted/45 px-3 py-1 font-mono text-[10.5px] font-medium text-muted-foreground dark:border-white/[0.08] dark:bg-white/[0.03]">
+      {label}
+    </div>
     <pre
       className={cn(
-        "m-0 overflow-x-auto rounded-lg bg-muted/55 px-3 py-2 text-xs leading-relaxed text-foreground select-text dark:bg-white/[0.04]",
-        mono ? "font-mono" : "font-sans whitespace-pre-wrap",
+        "m-0 overflow-x-auto px-3 py-2 text-xs leading-relaxed text-foreground select-text",
+        mono ? "font-mono text-[11.5px]" : "font-sans whitespace-pre-wrap",
       )}
     >
       <code>{body}</code>
@@ -179,9 +187,9 @@ const MetadataChips = ({ metadata }: { metadata?: Record<string, string | number
       {entries.map(([k, v]) => (
         <span
           key={k}
-          className="inline-flex items-center gap-1 rounded-md bg-muted/65 px-2 py-0.5 font-mono text-[11px] text-muted-foreground dark:bg-white/[0.06]"
+          className="inline-flex items-center gap-1 rounded-full border border-solid border-border/75 bg-background px-2.5 py-0.5 font-mono text-[10.5px] text-muted-foreground dark:border-white/10 dark:bg-white/[0.05]"
         >
-          <span>{k}:</span>
+          <span>{k}</span>
           <span className="font-medium text-foreground">{String(v)}</span>
         </span>
       ))}
@@ -196,7 +204,7 @@ const DrawerBody = ({
   details?: AiAgentActivityDetails;
   metadata?: Record<string, string | number | boolean>;
 }) => (
-  <div className="flex flex-col gap-2.5 pt-1">
+  <div className="flex flex-col gap-2 pt-1.5">
     {details?.input && <PayloadBlock label="调用参数" body={formatPayload(details.input)} mono />}
     {details?.codeSnippet && (
       <PayloadBlock label={details.language || "代码片段"} body={details.codeSnippet} mono />
@@ -224,7 +232,7 @@ export const ActivityDetailsDrawer = ({
         animate={{ opacity: 1, height: "auto" }}
         exit={reduced ? { opacity: 0 } : { opacity: 0, height: 0 }}
         transition={reduced ? { duration: 0 } : ACTIVITY_COLLAPSE_TRANSITION}
-        className="mt-2 overflow-hidden"
+        className="mt-1.5 overflow-hidden"
       >
         <DrawerBody details={details} metadata={metadata} />
       </motion.div>
@@ -232,37 +240,41 @@ export const ActivityDetailsDrawer = ({
   </AnimatePresence>
 );
 
+interface ActivityItemTitleRowProps {
+  activity: AiAgentActivityItemData;
+  hasDetails: boolean;
+  expanded: boolean;
+  showTypeBadge: boolean;
+}
+
 export const ActivityItemTitleRow = ({
   activity,
   hasDetails,
   expanded,
   showTypeBadge,
-}: {
-  activity: AiAgentActivityItemData;
-  hasDetails: boolean;
-  expanded: boolean;
-  showTypeBadge: boolean;
-}) => (
+}: ActivityItemTitleRowProps) => (
   <>
     <div className="flex w-full items-center justify-between gap-3">
-      <div className="flex min-w-0 items-center gap-1.5">
+      <div className="flex min-w-0 items-center gap-2">
         <span
           className={cn(
             "truncate text-[13px] tracking-tight",
-            activity.status === "running" ? "font-medium text-foreground" : "text-foreground/90",
+            activity.status === "running"
+              ? "font-semibold text-foreground"
+              : "font-medium text-foreground/90",
           )}
         >
           {activity.title}
         </span>
         {showTypeBadge && (
-          <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground dark:bg-white/[0.07]">
+          <span className="shrink-0 rounded bg-secondary/90 px-1.5 py-0.5 font-mono text-[10.5px] text-muted-foreground dark:bg-white/[0.08]">
             {ACTIVITY_TYPE_LABELS[activity.type]}
           </span>
         )}
       </div>
       <span className="flex shrink-0 items-center gap-1.5 font-mono text-[11px] text-muted-foreground tabular-nums">
         {activity.duration && <span>{activity.duration}</span>}
-        {hasDetails && (
+        {hasDetails ? (
           <ChevronDown
             aria-hidden="true"
             className={cn(
@@ -270,6 +282,8 @@ export const ActivityItemTitleRow = ({
               expanded && "rotate-180",
             )}
           />
+        ) : (
+          <span aria-hidden="true" className="inline-block size-3.5 shrink-0" />
         )}
       </span>
     </div>

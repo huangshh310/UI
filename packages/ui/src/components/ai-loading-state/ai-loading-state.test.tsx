@@ -16,12 +16,21 @@ describe("AiLoadingState", () => {
     expect(status.querySelectorAll('[data-slot="ai-loading-cell"]')).toHaveLength(9);
   });
 
-  it("支持隐藏计时器与胶囊样式变体", () => {
-    render(<AiLoadingState pattern="surfer" variant="pill" showElapsed={false} label="检索中" />);
+  it("支持隐藏计时器、胶囊与卡片变体以及副文案说明", () => {
+    render(
+      <AiLoadingState
+        pattern="surfer"
+        variant="card"
+        showElapsed={false}
+        label="检索中"
+        detail="扫描 18 份仓库规范"
+      />,
+    );
 
     const status = screen.getByRole("status");
-    expect(status.getAttribute("data-variant")).toBe("pill");
+    expect(status.getAttribute("data-variant")).toBe("card");
     expect(status.textContent).toContain("检索中");
+    expect(status.textContent).toContain("扫描 18 份仓库规范");
     expect(status.textContent).not.toContain("0.0s");
   });
 });

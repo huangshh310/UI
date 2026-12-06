@@ -1,5 +1,6 @@
 import AiApprovalCardBasicDemo from "@/demos/ai-approval-card/basic";
 import AiApprovalCardHighRiskDemo from "@/demos/ai-approval-card/high-risk";
+import AiApprovalCardLowRiskDemo from "@/demos/ai-approval-card/low-risk";
 import type { ComponentDoc } from "./registry.types";
 
 export const AI_APPROVAL_CARD_DOC: ComponentDoc = {
@@ -30,6 +31,14 @@ export function Example() {
       description: '通过 riskLevel="high"、影响范围说明与自定义 options 呈现高危操作分级保护。',
       file: "ai-approval-card/high-risk.tsx",
       Demo: AiApprovalCardHighRiskDemo,
+      directory: false,
+    },
+    {
+      slug: "low-risk",
+      name: "低风险日常日程写入确认（low）",
+      description: "面向 C 端日历与邮件助手的轻量低风险确认卡，清晰展示写入范围并一键放行。",
+      file: "ai-approval-card/low-risk.tsx",
+      Demo: AiApprovalCardLowRiskDemo,
       directory: false,
     },
   ],

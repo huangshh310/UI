@@ -194,6 +194,32 @@ const TierSwitcher = ({ value, onChange }: { value: TierId; onChange: (id: TierI
   </div>
 );
 
+const QuotaFooter = ({
+  spec,
+  confirmed,
+  onConfirm,
+}: {
+  spec: TierSpec;
+  confirmed: boolean;
+  onConfirm: () => void;
+}) => (
+  <div className="flex items-center justify-between gap-3 border-t border-solid border-border/75 pt-3.5 dark:border-white/10">
+    <div className="font-mono tabular-nums">
+      <span className="text-base font-semibold text-foreground">{spec.price}</span>
+      <span className="text-xs text-muted-foreground"> / 月</span>
+    </div>
+    <Button
+      size="sm"
+      variant="primary"
+      className="bg-foreground text-background hover:bg-foreground/90"
+      onClick={onConfirm}
+    >
+      {confirmed && <Check aria-hidden="true" className="size-3.5" />}
+      <span>{confirmed ? `已切换至 ${spec.name}` : `升级至 ${spec.name}`}</span>
+    </Button>
+  </div>
+);
+
 const QuotaPreviewCard = ({ version }: { version: string }) => {
   const [tier, setTier] = useState<TierId>("pro");
   const [confirmed, setConfirmed] = useState(false);
@@ -222,7 +248,7 @@ const QuotaPreviewCard = ({ version }: { version: string }) => {
             }}
           />
         ) : (
-          <Badge variant="signal" shape="tag">
+          <Badge variant="secondary" shape="tag">
             {spec.name} · {spec.price}/月
           </Badge>
         )}
@@ -230,16 +256,7 @@ const QuotaPreviewCard = ({ version }: { version: string }) => {
       <QuotaProgress used={spec.used} quota={spec.quota} percent={spec.percent} />
       {version !== "v1" && <MetricGrid spec={spec} />}
       {version === "v3" && (
-        <div className="flex items-center justify-between gap-3 border-t border-solid border-border/75 pt-3.5 dark:border-white/10">
-          <div className="font-mono tabular-nums">
-            <span className="text-base font-semibold text-foreground">{spec.price}</span>
-            <span className="text-xs text-muted-foreground"> / 月</span>
-          </div>
-          <Button size="sm" variant="primary" onClick={() => setConfirmed(true)}>
-            {confirmed && <Check aria-hidden="true" className="size-3.5" />}
-            <span>{confirmed ? `已切换至 ${spec.name}` : `升级至 ${spec.name}`}</span>
-          </Button>
-        </div>
+        <QuotaFooter spec={spec} confirmed={confirmed} onConfirm={() => setConfirmed(true)} />
       )}
     </div>
   );

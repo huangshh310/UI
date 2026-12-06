@@ -20,7 +20,7 @@ const StatusIcon = ({ status, obsidian }: { status: AiToolCallStatus; obsidian: 
         aria-hidden="true"
         className={cn(
           "size-3.5 shrink-0 animate-spin motion-reduce:animate-none",
-          obsidian ? "text-[#b49eff]" : "text-info",
+          obsidian ? "text-zinc-200" : "text-foreground/75",
         )}
       />
     );
@@ -166,7 +166,7 @@ const ToolHeaderButton = (p: HeaderBtnProps) => {
         <span
           className={cn(
             "pl-5.5 text-xs leading-relaxed",
-            obsidian ? "text-zinc-400" : "text-muted-foreground",
+            obsidian ? "text-zinc-300" : "text-muted-foreground",
           )}
         >
           {p.summary}

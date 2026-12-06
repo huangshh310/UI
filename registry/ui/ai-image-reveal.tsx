@@ -2,13 +2,20 @@
 "use client";
 
 /**
- * AiImageReveal：极简单色风格的 AI 图像生成显影组件，
- * 呈现径向呼吸点阵等待、扫光状态标题、柔焦凝聚与渐进式光学显影。
+ * AiImageReveal：C 端 AI 图像生成显影组件，
+ * 呈现潜空间大气光雾等待、低频色场凝聚、羽化渐进光学合焦与美术馆级磨砂画框。
  */
 
 import { cn } from "@/lib/utils";
 import { RotateCcw } from "lucide-react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import {
+  AnimatePresence,
+  animate,
+  motion,
+  useMotionTemplate,
+  useMotionValue,
+  useReducedMotion,
+} from "motion/react";
 import {
   forwardRef,
   type HTMLAttributes,
@@ -24,30 +31,30 @@ import {
 export const REVEAL_FOCUS_RING =
   "outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset";
 
-/** 电影级指数缓出曲线，模拟光学镜头精准合焦 */
-export const REVEAL_EASE_OUT = [0.16, 1, 0.3, 1] as const;
+/** 电影级平滑缓出曲线，模拟镜头合焦与渐进显影 */
+export const REVEAL_EASE_OUT = [0.22, 1, 0.36, 1] as const;
 
 export const REVEAL_SHELL_VARIANT: Record<AiImageRevealVariant, string> = {
   default: "group",
   framed:
-    "group rounded-2xl border border-solid border-border bg-card p-2 shadow-xs dark:border-white/[0.08] dark:bg-card",
+    "group rounded-[22px] border border-solid border-border/90 bg-card p-2.5 shadow-[0_10px_30px_-16px_rgba(15,23,42,0.14)] dark:border-white/[0.09] dark:bg-card dark:shadow-[0_14px_34px_-16px_rgba(0,0,0,0.6)]",
   glass:
-    "group rounded-2xl border border-solid border-border/80 bg-card/75 p-2 shadow-xs backdrop-blur-md dark:border-white/[0.09] dark:bg-white/[0.03]",
+    "group rounded-[22px] border border-solid border-foreground/[0.08] bg-card/70 p-2.5 shadow-[0_8px_28px_-14px_rgba(15,23,42,0.12)] backdrop-blur-xl dark:border-white/[0.1] dark:bg-white/[0.035] dark:shadow-[0_12px_32px_-14px_rgba(0,0,0,0.58)]",
 };
 
 export const REVEAL_STAGE_RADIUS: Record<AiImageRevealRadius, string> = {
   md: "rounded-xl",
   lg: "rounded-2xl",
-  xl: "rounded-[18px]",
+  xl: "rounded-[16px]",
 };
 
-/** 成图上的中性微透深炭胶囊：零偏色且满足高对比度，适配任意明暗摄影作品 */
+/** 成图上的通透磨砂暗色胶囊：克制不抢画面，同时在明暗摄影作品上均保持高对比度 */
 export const REVEAL_MEDIA_CHIP =
-  "border border-solid border-white/15 bg-neutral-950/76 text-white backdrop-blur-md";
+  "border border-solid border-white/18 bg-neutral-950/52 text-white shadow-[0_2px_10px_-2px_rgba(0,0,0,0.28)] backdrop-blur-md";
 
-/** 等待态画布内的极简等宽角标 */
+/** 等待态画布内的柔和毛玻璃微标 */
 export const REVEAL_WAIT_CHIP =
-  "border border-solid border-black/[0.06] bg-white/90 text-neutral-700 backdrop-blur-sm dark:border-white/[0.08] dark:bg-white/[0.08] dark:text-neutral-300";
+  "border border-solid border-black/[0.07] bg-white/78 text-neutral-700 shadow-[0_1px_4px_rgba(15,23,42,0.06)] backdrop-blur-md dark:border-white/[0.1] dark:bg-white/[0.08] dark:text-neutral-200";
 export type AiImageRevealPhase = "idle" | "gather" | "refine" | "done" | "error";
 
 export type AiImageRevealVariant = "default" | "framed" | "glass";
@@ -92,84 +99,13 @@ export interface AiImageRevealProps extends Omit<HTMLAttributes<HTMLElement>, "c
   onReveal?: () => void;
   onImageError?: () => void;
 }
-const DARK_PALETTE = ["#e4e4e7", "#a1a1aa", "#71717a", "#d4d4d8"];
-const LIGHT_PALETTE = ["#27272a", "#52525b", "#71717a", "#3f3f46"];
-
 interface RevealEngineState {
-  field: ParticleField | null;
   mode: "idle" | "gather" | "hold";
   gatherStart: number;
   refined: boolean;
+  latentImg: HTMLCanvasElement | null;
   kick: () => void;
 }
-
-const isDarkDocument = () => {
-  if (typeof document === "undefined") return false;
-  const el = document.documentElement;
-  if (el.getAttribute("data-theme") === "dark" || el.classList.contains("dark")) return true;
-  if (el.getAttribute("data-theme") === "light" || el.classList.contains("light")) return false;
-  return window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? false;
-};
-
-/** 绘制精密径向呼吸圆点矩阵 */
-const drawRadialDotMatrix = (
-  ctx: CanvasRenderingContext2D,
-  w: number,
-  h: number,
-  t: number,
-  dark: boolean,
-) => {
-  ctx.clearRect(0, 0, w, h);
-  const pad = Math.min(w, h) * 0.06;
-  const innerW = Math.max(1, w - pad * 2);
-  const innerH = Math.max(1, h - pad * 2);
-  const step = Math.max(11, Math.min(18, Math.round(Math.min(w, h) / 17)));
-  const cols = Math.max(6, Math.floor(innerW / step));
-  const rows = Math.max(6, Math.floor(innerH / step));
-  const startX = (w - (cols - 1) * step) / 2;
-  const startY = (h - (rows - 1) * step) / 2;
-  const cx = w / 2;
-  const cy = h / 2;
-  const maxDist = Math.hypot(innerW / 2, innerH / 2) || 1;
-  const rgb = dark ? "244, 244, 245" : "24, 24, 27";
-
-  for (let r = 0; r < rows; r += 1) {
-    const y = startY + r * step;
-    for (let c = 0; c < cols; c += 1) {
-      const x = startX + c * step;
-      const normDist = Math.hypot(x - cx, y - cy) / maxDist;
-      const radial = Math.exp(-(normDist * normDist) * 3.4);
-      const wave = 0.5 + 0.5 * Math.sin(normDist * 7.2 - t * 3.1);
-      const pulse = 0.5 + 0.5 * Math.sin(t * 1.9 + c * 0.35 + r * 0.35);
-      const alpha = Math.min(
-        0.92,
-        Math.max(0.055, radial * (0.36 + wave * 0.54) + 0.045 + pulse * 0.04 * radial),
-      );
-      const dotR = Math.max(0.85, (0.9 + radial * (0.75 + wave * 0.55)) * (step / 15));
-      ctx.beginPath();
-      ctx.arc(x, y, dotR, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(${rgb}, ${alpha})`;
-      ctx.fill();
-    }
-  }
-};
-
-const sampleImageCells = (img: HTMLImageElement, w: number, h: number, cell: number) => {
-  try {
-    const offscreen = document.createElement("canvas");
-    offscreen.width = w;
-    offscreen.height = h;
-    const g = offscreen.getContext("2d", { willReadFrequently: true });
-    if (!g) return null;
-    const scale = Math.max(w / Math.max(1, img.naturalWidth), h / Math.max(1, img.naturalHeight));
-    const dw = img.naturalWidth * scale;
-    const dh = img.naturalHeight * scale;
-    g.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh);
-    return averageCells(g.getImageData(0, 0, w, h).data, w, h, cell);
-  } catch {
-    return null;
-  }
-};
 
 const useRevealBoxSize = (ref: React.RefObject<HTMLDivElement | null>) => {
   const [size, setSize] = useState({ w: 0, h: 0 });
@@ -190,35 +126,48 @@ const useRevealBoxSize = (ref: React.RefObject<HTMLDivElement | null>) => {
   return size;
 };
 
-const stepGatherFrame = (
+interface CanvasLoopOptions {
+  w: number;
+  h: number;
+  colors?: string[];
+  durationRef: React.RefObject<number>;
+  onRefine: () => void;
+}
+
+const advanceGatherProgress = (
   eng: RevealEngineState,
-  field: ParticleField,
-  buf: Uint32Array,
-  ctx: CanvasRenderingContext2D,
-  imgData: ImageData,
-  opts: { now: number; t: number; duration: number; onRefine: () => void },
-): boolean => {
-  if (eng.gatherStart < 0) eng.gatherStart = opts.now;
-  const dur = opts.duration * 0.44;
-  const elapsed = (opts.now - eng.gatherStart) / 1000;
-  const done = field.draw(buf, opts.t, elapsed, dur);
-  ctx.putImageData(imgData, 0, 0);
-  if (!eng.refined && (done || elapsed >= dur * 0.88)) {
+  now: number,
+  duration: number,
+  onRefine: () => void,
+  stop: () => void,
+): number => {
+  if (eng.mode !== "gather") return 0;
+  if (eng.gatherStart < 0) eng.gatherStart = now;
+  const dur = Math.max(0.45, duration * 0.36);
+  const progress = Math.min(1, (now - eng.gatherStart) / 1000 / dur);
+  if (!eng.refined && progress >= 0.82) {
     eng.refined = true;
-    opts.onRefine();
+    onRefine();
   }
-  if (done) eng.mode = "hold";
-  return done;
+  if (progress >= 1) {
+    eng.mode = "hold";
+    stop();
+  }
+  return progress;
 };
 
-const startParticleAnimation = (
+const runCanvasLoop = (
+  canvas: HTMLCanvasElement,
   ctx: CanvasRenderingContext2D,
-  field: ParticleField,
-  imgData: ImageData,
   eng: RevealEngineState,
-  opts: { w: number; h: number; durationRef: React.RefObject<number>; onRefine: () => void },
+  opts: CanvasLoopOptions,
 ) => {
-  const buf = new Uint32Array(imgData.data.buffer);
+  const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+  canvas.width = Math.round(opts.w * dpr);
+  canvas.height = Math.round(opts.h * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const grain = createGrainTile();
+
   let raf = 0;
   let last = performance.now();
   let t = 0;
@@ -228,20 +177,16 @@ const startParticleAnimation = (
   };
   const frame = (now: number) => {
     raf = window.requestAnimationFrame(frame);
-    const dt = Math.min(0.05, (now - last) / 1000);
+    t += Math.min(0.05, (now - last) / 1000);
     last = now;
-    t += dt;
-    if (eng.mode === "idle") {
-      drawRadialDotMatrix(ctx, opts.w, opts.h, t, isDarkDocument());
-    } else if (eng.mode === "gather") {
-      const done = stepGatherFrame(eng, field, buf, ctx, imgData, {
-        now,
-        t,
-        duration: opts.durationRef.current,
-        onRefine: opts.onRefine,
-      });
-      if (done) stop();
-    }
+    const progress = advanceGatherProgress(eng, now, opts.durationRef.current, opts.onRefine, stop);
+    drawDiffusionFrame(ctx, eng.latentImg, grain, {
+      w: opts.w,
+      h: opts.h,
+      t,
+      progress,
+      colors: opts.colors,
+    });
   };
   const start = () => {
     if (raf || eng.mode === "hold") return;
@@ -256,54 +201,30 @@ const startParticleAnimation = (
   };
 };
 
-const runCanvasLoop = (
-  canvas: HTMLCanvasElement,
-  ctx: CanvasRenderingContext2D,
-  eng: RevealEngineState,
-  opts: {
-    w: number;
-    h: number;
-    density: number;
-    colors?: string[];
-    durationRef: React.RefObject<number>;
-    onRefine: () => void;
-  },
-) => {
-  const maxP = Math.min(20000, Math.max(1500, 8000 * opts.density));
-  const cell = Math.min(16, Math.max(3, Math.round(Math.sqrt((opts.w * opts.h) / maxP))));
-  canvas.width = opts.w;
-  canvas.height = opts.h;
-  const palette = opts.colors?.length
-    ? opts.colors
-    : isDarkDocument()
-      ? DARK_PALETTE
-      : LIGHT_PALETTE;
-  const field = createParticleField({ width: opts.w, height: opts.h, cell, colors: palette });
-  eng.field = field;
-  if (eng.mode === "gather") eng.mode = "idle";
-  return startParticleAnimation(ctx, field, ctx.createImageData(opts.w, opts.h), eng, opts);
-};
+interface ImageLoaderOptions {
+  src?: string | null;
+  waiting: boolean;
+  runId: number;
+  w: number;
+  h: number;
+  density: number;
+  crossOrigin: "" | "anonymous" | "use-credentials";
+  reduce: boolean;
+  onPhase: (phase: AiImageRevealPhase, src: string | null) => void;
+  onError: () => void;
+}
 
 const useImageLoaderEffect = (
   engineRef: React.RefObject<RevealEngineState>,
-  opts: {
-    src?: string | null;
-    waiting: boolean;
-    runId: number;
-    w: number;
-    h: number;
-    crossOrigin: "" | "anonymous" | "use-credentials";
-    reduce: boolean;
-    onPhase: (phase: AiImageRevealPhase, src: string | null) => void;
-    onError: () => void;
-  },
+  opts: ImageLoaderOptions,
 ) => {
-  const { src, waiting, runId, w, h, crossOrigin, reduce, onPhase, onError } = opts;
+  const { src, waiting, runId, w, h, density, crossOrigin, reduce, onPhase, onError } = opts;
 
   useEffect(() => {
     const eng = engineRef.current;
     eng.mode = "idle";
     eng.refined = false;
+    eng.latentImg = null;
     eng.kick();
     if (runId < 0 || !src || waiting || !w) return;
 
@@ -318,8 +239,8 @@ const useImageLoaderEffect = (
     };
     const handleLoad = () => {
       if (!alive) return;
-      if (reduce || !eng.field) return onPhase("refine", src);
-      eng.field.setTargets(sampleImageCells(img, w, h, eng.field.cell));
+      if (reduce) return onPhase("refine", src);
+      eng.latentImg = createLatentColorField(img, w, h, density);
       eng.gatherStart = -1;
       eng.refined = false;
       eng.mode = "gather";
@@ -334,9 +255,166 @@ const useImageLoaderEffect = (
       img.removeEventListener("load", handleLoad);
       img.removeEventListener("error", handleError);
     };
-  }, [engineRef, src, waiting, runId, w, h, crossOrigin, reduce, onPhase, onError]);
+  }, [engineRef, src, waiting, runId, w, h, density, crossOrigin, reduce, onPhase, onError]);
 };
-/** 纯净单色点阵承载底板（彻底去除廉价彩色光晕） */
+const LIGHT_MIST_COLORS = ["#f6f4ef", "#e9e6de", "#dce2ea", "#fdfcf9"];
+const DARK_MIST_COLORS = ["#161619", "#23252b", "#2e323c", "#3c404b"];
+
+const isDarkDocument = () => {
+  if (typeof document === "undefined") return false;
+  const el = document.documentElement;
+  if (el.getAttribute("data-theme") === "dark" || el.classList.contains("dark")) return true;
+  if (el.getAttribute("data-theme") === "light" || el.classList.contains("light")) return false;
+  return window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? false;
+};
+
+const parseHexRgb = (hex: string): [number, number, number] => {
+  const clean = hex.replace("#", "");
+  const full = clean.length === 3 ? clean.replace(/(.)/g, "$1$1") : clean;
+  const n = Number.parseInt(full, 16);
+  if (Number.isNaN(n)) return [220, 224, 232];
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+};
+
+const rgbaFromHex = (hex: string, alpha: number) => {
+  const [r, g, b] = parseHexRgb(hex);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+};
+
+/** 预生成轻量 96×96 单色胶片颗粒纹理，避免每帧逐像素运算 */
+const createGrainTile = (): HTMLCanvasElement | null => {
+  if (typeof document === "undefined") return null;
+  const tile = document.createElement("canvas");
+  tile.width = 96;
+  tile.height = 96;
+  const g = tile.getContext("2d");
+  if (!g) return null;
+  const data = g.createImageData(96, 96);
+  const buf = data.data;
+  let seed = 1337;
+  for (let i = 0; i < buf.length; i += 4) {
+    seed = (seed * 16807) % 2147483647;
+    const v = (seed & 255) > 128 ? 255 : 0;
+    buf[i] = v;
+    buf[i + 1] = v;
+    buf[i + 2] = v;
+    buf[i + 3] = 28 + (seed % 34);
+  }
+  g.putImageData(data, 0, 0);
+  return tile;
+};
+
+/** 将目标图像采样为柔和低频潜空间色场画布 */
+const createLatentColorField = (
+  img: HTMLImageElement,
+  w: number,
+  h: number,
+  density: number,
+): HTMLCanvasElement | null => {
+  try {
+    const grid = Math.max(10, Math.min(28, Math.round(16 * density)));
+    const ratio = w / Math.max(1, h);
+    const lw = Math.max(8, Math.round(grid * Math.max(1, ratio)));
+    const lh = Math.max(8, Math.round(grid / Math.max(1, 1 / ratio)));
+    const off = document.createElement("canvas");
+    off.width = lw;
+    off.height = lh;
+    const g = off.getContext("2d");
+    if (!g) return null;
+    const scale = Math.max(lw / Math.max(1, img.naturalWidth), lh / Math.max(1, img.naturalHeight));
+    const dw = img.naturalWidth * scale;
+    const dh = img.naturalHeight * scale;
+    g.imageSmoothingEnabled = true;
+    g.drawImage(img, (lw - dw) / 2, (lh - dh) / 2, dw, dh);
+    return off;
+  } catch {
+    return null;
+  }
+};
+
+const drawMistField = (
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  t: number,
+  palette: string[],
+  dark: boolean,
+) => {
+  ctx.fillStyle = dark ? "#141417" : "#f4f3ef";
+  ctx.fillRect(0, 0, w, h);
+
+  const pockets = [
+    { x: 0.28 + Math.cos(t * 0.48) * 0.16, y: 0.3 + Math.sin(t * 0.42) * 0.14, r: 0.72, i: 1 },
+    { x: 0.72 + Math.sin(t * 0.39) * 0.15, y: 0.68 + Math.cos(t * 0.46) * 0.14, r: 0.76, i: 2 },
+    {
+      x: 0.5 + Math.cos(t * 0.32 + 1.8) * 0.18,
+      y: 0.48 + Math.sin(t * 0.36 + 1.1) * 0.18,
+      r: 0.64,
+      i: 3,
+    },
+  ];
+  const baseR = Math.max(w, h);
+  for (const p of pockets) {
+    const color = palette[p.i % palette.length] ?? palette[0]!;
+    const cx = p.x * w;
+    const cy = p.y * h;
+    const rad = baseR * p.r;
+    const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, rad);
+    grad.addColorStop(0, rgbaFromHex(color, dark ? 0.65 : 0.78));
+    grad.addColorStop(0.55, rgbaFromHex(color, dark ? 0.24 : 0.3));
+    grad.addColorStop(1, rgbaFromHex(color, 0));
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+  }
+};
+
+const drawGrainLayer = (
+  ctx: CanvasRenderingContext2D,
+  grain: HTMLCanvasElement | null,
+  w: number,
+  h: number,
+  t: number,
+  alpha: number,
+) => {
+  if (!grain || alpha <= 0.01) return;
+  const pattern = ctx.createPattern(grain, "repeat");
+  if (!pattern) return;
+  const tick = Math.floor(t * 14);
+  const ox = (tick * 29) % 96;
+  const oy = (tick * 47) % 96;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.translate(-ox, -oy);
+  ctx.fillStyle = pattern;
+  ctx.fillRect(ox, oy, w + 96, h + 96);
+  ctx.restore();
+};
+
+const drawDiffusionFrame = (
+  ctx: CanvasRenderingContext2D,
+  latentImg: HTMLCanvasElement | null,
+  grain: HTMLCanvasElement | null,
+  opts: { w: number; h: number; t: number; progress: number; colors?: string[] },
+) => {
+  const { w, h, t, progress, colors } = opts;
+  const dark = isDarkDocument();
+  const palette = colors?.length ? colors : dark ? DARK_MIST_COLORS : LIGHT_MIST_COLORS;
+  drawMistField(ctx, w, h, t, palette, dark);
+
+  if (latentImg && progress > 0) {
+    const ease = 1 - Math.pow(1 - Math.min(1, progress), 2.4);
+    ctx.save();
+    ctx.globalAlpha = ease;
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(latentImg, 0, 0, w, h);
+    ctx.restore();
+  }
+
+  const grainAlpha = (dark ? 0.24 : 0.16) * (1 - progress * 0.65);
+  drawGrainLayer(ctx, grain, w, h, t, grainAlpha);
+};
+/** 柔和中性等待底板 */
 const RevealAuroraBackdrop = ({ visible, reduce }: { visible: boolean; reduce: boolean }) => (
   <AnimatePresence initial={false}>
     {visible && (
@@ -347,17 +425,17 @@ const RevealAuroraBackdrop = ({ visible, reduce }: { visible: boolean; reduce: b
         initial={{ opacity: 1 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0, transition: { duration: 0.45, ease: REVEAL_EASE_OUT } }}
-        className="pointer-events-none absolute inset-0 bg-neutral-50 dark:bg-[#161618]"
+        className="pointer-events-none absolute inset-0 bg-[#f4f3ef] dark:bg-[#141417]"
       >
         {reduce && (
-          <div className="absolute inset-0 animate-pulse bg-foreground/[0.03] dark:bg-white/[0.03]" />
+          <div className="absolute inset-0 animate-pulse bg-foreground/[0.04] dark:bg-white/[0.04]" />
         )}
       </motion.div>
     )}
   </AnimatePresence>
 );
 
-/** 纯净光学白光显影前沿 */
+/** 宽羽化光学漫射柔光幕（跟随合焦前沿滑落，无生硬扫描白线） */
 const RevealScanCurtain = ({
   phase,
   reduce,
@@ -374,48 +452,38 @@ const RevealScanCurtain = ({
         <motion.div
           key="reveal-curtain"
           aria-hidden="true"
-          initial={{ y: "-12%", opacity: 0 }}
-          animate={{ y: "108%", opacity: [0, 0.85, 0.75, 0] }}
+          initial={{ y: "-32%", opacity: 0 }}
+          animate={{ y: "112%", opacity: [0, 0.72, 0.56, 0] }}
           exit={{ opacity: 0 }}
-          transition={{ duration: Math.max(0.5, refineSec * 0.96), ease: REVEAL_EASE_OUT }}
-          className="pointer-events-none absolute inset-x-0 top-0 h-12"
-        >
-          <div
-            className="h-px w-full"
-            style={{
-              background:
-                "linear-gradient(90deg, transparent 6%, rgba(255,255,255,0.8) 50%, transparent 94%)",
-              boxShadow: "0 0 12px 1px rgba(255,255,255,0.35)",
-            }}
-          />
-          <div
-            className="h-10 w-full"
-            style={{
-              background:
-                "linear-gradient(180deg, rgba(255,255,255,0.18) 0%, rgba(255,255,255,0.03) 55%, transparent 100%)",
-            }}
-          />
-        </motion.div>
+          transition={{ duration: Math.max(0.55, refineSec), ease: REVEAL_EASE_OUT }}
+          className="pointer-events-none absolute inset-x-0 top-0 h-28"
+          style={{
+            background:
+              "linear-gradient(180deg, transparent 0%, rgba(255,255,255,0.22) 48%, transparent 100%)",
+          }}
+        />
       )}
     </AnimatePresence>
   );
 };
 
-/** 流光扫字状态文案 */
+/** 单层流光扫字状态文案 */
 const RevealShimmerHeading = ({ label, reduce }: { label: string; reduce: boolean }) => (
-  <span className="relative inline-block text-sm font-medium tracking-tight text-foreground">
+  <span className="relative inline-block font-sans text-[11.5px] font-medium tracking-tight text-foreground">
     {reduce ? (
       <span>{label}</span>
     ) : (
       <motion.span
         className="inline-block bg-clip-text text-transparent"
         style={{
+          backgroundColor: "var(--ui-muted-foreground)",
           backgroundImage:
-            "linear-gradient(110deg, var(--ui-muted-foreground) 32%, var(--ui-foreground) 50%, var(--ui-muted-foreground) 68%)",
+            "linear-gradient(105deg, var(--ui-muted-foreground) 34%, var(--ui-foreground) 50%, var(--ui-muted-foreground) 66%)",
           backgroundSize: "240% 100%",
+          backgroundRepeat: "no-repeat",
         }}
-        animate={{ backgroundPosition: ["120% 0%", "-120% 0%"] }}
-        transition={{ duration: 2.2, repeat: Infinity, ease: "linear" }}
+        animate={{ backgroundPosition: ["100% 0%", "0% 0%"] }}
+        transition={{ duration: 2.1, repeat: Infinity, ease: "easeInOut" }}
       >
         {label}
       </motion.span>
@@ -423,10 +491,45 @@ const RevealShimmerHeading = ({ label, reduce }: { label: string; reduce: boolea
   </span>
 );
 
+const RevealPendingStatus = ({
+  generatingLabel,
+  reduce,
+}: {
+  generatingLabel: string;
+  reduce: boolean;
+}) => (
+  <motion.div
+    key="reveal-pending-status"
+    initial={{ opacity: 0, y: 4 }}
+    animate={{ opacity: 1, y: 0 }}
+    exit={{ opacity: 0, y: -4, transition: { duration: 0.28, ease: REVEAL_EASE_OUT } }}
+    className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col items-start justify-end p-3"
+  >
+    <div className={cn("inline-flex items-center gap-2 rounded-full px-3 py-1", REVEAL_WAIT_CHIP)}>
+      <span aria-hidden="true" className="relative flex size-1.5 shrink-0">
+        {!reduce && (
+          <span className="absolute inline-flex size-full animate-ping rounded-full bg-foreground/50 opacity-75" />
+        )}
+        <span className="relative inline-flex size-1.5 rounded-full bg-foreground/80" />
+      </span>
+      <RevealShimmerHeading label={generatingLabel} reduce={reduce} />
+    </div>
+    {!reduce && (
+      <div className="absolute inset-x-0 bottom-0 h-[2px] overflow-hidden bg-foreground/[0.06] dark:bg-white/[0.06]">
+        <motion.div
+          className="h-full w-1/3 rounded-full bg-foreground/45 dark:bg-white/55"
+          animate={{ x: ["-100%", "360%"] }}
+          transition={{ duration: 1.75, repeat: Infinity, ease: "easeInOut" }}
+        />
+      </div>
+    )}
+  </motion.div>
+);
+
 const RevealErrorOverlay = ({ onRetry }: { onRetry: () => void }) => (
   <div
     role="alert"
-    className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-background/90 px-6 text-center backdrop-blur-md dark:bg-[#161618]/92"
+    className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-background/90 px-6 text-center backdrop-blur-md dark:bg-[#141417]/92"
   >
     <p className="m-0 text-xs font-medium text-muted-foreground">图像加载失败，请重试</p>
     <button
@@ -452,14 +555,29 @@ const RevealDoneControls = ({
   actions?: ReactNode;
   onRetry: () => void;
 }) => (
-  <>
+  <motion.div
+    initial={{ opacity: 0 }}
+    animate={{ opacity: 1 }}
+    transition={{ duration: 0.35, ease: REVEAL_EASE_OUT }}
+    className="pointer-events-none absolute inset-0"
+  >
+    <div
+      aria-hidden="true"
+      className="absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-black/22 to-transparent opacity-80 transition-opacity duration-300 group-hover:opacity-100"
+    />
+    {actions && (
+      <div
+        aria-hidden="true"
+        className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/26 to-transparent opacity-80 transition-opacity duration-300 group-hover:opacity-100"
+      />
+    )}
     {showReplayButton && (
       <button
         type="button"
         aria-label="重播显影动画"
         onClick={onRetry}
         className={cn(
-          "absolute top-2.5 right-2.5 inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full px-2.5 font-sans text-[11px] font-medium transition-all hover:bg-neutral-950/90 active:scale-[0.98]",
+          "pointer-events-auto absolute top-2.5 right-2.5 inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full px-2.5 font-sans text-[11px] font-medium transition-all hover:bg-neutral-950/75 active:scale-[0.97]",
           REVEAL_MEDIA_CHIP,
           REVEAL_FOCUS_RING,
         )}
@@ -469,15 +587,18 @@ const RevealDoneControls = ({
       </button>
     )}
     {actions && (
-      <div className="absolute right-2.5 bottom-2.5 flex items-center gap-1.5">{actions}</div>
+      <div className="pointer-events-auto absolute right-2.5 bottom-2.5 flex items-center gap-1.5">
+        {actions}
+      </div>
     )}
-  </>
+  </motion.div>
 );
 
 interface RevealOverlaysProps {
   phase: AiImageRevealPhase;
   reduce: boolean;
   badge?: string;
+  generatingLabel: string;
   showReplayButton: boolean;
   actions?: ReactNode;
   onRetry: () => void;
@@ -490,14 +611,16 @@ const RevealOverlays = (p: RevealOverlaysProps) => {
       {p.badge && (
         <span
           className={cn(
-            "pointer-events-none absolute top-2.5 inline-flex h-6 items-center rounded-md px-2 font-mono text-[10.5px] font-medium tracking-tight tabular-nums",
-            pending ? "right-2.5" : "left-2.5 rounded-full px-2.5",
+            "pointer-events-none absolute top-2.5 left-2.5 z-10 inline-flex h-6 items-center rounded-full px-2.5 font-mono text-[10.5px] font-medium tracking-tight tabular-nums transition-colors duration-300",
             pending ? REVEAL_WAIT_CHIP : REVEAL_MEDIA_CHIP,
           )}
         >
           {p.badge}
         </span>
       )}
+      <AnimatePresence>
+        {pending && <RevealPendingStatus generatingLabel={p.generatingLabel} reduce={p.reduce} />}
+      </AnimatePresence>
       {p.phase === "done" && (
         <RevealDoneControls
           showReplayButton={p.showReplayButton}
@@ -516,44 +639,29 @@ const RevealCaption = ({
   phase,
   alt,
   generatingLabel,
-  reduce,
 }: {
   prompt?: string;
   variant: AiImageRevealVariant;
   phase: AiImageRevealPhase;
   alt: string;
   generatingLabel: string;
-  reduce: boolean;
-}) => {
-  const pending = phase === "idle" || phase === "gather";
-  return (
-    <>
-      {(pending || Boolean(prompt)) && (
-        <figcaption
-          className={cn(
-            "flex flex-col gap-0.5",
-            variant === "default" ? "mt-3 px-0.5" : "mt-2.5 px-1.5 pb-1",
-          )}
-        >
-          {pending && <RevealShimmerHeading label={generatingLabel} reduce={reduce} />}
-          {prompt && (
-            <span
-              className={cn(
-                "text-xs leading-relaxed text-muted-foreground",
-                pending && "before:content-['“'] after:content-['”']",
-              )}
-            >
-              {prompt}
-            </span>
-          )}
-        </figcaption>
-      )}
-      <output className="sr-only" aria-live="polite">
-        {phase === "done" ? `图像已生成：${alt}` : generatingLabel}
-      </output>
-    </>
-  );
-};
+}) => (
+  <>
+    {Boolean(prompt) && (
+      <figcaption
+        className={cn(
+          "flex flex-col gap-0.5",
+          variant === "default" ? "mt-2.5 px-0.5" : "mt-2.5 px-1.5 pb-0.5",
+        )}
+      >
+        <span className="text-xs leading-relaxed text-pretty text-muted-foreground">{prompt}</span>
+      </figcaption>
+    )}
+    <output className="sr-only" aria-live="polite">
+      {phase === "done" ? `图像已生成：${alt}` : generatingLabel}
+    </output>
+  </>
+);
 interface RevealControllerInput {
   src?: string | null;
   generating?: boolean;
@@ -591,22 +699,11 @@ const useCanvasLoopEffect = (
     return runCanvasLoop(canvas, ctx, engineRef.current, {
       w: size.w,
       h: size.h,
-      density: input.density,
       colors: input.colors,
       durationRef,
       onRefine,
     });
-  }, [
-    canvasRef,
-    engineRef,
-    size.w,
-    size.h,
-    input.density,
-    input.colors,
-    input.reduce,
-    durationRef,
-    onRefine,
-  ]);
+  }, [canvasRef, engineRef, size.w, size.h, input.colors, input.reduce, durationRef, onRefine]);
 };
 
 const useRefineFinishEffect = (phase: AiImageRevealPhase, delayMs: number, onDone: () => void) => {
@@ -660,10 +757,10 @@ const useImageRevealController = (
   const loadedSrc = !waiting && state.key === cycleKey ? state.loadedSrc : null;
   const { durationRef, callbacksRef } = useLatestRevealRefs(input);
   const engineRef = useRef<RevealEngineState>({
-    field: null,
     mode: "idle",
     gatherStart: -1,
     refined: false,
+    latentImg: null,
     kick: () => {},
   });
 
@@ -684,336 +781,10 @@ const useImageRevealController = (
     onPhase: handlePhase,
     onError: handleError,
   });
-  useRefineFinishEffect(phase, (input.reduce ? 0.3 : input.duration * 0.5) * 1000, handleDone);
+  useRefineFinishEffect(phase, (input.reduce ? 0.3 : input.duration * 0.56) * 1000, handleDone);
 
   return { phase, loadedSrc, replay };
 };
-interface ParticleField {
-  readonly count: number;
-  readonly cols: number;
-  readonly rows: number;
-  readonly cell: number;
-  stepIdle: (dt: number, t: number) => void;
-  setTargets: (rgb: ArrayLike<number> | null) => void;
-  draw: (out: Uint32Array, t: number, elapsed: number | null, duration: number) => boolean;
-}
-
-const TAU = Math.PI * 2;
-const clampVal = (v: number, min: number, max: number) => (v < min ? min : v > max ? max : v);
-const easeCubic = (u: number) => (u < 0.5 ? 4 * u * u * u : 1 - (-2 * u + 2) ** 3 / 2);
-
-const createPrng = (initialSeed: number) => {
-  let seed = initialSeed;
-  return () => {
-    seed = (seed + 0x6d2b79f5) | 0;
-    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-};
-
-const parseHexRgb = (hex: string): [number, number, number] => {
-  const n = Number.parseInt(hex.replace("#", "").slice(0, 6), 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-};
-
-const packRgba = (r: number, g: number, b: number, a: number) =>
-  ((a & 255) << 24) | ((b & 255) << 16) | ((g & 255) << 8) | (r & 255);
-
-const paintBlock = (
-  out: Uint32Array,
-  w: number,
-  h: number,
-  x: number,
-  y: number,
-  s: number,
-  color: number,
-) => {
-  const ps = s < 1.5 ? 1 : Math.round(s);
-  const x0 = Math.round(x - ps / 2);
-  const y0 = Math.round(y - ps / 2);
-  const xa = Math.max(0, x0);
-  const ya = Math.max(0, y0);
-  const xb = Math.min(w, x0 + ps);
-  const yb = Math.min(h, y0 + ps);
-  for (let yy = ya; yy < yb; yy++) {
-    const row = yy * w;
-    for (let xx = xa; xx < xb; xx++) out[row + xx] = color;
-  }
-};
-
-interface FieldBuffers {
-  px: Float32Array;
-  py: Float32Array;
-  sx: Float32Array;
-  sy: Float32Array;
-  tx: Float32Array;
-  ty: Float32Array;
-  delay: Float32Array;
-  arc: Float32Array;
-  nz: Float32Array;
-  ph: Float32Array;
-  size: Float32Array;
-  ir: Uint8Array;
-  ig: Uint8Array;
-  ib: Uint8Array;
-  tr: Uint8Array;
-  tg: Uint8Array;
-  tb: Uint8Array;
-  perm: Uint32Array;
-}
-
-const allocateBuffers = (n: number): FieldBuffers => ({
-  px: new Float32Array(n),
-  py: new Float32Array(n),
-  sx: new Float32Array(n),
-  sy: new Float32Array(n),
-  tx: new Float32Array(n),
-  ty: new Float32Array(n),
-  delay: new Float32Array(n),
-  arc: new Float32Array(n),
-  nz: new Float32Array(n),
-  ph: new Float32Array(n),
-  size: new Float32Array(n),
-  ir: new Uint8Array(n),
-  ig: new Uint8Array(n),
-  ib: new Uint8Array(n),
-  tr: new Uint8Array(n),
-  tg: new Uint8Array(n),
-  tb: new Uint8Array(n),
-  perm: new Uint32Array(n),
-});
-
-const initBuffers = (
-  n: number,
-  w: number,
-  h: number,
-  palette: [number, number, number][],
-  rnd: () => number,
-): FieldBuffers => {
-  const b = allocateBuffers(n);
-  const sigma = Math.min(w, h) * 0.2;
-  const gauss = () => Math.sqrt(-2 * Math.log(1 - Math.min(0.9999, rnd()))) * Math.cos(TAU * rnd());
-  for (let i = 0; i < n; i++) {
-    b.perm[i] = i;
-    b.px[i] = w / 2 + gauss() * sigma * 1.15;
-    b.py[i] = h / 2 + gauss() * sigma;
-    b.ph[i] = rnd() * TAU;
-    b.size[i] = 1 + rnd() * 1.6;
-    b.delay[i] = rnd();
-    b.arc[i] = rnd() * 2 - 1;
-    b.nz[i] = rnd() * 2 - 1;
-    const c = palette[Math.floor(rnd() * palette.length)]!;
-    b.ir[i] = c[0];
-    b.ig[i] = c[1];
-    b.ib[i] = c[2];
-  }
-  for (let i = n - 1; i > 0; i--) {
-    const j = Math.floor(rnd() * (i + 1));
-    const tmp = b.perm[i]!;
-    b.perm[i] = b.perm[j]!;
-    b.perm[j] = tmp;
-  }
-  return b;
-};
-
-const lerpByte = (a: number, bVal: number, e: number, noise: number) =>
-  clampVal(a + (bVal - a) * e + noise, 0, 255) | 0;
-
-const paintSingleGather = (
-  b: FieldBuffers,
-  out: Uint32Array,
-  i: number,
-  u: number,
-  dims: { w: number; h: number; cell: number },
-) => {
-  const e = easeCubic(u);
-  const dx = b.tx[i]! - b.sx[i]!;
-  const dy = b.ty[i]! - b.sy[i]!;
-  const len = Math.hypot(dx, dy) || 1;
-  const bow = b.arc[i]! * Math.sin(Math.PI * e) * len * 0.2;
-  const x = e >= 1 ? b.tx[i]! : b.sx[i]! + dx * e + (-dy / len) * bow;
-  const y = e >= 1 ? b.ty[i]! : b.sy[i]! + dy * e + (dx / len) * bow;
-  const s = b.size[i]! + (dims.cell - b.size[i]!) * e * e;
-  const noise = b.nz[i]! * 76 * (1 - e);
-  const color = packRgba(
-    lerpByte(b.ir[i]!, b.tr[i]!, e, noise),
-    lerpByte(b.ig[i]!, b.tg[i]!, e, noise),
-    lerpByte(b.ib[i]!, b.tb[i]!, e, noise),
-    150 + 105 * e,
-  );
-  paintBlock(out, dims.w, dims.h, x, y, s, color);
-};
-
-const drawGatherParticles = (
-  b: FieldBuffers,
-  out: Uint32Array,
-  opts: { n: number; w: number; h: number; cell: number; elapsed: number; duration: number },
-) => {
-  const travel = Math.max(0.01, opts.duration * 0.72);
-  const maxDelay = opts.duration * 0.28;
-  let done = true;
-  for (let i = 0; i < opts.n; i++) {
-    const u = clampVal((opts.elapsed - b.delay[i]! * maxDelay) / travel, 0, 1);
-    if (u < 1) done = false;
-    paintSingleGather(b, out, i, u, opts);
-  }
-  return done;
-};
-
-const stepIdleBuffer = (
-  b: FieldBuffers,
-  n: number,
-  cx: number,
-  cy: number,
-  dt: number,
-  t: number,
-) => {
-  for (let i = 0; i < n; i++) {
-    const dx = b.px[i]! - cx;
-    const dy = b.py[i]! - cy;
-    const ph = b.ph[i]!;
-    b.px[i] =
-      b.px[i]! + (-dy * 0.16 + Math.sin(b.py[i]! * 0.021 + t * 0.55 + ph) * 28 - dx * 0.2) * dt;
-    b.py[i] =
-      b.py[i]! + (dx * 0.16 + Math.cos(b.px[i]! * 0.018 - t * 0.47 + ph) * 28 - dy * 0.2) * dt;
-  }
-};
-
-const assignBufferTargets = (
-  b: FieldBuffers,
-  opts: { n: number; cols: number; cell: number; palette: [number, number, number][] },
-  rgb: ArrayLike<number> | null,
-) => {
-  for (let i = 0; i < opts.n; i++) {
-    const c = b.perm[i]!;
-    const col = c % opts.cols;
-    const row = (c / opts.cols) | 0;
-    b.tx[i] = (col + 0.5) * opts.cell;
-    b.ty[i] = (row + 0.5) * opts.cell;
-    b.sx[i] = b.px[i]!;
-    b.sy[i] = b.py[i]!;
-    const fb = opts.palette[(col + row) % opts.palette.length]!;
-    b.tr[i] = rgb ? (rgb[c * 3] ?? fb[0]) : fb[0];
-    b.tg[i] = rgb ? (rgb[c * 3 + 1] ?? fb[1]) : fb[1];
-    b.tb[i] = rgb ? (rgb[c * 3 + 2] ?? fb[2]) : fb[2];
-  }
-};
-
-const drawIdleBuffer = (
-  b: FieldBuffers,
-  out: Uint32Array,
-  n: number,
-  w: number,
-  h: number,
-  t: number,
-) => {
-  for (let i = 0; i < n; i++) {
-    const tw = 0.5 + 0.5 * Math.sin(t * 1.4 + b.ph[i]! * 3);
-    paintBlock(
-      out,
-      w,
-      h,
-      b.px[i]!,
-      b.py[i]!,
-      b.size[i]!,
-      packRgba(b.ir[i]!, b.ig[i]!, b.ib[i]!, 90 + 150 * tw),
-    );
-  }
-};
-
-const createParticleField = (opts: {
-  width: number;
-  height: number;
-  cell: number;
-  colors: string[];
-  seed?: number;
-}): ParticleField => {
-  const { width: w, height: h, cell } = opts;
-  const cols = Math.ceil(w / cell);
-  const rows = Math.ceil(h / cell);
-  const n = cols * rows;
-  const palette = (opts.colors.length ? opts.colors : ["#888888"]).map(parseHexRgb);
-  const b = initBuffers(n, w, h, palette, createPrng(opts.seed ?? 7));
-
-  return {
-    count: n,
-    cols,
-    rows,
-    cell,
-    stepIdle: (dt, t) => stepIdleBuffer(b, n, w / 2, h / 2, dt, t),
-    setTargets: (rgb) => assignBufferTargets(b, { n, cols, cell, palette }, rgb),
-    draw(out, t, elapsed, duration) {
-      out.fill(0);
-      if (elapsed === null) {
-        drawIdleBuffer(b, out, n, w, h, t);
-        return false;
-      }
-      return drawGatherParticles(b, out, { n, w, h, cell, elapsed, duration });
-    },
-  };
-};
-
-const sampleSingleCell = (
-  data: ArrayLike<number>,
-  w: number,
-  x0: number,
-  y0: number,
-  x1: number,
-  y1: number,
-  step: number,
-): [number, number, number] => {
-  let r = 0;
-  let g = 0;
-  let bl = 0;
-  let count = 0;
-  for (let y = y0; y < y1; y += step) {
-    for (let x = x0; x < x1; x += step) {
-      const o = (y * w + x) * 4;
-      r += data[o] ?? 0;
-      g += data[o + 1] ?? 0;
-      bl += data[o + 2] ?? 0;
-      count++;
-    }
-  }
-  const denom = count || 1;
-  return [r / denom, g / denom, bl / denom];
-};
-
-/** 计算目标 RGBA 像素数组每个 cell×cell 网格的平均 RGB */
-const averageCells = (data: ArrayLike<number>, w: number, h: number, cell: number): Uint8Array => {
-  const cols = Math.ceil(w / cell);
-  const rows = Math.ceil(h / cell);
-  const out = new Uint8Array(cols * rows * 3);
-  const step = Math.max(1, Math.floor(cell / 4));
-  for (let cy = 0; cy < rows; cy++) {
-    const y0 = cy * cell;
-    const y1 = Math.min(h, y0 + cell);
-    for (let cx = 0; cx < cols; cx++) {
-      const x0 = cx * cell;
-      const [r, g, bl] = sampleSingleCell(data, w, x0, y0, Math.min(w, x0 + cell), y1, step);
-      const k = (cy * cols + cx) * 3;
-      out[k] = r;
-      out[k + 1] = g;
-      out[k + 2] = bl;
-    }
-  }
-  return out;
-};
-const HIDDEN_SHARP_IMG = {
-  opacity: 0,
-  clipPath: "inset(0% 0% 100% 0%)",
-  filter: "blur(16px)",
-  scale: 1.03,
-};
-
-const SHOWN_SHARP_IMG = {
-  opacity: 1,
-  clipPath: "inset(0% 0% 0% 0%)",
-  filter: "blur(0px)",
-  scale: 1,
-};
-
 const RevealBlurBackdrop = ({
   src,
   shown,
@@ -1024,63 +795,64 @@ const RevealBlurBackdrop = ({
   shown: boolean;
   gathering: boolean;
   refineSec: number;
-}) => {
-  const opacity = shown ? 1 : gathering ? 0.48 : 0;
-  return (
-    <motion.img
-      src={src}
-      alt=""
-      aria-hidden="true"
-      draggable={false}
-      className="pointer-events-none absolute inset-0 size-full object-cover"
-      initial={{ opacity: 0, filter: "blur(24px)", scale: 1.06 }}
-      animate={{
-        opacity,
-        filter: shown ? "blur(12px)" : "blur(24px)",
-        scale: shown ? 1.015 : 1.06,
-      }}
-      transition={{ duration: shown ? refineSec * 0.85 : 0.4, ease: REVEAL_EASE_OUT }}
-    />
-  );
-};
+}) => (
+  <motion.img
+    src={src}
+    alt=""
+    aria-hidden="true"
+    draggable={false}
+    className="pointer-events-none absolute inset-0 size-full object-cover"
+    initial={{ opacity: 0, filter: "blur(30px) saturate(1.12)", scale: 1.07 }}
+    animate={{
+      opacity: shown ? 1 : gathering ? 0.65 : 0,
+      filter: shown ? "blur(12px) saturate(1.04)" : "blur(28px) saturate(1.12)",
+      scale: shown ? 1.015 : 1.07,
+    }}
+    transition={{ duration: shown ? refineSec * 0.9 : 0.45, ease: REVEAL_EASE_OUT }}
+  />
+);
 
-const RevealImageLayer = ({
-  loadedSrc,
-  alt,
-  phase,
-  reduce,
-  refineSec,
-}: {
-  loadedSrc: string | null;
+interface RevealSharpCurtainProps {
+  src: string;
   alt: string;
   phase: AiImageRevealPhase;
   reduce: boolean;
   refineSec: number;
-}) => {
-  if (!loadedSrc) return null;
+}
+
+/** 通过动态羽化线性渐变遮罩实现自上而下的无接缝光学合焦显影 */
+const RevealSharpCurtain = ({ src, alt, phase, reduce, refineSec }: RevealSharpCurtainProps) => {
   const shown = phase === "refine" || phase === "done";
-  const hiddenTarget = reduce ? { opacity: 0 } : HIDDEN_SHARP_IMG;
+  const sweep = useMotionValue(phase === "done" ? 132 : -8);
+  const featherMask = useMotionTemplate`linear-gradient(180deg, #000 0%, #000 calc(${sweep}% - 28%), rgba(0,0,0,0.42) calc(${sweep}% - 12%), transparent ${sweep}%)`;
+
+  useEffect(() => {
+    if (reduce) return;
+    if (phase === "refine") {
+      sweep.set(-8);
+      const ctrl = animate(sweep, 132, { duration: refineSec, ease: REVEAL_EASE_OUT });
+      return () => ctrl.stop();
+    }
+    sweep.set(phase === "done" ? 132 : -8);
+  }, [phase, reduce, refineSec, sweep]);
+
+  const restScale = reduce ? 1 : 1.025;
+  const maskStyle =
+    reduce || phase === "done"
+      ? undefined
+      : { maskImage: featherMask, WebkitMaskImage: featherMask };
 
   return (
-    <>
-      {!reduce && (
-        <RevealBlurBackdrop
-          src={loadedSrc}
-          shown={shown}
-          gathering={phase === "gather"}
-          refineSec={refineSec}
-        />
-      )}
-      <motion.img
-        src={loadedSrc}
-        alt={shown ? alt : ""}
-        draggable={false}
-        className="absolute inset-0 size-full object-cover"
-        initial={hiddenTarget}
-        animate={shown ? SHOWN_SHARP_IMG : hiddenTarget}
-        transition={{ duration: shown ? refineSec : 0.22, ease: REVEAL_EASE_OUT }}
-      />
-    </>
+    <motion.img
+      src={src}
+      alt={shown ? alt : ""}
+      draggable={false}
+      style={maskStyle}
+      className="absolute inset-0 size-full object-cover"
+      initial={{ opacity: 0, scale: restScale }}
+      animate={{ opacity: shown ? 1 : 0, scale: shown ? 1 : restScale }}
+      transition={{ duration: shown ? refineSec * 0.85 : 0.22, ease: REVEAL_EASE_OUT }}
+    />
   );
 };
 
@@ -1091,50 +863,79 @@ interface RevealStageBodyProps {
   reduce: boolean;
   refineSec: number;
   badge?: string;
+  generatingLabel: string;
   showReplayButton: boolean;
   actions?: ReactNode;
   canvasRef: React.RefObject<HTMLCanvasElement | null>;
   onRetry: () => void;
 }
 
+const RevealCanvasLayer = ({
+  canvasRef,
+  phase,
+  reduce,
+  refineSec,
+}: {
+  canvasRef: React.RefObject<HTMLCanvasElement | null>;
+  phase: AiImageRevealPhase;
+  reduce: boolean;
+  refineSec: number;
+}) => {
+  const shown = phase === "refine" || phase === "done";
+  return (
+    <motion.canvas
+      ref={canvasRef}
+      aria-hidden="true"
+      style={{ visibility: phase === "done" || reduce ? "hidden" : "visible" }}
+      initial={false}
+      animate={{ opacity: shown ? 0 : 1, filter: phase === "gather" ? "blur(14px)" : "blur(0px)" }}
+      transition={{ duration: shown ? refineSec * 0.72 : 0.35, ease: "easeOut" }}
+      className="pointer-events-none absolute inset-0 size-full"
+    />
+  );
+};
+
 const RevealStageBody = ({ canvasRef, ...p }: RevealStageBodyProps) => {
   const shown = p.phase === "refine" || p.phase === "done";
-  const gathering = p.phase === "gather";
-
   return (
     <>
       <RevealAuroraBackdrop visible={!shown} reduce={p.reduce} />
-      <RevealImageLayer
-        loadedSrc={p.loadedSrc}
-        alt={p.alt}
+      {p.loadedSrc && !p.reduce && (
+        <RevealBlurBackdrop
+          src={p.loadedSrc}
+          shown={shown}
+          gathering={p.phase === "gather"}
+          refineSec={p.refineSec}
+        />
+      )}
+      <RevealCanvasLayer
+        canvasRef={canvasRef}
         phase={p.phase}
         reduce={p.reduce}
         refineSec={p.refineSec}
       />
-      <motion.canvas
-        ref={canvasRef}
-        aria-hidden="true"
-        style={{ visibility: p.phase === "done" || p.reduce ? "hidden" : "visible" }}
-        initial={false}
-        animate={{
-          opacity: shown ? 0 : 1,
-          filter: gathering ? "blur(8px)" : "blur(0px)",
-        }}
-        transition={{ duration: shown ? p.refineSec * 0.7 : 0.3, ease: "easeOut" }}
-        className="pointer-events-none absolute inset-0 size-full"
-      />
+      {p.loadedSrc && (
+        <RevealSharpCurtain
+          src={p.loadedSrc}
+          alt={p.alt}
+          phase={p.phase}
+          reduce={p.reduce}
+          refineSec={p.refineSec}
+        />
+      )}
       <RevealScanCurtain phase={p.phase} reduce={p.reduce} refineSec={p.refineSec} />
       <RevealOverlays
         phase={p.phase}
         reduce={p.reduce}
         badge={p.badge}
+        generatingLabel={p.generatingLabel}
         showReplayButton={p.showReplayButton}
         actions={p.actions}
         onRetry={p.onRetry}
       />
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 rounded-[inherit] ring-1 ring-inset ring-black/[0.06] dark:ring-white/[0.08]"
+        className="pointer-events-none absolute inset-0 rounded-[inherit] ring-1 ring-inset ring-black/[0.06] dark:ring-white/[0.09]"
       />
     </>
   );
@@ -1185,7 +986,7 @@ type RevealViewOptions = ReturnType<typeof extractRevealOptions>["view"];
 
 const buildStageClass = (radius: RevealViewOptions["radius"], variant: AiImageRevealVariant) =>
   cn(
-    "relative w-full overflow-hidden bg-neutral-50 dark:bg-[#161618]",
+    "relative w-full overflow-hidden bg-[#f4f3ef] dark:bg-[#141417]",
     variant === "default" && "shadow-xs",
     REVEAL_STAGE_RADIUS[radius],
   );
@@ -1221,8 +1022,9 @@ export const AiImageReveal = forwardRef<AiImageRevealHandle, AiImageRevealProps>
             alt={view.alt}
             phase={phase}
             reduce={reduce}
-            refineSec={reduce ? 0.3 : view.duration * 0.5}
+            refineSec={reduce ? 0.3 : view.duration * 0.56}
             badge={view.badge}
+            generatingLabel={view.generatingLabel}
             showReplayButton={view.showReplayButton}
             actions={view.actions}
             canvasRef={canvasRef}
@@ -1235,7 +1037,6 @@ export const AiImageReveal = forwardRef<AiImageRevealHandle, AiImageRevealProps>
           phase={phase}
           alt={view.alt}
           generatingLabel={view.generatingLabel}
-          reduce={reduce}
         />
       </figure>
     );

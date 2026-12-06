@@ -101,7 +101,7 @@ const PlanHeader = (p: HeaderProps) => (
         transition={{ duration: p.reduced ? 0 : 0.3, ease: "easeOut" }}
         className={cn(
           "h-full rounded-full transition-colors",
-          p.finished ? "bg-emerald-500" : "bg-signal",
+          p.finished ? "bg-emerald-500" : "bg-foreground",
         )}
       />
     </div>

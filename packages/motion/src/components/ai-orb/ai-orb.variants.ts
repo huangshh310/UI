@@ -62,31 +62,31 @@ export const ORB_LATTICE_PADDING: Record<AiOrbSize, string> = {
   xl: "p-3 gap-2.5",
 };
 
-/** 立体流体光学球配色：冰白高光核心 → 澄澈亮彩过渡 → 饱和主色 → 深邃边缘与同色接地影 */
+/** 澄澈液态蓝银光学球：ChatGPT Advanced Voice 风格云雾丝绸质感 */
 const AURORA_SIGNAL: AuroraPalette = {
-  base: "radial-gradient(circle at 34% 26%, #f5f3ff 0%, #a78bfa 26%, #7a5ee4 60%, #4c1d95 88%, #17122b 100%)",
+  base: "radial-gradient(circle at 34% 26%, #ffffff 0%, #dbeafe 24%, #60a5fa 56%, #2563eb 82%, #1e3a8a 100%)",
   cloudA:
-    "radial-gradient(circle at 44% 48%, rgba(101,71,212,0.92) 0%, rgba(76,29,149,0.58) 50%, transparent 72%)",
+    "radial-gradient(circle at 44% 52%, rgba(29,78,216,0.82) 0%, rgba(30,58,138,0.45) 54%, transparent 74%)",
   cloudB:
-    "radial-gradient(circle at 58% 40%, rgba(167,139,250,0.92) 0%, rgba(196,181,253,0.46) 46%, transparent 72%)",
+    "radial-gradient(circle at 58% 36%, rgba(191,219,254,0.92) 0%, rgba(147,197,253,0.42) 48%, transparent 72%)",
   cloudC:
-    "radial-gradient(circle at 50% 50%, rgba(245,243,255,0.94) 0%, rgba(221,214,254,0.42) 44%, transparent 68%)",
-  bounce: "radial-gradient(ellipse 72% 36% at 54% 92%, rgba(180,158,255,0.58) 0%, transparent 70%)",
-  shadow: "0 12px 28px -8px rgba(101,71,212,0.46), 0 3px 10px -3px rgba(19,20,24,0.28)",
-  shadowSm: "0 3px 9px -2px rgba(101,71,212,0.42)",
+    "radial-gradient(circle at 50% 48%, rgba(255,255,255,0.96) 0%, rgba(224,242,254,0.48) 44%, transparent 68%)",
+  bounce: "radial-gradient(ellipse 74% 38% at 54% 92%, rgba(147,197,253,0.62) 0%, transparent 70%)",
+  shadow: "0 14px 32px -10px rgba(37,99,235,0.42), 0 4px 12px -4px rgba(30,64,175,0.24)",
+  shadowSm: "0 3px 9px -2px rgba(37,99,235,0.34)",
 };
 
 const AURORA_LISTENING: AuroraPalette = {
-  base: "radial-gradient(circle at 34% 26%, #ecfeff 0%, #22d3ee 28%, #0284c7 62%, #1d4ed8 88%, #172554 100%)",
+  base: "radial-gradient(circle at 34% 26%, #f0f7ff 0%, #93c5fd 28%, #2563eb 64%, #1e3a8a 88%, #0f172a 100%)",
   cloudA:
-    "radial-gradient(circle at 46% 48%, rgba(3,105,161,0.88) 0%, rgba(30,64,175,0.54) 50%, transparent 72%)",
+    "radial-gradient(circle at 46% 48%, rgba(30,64,175,0.82) 0%, rgba(15,23,42,0.52) 50%, transparent 72%)",
   cloudB:
-    "radial-gradient(circle at 56% 40%, rgba(34,211,238,0.92) 0%, rgba(103,232,249,0.46) 46%, transparent 72%)",
+    "radial-gradient(circle at 56% 40%, rgba(147,197,253,0.82) 0%, rgba(191,219,254,0.38) 46%, transparent 72%)",
   cloudC:
-    "radial-gradient(circle at 50% 50%, rgba(236,254,255,0.95) 0%, rgba(165,243,252,0.42) 44%, transparent 68%)",
-  bounce: "radial-gradient(ellipse 72% 36% at 54% 92%, rgba(103,232,249,0.6) 0%, transparent 70%)",
-  shadow: "0 12px 28px -8px rgba(2,132,199,0.45), 0 3px 10px -3px rgba(15,23,42,0.26)",
-  shadowSm: "0 3px 9px -2px rgba(2,132,199,0.42)",
+    "radial-gradient(circle at 50% 50%, rgba(240,249,255,0.92) 0%, rgba(191,219,254,0.38) 44%, transparent 68%)",
+  bounce: "radial-gradient(ellipse 72% 36% at 54% 92%, rgba(147,197,253,0.46) 0%, transparent 70%)",
+  shadow: "0 10px 24px -10px rgba(37,99,235,0.32), 0 2px 8px -3px rgba(15,23,42,0.2)",
+  shadowSm: "0 2px 7px -2px rgba(37,99,235,0.3)",
 };
 
 const AURORA_EMERALD: AuroraPalette = {
@@ -155,12 +155,12 @@ export const ORB_AURORA_BY_TONE: Record<Exclude<AiOrbTone, "auto">, AuroraPalett
   mono: AURORA_MONO,
 };
 
-/** 精密深黑曜石 OLED 矩阵发光点配色：中心最亮，边点次之，角点柔和衰减 */
+/** 精密深黑曜石 OLED 矩阵发光点配色：纯白极简像素矩阵，去霓虹紫晕 */
 const LATTICE_SIGNAL: LatticePalette = {
-  dotClass: "bg-violet-300",
-  centerGlow: "0 0 8px rgba(167,139,250,0.9), 0 0 2px rgba(245,243,255,0.95)",
-  edgeGlow: "0 0 5px rgba(167,139,250,0.58)",
-  cornerGlow: "0 0 3px rgba(167,139,250,0.28)",
+  dotClass: "bg-neutral-100",
+  centerGlow: "0 0 6px rgba(255,255,255,0.72), 0 0 2px rgba(255,255,255,0.92)",
+  edgeGlow: "0 0 4px rgba(255,255,255,0.38)",
+  cornerGlow: "0 0 2px rgba(255,255,255,0.18)",
 };
 
 const LATTICE_LISTENING: LatticePalette = {
@@ -205,13 +205,13 @@ export const ORB_LATTICE_BY_TONE: Record<Exclude<AiOrbTone, "auto">, LatticePale
   mono: LATTICE_MONO,
 };
 
-/** 精密双轨天文/声纹光环渐变色：渐变流光主弧 + 内圈细弧 + 悬浮光学核点 */
+/** 精密双轨天文/声纹光环渐变色：克制单色石墨主弧 + 内圈细弧 + 悬浮核点 */
 const RING_SIGNAL: RingPalette = {
-  tail: "#b49eff",
-  head: "#6547d4",
-  inner: "#8b73f2",
-  core: "radial-gradient(circle at 34% 28%, #f5f3ff 0%, #b49eff 46%, #6547d4 100%)",
-  coreShadow: "0 0 10px rgba(101,71,212,0.5)",
+  tail: "#a1a1aa",
+  head: "#18181b",
+  inner: "#71717a",
+  core: "radial-gradient(circle at 34% 28%, #fafafa 0%, #a1a1aa 48%, #27272a 100%)",
+  coreShadow: "0 0 6px rgba(24,24,27,0.28)",
 };
 
 const RING_LISTENING: RingPalette = {
@@ -262,7 +262,7 @@ export const ORB_RING_BY_TONE: Record<Exclude<AiOrbTone, "auto">, RingPalette> =
 
 export const ORB_STATUS_DOT_CLASS: Record<AiOrbState, string> = {
   idle: "bg-muted-foreground/50",
-  thinking: "bg-signal",
+  thinking: "bg-foreground/80",
   listening: "bg-sky-500 dark:bg-sky-400",
   speaking: "bg-emerald-600 dark:bg-emerald-400",
 };

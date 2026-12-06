@@ -40,4 +40,10 @@ describe("AiSubagents", () => {
     fireEvent.click(screen.getByRole("button", { name: "展开子代理列表" }));
     expect(screen.getByText("追踪会话创建链路")).toBeTruthy();
   });
+
+  it("显式传入 initialAgents={undefined} 时回退到默认子代理列表", () => {
+    render(<AiSubagents initialAgents={undefined} />);
+    expect(screen.getByText(/正在运行 2 个子代理/)).toBeTruthy();
+    expect(screen.getByText("追踪会话创建链路")).toBeTruthy();
+  });
 });

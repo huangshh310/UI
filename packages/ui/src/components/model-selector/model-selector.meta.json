@@ -1,6 +1,6 @@
 {
   "name": "model-selector",
   "title": "Model Selector",
-  "description": "紧凑型 AI 模型、思考强度与联网能力浮层选择器，可直接嵌入输入器工具栏。",
+  "description": "多供应商 AI 模型与推理深度浮层选择器，支持供应商标签筛选、1-9 键帽快捷键、离散推理深度滑块与深度思考开关。",
   "categories": ["ai"]
 }

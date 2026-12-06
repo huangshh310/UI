@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { userEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SelectionActions } from "../../index.js";
 
@@ -35,5 +36,64 @@ describe("SelectionActions", () => {
 
     expect(onSubmit).toHaveBeenCalledWith("改成更简洁的语气", "一段待改写文案");
     expect(input.value).toBe("");
+  });
+
+  it("支持 obsidian 表面质感、快捷键提示与 loading 加载态", () => {
+    render(
+      <SelectionActions
+        selectedText="示例文本"
+        surface="obsidian"
+        loading
+        actions={[{ id: "improve", label: "润色", shortcut: "⌘R" }]}
+      />,
+    );
+
+    const toolbar = screen.getByRole("toolbar", { name: "选中文本智能操作" });
+    expect(toolbar.getAttribute("data-surface")).toBe("obsidian");
+    expect(toolbar.getAttribute("data-loading")).toBe("true");
+    expect(screen.getByRole("button", { name: "润色" }).hasAttribute("disabled")).toBe(true);
+  });
+
+  it("支持格式切换钮、下拉子菜单、内置复制与溢出更多菜单", async () => {
+    const user = userEvent.setup();
+    const onAction = vi.fn<(actionId: string, selectedText: string) => void>();
+    const onCopy = vi.fn<(selectedText: string) => void>();
+
+    render(
+      <SelectionActions
+        selectedText="待处理选区"
+        showCopy
+        onAction={onAction}
+        onCopy={onCopy}
+        formatActions={[{ id: "bold", label: "加粗", iconOnly: true, active: true }]}
+        actions={[
+          {
+            id: "tone",
+            label: "语气",
+            children: [
+              { id: "tone:pro", label: "专业正式" },
+              { id: "tone:friendly", label: "友好自然" },
+            ],
+          },
+        ]}
+        moreActions={[{ id: "summarize", label: "提炼要点" }]}
+      />,
+    );
+
+    const boldBtn = screen.getByRole("button", { name: "加粗" });
+    expect(boldBtn.getAttribute("aria-pressed")).toBe("true");
+    await user.click(boldBtn);
+    expect(onAction).toHaveBeenCalledWith("bold", "待处理选区");
+
+    await user.click(screen.getByRole("button", { name: "语气" }));
+    await user.click(await screen.findByRole("menuitem", { name: "专业正式" }));
+    expect(onAction).toHaveBeenCalledWith("tone:pro", "待处理选区");
+
+    await user.click(screen.getByRole("button", { name: "复制选中文本" }));
+    expect(onCopy).toHaveBeenCalledWith("待处理选区");
+
+    await user.click(screen.getByRole("button", { name: "更多操作" }));
+    await user.click(await screen.findByRole("menuitem", { name: "提炼要点" }));
+    expect(onAction).toHaveBeenCalledWith("summarize", "待处理选区");
   });
 });

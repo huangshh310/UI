@@ -1,15 +1,20 @@
 /**
- * ThinkingOrb 的 Canvas 动画循环、离屏可见性监听与主题/减动效响应。
+ * ThinkingOrb 的 WebGL/2D 双引擎渲染循环、离屏可见性监听、指针视差与减动效响应。
  */
 import { useEffect, useRef, useState } from "react";
 import {
-  ORB_STATE_CONFIGS,
-  cloneOrbConfig,
-  lerpOrbConfig,
-  type OrbStateConfig,
+  ORB_FLUID_CONFIGS,
+  cloneOrbFluidConfig,
+  lerpOrbFluidConfig,
+  type OrbFluidConfig,
 } from "./thinking-orb-config.js";
-import type { OrbParticle } from "./thinking-orb-field.js";
-import { renderOrbFrame } from "./thinking-orb-render.js";
+import { renderOrbFallback2dFrame } from "./thinking-orb-render.js";
+import {
+  createOrbWebGlEngine,
+  disposeOrbWebGlEngine,
+  renderOrbWebGlFrame,
+  type OrbWebGlEngine,
+} from "./thinking-orb-shader.js";
 import type { ThinkingOrbState } from "./thinking-orb.types.js";
 
 const readDarkTheme = (): boolean => {
@@ -63,63 +68,81 @@ const watchCanvasVisibility = (canvas: HTMLCanvasElement, onChange: (visible: bo
   return observer;
 };
 
-interface OrbLoopConfig {
-  size: number;
-  isDark: boolean;
-  paused: boolean;
+interface OrbPointer {
+  x: number;
+  y: number;
 }
 
-interface OrbLoopRefs {
-  particles: React.RefObject<OrbParticle[]>;
-  dynamic: React.RefObject<{ state: ThinkingOrbState; speed: number }>;
-  config: React.RefObject<OrbStateConfig>;
-  time: React.RefObject<number>;
-  last: React.RefObject<number>;
-  reduced: React.RefObject<boolean>;
+interface OrbRenderer {
+  draw: (cfg: OrbFluidConfig, time: number, isDark: boolean, pointer: OrbPointer) => void;
+  dispose: () => void;
 }
 
-const configureCanvasSize = (
-  canvas: HTMLCanvasElement,
-  ctx: CanvasRenderingContext2D,
-  size: number,
-) => {
+const createOrbRenderer = (canvas: HTMLCanvasElement, size: number): OrbRenderer | null => {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   canvas.width = Math.round(size * dpr);
   canvas.height = Math.round(size * dpr);
+
+  const webgl: OrbWebGlEngine | null = createOrbWebGlEngine(canvas);
+  if (webgl) {
+    return {
+      draw: (cfg, time, isDark, pointer) =>
+        renderOrbWebGlFrame(webgl, { cfg, time, isDark, pointer }),
+      dispose: () => disposeOrbWebGlEngine(webgl),
+    };
+  }
+
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return {
+    draw: (cfg, time, isDark) => renderOrbFallback2dFrame(ctx, { cfg, size, time, isDark }),
+    dispose: () => {},
+  };
+};
+
+interface LoopRefs {
+  dynamic: React.RefObject<{ state: ThinkingOrbState; speed: number }>;
+  config: React.RefObject<OrbFluidConfig>;
+  time: React.RefObject<number>;
+  last: React.RefObject<number>;
+  reduced: React.RefObject<boolean>;
+  pointerTarget: React.RefObject<OrbPointer>;
+  pointerSmooth: React.RefObject<OrbPointer>;
+}
+
+const stepFluidState = (refs: LoopRefs, dt: number, frozen: boolean) => {
+  const dyn = refs.dynamic.current;
+  const target = ORB_FLUID_CONFIGS[dyn.state] ?? ORB_FLUID_CONFIGS.working;
+  if (frozen) {
+    refs.config.current = cloneOrbFluidConfig(dyn.state);
+    return;
+  }
+  const k = 1 - Math.exp(-dt * 4.8);
+  lerpOrbFluidConfig(refs.config.current, target, k);
+  refs.time.current += dt * dyn.speed * refs.config.current.flowSpeed;
+  const pk = 1 - Math.exp(-dt * 7.5);
+  refs.pointerSmooth.current.x +=
+    (refs.pointerTarget.current.x - refs.pointerSmooth.current.x) * pk;
+  refs.pointerSmooth.current.y +=
+    (refs.pointerTarget.current.y - refs.pointerSmooth.current.y) * pk;
 };
 
 const mountOrbLoop = (
   canvas: HTMLCanvasElement,
-  ctx: CanvasRenderingContext2D,
-  loopCfg: OrbLoopConfig,
-  refs: OrbLoopRefs,
+  renderer: OrbRenderer,
+  opts: { isDark: boolean; paused: boolean },
+  refs: LoopRefs,
 ) => {
-  configureCanvasSize(canvas, ctx, loopCfg.size);
-
   let rafId: number | null = null;
   let visible = true;
-  const canTick = () => visible && !loopCfg.paused && !refs.reduced.current;
+  const canTick = () => visible && !opts.paused && !refs.reduced.current;
 
   const drawFrame = (ts: number) => {
-    const dyn = refs.dynamic.current;
     const dt = refs.last.current === 0 ? 0.016 : Math.min(ts - refs.last.current, 40) / 1000;
     refs.last.current = ts;
-
-    const target = ORB_STATE_CONFIGS[dyn.state] ?? ORB_STATE_CONFIGS.working;
-    if (loopCfg.paused || refs.reduced.current) {
-      refs.config.current = cloneOrbConfig(dyn.state);
-    } else {
-      refs.time.current += dt * dyn.speed;
-      lerpOrbConfig(refs.config.current, target, 1 - Math.exp(-dt * 5.2));
-    }
-
-    renderOrbFrame(ctx, refs.particles.current, {
-      cfg: refs.config.current,
-      size: loopCfg.size,
-      time: refs.time.current,
-      isDark: loopCfg.isDark,
-    });
+    stepFluidState(refs, dt, opts.paused || refs.reduced.current);
+    renderer.draw(refs.config.current, refs.time.current, opts.isDark, refs.pointerSmooth.current);
     rafId = canTick() ? window.requestAnimationFrame(drawFrame) : null;
   };
 
@@ -139,52 +162,86 @@ const mountOrbLoop = (
     observer?.disconnect();
     if (rafId !== null) window.cancelAnimationFrame(rafId);
     refs.last.current = 0;
+    renderer.dispose();
   };
 };
 
-export const useOrbCanvasLoop = (
-  canvasRef: React.RefObject<HTMLCanvasElement | null>,
-  particlesRef: React.RefObject<OrbParticle[]>,
-  opts: { state: ThinkingOrbState; size: number; speed: number; isDark: boolean; paused: boolean },
+const attachPointerParallax = (
+  canvas: HTMLCanvasElement,
+  interactive: boolean,
+  targetRef: React.RefObject<OrbPointer>,
 ) => {
-  const { state, size, speed, isDark, paused } = opts;
+  const host = canvas.parentElement;
+  if (!interactive || !host) return undefined;
+  const onMove = (e: PointerEvent) => {
+    const rect = host.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    targetRef.current = {
+      x: ((e.clientX - rect.left) / rect.width - 0.5) * 2,
+      y: ((e.clientY - rect.top) / rect.height - 0.5) * 2,
+    };
+  };
+  const onLeave = () => {
+    targetRef.current = { x: 0, y: 0 };
+  };
+  host.addEventListener("pointermove", onMove);
+  host.addEventListener("pointerleave", onLeave);
+  return () => {
+    host.removeEventListener("pointermove", onMove);
+    host.removeEventListener("pointerleave", onLeave);
+  };
+};
+
+interface OrbFluidLoopOptions {
+  state: ThinkingOrbState;
+  size: number;
+  speed: number;
+  isDark: boolean;
+  paused: boolean;
+  interactive: boolean;
+}
+
+export const useOrbFluidLoop = (
+  canvasRef: React.RefObject<HTMLCanvasElement | null>,
+  opts: OrbFluidLoopOptions,
+) => {
+  const { state, size, speed, isDark, paused, interactive } = opts;
   const dynamicRef = useRef({ state, speed });
-  const configRef = useRef<OrbStateConfig>(cloneOrbConfig(state));
-  const timeRef = useRef(0);
+  const configRef = useRef<OrbFluidConfig>(cloneOrbFluidConfig(state));
+  const rendererRef = useRef<OrbRenderer | null>(null);
+  const timeRef = useRef(0.6);
   const lastRef = useRef(0);
+  const pointerTargetRef = useRef<OrbPointer>({ x: 0, y: 0 });
+  const pointerSmoothRef = useRef<OrbPointer>({ x: 0, y: 0 });
   const reducedRef = usePrefersReducedMotion();
 
   useEffect(() => {
     dynamicRef.current = { state, speed };
     if (!paused && !reducedRef.current) return;
-    const canvas = canvasRef.current;
-    const ctx = canvas?.getContext("2d");
-    if (!canvas || !ctx) return;
-    configRef.current = cloneOrbConfig(state);
-    renderOrbFrame(ctx, particlesRef.current, {
-      cfg: configRef.current,
-      size,
-      time: timeRef.current,
-      isDark,
-    });
-  }, [canvasRef, particlesRef, state, speed, size, isDark, paused, reducedRef]);
+    configRef.current = cloneOrbFluidConfig(state);
+    rendererRef.current?.draw(configRef.current, timeRef.current, isDark, pointerSmoothRef.current);
+  }, [state, speed, isDark, paused, reducedRef]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    const ctx = canvas?.getContext("2d");
-    if (!canvas || !ctx) return;
-    return mountOrbLoop(
-      canvas,
-      ctx,
-      { size, isDark, paused },
-      {
-        particles: particlesRef,
-        dynamic: dynamicRef,
-        config: configRef,
-        time: timeRef,
-        last: lastRef,
-        reduced: reducedRef,
-      },
-    );
-  }, [canvasRef, particlesRef, size, isDark, paused, reducedRef]);
+    const renderer = canvas ? createOrbRenderer(canvas, size) : null;
+    if (!canvas || !renderer) return;
+    rendererRef.current = renderer;
+    const detachPointer = attachPointerParallax(canvas, interactive, pointerTargetRef);
+    const refs: LoopRefs = {
+      dynamic: dynamicRef,
+      config: configRef,
+      time: timeRef,
+      last: lastRef,
+      reduced: reducedRef,
+      pointerTarget: pointerTargetRef,
+      pointerSmooth: pointerSmoothRef,
+    };
+    const cleanup = mountOrbLoop(canvas, renderer, { isDark, paused }, refs);
+    return () => {
+      detachPointer?.();
+      cleanup();
+      rendererRef.current = null;
+    };
+  }, [canvasRef, size, isDark, paused, interactive, reducedRef]);
 };

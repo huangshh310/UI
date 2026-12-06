@@ -147,7 +147,9 @@ const DiffFooterActions = (p: Omit<DiffFooterProps, "totalCount">) => {
         variant="primary"
         className={cn(
           "h-8 rounded-lg",
-          p.obsidian && "bg-zinc-100 text-zinc-950 hover:bg-zinc-200",
+          p.obsidian
+            ? "bg-zinc-100 text-zinc-950 hover:bg-zinc-200"
+            : "bg-foreground text-background hover:bg-foreground/90",
         )}
         disabled={p.selectedCount === 0}
         onClick={p.onApply}

@@ -2,7 +2,7 @@
 "use client";
 
 /**
- * ThinkingOrb：3D 光学水晶星尘思考球，支持 9 种 AI 认知态平滑形变、精密刻度玻璃表圈、双环氛围光晕与微光状态胶囊。
+ * ThinkingOrb：零依赖 WebGL 液态丝绸思考球，支持 9 种 AI 认知态流体色温平滑形变、柔和凹槽托盘、呼吸光环与状态胶囊。
  */
 
 import { cn } from "@/lib/utils";
@@ -27,17 +27,21 @@ export interface OrbThemeAccent {
   haloTint: string;
 }
 
-/** 各认知态的光学主题色（用于外环微光与状态胶囊脉冲点平滑呼应） */
+/** 与 WebGL 流体球色温严格对齐的克制指示点与氛围光晕色 */
 export const ORB_STATE_ACCENTS: Record<ThinkingOrbState, OrbThemeAccent> = {
-  working: { dot: "#7a5ee4", glow: "rgba(122,94,228,0.45)", haloTint: "rgba(122,94,228,0.16)" },
-  searching: { dot: "#0ea5e9", glow: "rgba(14,165,233,0.45)", haloTint: "rgba(14,165,233,0.16)" },
-  solving: { dot: "#6366f1", glow: "rgba(99,102,241,0.48)", haloTint: "rgba(99,102,241,0.18)" },
-  listening: { dot: "#06b6d4", glow: "rgba(6,182,212,0.44)", haloTint: "rgba(6,182,212,0.16)" },
-  connecting: { dot: "#818cf8", glow: "rgba(56,189,248,0.46)", haloTint: "rgba(129,140,248,0.17)" },
-  weaving: { dot: "#c026d3", glow: "rgba(192,38,211,0.44)", haloTint: "rgba(168,85,247,0.17)" },
-  composing: { dot: "#f59e0b", glow: "rgba(245,158,11,0.44)", haloTint: "rgba(245,158,11,0.16)" },
-  breathing: { dot: "#8b73f2", glow: "rgba(139,115,242,0.36)", haloTint: "rgba(139,115,242,0.12)" },
-  shaping: { dot: "#10b981", glow: "rgba(16,185,129,0.44)", haloTint: "rgba(16,185,129,0.16)" },
+  working: { dot: "#3b82f6", glow: "rgba(59,130,246,0.28)", haloTint: "rgba(96,165,250,0.18)" },
+  searching: { dot: "#0ea5e9", glow: "rgba(14,165,233,0.28)", haloTint: "rgba(56,189,248,0.18)" },
+  solving: { dot: "#4f6df5", glow: "rgba(79,109,245,0.26)", haloTint: "rgba(99,132,246,0.17)" },
+  listening: { dot: "#2563eb", glow: "rgba(37,99,235,0.28)", haloTint: "rgba(147,197,253,0.22)" },
+  connecting: {
+    dot: "#64748b",
+    glow: "rgba(100,116,139,0.24)",
+    haloTint: "rgba(148,163,184,0.16)",
+  },
+  weaving: { dot: "#14b8a6", glow: "rgba(20,184,166,0.26)", haloTint: "rgba(45,212,191,0.17)" },
+  composing: { dot: "#d97706", glow: "rgba(217,119,6,0.26)", haloTint: "rgba(251,191,36,0.16)" },
+  breathing: { dot: "#94a3b8", glow: "rgba(148,163,184,0.22)", haloTint: "rgba(168,194,224,0.16)" },
+  shaping: { dot: "#10b981", glow: "rgba(16,185,129,0.26)", haloTint: "rgba(52,211,153,0.17)" },
 };
 
 export const thinkingOrbFrameVariants = cva(
@@ -47,11 +51,11 @@ export const thinkingOrbFrameVariants = cva(
       variant: {
         minimal: "",
         framed:
-          "border border-solid border-foreground/12 bg-gradient-to-b from-card via-card/95 to-muted/70 shadow-[inset_0_1px_1px_rgba(255,255,255,0.95),inset_0_-1px_2px_rgba(19,20,24,0.05),0_2px_6px_-2px_rgba(19,20,24,0.08),0_10px_24px_-12px_rgba(19,20,24,0.18)] dark:border-white/14 dark:from-white/[0.08] dark:via-card/90 dark:to-black/40 dark:shadow-[inset_0_1px_1px_rgba(255,255,255,0.16),inset_0_-1px_2px_rgba(0,0,0,0.45),0_12px_28px_-12px_rgba(0,0,0,0.72)]",
-        halo: "border border-solid border-foreground/12 bg-gradient-to-b from-card/95 via-card/85 to-muted/65 shadow-[inset_0_1px_1px_rgba(255,255,255,0.95),0_0_0_4px_color-mix(in_oklab,var(--ui-foreground)_3%,transparent),0_14px_34px_-14px_rgba(19,20,24,0.22)] backdrop-blur-md dark:border-white/16 dark:from-white/[0.09] dark:via-card/80 dark:to-black/45 dark:shadow-[inset_0_1px_1px_rgba(255,255,255,0.18),0_0_0_4px_rgba(255,255,255,0.045),0_16px_38px_-14px_rgba(0,0,0,0.78)]",
+          "border border-solid border-foreground/[0.08] bg-secondary/75 shadow-[inset_0_2px_8px_rgba(15,23,42,0.07),0_1px_2px_rgba(15,23,42,0.04)] dark:border-white/[0.1] dark:bg-white/[0.04] dark:shadow-[inset_0_2px_10px_rgba(0,0,0,0.48),0_1px_0_rgba(255,255,255,0.06)]",
+        halo: "border border-solid border-foreground/[0.07] bg-card/65 shadow-[0_10px_30px_-14px_rgba(15,23,42,0.16)] backdrop-blur-md dark:border-white/[0.1] dark:bg-white/[0.03] dark:shadow-[0_14px_34px_-14px_rgba(0,0,0,0.68)]",
       },
       interactive: {
-        true: "cursor-pointer hover:scale-[1.03] hover:border-foreground/22 active:scale-[0.99] dark:hover:border-white/26",
+        true: "cursor-pointer hover:scale-[1.035] active:scale-[0.985]",
         false: "",
       },
     },
@@ -85,7 +89,7 @@ export const thinkingOrbLabelVariants = cva(
     variants: {
       placement: {
         bottom:
-          "rounded-full border border-solid border-border bg-card/90 px-3 py-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.75),0_2px_8px_-4px_rgba(19,20,24,0.12)] backdrop-blur-sm dark:border-white/12 dark:bg-card/80 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_4px_12px_-4px_rgba(0,0,0,0.5)]",
+          "rounded-full border border-solid border-border/90 bg-card/90 px-3 py-1 shadow-xs backdrop-blur-sm dark:border-white/10 dark:bg-card/80",
         right: "text-foreground/90",
       },
     },
@@ -137,1059 +141,280 @@ export interface ThinkingOrbProps {
   style?: CSSProperties;
   "aria-label"?: string;
 }
-type RgbTuple = [number, number, number];
+/** 归一化 RGB 颜色元组（0–1），可直接传入 WebGL Uniform 或换算为 CSS 颜色 */
+type RgbUnit = readonly [number, number, number];
 
-interface OrbStateConfig {
-  energy: number;
-  rotation: number;
-  tiltX: number;
-  tiltZ: number;
+interface OrbFluidConfig {
+  /** 深层流体暗部基色（决定球体立体纵深） */
+  deepRgb: [number, number, number];
+  /** 中层流光主色（决定丝绸云雾氛围） */
+  midRgb: [number, number, number];
+  /** 顶层珠光高光色（模拟云雾受光面） */
+  lightRgb: [number, number, number];
+  /** 流体旋转推进速度 */
+  flowSpeed: number;
+  /** 域扭曲强度（控制丝带折叠丰富度） */
+  warp: number;
+  /** 噪声空间尺度（越大纹理越细腻） */
+  scale: number;
+  /** 呼吸脉冲频率 */
   pulseFreq: number;
+  /** 呼吸振幅强度 */
   pulseAmp: number;
-  compression: number;
-  turbulence: number;
-  coreGlow: number;
-  ringCount: number;
-  ringOpacity: number;
-  ringSpeed: number;
-  scanStrength: number;
-  rippleStrength: number;
-  streamStrength: number;
-  braidStrength: number;
-  bandStrength: number;
-  sculptStrength: number;
-  ribbonStrength: number;
-  deepRgb: RgbTuple;
-  primaryRgb: RgbTuple;
-  secondaryRgb: RgbTuple;
-  accentRgb: RgbTuple;
+  /** 边缘菲涅尔辉光强度 */
+  rimGlow: number;
 }
 
-const BASE_CONFIG = {
-  energy: 0.96,
-  rotation: 0.48,
-  tiltX: 0.38,
-  tiltZ: -0.18,
-  pulseFreq: 1.05,
+const hex = (r: number, g: number, b: number): [number, number, number] => [
+  r / 255,
+  g / 255,
+  b / 255,
+];
+
+const BASE_FLUID: Omit<OrbFluidConfig, "deepRgb" | "midRgb" | "lightRgb"> = {
+  flowSpeed: 0.72,
+  warp: 1.08,
+  scale: 1.85,
+  pulseFreq: 1.15,
   pulseAmp: 0.028,
-  compression: 0.96,
-  turbulence: 0.16,
-  coreGlow: 0.94,
-  ringCount: 1,
-  ringOpacity: 0.56,
-  ringSpeed: 0.62,
-  scanStrength: 0,
-  rippleStrength: 0,
-  streamStrength: 0.34,
-  braidStrength: 0,
-  bandStrength: 0,
-  sculptStrength: 0,
-  ribbonStrength: 0.85,
+  rimGlow: 0.78,
 };
 
-const makeState = (
-  palette: [RgbTuple, RgbTuple, RgbTuple, RgbTuple],
-  overrides: Partial<OrbStateConfig> = {},
-): OrbStateConfig => ({
-  ...BASE_CONFIG,
-  deepRgb: palette[0],
-  primaryRgb: palette[1],
-  secondaryRgb: palette[2],
-  accentRgb: palette[3],
+const makePreset = (
+  deepRgb: [number, number, number],
+  midRgb: [number, number, number],
+  lightRgb: [number, number, number],
+  overrides?: Partial<Omit<OrbFluidConfig, "deepRgb" | "midRgb" | "lightRgb">>,
+): OrbFluidConfig => ({
+  ...BASE_FLUID,
+  deepRgb,
+  midRgb,
+  lightRgb,
   ...overrides,
 });
 
-const ORB_STATE_CONFIGS: Record<ThinkingOrbState, OrbStateConfig> = {
-  working: makeState(
-    [
-      [20, 15, 48],
-      [122, 94, 228],
-      [96, 165, 250],
-      [224, 215, 255],
-    ],
-    { braidStrength: 0.18 },
-  ),
-  searching: makeState(
-    [
-      [10, 24, 48],
-      [14, 165, 233],
-      [56, 189, 248],
-      [207, 250, 254],
-    ],
-    {
-      energy: 1.08,
-      rotation: 0.72,
-      tiltX: 0.44,
-      tiltZ: 0.14,
-      compression: 0.98,
-      ringOpacity: 0.48,
-      ringSpeed: 0.92,
-      scanStrength: 1,
-      streamStrength: 0.4,
-      ribbonStrength: 0.62,
-    },
-  ),
-  solving: makeState(
-    [
-      [22, 16, 56],
-      [99, 102, 241],
-      [168, 85, 247],
-      [233, 213, 255],
-    ],
-    {
-      energy: 1.22,
-      rotation: 1.05,
-      tiltX: 0.48,
-      tiltZ: -0.26,
-      pulseFreq: 1.55,
-      pulseAmp: 0.036,
-      compression: 0.88,
-      turbulence: 0.24,
-      coreGlow: 1.15,
-      ringCount: 2,
-      ringOpacity: 0.74,
-      ringSpeed: 1.32,
-      streamStrength: 1,
-      braidStrength: 0.25,
-      sculptStrength: 0.18,
-      ribbonStrength: 1.08,
-    },
-  ),
-  listening: makeState(
-    [
-      [8, 30, 42],
-      [6, 182, 212],
-      [20, 184, 166],
-      [204, 251, 241],
-    ],
-    {
-      energy: 0.86,
-      rotation: 0.22,
-      tiltX: 0.28,
-      tiltZ: 0.06,
-      pulseFreq: 1.2,
-      pulseAmp: 0.04,
-      compression: 0.92,
-      turbulence: 0.08,
-      ringCount: 0,
-      ringOpacity: 0,
-      rippleStrength: 1,
-      streamStrength: 0.1,
-      ribbonStrength: 0.58,
-    },
-  ),
-  connecting: makeState(
-    [
-      [15, 20, 52],
-      [129, 140, 248],
-      [34, 211, 238],
-      [224, 242, 254],
-    ],
-    {
-      energy: 1.1,
-      rotation: 0.92,
-      tiltX: 0.52,
-      tiltZ: 0.28,
-      ringCount: 2,
-      ringOpacity: 0.68,
-      ringSpeed: 1.1,
-      rippleStrength: 0.28,
-      streamStrength: 1,
-      braidStrength: 0.14,
-      bandStrength: 0.28,
-      ribbonStrength: 0.92,
-    },
-  ),
-  weaving: makeState(
-    [
-      [34, 14, 46],
-      [168, 85, 247],
-      [236, 72, 153],
-      [252, 231, 243],
-    ],
-    {
-      energy: 1.06,
-      rotation: 0.54,
-      tiltX: 0.44,
-      tiltZ: -0.22,
-      turbulence: 0.22,
-      ringCount: 2,
-      ringOpacity: 0.54,
-      ringSpeed: 0.72,
-      streamStrength: 0.5,
-      braidStrength: 1,
-      sculptStrength: 0.22,
-      ribbonStrength: 1.15,
-    },
-  ),
-  composing: makeState(
-    [
-      [40, 22, 12],
-      [245, 158, 11],
-      [251, 113, 133],
-      [254, 243, 199],
-    ],
-    {
-      energy: 0.98,
-      rotation: 0.36,
-      tiltX: 0.32,
-      tiltZ: 0.14,
-      compression: 0.92,
-      turbulence: 0.1,
-      ringOpacity: 0.52,
-      ringSpeed: 0.54,
-      braidStrength: 0.2,
-      bandStrength: 1,
-      ribbonStrength: 0.88,
-    },
-  ),
-  breathing: makeState(
-    [
-      [22, 24, 42],
-      [129, 140, 248],
-      [148, 163, 184],
-      [238, 242, 255],
-    ],
-    {
-      energy: 0.74,
-      rotation: 0.14,
-      tiltX: 0.24,
-      tiltZ: -0.08,
-      pulseFreq: 0.65,
-      pulseAmp: 0.064,
-      compression: 1,
-      turbulence: 0.05,
-      coreGlow: 0.78,
-      ringCount: 0,
-      ringOpacity: 0,
-      rippleStrength: 0.42,
-      streamStrength: 0,
-      ribbonStrength: 0.45,
-    },
-  ),
-  shaping: makeState(
-    [
-      [10, 34, 34],
-      [16, 185, 129],
-      [56, 189, 248],
-      [209, 250, 229],
-    ],
-    {
-      energy: 1.06,
-      rotation: 0.52,
-      tiltX: 0.4,
-      tiltZ: 0.2,
-      turbulence: 0.2,
-      ringOpacity: 0.54,
-      ringSpeed: 0.68,
-      streamStrength: 0.42,
-      braidStrength: 0.32,
-      sculptStrength: 1,
-      ribbonStrength: 1.05,
-    },
-  ),
+/** 9 种认知态的通透光学流体预设 */
+const ORB_FLUID_CONFIGS: Record<ThinkingOrbState, OrbFluidConfig> = {
+  working: makePreset(hex(28, 78, 178), hex(114, 176, 250), hex(244, 250, 255), {
+    flowSpeed: 0.78,
+    warp: 1.15,
+    scale: 1.85,
+    pulseFreq: 1.25,
+    pulseAmp: 0.032,
+  }),
+  searching: makePreset(hex(12, 92, 148), hex(56, 189, 248), hex(236, 253, 255), {
+    flowSpeed: 1.05,
+    warp: 1.28,
+    scale: 2.15,
+    pulseFreq: 1.65,
+    pulseAmp: 0.036,
+    rimGlow: 0.86,
+  }),
+  solving: makePreset(hex(30, 52, 132), hex(96, 134, 242), hex(238, 244, 255), {
+    flowSpeed: 0.92,
+    warp: 1.38,
+    scale: 2.25,
+    pulseFreq: 1.5,
+    pulseAmp: 0.025,
+  }),
+  listening: makePreset(hex(37, 99, 215), hex(147, 197, 253), hex(246, 251, 255), {
+    flowSpeed: 0.64,
+    warp: 0.96,
+    scale: 1.65,
+    pulseFreq: 1.9,
+    pulseAmp: 0.048,
+    rimGlow: 0.88,
+  }),
+  connecting: makePreset(hex(54, 65, 86), hex(152, 168, 192), hex(248, 250, 252), {
+    flowSpeed: 0.84,
+    warp: 1.05,
+    scale: 1.95,
+    pulseFreq: 1.35,
+    pulseAmp: 0.026,
+    rimGlow: 0.72,
+  }),
+  weaving: makePreset(hex(15, 110, 108), hex(56, 206, 190), hex(240, 253, 250), {
+    flowSpeed: 0.86,
+    warp: 1.42,
+    scale: 2.08,
+    pulseFreq: 1.15,
+    pulseAmp: 0.03,
+  }),
+  composing: makePreset(hex(168, 86, 22), hex(245, 180, 74), hex(255, 251, 236), {
+    flowSpeed: 0.72,
+    warp: 1.12,
+    scale: 1.82,
+    pulseFreq: 1.05,
+    pulseAmp: 0.032,
+  }),
+  breathing: makePreset(hex(72, 92, 122), hex(168, 194, 224), hex(246, 250, 255), {
+    flowSpeed: 0.36,
+    warp: 0.82,
+    scale: 1.58,
+    pulseFreq: 0.65,
+    pulseAmp: 0.022,
+    rimGlow: 0.68,
+  }),
+  shaping: makePreset(hex(12, 118, 82), hex(74, 212, 158), hex(238, 253, 246), {
+    flowSpeed: 0.8,
+    warp: 1.3,
+    scale: 2.0,
+    pulseFreq: 1.2,
+    pulseAmp: 0.034,
+  }),
 };
 
-const rgbCss = (rgb: RgbTuple, alpha: number): string =>
-  `rgba(${Math.round(rgb[0])}, ${Math.round(rgb[1])}, ${Math.round(rgb[2])}, ${alpha})`;
-
-const cloneOrbConfig = (state: ThinkingOrbState): OrbStateConfig => {
-  const src = ORB_STATE_CONFIGS[state] ?? ORB_STATE_CONFIGS.working;
+const cloneOrbFluidConfig = (state: ThinkingOrbState): OrbFluidConfig => {
+  const src = ORB_FLUID_CONFIGS[state] ?? ORB_FLUID_CONFIGS.working;
   return {
     ...src,
     deepRgb: [...src.deepRgb],
-    primaryRgb: [...src.primaryRgb],
-    secondaryRgb: [...src.secondaryRgb],
-    accentRgb: [...src.accentRgb],
+    midRgb: [...src.midRgb],
+    lightRgb: [...src.lightRgb],
   };
 };
 
-const lerpRgb = (cur: RgbTuple, dst: RgbTuple, f: number): void => {
-  cur[0] += (dst[0] - cur[0]) * f;
-  cur[1] += (dst[1] - cur[1]) * f;
-  cur[2] += (dst[2] - cur[2]) * f;
+const lerpTuple = (
+  cur: [number, number, number],
+  target: readonly [number, number, number],
+  k: number,
+) => {
+  cur[0] += (target[0] - cur[0]) * k;
+  cur[1] += (target[1] - cur[1]) * k;
+  cur[2] += (target[2] - cur[2]) * k;
 };
 
-const SCALAR_KEYS: readonly (keyof typeof BASE_CONFIG)[] = [
-  "energy",
-  "rotation",
-  "tiltX",
-  "tiltZ",
-  "pulseFreq",
-  "pulseAmp",
-  "compression",
-  "turbulence",
-  "coreGlow",
-  "ringOpacity",
-  "ringSpeed",
-  "scanStrength",
-  "rippleStrength",
-  "streamStrength",
-  "braidStrength",
-  "bandStrength",
-  "sculptStrength",
-  "ribbonStrength",
-];
-
-const lerpOrbConfig = (current: OrbStateConfig, target: OrbStateConfig, factor: number): void => {
-  for (const key of SCALAR_KEYS) {
-    current[key] += (target[key] - current[key]) * factor;
-  }
-  current.ringCount = target.ringCount;
-  lerpRgb(current.deepRgb, target.deepRgb, factor);
-  lerpRgb(current.primaryRgb, target.primaryRgb, factor);
-  lerpRgb(current.secondaryRgb, target.secondaryRgb, factor);
-  lerpRgb(current.accentRgb, target.accentRgb, factor);
-};
-interface OrbParticle {
-  theta: number;
-  phi: number;
-  shell: number;
-  speed: number;
-  size: number;
-  phase: number;
-  tier: number;
-  bandDir: number;
-}
-
-interface ProjectedParticle {
-  x: number;
-  y: number;
-  z: number;
-  prevX: number;
-  prevY: number;
-  hasTrail: boolean;
-  depth: number;
-  light: number;
-  boost: number;
-  size: number;
-  tier: number;
-}
-
-interface Vec3 {
-  x: number;
-  y: number;
-  z: number;
-}
-
-const seededUnit = (index: number, salt: number): number => {
-  const value = Math.sin(index * 12.9898 + salt * 78.233) * 43758.5453;
-  return value - Math.floor(value);
+const lerpOrbFluidConfig = (cur: OrbFluidConfig, target: OrbFluidConfig, k: number) => {
+  lerpTuple(cur.deepRgb, target.deepRgb, k);
+  lerpTuple(cur.midRgb, target.midRgb, k);
+  lerpTuple(cur.lightRgb, target.lightRgb, k);
+  cur.flowSpeed += (target.flowSpeed - cur.flowSpeed) * k;
+  cur.warp += (target.warp - cur.warp) * k;
+  cur.scale += (target.scale - cur.scale) * k;
+  cur.pulseFreq += (target.pulseFreq - cur.pulseFreq) * k;
+  cur.pulseAmp += (target.pulseAmp - cur.pulseAmp) * k;
+  cur.rimGlow += (target.rimGlow - cur.rimGlow) * k;
 };
 
-/** 随画布直径自适应计算球腔内星尘数量 */
-const orbParticleCountForSize = (size: number): number => {
-  if (size <= 28) return 52;
-  if (size <= 52) return 110;
-  if (size <= 88) return 190;
-  if (size <= 128) return 260;
-  return 320;
-};
-
-/** 生成双层球腔星尘：悬浮于水晶球体内部，层次清晰不溢边 */
-const createOrbParticles = (count: number): OrbParticle[] =>
-  Array.from({ length: count }, (_, i) => {
-    const phi = Math.acos(1 - (2 * (i + 0.5)) / count);
-    const theta = Math.PI * (1 + Math.sqrt(5)) * i;
-    const innerCore = seededUnit(i, 6) < 0.24;
-    const shell = innerCore ? 0.34 + seededUnit(i, 1) * 0.36 : 0.72 + seededUnit(i, 1) * 0.2;
-    const tier = seededUnit(i, 5);
-    const size = tier > 0.86 ? 0.92 + seededUnit(i, 3) * 0.42 : 0.38 + seededUnit(i, 3) * 0.38;
-    return {
-      phi,
-      theta,
-      shell,
-      speed: 0.45 + seededUnit(i, 2) * 0.85,
-      size,
-      phase: seededUnit(i, 4) * Math.PI * 2,
-      tier,
-      bandDir: Math.cos(phi) >= 0 ? 1 : -1,
-    };
-  });
-
-/** 将球面坐标施加 3D 俯仰角与缓慢进动旋转 */
-const rotateOrbPoint = (v: Vec3, tiltX: number, tiltZ: number): Vec3 => {
-  const cosX = Math.cos(tiltX);
-  const sinX = Math.sin(tiltX);
-  const y1 = v.y * cosX - v.z * sinX;
-  const z1 = v.y * sinX + v.z * cosX;
-
-  const cosZ = Math.cos(tiltZ);
-  const sinZ = Math.sin(tiltZ);
-  return {
-    x: v.x * cosZ - y1 * sinZ,
-    y: v.x * sinZ + y1 * cosZ,
-    z: z1,
-  };
-};
-
-const evaluateParticle3D = (
-  p: OrbParticle,
-  cfg: OrbStateConfig,
-  t: number,
-  breathing: number,
-  scanPhi: number,
-): { pos: Vec3; boost: number } => {
-  const streamSpin = cfg.streamStrength * p.bandDir * (0.48 + p.speed * 0.35);
-  let theta = p.theta + t * (cfg.rotation * (0.72 + p.tier * 0.38) + streamSpin);
-  let phi = p.phi;
-
-  if (cfg.braidStrength > 0.01) {
-    theta += Math.sin(phi * 5 + t * 1.45) * 0.26 * cfg.braidStrength;
-    phi += Math.cos(theta * 3 - t * 1.1) * 0.14 * cfg.braidStrength;
-  }
-
-  if (cfg.bandStrength > 0.01) {
-    const bandStep = Math.PI / 5;
-    const nearestBand = Math.round(phi / bandStep) * bandStep;
-    phi += (nearestBand - phi) * 0.42 * cfg.bandStrength;
-  }
-
-  const wave = Math.sin(theta * 3 + t * (1.1 + cfg.energy * 0.6)) * Math.cos(phi * 3 - t * 0.55);
-  let r = p.shell * breathing * cfg.compression * (1 + wave * cfg.turbulence * 0.14);
-
-  if (cfg.sculptStrength > 0.01) {
-    const harmonic =
-      Math.sin(theta * 3 + t * 1.05) * Math.sin(phi * 2) * 0.14 +
-      Math.cos(phi * 3 - t * 0.85) * 0.08;
-    r *= 1 + harmonic * cfg.sculptStrength;
-  }
-
-  let boost = 0;
-  if (cfg.scanStrength > 0.01) {
-    const dist = phi - scanPhi;
-    boost = Math.exp(-(dist * dist) / 0.06) * cfg.scanStrength;
-    r *= 1 + boost * 0.07;
-  }
-
-  const sinPhi = Math.sin(phi);
-  const raw: Vec3 = {
-    x: sinPhi * Math.cos(theta) * r,
-    y: Math.cos(phi) * r,
-    z: sinPhi * Math.sin(theta) * r,
-  };
-  const liveTiltZ = cfg.tiltZ + Math.sin(t * 0.38) * 0.055;
-  return { pos: rotateOrbPoint(raw, cfg.tiltX, liveTiltZ), boost };
-};
-
-const toScreen = (pos: Vec3, center: number, radius: number) => {
-  const fov = 2.8;
-  const persp = fov / (fov - pos.z);
-  return {
-    x: center + pos.x * radius * persp,
-    y: center + pos.y * radius * persp,
-    persp,
-  };
-};
-
-/** 批量计算星尘 3D 透视投影、球面光照、真实切线拖尾，并按深度从远到近排序 */
-const projectOrbParticles = (
-  particles: OrbParticle[],
-  cfg: OrbStateConfig,
-  opts: { size: number; radius: number; time: number; scanPhi: number },
-): ProjectedParticle[] => {
-  const { size, radius, time, scanPhi } = opts;
-  const center = size / 2;
-  const breathing = 1 + Math.sin(time * cfg.pulseFreq * Math.PI) * cfg.pulseAmp;
-  const canTrail = size >= 44 && cfg.streamStrength > 0.16;
-  const trailDt = 0.038;
-
-  const projected = particles.map((p): ProjectedParticle => {
-    const { pos, boost } = evaluateParticle3D(p, cfg, time, breathing, scanPhi);
-    const screen = toScreen(pos, center, radius);
-    const hasTrail = canTrail && pos.z > 0.08 && p.tier > 0.66;
-    let prevX = screen.x;
-    let prevY = screen.y;
-    if (hasTrail) {
-      const prev = evaluateParticle3D(p, cfg, time - trailDt, breathing, scanPhi);
-      const prevScreen = toScreen(prev.pos, center, radius);
-      prevX = prevScreen.x;
-      prevY = prevScreen.y;
-    }
-
-    const depth = Math.min(Math.max((pos.z + 1) / 2, 0), 1);
-    const light = Math.min(Math.max((-pos.x * 0.42 - pos.y * 0.52 + pos.z * 0.72 + 1) * 0.5, 0), 1);
-    return {
-      x: screen.x,
-      y: screen.y,
-      z: pos.z,
-      prevX,
-      prevY,
-      hasTrail,
-      depth,
-      light,
-      boost,
-      size: p.size * screen.persp,
-      tier: p.tier,
-    };
-  });
-
-  projected.sort((a, b) => a.z - b.z);
-  return projected;
-};
-interface RingHalfOpts {
-  size: number;
-  radius: number;
-  ringR: number;
-  tiltX: number;
-  tiltZ: number;
-  spin: number;
-  opacity: number;
-  front: boolean;
-  colorRgb: RgbTuple;
-  accentRgb: RgbTuple;
-}
-
-const isSegmentInHalf = (zA: number, zB: number, front: boolean): boolean =>
-  front ? zA >= 0 && zB >= 0 : zA < 0 && zB < 0;
-
-const drawStarGlint = (
+const rgbUnitToCss = (rgb: RgbUnit, alpha = 1): string =>
+  `rgba(${Math.round(rgb[0] * 255)}, ${Math.round(rgb[1] * 255)}, ${Math.round(rgb[2] * 255)}, ${alpha})`;
+const drawCloudLayer = (
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
-  arm: number,
+  radius: number,
+  rgb: readonly [number, number, number],
   alpha: number,
-  colorRgb: RgbTuple,
 ) => {
-  ctx.save();
-  ctx.strokeStyle = rgbCss(colorRgb, alpha);
-  ctx.lineWidth = Math.max(arm * 0.16, 0.55);
-  ctx.lineCap = "round";
-  ctx.beginPath();
-  ctx.moveTo(x - arm, y);
-  ctx.lineTo(x + arm, y);
-  ctx.moveTo(x, y - arm);
-  ctx.lineTo(x, y + arm);
-  ctx.stroke();
-  ctx.restore();
-};
-
-const drawOrbitalNode = (ctx: CanvasRenderingContext2D, opts: RingHalfOpts) => {
-  if (!opts.front || opts.size < 40) return;
-  const head = rotateOrbPoint(
-    { x: Math.cos(opts.spin) * opts.ringR, y: 0, z: Math.sin(opts.spin) * opts.ringR },
-    opts.tiltX,
-    opts.tiltZ,
-  );
-  if (head.z < 0) return;
-  const c = opts.size / 2;
-  const persp = 2.8 / (2.8 - head.z);
-  const hx = c + head.x * opts.radius * persp;
-  const hy = c + head.y * opts.radius * persp;
-  const r = Math.max(opts.size * 0.018, 1.3);
-
-  const glow = ctx.createRadialGradient(hx, hy, 0, hx, hy, r * 3.8);
-  glow.addColorStop(0, rgbCss(opts.accentRgb, 0.95));
-  glow.addColorStop(0.4, rgbCss(opts.colorRgb, 0.55));
-  glow.addColorStop(1, rgbCss(opts.colorRgb, 0));
-  ctx.beginPath();
-  ctx.arc(hx, hy, r * 3.8, 0, Math.PI * 2);
-  ctx.fillStyle = glow;
-  ctx.fill();
-
-  drawStarGlint(ctx, hx, hy, r * 2.8, 0.85, opts.accentRgb);
-  ctx.beginPath();
-  ctx.arc(hx, hy, r * 0.85, 0, Math.PI * 2);
-  ctx.fillStyle = "rgba(255, 255, 255, 0.98)";
-  ctx.fill();
-};
-
-const drawOrbitalRingHalf = (ctx: CanvasRenderingContext2D, opts: RingHalfOpts) => {
-  if (opts.opacity <= 0.015) return;
-  const { size, radius, ringR, tiltX, tiltZ, spin, opacity, front, colorRgb, accentRgb } = opts;
-  const c = size / 2;
-  const steps = 56;
-  const baseW = Math.max(size * 0.009, 0.65);
-
-  let prevX = 0;
-  let prevY = 0;
-  let prevZ = 0;
-
-  for (let i = 0; i <= steps; i += 1) {
-    const angle = (i / steps) * Math.PI * 2 + spin;
-    const pt = rotateOrbPoint(
-      { x: Math.cos(angle) * ringR, y: 0, z: Math.sin(angle) * ringR },
-      tiltX,
-      tiltZ,
-    );
-    const persp = 2.8 / (2.8 - pt.z);
-    const sx = c + pt.x * radius * persp;
-    const sy = c + pt.y * radius * persp;
-
-    if (i > 0 && isSegmentInHalf(pt.z, prevZ, front)) {
-      const comet = Math.pow(0.5 + 0.5 * Math.cos(angle - spin), 2.1);
-      const segAlpha = opacity * (front ? 0.16 + comet * 0.72 : 0.14 + comet * 0.2);
-      ctx.beginPath();
-      ctx.moveTo(prevX, prevY);
-      ctx.lineTo(sx, sy);
-      ctx.lineWidth = front ? baseW * (0.9 + comet * 1.1) : baseW * 0.75;
-      ctx.strokeStyle =
-        comet > 0.65 && front ? rgbCss(accentRgb, segAlpha) : rgbCss(colorRgb, segAlpha);
-      ctx.stroke();
-    }
-    prevX = sx;
-    prevY = sy;
-    prevZ = pt.z;
-  }
-
-  drawOrbitalNode(ctx, opts);
-};
-
-const drawAcousticRipples = (
-  ctx: CanvasRenderingContext2D,
-  size: number,
-  radius: number,
-  t: number,
-  cfg: OrbStateConfig,
-) => {
-  if (cfg.rippleStrength <= 0.02) return;
-  const c = size / 2;
-  for (let i = 0; i < 2; i += 1) {
-    const progress = (t * 0.42 + i * 0.5) % 1;
-    const rippleR = radius * (0.86 + progress * 0.34);
-    const fade = Math.sin(progress * Math.PI) * (1 - progress * 0.35);
-
-    ctx.beginPath();
-    ctx.arc(c, c, rippleR, 0, Math.PI * 2);
-    ctx.lineWidth = Math.max(size * 0.022, 1.8);
-    ctx.strokeStyle = rgbCss(cfg.primaryRgb, fade * 0.24 * cfg.rippleStrength);
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.arc(c, c, rippleR, 0, Math.PI * 2);
-    ctx.lineWidth = Math.max(size * 0.008, 0.75);
-    ctx.strokeStyle = rgbCss(cfg.accentRgb, fade * 0.65 * cfg.rippleStrength);
-    ctx.stroke();
-  }
-};
-
-const drawOrbitalLayer = (
-  ctx: CanvasRenderingContext2D,
-  opts: { size: number; radius: number; t: number; cfg: OrbStateConfig; front: boolean },
-) => {
-  const { size, radius, t, cfg, front } = opts;
-  if (cfg.ringOpacity <= 0.015 || size < 30) return;
-  const liveTiltZ = cfg.tiltZ + Math.sin(t * 0.38) * 0.055;
-
-  drawOrbitalRingHalf(ctx, {
-    size,
-    radius,
-    ringR: 1.12,
-    tiltX: cfg.tiltX + 0.34,
-    tiltZ: liveTiltZ - 0.18,
-    spin: t * cfg.ringSpeed,
-    opacity: cfg.ringOpacity,
-    front,
-    colorRgb: cfg.primaryRgb,
-    accentRgb: cfg.accentRgb,
-  });
-
-  if (cfg.ringCount >= 2) {
-    drawOrbitalRingHalf(ctx, {
-      size,
-      radius,
-      ringR: 1.17,
-      tiltX: -cfg.tiltX - 0.42,
-      tiltZ: -liveTiltZ + 0.5,
-      spin: -t * cfg.ringSpeed * 0.84 + 1.6,
-      opacity: cfg.ringOpacity * 0.82,
-      front,
-      colorRgb: cfg.secondaryRgb,
-      accentRgb: cfg.accentRgb,
-    });
-  }
-};
-
-const drawScanningRing = (
-  ctx: CanvasRenderingContext2D,
-  opts: { size: number; radius: number; t: number; scanPhi: number; cfg: OrbStateConfig },
-) => {
-  const { size, radius, t, scanPhi, cfg } = opts;
-  const sinPhi = Math.sin(scanPhi);
-  if (cfg.scanStrength <= 0.02 || sinPhi < 0.08) return;
-
-  const c = size / 2;
-  const steps = 44;
-  const liveTiltZ = cfg.tiltZ + Math.sin(t * 0.38) * 0.055;
-  const ringR = sinPhi * 0.96;
-  const yPlane = Math.cos(scanPhi) * 0.96;
-
-  ctx.beginPath();
-  for (let i = 0; i <= steps; i += 1) {
-    const a = (i / steps) * Math.PI * 2;
-    const pt = rotateOrbPoint(
-      { x: Math.cos(a) * ringR, y: yPlane, z: Math.sin(a) * ringR },
-      cfg.tiltX,
-      liveTiltZ,
-    );
-    const persp = 2.8 / (2.8 - pt.z);
-    const sx = c + pt.x * radius * persp;
-    const sy = c + pt.y * radius * persp;
-    if (i === 0) ctx.moveTo(sx, sy);
-    else ctx.lineTo(sx, sy);
-  }
-  ctx.lineWidth = Math.max(size * 0.026, 2.2);
-  ctx.strokeStyle = rgbCss(cfg.secondaryRgb, sinPhi * 0.32 * cfg.scanStrength);
-  ctx.stroke();
-
-  ctx.lineWidth = Math.max(size * 0.009, 0.8);
-  ctx.strokeStyle = rgbCss(cfg.accentRgb, sinPhi * 0.85 * cfg.scanStrength);
-  ctx.stroke();
-};
-
-const drawSingleSilkRibbon = (
-  ctx: CanvasRenderingContext2D,
-  opts: {
-    size: number;
-    radius: number;
-    t: number;
-    cfg: OrbStateConfig;
-    index: number;
-    rgb: RgbTuple;
-  },
-) => {
-  const { size, radius, t, cfg, index, rgb } = opts;
-  const c = size / 2;
-  const steps = 54;
-  const phase = index * ((Math.PI * 2) / 3);
-  const amp = 0.62 + cfg.sculptStrength * 0.14;
-  const freqA = 2 + (index % 2) + cfg.braidStrength * 1.4;
-  const freqB = 3 + cfg.bandStrength * 1.2;
-  const liveTiltZ = cfg.tiltZ + index * 0.42 + Math.sin(t * 0.35 + index) * 0.12;
-
-  ctx.beginPath();
-  for (let i = 0; i <= steps; i += 1) {
-    const u = (i / steps) * Math.PI * 2;
-    const spin = u + t * (0.45 + cfg.rotation * 0.55) + phase;
-    const wobble = Math.sin(u * freqA + t * 1.2 + phase) * 0.24;
-    const raw = {
-      x: Math.cos(spin) * (amp + wobble * 0.35),
-      y: Math.sin(u * freqB - t * 0.9 + phase) * (0.34 + cfg.braidStrength * 0.22),
-      z: Math.sin(spin) * (amp - wobble * 0.35),
-    };
-    const pt = rotateOrbPoint(raw, cfg.tiltX + index * 0.35, liveTiltZ);
-    const persp = 2.8 / (2.8 - pt.z);
-    const sx = c + pt.x * radius * persp;
-    const sy = c + pt.y * radius * persp;
-    if (i === 0) ctx.moveTo(sx, sy);
-    else ctx.lineTo(sx, sy);
-  }
-  ctx.closePath();
-
-  const strength = Math.min(cfg.ribbonStrength, 1.2);
-  ctx.lineWidth = Math.max(size * 0.048, 3.2);
-  ctx.strokeStyle = rgbCss(rgb, 0.16 * strength);
-  ctx.stroke();
-
-  ctx.lineWidth = Math.max(size * 0.018, 1.3);
-  ctx.strokeStyle = rgbCss(rgb, 0.38 * strength);
-  ctx.stroke();
-
-  ctx.lineWidth = Math.max(size * 0.006, 0.55);
-  ctx.strokeStyle = rgbCss(cfg.accentRgb, 0.64 * strength);
-  ctx.stroke();
-};
-
-/** 在球腔内绘制 3 条交织流动的 3D 丝绸光学流带 */
-const drawSilkRibbons = (
-  ctx: CanvasRenderingContext2D,
-  opts: { size: number; radius: number; t: number; cfg: OrbStateConfig },
-) => {
-  if (opts.cfg.ribbonStrength <= 0.05) return;
-  const colors: RgbTuple[] = [opts.cfg.primaryRgb, opts.cfg.secondaryRgb, opts.cfg.accentRgb];
-  ctx.save();
-  ctx.globalCompositeOperation = "lighter";
-  for (let i = 0; i < 3; i += 1) {
-    drawSingleSilkRibbon(ctx, { ...opts, index: i, rgb: colors[i]! });
-  }
-  ctx.restore();
-};
-const drawAmbientAura = (
-  ctx: CanvasRenderingContext2D,
-  size: number,
-  radius: number,
-  cfg: OrbStateConfig,
-  isDark: boolean,
-) => {
-  const c = size / 2;
-
-  // 球体下方微偏的同色系柔和接地光晕，赋予悬浮空气感
-  const ground = ctx.createRadialGradient(
-    c,
-    c + radius * 0.14,
-    radius * 0.32,
-    c,
-    c + radius * 0.1,
-    radius * 1.24,
-  );
-  ground.addColorStop(0, rgbCss(cfg.primaryRgb, isDark ? 0.32 : 0.24));
-  ground.addColorStop(0.58, rgbCss(cfg.secondaryRgb, isDark ? 0.12 : 0.085));
-  ground.addColorStop(1, rgbCss(cfg.primaryRgb, 0));
-  ctx.fillStyle = ground;
-  ctx.fillRect(0, 0, size, size);
-};
-
-const drawCrystalBase = (
-  ctx: CanvasRenderingContext2D,
-  size: number,
-  radius: number,
-  t: number,
-  cfg: OrbStateConfig,
-) => {
-  const c = size / 2;
-
-  // 深邃立体光学宝石内腔基底：左上清透受光、中部深邃饱含能量、边缘虹彩微亮
-  const base = ctx.createRadialGradient(
-    c - radius * 0.34,
-    c - radius * 0.38,
-    radius * 0.06,
-    c + radius * 0.08,
-    c + radius * 0.1,
-    radius * 1.18,
-  );
-  base.addColorStop(0, rgbCss(cfg.primaryRgb, 0.82));
-  base.addColorStop(0.38, rgbCss(cfg.deepRgb, 0.92));
-  base.addColorStop(0.78, rgbCss(cfg.deepRgb, 0.98));
-  base.addColorStop(1, rgbCss(cfg.primaryRgb, 0.68));
-  ctx.fillStyle = base;
-  ctx.fillRect(c - radius, c - radius, radius * 2, radius * 2);
-
-  // 3 团柔和绕核游走的体积极光云
-  const clouds: { rgb: RgbTuple; angle: number; dist: number; scale: number; alpha: number }[] = [
-    { rgb: cfg.primaryRgb, angle: t * 0.52, dist: 0.32, scale: 0.88, alpha: 0.56 },
-    { rgb: cfg.secondaryRgb, angle: -t * 0.44 + 2.1, dist: 0.36, scale: 0.82, alpha: 0.5 },
-    { rgb: cfg.accentRgb, angle: t * 0.36 + 4.2, dist: 0.24, scale: 0.62, alpha: 0.28 },
-  ];
-
-  ctx.save();
-  ctx.globalCompositeOperation = "lighter";
-  for (const cloud of clouds) {
-    const cx = c + Math.cos(cloud.angle) * radius * cloud.dist;
-    const cy = c + Math.sin(cloud.angle * 0.85) * radius * cloud.dist;
-    const cr = radius * cloud.scale;
-    const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, cr);
-    g.addColorStop(0, rgbCss(cloud.rgb, cloud.alpha));
-    g.addColorStop(0.55, rgbCss(cloud.rgb, cloud.alpha * 0.28));
-    g.addColorStop(1, rgbCss(cloud.rgb, 0));
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.arc(cx, cy, cr, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  ctx.restore();
-};
-
-const drawInnerCore = (
-  ctx: CanvasRenderingContext2D,
-  size: number,
-  radius: number,
-  t: number,
-  cfg: OrbStateConfig,
-) => {
-  const c = size / 2;
-  const pulse = 1 + Math.sin(t * cfg.pulseFreq * Math.PI * 1.35) * 0.12;
-  const coreR = radius * 0.48 * pulse * Math.max(cfg.coreGlow, 0.55);
-
-  ctx.save();
-  ctx.globalCompositeOperation = "lighter";
-  const grad = ctx.createRadialGradient(c, c, 0, c, c, coreR);
-  grad.addColorStop(0, "rgba(255, 255, 255, 0.88)");
-  grad.addColorStop(0.24, rgbCss(cfg.accentRgb, 0.58));
-  grad.addColorStop(0.58, rgbCss(cfg.primaryRgb, 0.22));
-  grad.addColorStop(1, rgbCss(cfg.primaryRgb, 0));
-  ctx.beginPath();
-  ctx.arc(c, c, coreR, 0, Math.PI * 2);
+  const grad = ctx.createRadialGradient(x, y, 0, x, y, radius);
+  grad.addColorStop(0, rgbUnitToCss(rgb, alpha));
+  grad.addColorStop(0.55, rgbUnitToCss(rgb, alpha * 0.35));
+  grad.addColorStop(1, rgbUnitToCss(rgb, 0));
   ctx.fillStyle = grad;
-  ctx.fill();
-  ctx.restore();
-};
-
-const drawParticleTrail = (
-  ctx: CanvasRenderingContext2D,
-  p: ProjectedParticle,
-  opts: { size: number; dotR: number; rgb: RgbTuple; alpha: number },
-) => {
-  if (!p.hasTrail) return;
-  const dx = p.x - p.prevX;
-  const dy = p.y - p.prevY;
-  const lenSq = dx * dx + dy * dy;
-  if (lenSq <= 0.12 || lenSq >= opts.size * opts.size * 0.08) return;
-
-  const grad = ctx.createLinearGradient(p.prevX, p.prevY, p.x, p.y);
-  grad.addColorStop(0, rgbCss(opts.rgb, 0));
-  grad.addColorStop(1, rgbCss(opts.rgb, opts.alpha * 0.65));
   ctx.beginPath();
-  ctx.moveTo(p.prevX, p.prevY);
-  ctx.lineTo(p.x, p.y);
-  ctx.lineWidth = Math.max(opts.dotR * 0.9, 0.6);
-  ctx.lineCap = "round";
-  ctx.strokeStyle = grad;
-  ctx.stroke();
-};
-
-const drawMicroCrossGlint = (
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  arm: number,
-  alpha: number,
-) => {
-  ctx.beginPath();
-  ctx.moveTo(x - arm, y);
-  ctx.lineTo(x + arm, y);
-  ctx.moveTo(x, y - arm);
-  ctx.lineTo(x, y + arm);
-  ctx.lineWidth = 0.6;
-  ctx.lineCap = "round";
-  ctx.strokeStyle = `rgba(255, 255, 255, ${alpha})`;
-  ctx.stroke();
-};
-
-const drawSingleParticle = (
-  ctx: CanvasRenderingContext2D,
-  p: ProjectedParticle,
-  opts: { size: number; cfg: OrbStateConfig },
-) => {
-  const { size, cfg } = opts;
-  const scale = Math.max(size / 96, 0.5);
-  const dotR = Math.min(Math.max(p.size * (0.48 + p.depth * 0.56) * scale, 0.36), 1.6);
-  const rawAlpha =
-    (0.16 + Math.pow(p.depth, 1.25) * 0.78) * (0.55 + p.light * 0.45) * (0.78 + cfg.energy * 0.22) +
-    p.boost * 0.4;
-  const alpha = Math.min(Math.max(rawAlpha, 0.09), 0.98);
-  const starRgb: RgbTuple = p.depth > 0.55 || p.boost > 0.25 ? cfg.accentRgb : cfg.secondaryRgb;
-
-  drawParticleTrail(ctx, p, { size, dotR, rgb: starRgb, alpha });
-
-  if (p.depth > 0.45 && p.tier > 0.62) {
-    ctx.beginPath();
-    ctx.arc(p.x, p.y, dotR * 2.7, 0, Math.PI * 2);
-    ctx.fillStyle = rgbCss(cfg.primaryRgb, alpha * 0.28);
-    ctx.fill();
-  }
-
-  if (size >= 64 && p.depth > 0.72 && p.tier > 0.9) {
-    drawMicroCrossGlint(ctx, p.x, p.y, dotR * 3.1, alpha * 0.65);
-  }
-
-  ctx.beginPath();
-  ctx.arc(p.x, p.y, dotR * (1 + p.boost * 0.3), 0, Math.PI * 2);
-  ctx.fillStyle = p.depth > 0.72 ? `rgba(255, 255, 255, ${alpha})` : rgbCss(starRgb, alpha);
+  ctx.arc(x, y, radius, 0, Math.PI * 2);
   ctx.fill();
 };
 
-const drawGlassRim = (
+const drawBaseSphere = (
   ctx: CanvasRenderingContext2D,
-  size: number,
-  radius: number,
-  cfg: OrbStateConfig,
+  c: number,
+  r: number,
+  cfg: OrbFluidConfig,
 ) => {
-  const c = size / 2;
-  ctx.beginPath();
-  ctx.arc(c, c, radius * 0.92, Math.PI * 1.1, Math.PI * 1.44);
-  ctx.lineWidth = Math.max(size * 0.014, 1);
-  ctx.lineCap = "round";
-  ctx.strokeStyle = "rgba(255, 255, 255, 0.72)";
-  ctx.stroke();
-
-  const rim = ctx.createLinearGradient(c - radius, c - radius, c + radius, c + radius);
-  rim.addColorStop(0, "rgba(255, 255, 255, 0.78)");
-  rim.addColorStop(0.36, rgbCss(cfg.accentRgb, 0.45));
-  rim.addColorStop(0.74, rgbCss(cfg.primaryRgb, 0.42));
-  rim.addColorStop(1, rgbCss(cfg.secondaryRgb, 0.65));
-  ctx.beginPath();
-  ctx.arc(c, c, radius - 0.5, 0, Math.PI * 2);
-  ctx.lineWidth = Math.max(size * 0.011, 0.9);
-  ctx.strokeStyle = rim;
-  ctx.stroke();
-};
-
-const drawGlassShell = (
-  ctx: CanvasRenderingContext2D,
-  size: number,
-  radius: number,
-  cfg: OrbStateConfig,
-) => {
-  const c = size / 2;
-
-  ctx.save();
-  ctx.globalCompositeOperation = "lighter";
-  const caustic = ctx.createRadialGradient(
-    c + radius * 0.16,
-    c + radius * 0.76,
-    radius * 0.04,
-    c + radius * 0.12,
-    c + radius * 0.64,
-    radius * 0.62,
+  const base = ctx.createRadialGradient(
+    c - r * 0.28,
+    c - r * 0.36,
+    r * 0.08,
+    c,
+    c + r * 0.1,
+    r * 1.12,
   );
-  caustic.addColorStop(0, rgbCss(cfg.accentRgb, 0.52));
-  caustic.addColorStop(0.45, rgbCss(cfg.secondaryRgb, 0.26));
-  caustic.addColorStop(1, rgbCss(cfg.secondaryRgb, 0));
-  ctx.fillStyle = caustic;
-  ctx.beginPath();
-  ctx.arc(c, c, radius, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.translate(c - radius * 0.34, c - radius * 0.38);
-  ctx.rotate(-0.62);
-  const spec = ctx.createRadialGradient(0, 0, 0, 0, 0, radius * 0.44);
-  spec.addColorStop(0, "rgba(255, 255, 255, 0.56)");
-  spec.addColorStop(0.5, "rgba(255, 255, 255, 0.14)");
-  spec.addColorStop(1, "rgba(255, 255, 255, 0)");
-  ctx.scale(1.25, 0.62);
-  ctx.beginPath();
-  ctx.arc(0, 0, radius * 0.44, 0, Math.PI * 2);
-  ctx.fillStyle = spec;
-  ctx.fill();
-  ctx.restore();
-
-  drawGlassRim(ctx, size, radius, cfg);
+  base.addColorStop(0, rgbUnitToCss(cfg.lightRgb, 0.96));
+  base.addColorStop(0.45, rgbUnitToCss(cfg.midRgb, 0.95));
+  base.addColorStop(1, rgbUnitToCss(cfg.deepRgb, 0.98));
+  ctx.fillStyle = base;
+  ctx.fillRect(c - r, c - r, r * 2, r * 2);
 };
 
-/** 渲染单帧 ThinkingOrb 3D 光学水晶星尘球 */
-const renderOrbFrame = (
+const drawGlassHighlights = (
   ctx: CanvasRenderingContext2D,
-  particles: OrbParticle[],
-  opts: { cfg: OrbStateConfig; size: number; time: number; isDark: boolean },
+  c: number,
+  r: number,
+  cfg: OrbFluidConfig,
+) => {
+  const spec = ctx.createRadialGradient(
+    c - r * 0.32,
+    c - r * 0.38,
+    0,
+    c - r * 0.28,
+    c - r * 0.34,
+    r * 0.62,
+  );
+  spec.addColorStop(0, "rgba(255, 255, 255, 0.62)");
+  spec.addColorStop(0.5, rgbUnitToCss(cfg.lightRgb, 0.18));
+  spec.addColorStop(1, "rgba(255, 255, 255, 0)");
+  ctx.fillStyle = spec;
+  ctx.beginPath();
+  ctx.arc(c, c, r, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.arc(c, c, r - 0.6, 0, Math.PI * 2);
+  ctx.lineWidth = Math.max(r * 0.025, 0.8);
+  ctx.strokeStyle = rgbUnitToCss(cfg.lightRgb, 0.48 * cfg.rimGlow);
+  ctx.stroke();
+};
+
+/** 渲染单帧 Canvas 2D 液态云雾球（WebGL 不可用时的平滑降级） */
+const renderOrbFallback2dFrame = (
+  ctx: CanvasRenderingContext2D,
+  opts: { cfg: OrbFluidConfig; size: number; time: number; isDark: boolean },
 ) => {
   const { cfg, size, time, isDark } = opts;
   const c = size / 2;
-  const radius = size * 0.4;
-  const scanPhi = 0.16 + ((time * 0.56) % 1) * (Math.PI - 0.32);
+  const breath = 1 + Math.sin(time * cfg.pulseFreq * 2.2) * cfg.pulseAmp;
+  const r = size * 0.42 * breath;
 
   ctx.clearRect(0, 0, size, size);
-  drawAmbientAura(ctx, size, radius, cfg, isDark);
-  drawAcousticRipples(ctx, size, radius, time, cfg);
-  drawOrbitalLayer(ctx, { size, radius, t: time, cfg, front: false });
+  drawCloudLayer(ctx, c, c + r * 0.06, r * 1.18, cfg.midRgb, isDark ? 0.3 : 0.2);
 
-  // 在精密水晶球壳内部渲染流动极光、丝绸光带、星尘与玻璃曲率高光
   ctx.save();
   ctx.beginPath();
-  ctx.arc(c, c, radius, 0, Math.PI * 2);
+  ctx.arc(c, c, r, 0, Math.PI * 2);
   ctx.clip();
 
-  drawCrystalBase(ctx, size, radius, time, cfg);
-  drawSilkRibbons(ctx, { size, radius, t: time, cfg });
+  drawBaseSphere(ctx, c, r, cfg);
 
-  const projected = projectOrbParticles(particles, cfg, { size, radius, time, scanPhi });
-  const split = projected.findIndex((item) => item.z >= 0);
-  const splitIndex = split === -1 ? projected.length : split;
+  const driftA = time * 0.55;
+  const driftB = -time * 0.42 + 2.1;
+  drawCloudLayer(
+    ctx,
+    c + Math.cos(driftA) * r * 0.32,
+    c + Math.sin(driftA * 0.85) * r * 0.28,
+    r * 0.82,
+    cfg.lightRgb,
+    0.66,
+  );
+  drawCloudLayer(
+    ctx,
+    c + Math.cos(driftB) * r * 0.34,
+    c + Math.sin(driftB * 0.9) * r * 0.3,
+    r * 0.78,
+    cfg.deepRgb,
+    0.42,
+  );
+  drawCloudLayer(
+    ctx,
+    c - Math.sin(driftA * 0.7) * r * 0.25,
+    c + Math.cos(driftB * 0.8) * r * 0.25,
+    r * 0.72,
+    cfg.midRgb,
+    0.48,
+  );
 
-  for (let i = 0; i < splitIndex; i += 1) {
-    drawSingleParticle(ctx, projected[i]!, { size, cfg });
-  }
-
-  drawInnerCore(ctx, size, radius, time, cfg);
-  drawScanningRing(ctx, { size, radius, t: time, scanPhi, cfg });
-
-  for (let i = splitIndex; i < projected.length; i += 1) {
-    drawSingleParticle(ctx, projected[i]!, { size, cfg });
-  }
-
-  drawGlassShell(ctx, size, radius, cfg);
+  drawGlassHighlights(ctx, c, r, cfg);
   ctx.restore();
-
-  drawOrbitalLayer(ctx, { size, radius, t: time, cfg, front: true });
 };
 const readDarkTheme = (): boolean => {
   if (typeof document === "undefined") return false;
@@ -1242,63 +467,81 @@ const watchCanvasVisibility = (canvas: HTMLCanvasElement, onChange: (visible: bo
   return observer;
 };
 
-interface OrbLoopConfig {
-  size: number;
-  isDark: boolean;
-  paused: boolean;
+interface OrbPointer {
+  x: number;
+  y: number;
 }
 
-interface OrbLoopRefs {
-  particles: React.RefObject<OrbParticle[]>;
-  dynamic: React.RefObject<{ state: ThinkingOrbState; speed: number }>;
-  config: React.RefObject<OrbStateConfig>;
-  time: React.RefObject<number>;
-  last: React.RefObject<number>;
-  reduced: React.RefObject<boolean>;
+interface OrbRenderer {
+  draw: (cfg: OrbFluidConfig, time: number, isDark: boolean, pointer: OrbPointer) => void;
+  dispose: () => void;
 }
 
-const configureCanvasSize = (
-  canvas: HTMLCanvasElement,
-  ctx: CanvasRenderingContext2D,
-  size: number,
-) => {
+const createOrbRenderer = (canvas: HTMLCanvasElement, size: number): OrbRenderer | null => {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   canvas.width = Math.round(size * dpr);
   canvas.height = Math.round(size * dpr);
+
+  const webgl: OrbWebGlEngine | null = createOrbWebGlEngine(canvas);
+  if (webgl) {
+    return {
+      draw: (cfg, time, isDark, pointer) =>
+        renderOrbWebGlFrame(webgl, { cfg, time, isDark, pointer }),
+      dispose: () => disposeOrbWebGlEngine(webgl),
+    };
+  }
+
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return {
+    draw: (cfg, time, isDark) => renderOrbFallback2dFrame(ctx, { cfg, size, time, isDark }),
+    dispose: () => {},
+  };
+};
+
+interface LoopRefs {
+  dynamic: React.RefObject<{ state: ThinkingOrbState; speed: number }>;
+  config: React.RefObject<OrbFluidConfig>;
+  time: React.RefObject<number>;
+  last: React.RefObject<number>;
+  reduced: React.RefObject<boolean>;
+  pointerTarget: React.RefObject<OrbPointer>;
+  pointerSmooth: React.RefObject<OrbPointer>;
+}
+
+const stepFluidState = (refs: LoopRefs, dt: number, frozen: boolean) => {
+  const dyn = refs.dynamic.current;
+  const target = ORB_FLUID_CONFIGS[dyn.state] ?? ORB_FLUID_CONFIGS.working;
+  if (frozen) {
+    refs.config.current = cloneOrbFluidConfig(dyn.state);
+    return;
+  }
+  const k = 1 - Math.exp(-dt * 4.8);
+  lerpOrbFluidConfig(refs.config.current, target, k);
+  refs.time.current += dt * dyn.speed * refs.config.current.flowSpeed;
+  const pk = 1 - Math.exp(-dt * 7.5);
+  refs.pointerSmooth.current.x +=
+    (refs.pointerTarget.current.x - refs.pointerSmooth.current.x) * pk;
+  refs.pointerSmooth.current.y +=
+    (refs.pointerTarget.current.y - refs.pointerSmooth.current.y) * pk;
 };
 
 const mountOrbLoop = (
   canvas: HTMLCanvasElement,
-  ctx: CanvasRenderingContext2D,
-  loopCfg: OrbLoopConfig,
-  refs: OrbLoopRefs,
+  renderer: OrbRenderer,
+  opts: { isDark: boolean; paused: boolean },
+  refs: LoopRefs,
 ) => {
-  configureCanvasSize(canvas, ctx, loopCfg.size);
-
   let rafId: number | null = null;
   let visible = true;
-  const canTick = () => visible && !loopCfg.paused && !refs.reduced.current;
+  const canTick = () => visible && !opts.paused && !refs.reduced.current;
 
   const drawFrame = (ts: number) => {
-    const dyn = refs.dynamic.current;
     const dt = refs.last.current === 0 ? 0.016 : Math.min(ts - refs.last.current, 40) / 1000;
     refs.last.current = ts;
-
-    const target = ORB_STATE_CONFIGS[dyn.state] ?? ORB_STATE_CONFIGS.working;
-    if (loopCfg.paused || refs.reduced.current) {
-      refs.config.current = cloneOrbConfig(dyn.state);
-    } else {
-      refs.time.current += dt * dyn.speed;
-      lerpOrbConfig(refs.config.current, target, 1 - Math.exp(-dt * 5.2));
-    }
-
-    renderOrbFrame(ctx, refs.particles.current, {
-      cfg: refs.config.current,
-      size: loopCfg.size,
-      time: refs.time.current,
-      isDark: loopCfg.isDark,
-    });
+    stepFluidState(refs, dt, opts.paused || refs.reduced.current);
+    renderer.draw(refs.config.current, refs.time.current, opts.isDark, refs.pointerSmooth.current);
     rafId = canTick() ? window.requestAnimationFrame(drawFrame) : null;
   };
 
@@ -1318,124 +561,365 @@ const mountOrbLoop = (
     observer?.disconnect();
     if (rafId !== null) window.cancelAnimationFrame(rafId);
     refs.last.current = 0;
+    renderer.dispose();
   };
 };
 
-const useOrbCanvasLoop = (
-  canvasRef: React.RefObject<HTMLCanvasElement | null>,
-  particlesRef: React.RefObject<OrbParticle[]>,
-  opts: { state: ThinkingOrbState; size: number; speed: number; isDark: boolean; paused: boolean },
+const attachPointerParallax = (
+  canvas: HTMLCanvasElement,
+  interactive: boolean,
+  targetRef: React.RefObject<OrbPointer>,
 ) => {
-  const { state, size, speed, isDark, paused } = opts;
+  const host = canvas.parentElement;
+  if (!interactive || !host) return undefined;
+  const onMove = (e: PointerEvent) => {
+    const rect = host.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    targetRef.current = {
+      x: ((e.clientX - rect.left) / rect.width - 0.5) * 2,
+      y: ((e.clientY - rect.top) / rect.height - 0.5) * 2,
+    };
+  };
+  const onLeave = () => {
+    targetRef.current = { x: 0, y: 0 };
+  };
+  host.addEventListener("pointermove", onMove);
+  host.addEventListener("pointerleave", onLeave);
+  return () => {
+    host.removeEventListener("pointermove", onMove);
+    host.removeEventListener("pointerleave", onLeave);
+  };
+};
+
+interface OrbFluidLoopOptions {
+  state: ThinkingOrbState;
+  size: number;
+  speed: number;
+  isDark: boolean;
+  paused: boolean;
+  interactive: boolean;
+}
+
+const useOrbFluidLoop = (
+  canvasRef: React.RefObject<HTMLCanvasElement | null>,
+  opts: OrbFluidLoopOptions,
+) => {
+  const { state, size, speed, isDark, paused, interactive } = opts;
   const dynamicRef = useRef({ state, speed });
-  const configRef = useRef<OrbStateConfig>(cloneOrbConfig(state));
-  const timeRef = useRef(0);
+  const configRef = useRef<OrbFluidConfig>(cloneOrbFluidConfig(state));
+  const rendererRef = useRef<OrbRenderer | null>(null);
+  const timeRef = useRef(0.6);
   const lastRef = useRef(0);
+  const pointerTargetRef = useRef<OrbPointer>({ x: 0, y: 0 });
+  const pointerSmoothRef = useRef<OrbPointer>({ x: 0, y: 0 });
   const reducedRef = usePrefersReducedMotion();
 
   useEffect(() => {
     dynamicRef.current = { state, speed };
     if (!paused && !reducedRef.current) return;
-    const canvas = canvasRef.current;
-    const ctx = canvas?.getContext("2d");
-    if (!canvas || !ctx) return;
-    configRef.current = cloneOrbConfig(state);
-    renderOrbFrame(ctx, particlesRef.current, {
-      cfg: configRef.current,
-      size,
-      time: timeRef.current,
-      isDark,
-    });
-  }, [canvasRef, particlesRef, state, speed, size, isDark, paused, reducedRef]);
+    configRef.current = cloneOrbFluidConfig(state);
+    rendererRef.current?.draw(configRef.current, timeRef.current, isDark, pointerSmoothRef.current);
+  }, [state, speed, isDark, paused, reducedRef]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    const ctx = canvas?.getContext("2d");
-    if (!canvas || !ctx) return;
-    return mountOrbLoop(
-      canvas,
-      ctx,
-      { size, isDark, paused },
-      {
-        particles: particlesRef,
-        dynamic: dynamicRef,
-        config: configRef,
-        time: timeRef,
-        last: lastRef,
-        reduced: reducedRef,
-      },
-    );
-  }, [canvasRef, particlesRef, size, isDark, paused, reducedRef]);
+    const renderer = canvas ? createOrbRenderer(canvas, size) : null;
+    if (!canvas || !renderer) return;
+    rendererRef.current = renderer;
+    const detachPointer = attachPointerParallax(canvas, interactive, pointerTargetRef);
+    const refs: LoopRefs = {
+      dynamic: dynamicRef,
+      config: configRef,
+      time: timeRef,
+      last: lastRef,
+      reduced: reducedRef,
+      pointerTarget: pointerTargetRef,
+      pointerSmooth: pointerSmoothRef,
+    };
+    const cleanup = mountOrbLoop(canvas, renderer, { isDark, paused }, refs);
+    return () => {
+      detachPointer?.();
+      cleanup();
+      rendererRef.current = null;
+    };
+  }, [canvasRef, size, isDark, paused, interactive, reducedRef]);
 };
-const DIAL_TICK_ANGLES = Array.from({ length: 36 }, (_, i) => i * 10);
+const VERTEX_SHADER = `
+attribute vec2 aPos;
+varying vec2 vUv;
+void main() {
+  vUv = aPos;
+  gl_Position = vec4(aPos, 0.0, 1.0);
+}
+`;
 
-const OrbDialTicks = () => (
-  <svg
-    aria-hidden="true"
-    viewBox="0 0 100 100"
-    className="pointer-events-none absolute inset-0 size-full text-foreground/22 dark:text-white/22"
-  >
-    <circle
-      cx="50"
-      cy="50"
-      r="47.5"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="0.45"
-      strokeOpacity="0.45"
-    />
-    {DIAL_TICK_ANGLES.map((deg) => {
-      const major = deg % 90 === 0;
-      return (
-        <line
-          key={deg}
-          x1="50"
-          y1={major ? "2.6" : "3.2"}
-          x2="50"
-          y2={major ? "6.2" : "5.1"}
-          stroke="currentColor"
-          strokeWidth={major ? "0.9" : "0.55"}
-          strokeLinecap="round"
-          strokeOpacity={major ? "0.95" : "0.52"}
-          transform={`rotate(${deg} 50 50)`}
-        />
-      );
-    })}
-  </svg>
-);
+const FRAGMENT_SHADER = `
+precision highp float;
+varying vec2 vUv;
 
+uniform float uTime;
+uniform vec3 uDeep;
+uniform vec3 uMid;
+uniform vec3 uLight;
+uniform float uWarp;
+uniform float uScale;
+uniform float uPulseFreq;
+uniform float uPulseAmp;
+uniform float uRimGlow;
+uniform float uDark;
+uniform vec2 uPointer;
+
+float hash(vec3 p) {
+  p = fract(p * 0.3183099 + vec3(0.1, 0.2, 0.3));
+  p *= 17.0;
+  return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+}
+
+float noise(vec3 x) {
+  vec3 i = floor(x);
+  vec3 f = fract(x);
+  f = f * f * (3.0 - 2.0 * f);
+  float n000 = hash(i + vec3(0.0, 0.0, 0.0));
+  float n100 = hash(i + vec3(1.0, 0.0, 0.0));
+  float n010 = hash(i + vec3(0.0, 1.0, 0.0));
+  float n110 = hash(i + vec3(1.0, 1.0, 0.0));
+  float n001 = hash(i + vec3(0.0, 0.0, 1.0));
+  float n101 = hash(i + vec3(1.0, 0.0, 1.0));
+  float n011 = hash(i + vec3(0.0, 1.0, 1.0));
+  float n111 = hash(i + vec3(1.0, 1.0, 1.0));
+  float nx00 = mix(n000, n100, f.x);
+  float nx10 = mix(n010, n110, f.x);
+  float nx01 = mix(n001, n101, f.x);
+  float nx11 = mix(n011, n111, f.x);
+  return mix(mix(nx00, nx10, f.y), mix(nx01, nx11, f.y), f.z);
+}
+
+float fbm(vec3 p) {
+  float v = 0.0;
+  float a = 0.52;
+  mat3 rot = mat3(
+    0.80,  0.60,  0.00,
+   -0.60,  0.80,  0.00,
+    0.00,  0.00,  1.00
+  );
+  for (int i = 0; i < 4; i++) {
+    v += a * noise(p);
+    p = rot * p * 2.02 + vec3(1.7, 9.2, 4.3);
+    a *= 0.5;
+  }
+  return v;
+}
+
+mat2 rot2(float a) {
+  float c = cos(a);
+  float s = sin(a);
+  return mat2(c, -s, s, c);
+}
+
+void main() {
+  float breath = 1.0 + sin(uTime * uPulseFreq * 2.2) * uPulseAmp;
+  float orbRadius = 0.84 * breath;
+  vec2 p = vUv / orbRadius;
+  float r = length(p);
+
+  // 球体外侧柔和环境弥散辉光（与浅色/深色背景自然衔接）
+  float aura = exp(-max(r - 0.92, 0.0) * 5.2) * (uDark > 0.5 ? 0.34 : 0.22) * uRimGlow;
+  vec3 auraCol = mix(uMid, uLight, 0.35);
+
+  float edgeMask = 1.0 - smoothstep(0.975, 1.006, r);
+  if (edgeMask <= 0.001) {
+    gl_FragColor = vec4(auraCol * aura, aura);
+    return;
+  }
+
+  // 真实球面法线与折射曲面映射
+  float z = sqrt(max(0.0, 1.0 - min(r * r, 1.0)));
+  vec3 nrm = normalize(vec3(p, z));
+  vec2 refractUv = p / (0.62 + 0.38 * z);
+  vec3 sp = vec3(refractUv, z * 0.85);
+  sp.xy = rot2(uTime * 0.22 + r * 0.38) * sp.xy;
+  sp.xz = rot2(uTime * 0.16 + uPointer.x * 0.35) * sp.xz;
+  sp.yz = rot2(uPointer.y * 0.3) * sp.yz;
+
+  // 双层域扭曲液态丝绸云雾流场
+  vec3 sc = sp * uScale;
+  vec3 q = vec3(
+    fbm(sc + vec3(uTime * 0.24, -uTime * 0.18, 0.0)),
+    fbm(sc + vec3(-uTime * 0.2, uTime * 0.22, 3.1)),
+    fbm(sc + vec3(uTime * 0.15, 2.4, -uTime * 0.25))
+  );
+  float flow = fbm(sc + (q - 0.5) * (2.2 * uWarp) + vec3(0.0, uTime * 0.18, -uTime * 0.14));
+  float ridge = smoothstep(0.28, 0.82, flow);
+  float silk = smoothstep(0.52, 0.92, fbm(sc * 1.15 + q * 1.8 - vec3(uTime * 0.18)));
+
+  // 球体顶部柔光 + 底部大气纵深混合
+  float skyBias = clamp(nrm.y * 0.34 + 0.56 - nrm.x * 0.14, 0.0, 1.0);
+  vec3 col = mix(uDeep, uMid, smoothstep(0.14, 0.78, ridge * 0.76 + skyBias * 0.36));
+  col = mix(col, uLight, smoothstep(0.42, 0.94, silk * 0.82 + skyBias * 0.28));
+
+  // 次表面中心柔光与底部柔和曲面暗部
+  float coreBloom = pow(max(z, 0.0), 1.65) * 0.16;
+  col += uLight * coreBloom * (0.5 + 0.5 * ridge);
+  float bottomShade = smoothstep(-0.1, -0.88, nrm.y) * (uDark > 0.5 ? 0.22 : 0.14);
+  col = mix(col, uDeep * 0.72, bottomShade);
+
+  // 柔和光学玻璃顶光与菲涅尔边缘高光
+  vec3 lightDir = normalize(vec3(-0.42 + uPointer.x * 0.25, 0.56 - uPointer.y * 0.25, 0.72));
+  float spec = pow(max(dot(nrm, lightDir), 0.0), 10.0) * 0.28;
+  float fresnel = pow(1.0 - z, 2.7) * uRimGlow;
+  col += uLight * spec;
+  col = mix(col, mix(uLight, vec3(1.0), 0.55), fresnel * 0.52);
+
+  // 合成预乘透明输出，边缘平滑抗锯齿
+  vec3 finalCol = mix(auraCol * aura, col, edgeMask);
+  float finalAlpha = max(edgeMask, aura);
+  gl_FragColor = vec4(finalCol, finalAlpha);
+}
+`;
+
+interface OrbWebGlUniforms {
+  uTime: WebGLUniformLocation | null;
+  uDeep: WebGLUniformLocation | null;
+  uMid: WebGLUniformLocation | null;
+  uLight: WebGLUniformLocation | null;
+  uWarp: WebGLUniformLocation | null;
+  uScale: WebGLUniformLocation | null;
+  uPulseFreq: WebGLUniformLocation | null;
+  uPulseAmp: WebGLUniformLocation | null;
+  uRimGlow: WebGLUniformLocation | null;
+  uDark: WebGLUniformLocation | null;
+  uPointer: WebGLUniformLocation | null;
+}
+
+interface OrbWebGlEngine {
+  gl: WebGLRenderingContext;
+  program: WebGLProgram;
+  buffer: WebGLBuffer;
+  uniforms: OrbWebGlUniforms;
+}
+
+const compileShader = (
+  gl: WebGLRenderingContext,
+  type: number,
+  source: string,
+): WebGLShader | null => {
+  const shader = gl.createShader(type);
+  if (!shader) return null;
+  gl.shaderSource(shader, source);
+  gl.compileShader(shader);
+  if (gl.getShaderParameter(shader, gl.COMPILE_STATUS)) return shader;
+  gl.deleteShader(shader);
+  return null;
+};
+
+const createShaderProgram = (gl: WebGLRenderingContext): WebGLProgram | null => {
+  const vs = compileShader(gl, gl.VERTEX_SHADER, VERTEX_SHADER);
+  const fs = compileShader(gl, gl.FRAGMENT_SHADER, FRAGMENT_SHADER);
+  if (!vs || !fs) {
+    if (vs) gl.deleteShader(vs);
+    if (fs) gl.deleteShader(fs);
+    return null;
+  }
+  const program = gl.createProgram();
+  if (!program) return null;
+  gl.attachShader(program, vs);
+  gl.attachShader(program, fs);
+  gl.linkProgram(program);
+  gl.deleteShader(vs);
+  gl.deleteShader(fs);
+  if (gl.getProgramParameter(program, gl.LINK_STATUS)) return program;
+  gl.deleteProgram(program);
+  return null;
+};
+
+const readUniforms = (gl: WebGLRenderingContext, program: WebGLProgram): OrbWebGlUniforms => ({
+  uTime: gl.getUniformLocation(program, "uTime"),
+  uDeep: gl.getUniformLocation(program, "uDeep"),
+  uMid: gl.getUniformLocation(program, "uMid"),
+  uLight: gl.getUniformLocation(program, "uLight"),
+  uWarp: gl.getUniformLocation(program, "uWarp"),
+  uScale: gl.getUniformLocation(program, "uScale"),
+  uPulseFreq: gl.getUniformLocation(program, "uPulseFreq"),
+  uPulseAmp: gl.getUniformLocation(program, "uPulseAmp"),
+  uRimGlow: gl.getUniformLocation(program, "uRimGlow"),
+  uDark: gl.getUniformLocation(program, "uDark"),
+  uPointer: gl.getUniformLocation(program, "uPointer"),
+});
+
+const createOrbWebGlEngine = (canvas: HTMLCanvasElement): OrbWebGlEngine | null => {
+  const gl = canvas.getContext("webgl", {
+    alpha: true,
+    antialias: true,
+    premultipliedAlpha: true,
+    powerPreference: "default",
+  });
+  if (!gl) return null;
+  const program = createShaderProgram(gl);
+  const buffer = gl.createBuffer();
+  if (!program || !buffer) {
+    if (program) gl.deleteProgram(program);
+    return null;
+  }
+  gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  const aPos = gl.getAttribLocation(program, "aPos");
+  gl.enableVertexAttribArray(aPos);
+  gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+  gl.useProgram(program);
+  return { gl, program, buffer, uniforms: readUniforms(gl, program) };
+};
+
+const renderOrbWebGlFrame = (
+  engine: OrbWebGlEngine,
+  opts: {
+    cfg: OrbFluidConfig;
+    time: number;
+    isDark: boolean;
+    pointer: { x: number; y: number };
+  },
+) => {
+  const { gl, uniforms } = engine;
+  const { cfg, time, isDark, pointer } = opts;
+  gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
+  gl.clearColor(0, 0, 0, 0);
+  gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.uniform1f(uniforms.uTime, time);
+  gl.uniform3fv(uniforms.uDeep, cfg.deepRgb);
+  gl.uniform3fv(uniforms.uMid, cfg.midRgb);
+  gl.uniform3fv(uniforms.uLight, cfg.lightRgb);
+  gl.uniform1f(uniforms.uWarp, cfg.warp);
+  gl.uniform1f(uniforms.uScale, cfg.scale);
+  gl.uniform1f(uniforms.uPulseFreq, cfg.pulseFreq);
+  gl.uniform1f(uniforms.uPulseAmp, cfg.pulseAmp);
+  gl.uniform1f(uniforms.uRimGlow, cfg.rimGlow);
+  gl.uniform1f(uniforms.uDark, isDark ? 1 : 0);
+  gl.uniform2f(uniforms.uPointer, pointer.x, pointer.y);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+};
+
+const disposeOrbWebGlEngine = (engine: OrbWebGlEngine) => {
+  engine.gl.deleteBuffer(engine.buffer);
+  engine.gl.deleteProgram(engine.program);
+};
 const ThinkingOrbDecor = ({
   variant,
   state,
-  size,
 }: {
   variant: ThinkingOrbVariant;
   state: ThinkingOrbState;
-  size: number;
 }) => {
-  if (variant === "minimal") return null;
+  if (variant !== "halo") return null;
   const accent = ORB_STATE_ACCENTS[state] ?? ORB_STATE_ACCENTS.working;
   return (
     <>
-      {variant === "halo" && (
-        <>
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute -inset-3 rounded-full blur-md transition-colors duration-500"
-            style={{
-              background: `radial-gradient(circle, ${accent.haloTint} 0%, transparent 70%)`,
-            }}
-          />
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute -inset-1.5 rounded-full border border-solid border-foreground/[0.07] dark:border-white/[0.09]"
-          />
-        </>
-      )}
-      {size >= 44 && <OrbDialTicks />}
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute inset-[1px] rounded-full bg-gradient-to-b from-white/60 via-transparent to-transparent dark:from-white/[0.09]"
+        className="pointer-events-none absolute -inset-3 rounded-full blur-xl transition-colors duration-500"
+        style={{ background: `radial-gradient(circle, ${accent.haloTint} 0%, transparent 72%)` }}
+      />
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute -inset-1.5 rounded-full border border-solid border-foreground/[0.06] dark:border-white/[0.08]"
       />
     </>
   );
@@ -1468,10 +952,7 @@ const ThinkingOrbCaption = ({
         )}
         <span
           className="relative inline-flex size-1.5 rounded-full transition-colors duration-300"
-          style={{
-            backgroundColor: accent.dot,
-            boxShadow: `0 0 8px ${accent.glow}`,
-          }}
+          style={{ backgroundColor: accent.dot, boxShadow: `0 0 8px ${accent.glow}` }}
         />
       </span>
       <span>{label}</span>
@@ -1492,8 +973,11 @@ const resolveOrbDefaults = (props: ThinkingOrbProps) => ({
 
 const resolveFrameSize = (size: number, variant: ThinkingOrbVariant): number => {
   if (variant === "minimal") return size;
-  const ratio = variant === "halo" ? 0.18 : 0.14;
-  return size + Math.max(variant === "halo" ? 14 : 10, Math.round(size * ratio));
+  const pad =
+    variant === "halo"
+      ? Math.max(10, Math.round(size * 0.1))
+      : Math.max(8, Math.round(size * 0.08));
+  return size + pad;
 };
 
 interface ThinkingOrbViewProps {
@@ -1511,7 +995,7 @@ interface ThinkingOrbViewProps {
 const ThinkingOrbView = (p: ThinkingOrbViewProps) => {
   const frameInner = (
     <>
-      <ThinkingOrbDecor variant={p.opts.variant} state={p.opts.state} size={p.opts.size} />
+      <ThinkingOrbDecor variant={p.opts.variant} state={p.opts.state} />
       {p.canvasNode}
     </>
   );
@@ -1562,21 +1046,15 @@ const ThinkingOrbView = (p: ThinkingOrbViewProps) => {
 export const ThinkingOrb = (props: ThinkingOrbProps) => {
   const opts = resolveOrbDefaults(props);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const particlesRef = useRef<OrbParticle[]>(
-    createOrbParticles(orbParticleCountForSize(opts.size)),
-  );
   const isDark = useAutoDarkTheme(props.dark);
 
-  useEffect(() => {
-    particlesRef.current = createOrbParticles(orbParticleCountForSize(opts.size));
-  }, [opts.size]);
-
-  useOrbCanvasLoop(canvasRef, particlesRef, {
+  useOrbFluidLoop(canvasRef, {
     state: opts.state,
     size: opts.size,
     speed: opts.speed,
     isDark,
     paused: opts.paused,
+    interactive: opts.interactive,
   });
 
   const resolvedLabel = props.label ?? THINKING_ORB_STATE_LABELS[opts.state];
@@ -1598,7 +1076,7 @@ export const ThinkingOrb = (props: ThinkingOrbProps) => {
         <canvas
           ref={canvasRef}
           aria-hidden="true"
-          className="relative block"
+          className="relative block rounded-full"
           style={{ width: opts.size, height: opts.size }}
         />
       }

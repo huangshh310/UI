@@ -69,7 +69,7 @@ export const Suggestion = ({
     {icon && <span className="shrink-0 text-muted-foreground">{icon}</span>}
     <span>{children ?? suggestion}</span>
     {badge && (
-      <span className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground dark:bg-white/10">
+      <span className="rounded-md bg-background/85 px-1.5 py-0.5 font-mono text-[10px] text-foreground/80 dark:bg-black/35 dark:text-foreground/85">
         {badge}
       </span>
     )}

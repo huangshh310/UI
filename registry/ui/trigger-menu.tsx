@@ -25,12 +25,12 @@ import { FileCode2, Hash, Terminal } from "lucide-react";
 import { type ReactNode, useCallback, useMemo, useState } from "react";
 
 export const triggerFieldVariants = cva(
-  "w-full rounded-xl border border-solid border-input bg-background px-3 py-2 font-sans text-sm text-foreground shadow-2xs transition-[border-color,box-shadow] duration-(--ui-duration-fast) outline-none placeholder:text-muted-foreground/70 focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset disabled:cursor-not-allowed disabled:opacity-50",
+  "w-full rounded-2xl border border-solid border-input/90 bg-card px-4 py-3 font-sans text-sm text-foreground shadow-[0_8px_24px_-16px_rgba(15,23,42,0.14)] transition-[border-color,box-shadow] duration-(--ui-duration-fast) outline-none placeholder:text-muted-foreground/70 focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/12",
   {
     variants: {
       multiline: {
-        true: "min-h-20 resize-y leading-relaxed",
-        false: "h-9",
+        true: "min-h-22 resize-y leading-relaxed",
+        false: "h-10",
       },
     },
     defaultVariants: {
@@ -40,12 +40,12 @@ export const triggerFieldVariants = cva(
 );
 
 export const TRIGGER_POPUP_CLASS =
-  "z-(--ui-z-popover) min-w-56 max-w-xs overflow-hidden rounded-xl border border-solid border-border bg-popover p-1 text-popover-foreground shadow-md outline-none transition-[opacity,transform] duration-(--ui-duration-fast) data-[starting-style]:scale-98 data-[starting-style]:opacity-0 data-[ending-style]:scale-98 data-[ending-style]:opacity-0";
+  "z-(--ui-z-popover) min-w-60 max-w-xs overflow-hidden rounded-2xl border border-solid border-border/85 bg-popover/96 p-1.5 text-popover-foreground shadow-[0_18px_46px_-14px_rgba(15,23,42,0.2),0_2px_8px_rgba(15,23,42,0.05)] backdrop-blur-xl outline-none transition-[opacity,transform] duration-(--ui-duration-fast) data-[starting-style]:scale-98 data-[starting-style]:opacity-0 data-[ending-style]:scale-98 data-[ending-style]:opacity-0 dark:border-white/12 dark:shadow-[0_24px_54px_-12px_rgba(0,0,0,0.75)]";
 
 export const TRIGGER_LIST_CLASS = "flex max-h-60 flex-col gap-0.5 overflow-y-auto outline-none";
 
 export const TRIGGER_ITEM_CLASS =
-  "flex cursor-pointer items-center justify-between gap-2.5 rounded-lg px-2.5 py-1.5 font-sans text-xs text-popover-foreground transition-colors outline-none select-none data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-45";
+  "flex cursor-pointer items-center justify-between gap-2.5 rounded-xl px-2.5 py-2 font-sans text-xs text-popover-foreground transition-colors outline-none select-none data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-45";
 
 export const TRIGGER_EMPTY_CLASS =
   "px-3 py-4 text-center font-sans text-xs text-muted-foreground empty:hidden";

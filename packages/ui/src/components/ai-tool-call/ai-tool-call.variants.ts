@@ -9,9 +9,10 @@ export const toolCallShellVariants = cva(
   {
     variants: {
       variant: {
-        card: "border-border bg-card text-card-foreground shadow-xs",
-        compact: "border-border bg-card text-card-foreground",
-        obsidian: "[color-scheme:dark] border-zinc-800 bg-zinc-950 text-zinc-100 shadow-xs",
+        card: "border-border/85 bg-card text-card-foreground shadow-[0_10px_28px_-16px_rgba(15,23,42,0.14),0_1px_3px_rgba(15,23,42,0.04)] dark:border-white/10",
+        compact: "border-border/80 bg-card/95 text-card-foreground dark:border-white/10",
+        obsidian:
+          "[color-scheme:dark] border-white/12 bg-zinc-950 text-zinc-100 shadow-[0_18px_42px_-20px_rgba(0,0,0,0.8)]",
       },
     },
     defaultVariants: {

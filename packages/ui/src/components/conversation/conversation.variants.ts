@@ -13,9 +13,9 @@ export const conversationRootVariants = cva(
       variant: {
         minimal: "",
         surface:
-          "rounded-xl border border-solid border-border bg-background shadow-xs dark:border-white/10",
+          "rounded-[24px] border border-solid border-border/85 bg-background shadow-[0_14px_38px_-20px_rgba(15,23,42,0.16),0_1px_3px_rgba(15,23,42,0.04)] dark:border-white/10 dark:shadow-[0_18px_46px_-20px_rgba(0,0,0,0.68)]",
         glass:
-          "rounded-xl border border-solid border-border bg-card/85 shadow-xs backdrop-blur-xl dark:border-white/10 dark:bg-card/75",
+          "rounded-[24px] border border-solid border-border/80 bg-card/82 shadow-[0_16px_42px_-22px_rgba(15,23,42,0.18)] backdrop-blur-xl dark:border-white/12 dark:bg-card/70 dark:shadow-[0_20px_48px_-20px_rgba(0,0,0,0.72)]",
       },
     },
     defaultVariants: {

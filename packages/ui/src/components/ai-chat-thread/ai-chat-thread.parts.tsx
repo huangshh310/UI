@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * AiChatThread 内部消息操作、投票、追问与用户气泡部件。
+ * AiChatThread 内部消息排版、轻声操作栏、投票、追问胶囊与柔和用户气泡部件。
  */
 import { cn } from "@matt-ui/utils";
 import {
@@ -11,13 +11,46 @@ import {
   ChevronRight,
   Copy,
   RefreshCw,
-  Sparkles,
   ThumbsDown,
   ThumbsUp,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { AiLoadingState } from "../ai-loading-state/index.js";
 import type { AiChatMessage } from "./ai-chat-thread.types.js";
 import { CHAT_ACTION_BTN } from "./ai-chat-thread.variants.js";
+
+const renderInlineBold = (line: string) =>
+  line.split(/(\*\*[^*]+\*\*)/g).map((seg, i) =>
+    seg.startsWith("**") && seg.endsWith("**") ? (
+      <strong key={i} className="font-semibold text-foreground">
+        {seg.slice(2, -2)}
+      </strong>
+    ) : (
+      <span key={i}>{seg}</span>
+    ),
+  );
+
+export const AssistantProse = ({ text, streaming }: { text: string; streaming?: boolean }) => {
+  const paragraphs = text.split("\n\n");
+  return (
+    <div className="flex flex-col gap-2.5 text-[14.5px] leading-[1.78] text-foreground/92">
+      {paragraphs.map((para, pIdx) => {
+        const isLast = pIdx === paragraphs.length - 1;
+        return (
+          <p key={pIdx} className="m-0 whitespace-pre-line">
+            {renderInlineBold(para)}
+            {streaming && isLast && (
+              <span
+                aria-hidden="true"
+                className="ml-1 inline-block h-4 w-[2px] translate-y-0.5 animate-pulse rounded-full bg-foreground/75 align-baseline"
+              />
+            )}
+          </p>
+        );
+      })}
+    </div>
+  );
+};
 
 const VariantPager = ({
   idx,
@@ -116,7 +149,7 @@ export interface MessageActionsProps {
 export const MessageActions = (p: MessageActionsProps) => {
   const { copied, handleCopy } = useCopyTimer(p.text, p.onCopy);
   return (
-    <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+    <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 opacity-80 transition-opacity hover:opacity-100">
       <div className="flex items-center gap-0.5">
         <button
           type="button"
@@ -150,45 +183,52 @@ export const MessageActions = (p: MessageActionsProps) => {
   );
 };
 
+const showMetaLine = (msg: AiChatMessage, showTimestamps: boolean) =>
+  Boolean(msg.model || msg.streaming || msg.meta || (showTimestamps && msg.timestamp));
+
 export const AssistantMetaHeader = ({
   msg,
   showTimestamps,
 }: {
   msg: AiChatMessage;
   showTimestamps: boolean;
-}) => (
-  <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-    <div className="flex items-center gap-1.5">
-      <Sparkles aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
-      <span className="text-xs font-medium tracking-tight text-foreground">
-        {msg.model ?? "助手"}
-      </span>
-      {msg.streaming && (
-        <span className="inline-flex items-center gap-1 rounded-md bg-muted px-1.5 py-0.5 font-mono text-[10px] font-medium text-muted-foreground">
-          <span aria-hidden="true" className="size-1.5 animate-pulse rounded-full bg-signal" />
-          生成中
-        </span>
-      )}
+}) => {
+  if (!showMetaLine(msg, showTimestamps)) return null;
+
+  return (
+    <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+      <div className="flex items-center gap-2">
+        {msg.model && <span className="font-medium text-foreground/85">{msg.model}</span>}
+        {msg.streaming && (
+          <AiLoadingState
+            size="sm"
+            variant="inline"
+            pattern="orbit"
+            label="生成中"
+            showElapsed={false}
+          />
+        )}
+      </div>
+      <div className="flex items-center gap-2 font-mono text-[11px] tabular-nums">
+        {msg.meta && <span>{msg.meta}</span>}
+        {showTimestamps && msg.timestamp && <span>{msg.timestamp}</span>}
+      </div>
     </div>
-    <div className="flex items-center gap-2 font-mono text-[11px] text-muted-foreground tabular-nums">
-      {msg.meta && <span>{msg.meta}</span>}
-      {showTimestamps && msg.timestamp && <span>{msg.timestamp}</span>}
-    </div>
-  </div>
-);
+  );
+};
 
 export const FollowUpBar = ({ items, onPick }: { items: string[]; onPick: (p: string) => void }) =>
   items.length > 0 ? (
-    <div className="flex flex-wrap items-center gap-1.5 border-t border-solid border-border/75 pt-3 dark:border-white/8">
+    <div className="flex flex-wrap items-center gap-2">
       {items.map((item) => (
         <button
           key={item}
           type="button"
           onClick={() => onPick(item)}
-          className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-lg border border-solid border-border/75 bg-transparent px-2.5 font-sans text-xs text-muted-foreground transition-colors hover:border-border hover:bg-muted/60 hover:text-foreground outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset dark:border-white/8 dark:hover:bg-white/[0.04]"
+          className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-solid border-border/80 bg-background/70 px-3.5 font-sans text-xs text-foreground/80 transition-colors hover:border-foreground/25 hover:bg-secondary/65 hover:text-foreground outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset dark:border-white/10 dark:bg-white/[0.03] dark:hover:bg-white/[0.07]"
         >
           <span>{item}</span>
-          <ArrowUpRight aria-hidden="true" className="size-3 opacity-70" />
+          <ArrowUpRight aria-hidden="true" className="size-3 text-muted-foreground" />
         </button>
       ))}
     </div>
@@ -204,7 +244,7 @@ export const UserBubble = ({
   showTimestamps: boolean;
 }) => (
   <div className="flex flex-col items-end gap-1">
-    <div className="max-w-[82%] rounded-xl bg-secondary/80 px-3.5 py-2.5 text-[13.5px] leading-relaxed text-foreground">
+    <div className="max-w-[78%] rounded-[20px] rounded-br-[6px] bg-secondary/85 px-4 py-2.5 text-[14px] leading-[1.6] text-foreground dark:bg-white/[0.09]">
       {content}
     </div>
     {showTimestamps && timestamp && (

@@ -8,11 +8,15 @@ import { WordCubeBasic } from "@/demos/word-cube/basic";
 import { WordFillParagraphBasic } from "@/demos/word-fill-paragraph/basic";
 import { XrayCodeLensBasic } from "@/demos/xray-code-lens/basic";
 import { AgentTaskStepsBasic } from "@/demos/agent-task-steps/basic";
+import { AgentTaskStepsCompactFitDemo } from "@/demos/agent-task-steps/compact-fit";
+import { AgentTaskStepsEmbeddedDemo } from "@/demos/agent-task-steps/embedded";
 import { AiImageGenerateBasic } from "@/demos/ai-image-generate/basic";
 import { AiPromptBoxBasic } from "@/demos/ai-prompt-box/basic";
 import { AiPromptHeroBasic } from "@/demos/ai-prompt-hero/basic";
 import { AiTldrBasic } from "@/demos/ai-tldr/basic";
 import { AiVoiceOrbBasic } from "@/demos/ai-voice-orb/basic";
+import { AiVoiceOrbCompactFitDemo } from "@/demos/ai-voice-orb/compact-fit";
+import { AiVoiceOrbDarkStageDemo } from "@/demos/ai-voice-orb/dark-stage";
 import { CitedAiAnswerBasic } from "@/demos/cited-ai-answer/basic";
 import { GhostSuggestionBasic } from "@/demos/ghost-suggestion/basic";
 import { ShimmerGradientTextBasic } from "@/demos/shimmer-gradient-text/basic";
@@ -113,6 +117,24 @@ export const UX_DOCS_PART_16: ComponentDoc[] = [
     hint: "观察任务自动推进完成，再点击刷新按钮重放",
     category: "ai",
     Demo: AgentTaskStepsBasic,
+    extraSpecimens: [
+      {
+        slug: "agent-task-steps-embedded",
+        name: "曜石深色对话流内嵌态",
+        description: "在深色工作台或暗色助手回合中内嵌执行步骤卡，连线与微光对比清晰克制。",
+        file: "agent-task-steps/embedded.tsx",
+        Demo: AgentTaskStepsEmbeddedDemo,
+        directory: false,
+      },
+      {
+        slug: "agent-task-steps-compact-fit",
+        name: "窄栏自适应与减少动效终态",
+        description: "并排对比 fit 自适应窄栏缩放与 reducedMotion 即时收敛终态。",
+        file: "agent-task-steps/compact-fit.tsx",
+        Demo: AgentTaskStepsCompactFitDemo,
+        directory: false,
+      },
+    ],
   }),
   createUxDoc({
     slug: "ai-image-generate",
@@ -158,6 +180,24 @@ export const UX_DOCS_PART_16: ComponentDoc[] = [
     hint: "连续点击球体，依次切换待机、倾听、思考与说话",
     category: "ai",
     Demo: AiVoiceOrbBasic,
+    extraSpecimens: [
+      {
+        slug: "ai-voice-orb-dark-stage",
+        name: "曜石夜场声场舞台",
+        description: "深色舞台背景下的光学云雾光晕与同心声纹涟漪效果。",
+        file: "ai-voice-orb/dark-stage.tsx",
+        Demo: AiVoiceOrbDarkStageDemo,
+        directory: false,
+      },
+      {
+        slug: "ai-voice-orb-compact-fit",
+        name: "浅色与深色声场并排对比",
+        description: "通过 fit 属性在浅色与深色双主题声场卡片中同台对比交互质感。",
+        file: "ai-voice-orb/compact-fit.tsx",
+        Demo: AiVoiceOrbCompactFitDemo,
+        directory: false,
+      },
+    ],
   }),
   createUxDoc({
     slug: "cited-ai-answer",

@@ -512,9 +512,9 @@
       "name": "agent-screen",
       "type": "registry:ui",
       "title": "Agent Screen",
-      "description": "智能体实时操作屏幕视口容器，支持连接中加载态、实况画面与底栏状态切换。",
+      "description": "智能体实时操作屏幕视口容器，集成虚拟浏览器地址顶栏、人工接管控制、虚拟光标叠加层、隔离沙盒连接态与步骤时间轴回放底栏。",
       "categories": ["ai"],
-      "dependencies": ["class-variance-authority@0.7.1"],
+      "dependencies": ["class-variance-authority@0.7.1", "lucide-react@1.73.0"],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -896,9 +896,14 @@
       "name": "ai-chat-thread",
       "type": "registry:ui",
       "title": "AI Chat Thread",
-      "description": "C 端 AI 对话消息流，支持用户/助手气泡、多版本回复分支切换、复制反馈与快捷追问。",
+      "description": "去 AI 味的 C 端编辑式对话消息流，支持柔和用户胶囊、画布直排正文、折叠过程披露、交互来源核验、手账交付卡、版本分支切换与情境化追问。",
+      "categories": ["ai"],
       "dependencies": ["class-variance-authority@0.7.1", "lucide-react@1.73.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": [
+        "utils",
+        "huangshh310/UI/ai-loading-state",
+        "huangshh310/UI/thinking-orb"
+      ],
       "files": [
         {
           "path": "registry/ui/ai-chat-thread.tsx",
@@ -1165,7 +1170,7 @@
       "name": "ai-loading-state",
       "type": "registry:ui",
       "title": "AI Loading State",
-      "description": "3×3 像素矩阵智能体加载状态器，内置 drive、dots、orbit、surfer 四种单色编排与实时等宽计时器。",
+      "description": "精密 3×3 光学余晖像素矩阵智能体加载器，支持 drive、dots、orbit、surfer 四种平滑编排、单层扫光动词、多阶段轮播说明与等宽计时器。",
       "categories": ["ai"],
       "dependencies": ["class-variance-authority@0.7.1"],
       "registryDependencies": ["utils"],
@@ -1546,7 +1551,7 @@
       "description": "并行子代理执行面板，展示发光运行微球、排队态、工具调用次数、模型标签与逐条/批量停止操作。",
       "categories": ["ai"],
       "dependencies": ["class-variance-authority@0.7.1", "lucide-react@1.73.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/thinking-orb"],
       "files": [
         {
           "path": "registry/ui/ai-subagents.tsx",
@@ -17692,7 +17697,7 @@
       "name": "model-selector",
       "type": "registry:ui",
       "title": "Model Selector",
-      "description": "紧凑型 AI 模型、思考强度与联网能力浮层选择器，可直接嵌入输入器工具栏。",
+      "description": "多供应商 AI 模型与推理深度浮层选择器，支持供应商标签筛选、1-9 键帽快捷键、离散推理深度滑块与深度思考开关。",
       "categories": ["ai"],
       "dependencies": [
         "class-variance-authority@0.7.1",
@@ -22842,10 +22847,14 @@
     {
       "name": "reasoning-effort",
       "type": "registry:ui",
-      "title": "Reasoning Effort",
-      "description": "极简单色推理深度选择器，内置 4 档阶梯信号柱、分段胶囊与卡片双变体。",
+      "title": "ReasoningEffort",
+      "description": "精密触感推理深度选择器，支持液态肩峰步进滑块、滑动胶囊分段器、输入栏下拉、单钮图标循环、思考预算卡与四档对比卡。",
       "categories": ["ai"],
-      "dependencies": ["class-variance-authority@0.7.1"],
+      "dependencies": [
+        "class-variance-authority@0.7.1",
+        "@base-ui/react@1.9.0",
+        "lucide-react@1.73.0"
+      ],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -25394,9 +25403,13 @@
       "name": "selection-actions",
       "type": "registry:ui",
       "title": "Selection Actions",
-      "description": "划词选中文本的 AI 浮动微编辑条，支持自然语言行内指令与快捷动作。",
+      "description": "划词选中文本的 AI 浮动微编辑条，集成自然语言改写输入、排版格式切换钮、语气/翻译下拉子菜单、一键复制与溢出更多菜单，支持浅浮条与曜石双表面。",
       "categories": ["ai"],
-      "dependencies": ["class-variance-authority@0.7.1", "lucide-react@1.73.0"],
+      "dependencies": [
+        "class-variance-authority@0.7.1",
+        "@base-ui/react@1.9.0",
+        "lucide-react@1.73.0"
+      ],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -30554,7 +30567,7 @@
       "name": "thinking-orb",
       "type": "registry:ui",
       "title": "Thinking Orb",
-      "description": "3D 光学水晶星尘思考球，内置 9 种 AI 认知态平滑形变、体积极光丝带、精密刻度表圈与动态色温微光胶囊，纯 Canvas 驱动零动画库依赖。",
+      "description": "零依赖 WebGL 液态丝绸思考球，基于球面域扭曲流体着色器实现 9 种 AI 认知态的通透云雾色温与形态平滑演进，支持凹槽托盘、呼吸光环、指针视差与微光状态胶囊。",
       "categories": ["ai"],
       "dependencies": ["class-variance-authority@0.7.1"],
       "registryDependencies": ["utils"],

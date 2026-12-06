@@ -1,30 +1,32 @@
 "use client";
 
 /**
- * AiChatThread：极简 AI 对话消息流，
- * 支持模型切换分隔线、可折叠思考轨迹、联网搜索摘要、行内来源微胶囊、对比表、多版本分支切换与悬浮追问输入条。
+ * AiChatThread：去 AI 味的 C 端编辑式对话消息流，
+ * 采用柔和用户胶囊、画布直排正文、合并式轻声过程披露、交互来源核验与清爽追问输入条。
  */
 import { cn } from "@matt-ui/utils";
 import { useRef, useState } from "react";
 import {
   AssistantMetaHeader,
+  AssistantProse,
   FollowUpBar,
   MessageActions,
   UserBubble,
 } from "./ai-chat-thread.parts.js";
+import { ChatFollowUpComposer } from "./ai-chat-thread.composer.js";
 import {
+  ChatAttachmentCard,
   ChatCheckpointsRail,
   ChatCitationsRow,
   ChatComparisonTable,
   ChatDivider,
-  ChatFollowUpComposer,
-  ChatThinkingTrace,
-  ChatWebSearchRow,
+  ChatProcessDisclosure,
 } from "./ai-chat-thread.rich.js";
 import type { AiChatMessage, AiChatThreadProps } from "./ai-chat-thread.types.js";
 import {
   CHAT_DEFAULT_FOLLOWUPS,
   CHAT_DEFAULT_MESSAGES,
+  CHAT_FOLLOWUP_REPLIES,
   chatThreadVariants,
 } from "./ai-chat-thread.variants.js";
 
@@ -38,26 +40,30 @@ interface AssistantBubbleProps {
   onVote: (v: "up" | "down") => void;
 }
 
-const AssistantRichParts = ({
+const AssistantHeaderBlock = ({
   msg,
   showTimestamps,
 }: {
   msg: AiChatMessage;
   showTimestamps: boolean;
-}) => (
-  <>
-    {!(msg.thinking || msg.webSearch) && (
-      <AssistantMetaHeader msg={msg} showTimestamps={showTimestamps} />
-    )}
-    {msg.thinking && <ChatThinkingTrace thinking={msg.thinking} />}
-    {msg.webSearch && <ChatWebSearchRow search={msg.webSearch} />}
-  </>
-);
+}) => {
+  if (msg.thinking || msg.webSearch) {
+    return (
+      <ChatProcessDisclosure
+        thinking={msg.thinking}
+        webSearch={msg.webSearch}
+        streaming={msg.streaming}
+      />
+    );
+  }
+  return <AssistantMetaHeader msg={msg} showTimestamps={showTimestamps} />;
+};
 
 const AssistantAttachments = ({ msg }: { msg: AiChatMessage }) => (
   <>
-    {msg.citations && msg.citations.length > 0 && <ChatCitationsRow citations={msg.citations} />}
     {msg.table && <ChatComparisonTable table={msg.table} />}
+    {msg.attachment && <ChatAttachmentCard attachment={msg.attachment} />}
+    {msg.citations && msg.citations.length > 0 && <ChatCitationsRow citations={msg.citations} />}
   </>
 );
 
@@ -68,45 +74,40 @@ const AssistantBubble = (p: AssistantBubbleProps) => {
 
   return (
     <div className="flex flex-col">
-      <AssistantRichParts msg={p.msg} showTimestamps={p.showTimestamps} />
-      <p className="m-0 text-[13.5px] leading-[1.72] text-foreground/92">
-        {activeText}
-        {p.msg.streaming && (
-          <span
-            aria-hidden="true"
-            className="ml-0.5 inline-block h-3.5 w-0.5 translate-y-0.5 animate-pulse bg-foreground/75 align-baseline"
-          />
-        )}
-      </p>
+      <AssistantHeaderBlock msg={p.msg} showTimestamps={p.showTimestamps} />
+      <AssistantProse text={activeText} streaming={p.msg.streaming} />
       <AssistantAttachments msg={p.msg} />
-      <MessageActions
-        text={activeText}
-        variantIdx={idx}
-        variantCount={variants.length}
-        vote={p.vote}
-        onPrevVariant={() => p.onSetVariant(idx - 1)}
-        onNextVariant={() => p.onSetVariant(idx + 1)}
-        onRegenerate={() => p.onSetVariant(idx + 1)}
-        onCopy={() => p.onCopy(activeText)}
-        onVote={p.onVote}
-      />
+      {!p.msg.streaming && (
+        <MessageActions
+          text={activeText}
+          variantIdx={idx}
+          variantCount={variants.length}
+          vote={p.vote}
+          onPrevVariant={() => p.onSetVariant(idx - 1)}
+          onNextVariant={() => p.onSetVariant(idx + 1)}
+          onRegenerate={() => p.onSetVariant(idx + 1)}
+          onCopy={() => p.onCopy(activeText)}
+          onVote={p.onVote}
+        />
+      )}
     </div>
   );
 };
 
-const createFollowUpTurn = (prompt: string, seq: number, model: string): AiChatMessage[] => [
+const createFollowUpTurn = (prompt: string, seq: number): AiChatMessage[] => [
   { id: `u-${seq}`, role: "user", content: prompt, timestamp: "刚刚" },
   {
     id: `a-${seq}`,
     role: "assistant",
-    model,
     timestamp: "刚刚",
     thinking: {
-      duration: "1s",
+      duration: "1 秒",
       defaultOpen: false,
-      steps: [{ title: "理解追问上下文", detail: `结合上一轮讨论整理「${prompt}」的核心结论。` }],
+      steps: [{ title: "衔接当前话题", detail: `结合上文节奏补充「${prompt}」的具体建议。` }],
     },
-    content: `好的，已按「${prompt}」为你整理好可执行建议与关键要点。`,
+    content:
+      CHAT_FOLLOWUP_REPLIES[prompt] ??
+      `好的，已结合前文帮你补充关于「${prompt}」的具体建议，你可以继续告诉我预算、同行人数或偏好的节奏。`,
   },
 ];
 
@@ -147,15 +148,12 @@ const ThreadMessageItem = ({
 
 const DEFAULT_THREAD_CONFIG = {
   variant: "card" as const,
-  showTimestamps: true,
+  showTimestamps: false,
   initialMessages: CHAT_DEFAULT_MESSAGES,
   followUps: CHAT_DEFAULT_FOLLOWUPS,
   showComposer: true,
-  composerPlaceholder: "继续追问…",
-  modelName: "Nova 3",
-  effortLabel: "Medium",
-  contextUsage: 7,
-  showCheckpoints: true,
+  composerPlaceholder: "继续聊聊，或补充你的偏好…",
+  showCheckpoints: false,
 };
 
 const ThreadMessageList = (p: {
@@ -167,7 +165,7 @@ const ThreadMessageList = (p: {
   onCopy: (text: string) => void;
   onVote: (id: string, v: "up" | "down") => void;
 }) => (
-  <div aria-live="polite" className="flex flex-col gap-4">
+  <div aria-live="polite" className="flex flex-col gap-5">
     {p.messages.map((msg) => (
       <ThreadMessageItem
         key={msg.id}
@@ -192,7 +190,7 @@ export const AiChatThread = (props: AiChatThreadProps) => {
 
   const askFollowUp = (prompt: string) => {
     seqRef.current += 1;
-    setMessages((prev) => [...prev, ...createFollowUpTurn(prompt, seqRef.current, cfg.modelName)]);
+    setMessages((prev) => [...prev, ...createFollowUpTurn(prompt, seqRef.current)]);
     props.onFollowUp?.(prompt);
   };
   const handleVote = (id: string, vote: "up" | "down") => {
@@ -222,10 +220,11 @@ export const AiChatThread = (props: AiChatThreadProps) => {
         <ChatFollowUpComposer
           placeholder={cfg.composerPlaceholder}
           streaming={messages.some((m) => m.streaming)}
-          modelName={cfg.modelName}
-          effortLabel={cfg.effortLabel}
-          contextUsage={cfg.contextUsage}
+          modelName={props.modelName}
+          effortLabel={props.effortLabel}
+          footerNote={props.footerNote}
           onSubmit={askFollowUp}
+          onStop={props.onStop}
         />
       )}
     </div>

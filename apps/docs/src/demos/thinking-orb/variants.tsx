@@ -12,8 +12,8 @@ const VARIANT_ITEMS: {
   note: string;
 }[] = [
   { variant: "minimal", state: "breathing", name: "minimal", note: "无框悬浮" },
-  { variant: "framed", state: "searching", name: "framed", note: "光学玻璃表圈" },
-  { variant: "halo", state: "solving", name: "halo", note: "双环氛围光晕" },
+  { variant: "framed", state: "searching", name: "framed", note: "柔和凹槽托盘" },
+  { variant: "halo", state: "working", name: "halo", note: "柔光呼吸环" },
 ];
 
 export default function ThinkingOrbVariantsDemo() {

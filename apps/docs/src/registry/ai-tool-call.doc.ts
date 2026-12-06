@@ -1,4 +1,5 @@
 import AiToolCallBasicDemo from "@/demos/ai-tool-call/basic";
+import AiToolCallPipelineDemo from "@/demos/ai-tool-call/pipeline";
 import AiToolCallStatesDemo from "@/demos/ai-tool-call/states";
 import type { ComponentDoc } from "./registry.types";
 
@@ -31,6 +32,15 @@ export function Example() {
       description: "并排展示 running / pending / error 状态以及 compact 与 obsidian 变体。",
       file: "ai-tool-call/states.tsx",
       Demo: AiToolCallStatesDemo,
+      directory: false,
+    },
+    {
+      slug: "pipeline",
+      name: "多步旅行助手串联工具流",
+      description:
+        "连续呈现航班检索（已完成）、酒店核对（执行中）与行程卡生成（排队中）的串联体验。",
+      file: "ai-tool-call/pipeline.tsx",
+      Demo: AiToolCallPipelineDemo,
       directory: false,
     },
   ],

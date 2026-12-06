@@ -2,36 +2,39 @@
 "use client";
 
 /**
- * ModelSelector：紧凑型模型与推理深度浮层选择器。
- * 提供毛玻璃浮层、分组两栏模型列表、思考强度分段控制与联网开关。
+ * ModelSelector：多供应商模型与推理深度浮层选择器。
+ * 集成顶部多供应商筛选栏、1-9 键帽快捷键、离散推理深度滑块与深度思考 / 联网开关。
  */
 
 import { cn } from "@/lib/utils";
 import { Popover } from "@base-ui/react/popover";
 import { cva } from "class-variance-authority";
-import { Brain, Check, ChevronDown, Code2, Eye, Globe, Search, Zap } from "lucide-react";
-import { useState } from "react";
+import { Check, ChevronDown, Globe, HelpCircle, Search, X } from "lucide-react";
+import { type PointerEvent as ReactPointerEvent, useEffect, useRef, useState } from "react";
 
 export const MODEL_SELECTOR_FOCUS_RING =
   "outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset";
 
 export const MODEL_SELECTOR_POPUP_CLASSES =
-  "w-80 origin-(--transform-origin) overflow-hidden rounded-xl border border-solid border-border bg-popover/98 text-popover-foreground shadow-[0_10px_30px_-8px_rgba(0,0,0,0.12),0_2px_6px_-1px_rgba(0,0,0,0.04)] backdrop-blur-xl transition-[transform,opacity] duration-(--ui-duration-normal) ease-(--ui-ease-out) outline-none data-ending-style:-translate-y-1 data-ending-style:scale-[0.97] data-ending-style:opacity-0 data-starting-style:-translate-y-1 data-starting-style:scale-[0.97] data-starting-style:opacity-0 dark:border-white/10 dark:shadow-[0_18px_40px_-10px_rgba(0,0,0,0.65)]";
+  "w-[340px] max-w-[calc(100vw-24px)] origin-(--transform-origin) overflow-hidden rounded-2xl border border-solid border-border/90 bg-popover/98 text-popover-foreground shadow-[0_14px_38px_-10px_rgba(15,23,42,0.16),0_2px_8px_-2px_rgba(15,23,42,0.06)] backdrop-blur-xl transition-[transform,opacity] duration-(--ui-duration-normal) ease-(--ui-ease-out) outline-none data-ending-style:-translate-y-1 data-ending-style:scale-[0.97] data-ending-style:opacity-0 data-starting-style:-translate-y-1 data-starting-style:scale-[0.97] data-starting-style:opacity-0 dark:border-white/12 dark:shadow-[0_22px_48px_-12px_rgba(0,0,0,0.78)]";
+
+export const MODEL_SELECTOR_KEYCAP_CLASSES =
+  "inline-flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-[5px] border border-solid border-border/90 bg-background px-1 font-mono text-[10.5px] font-medium leading-none text-muted-foreground shadow-[0_1px_0_0_rgba(15,23,42,0.08)] dark:border-white/12 dark:bg-white/[0.06] dark:shadow-[0_1px_0_0_rgba(0,0,0,0.45)]";
 
 export const modelSelectorTriggerVariants = cva(
-  `group inline-flex cursor-pointer items-center gap-1.5 border border-solid font-sans font-medium text-foreground select-none transition-[background-color,border-color] duration-(--ui-duration-fast) data-popup-open:border-foreground/20 data-popup-open:bg-accent/60 disabled:pointer-events-none disabled:opacity-50 ${MODEL_SELECTOR_FOCUS_RING}`,
+  `group inline-flex cursor-pointer items-center gap-1.5 border border-solid font-sans font-medium text-foreground select-none transition-[background-color,border-color,transform] duration-(--ui-duration-fast) active:scale-[0.98] data-popup-open:border-foreground/20 data-popup-open:bg-secondary/80 disabled:pointer-events-none disabled:opacity-50 ${MODEL_SELECTOR_FOCUS_RING}`,
   {
     variants: {
       variant: {
-        pill: "rounded-full border-border bg-card shadow-xs hover:border-foreground/20 hover:bg-accent/50 dark:border-white/10 dark:hover:border-white/20",
+        pill: "rounded-full border-border bg-card shadow-xs hover:border-foreground/20 hover:bg-secondary/60 dark:border-white/12 dark:hover:border-white/22",
         ghost:
-          "rounded-lg border-transparent bg-transparent hover:bg-accent/60 data-popup-open:border-border dark:hover:bg-white/8",
+          "rounded-lg border-transparent bg-transparent hover:bg-secondary/70 data-popup-open:border-border/70 dark:hover:bg-white/[0.08]",
         glass:
-          "rounded-full border-border bg-popover/90 shadow-xs backdrop-blur-xl hover:border-foreground/20 dark:border-white/10 dark:bg-popover/80",
+          "rounded-full border-border bg-popover/90 shadow-xs backdrop-blur-xl hover:border-foreground/20 dark:border-white/12 dark:bg-popover/80",
       },
       size: {
-        sm: "h-7 px-2.5 text-xs",
-        md: "h-8 px-3 text-xs",
+        sm: "h-7 px-2 text-xs",
+        md: "h-8 px-2.5 text-xs",
       },
     },
     defaultVariants: {
@@ -40,7 +43,26 @@ export const modelSelectorTriggerVariants = cva(
     },
   },
 );
-export type ReasoningEffort = "fast" | "balanced" | "deep";
+export type ReasoningEffort = "fast" | "balanced" | "deep" | "xhigh" | "max";
+
+export interface EffortLevelOption {
+  value: ReasoningEffort;
+  /** 档位显示名称（如 快速 / 均衡 / 深度 / 超高 / 极致） */
+  label: string;
+  /** 可选高亮色系：默认蓝调，最高档可用 violet 呈现星尘高光 */
+  accent?: "blue" | "violet";
+}
+
+export type ModelProviderId =
+  | "anthropic"
+  | "openai"
+  | "google"
+  | "deepseek"
+  | "xai"
+  | "mistral"
+  | "qwen"
+  | "custom"
+  | (string & {});
 
 export type ModelCapabilityTag = "reasoning" | "vision" | "fast" | "code";
 
@@ -50,57 +72,89 @@ export type ModelSelectorSize = "sm" | "md";
 
 export type ModelSelectorAlign = "start" | "center" | "end";
 
+export type ModelSelectorSide = "top" | "bottom";
+
 export interface ModelOption {
   id: string;
   /** 模型显示名 */
   name: string;
-  /** 模型系列或提供方分组名（如 旗舰系列 / 高速系列） */
+  /** 模型供应商显示名（如 Anthropic / OpenAI / Google / DeepSeek） */
   provider?: string;
-  /** 一句话场景定位 */
+  /** 供应商图标键，省略时自动依据 provider 名称匹配 */
+  providerId?: ModelProviderId;
+  /** 一句话场景定位（悬停或详情展示） */
   description?: string;
   /** 上下文窗口标记（如 200K / 1M） */
   contextWindow?: string;
-  /** 可选短标签（如 "推荐" / "New"） */
+  /** 可选短标签（如 推荐 / New / 开源） */
   badge?: string;
-  /** 可选吞吐或延迟提示（如 "~90 tok/s"） */
+  /** 可选吞吐或延迟提示 */
   speedHint?: string;
   /** 能力徽章标签 */
   capabilities?: ModelCapabilityTag[];
+  /** 是否支持调节推理深度与深度思考，默认 true */
+  supportsReasoning?: boolean;
 }
 
 export interface ModelSelectorValue {
   modelId: string;
+  provider?: string;
   effort: ReasoningEffort;
+  extendedThinking: boolean;
   webSearch: boolean;
 }
 
 export interface ModelSelectorProps {
-  /** 可选模型集合 */
+  /** 可选模型集合（内置 Anthropic / OpenAI / Google / DeepSeek 四大供应商） */
   models?: ModelOption[];
   /** 受控模型 ID */
   modelId?: string;
   /** 非受控默认模型 ID */
   defaultModelId?: string;
-  /** 受控推理强度 */
+  /** 受控推理深度 */
   effort?: ReasoningEffort;
-  /** 非受控默认推理强度 */
+  /** 非受控默认推理深度，默认 balanced */
   defaultEffort?: ReasoningEffort;
-  /** 触发器视觉变体：pill 发丝胶囊、ghost 无框顶栏切换器、glass 毛玻璃胶囊，默认 pill */
+  /** 自定义离散推理深度档位列表 */
+  effortLevels?: EffortLevelOption[];
+  /** 在滑块下方标注「推荐」的目标档位，默认 balanced */
+  recommendedEffort?: ReasoningEffort;
+  /** 推理深度问号气泡说明文本 */
+  effortHelpText?: string;
+  /** 受控深度思考开关 */
+  extendedThinking?: boolean;
+  /** 非受控默认深度思考状态，默认 true */
+  defaultExtendedThinking?: boolean;
+  /** 是否展示深度思考开关，默认 true */
+  showThinkingToggle?: boolean;
+  /** 深度思考开关文案，默认「深度思考」 */
+  thinkingLabel?: string;
+  /** 触发器视觉变体：pill 发丝胶囊、ghost 无框输入栏触发器、glass 毛玻璃胶囊 */
   variant?: ModelSelectorVariant;
   /** 触发器尺寸密度，默认 md */
   size?: ModelSelectorSize;
   /** 浮层水平对齐方式，默认 start */
   align?: ModelSelectorAlign;
-  /** 是否按 provider 字段分组展示模型列表，默认 false */
+  /** 浮层弹出方向，默认 bottom；嵌入输入栏底部时建议设为 top */
+  side?: ModelSelectorSide;
+  /** 当存在多个供应商时是否显示顶部供应商筛选胶囊，默认 true */
+  showProviderTabs?: boolean;
+  /** 是否在列表内按供应商小标题分组展示，默认 false */
   groupByProvider?: boolean;
-  /** 是否在浮层底部展示推理强度切换器，默认 true */
+  /** 是否展示推理深度离散滑块，默认 true（兼容 showEffortSlider） */
   showEffortToggle?: boolean;
-  /** 是否展示联网检索快捷开关，默认 true */
+  /** showEffortToggle 的语义别名 */
+  showEffortSlider?: boolean;
+  /** 是否展示联网检索开关，默认 false */
   showWebSearchToggle?: boolean;
+  /** 受控联网开关状态 */
+  webSearch?: boolean;
   /** 非受控初始联网开关状态，默认 false */
   defaultWebSearch?: boolean;
   /** 是否在浮层顶部启用搜索过滤框，默认 true */
   searchable?: boolean;
+  /** 是否在浮层打开时支持 1-9 数字键快速切换模型，默认 true */
+  enableShortcuts?: boolean;
   /** 任意配置项变更回调 */
   onValueChange?: (next: ModelSelectorValue) => void;
   /** 禁用触发器 */
@@ -108,193 +162,655 @@ export interface ModelSelectorProps {
   className?: string;
   "aria-label"?: string;
 }
-const DEFAULT_MODELS: ModelOption[] = [
-  {
-    id: "pro",
-    name: "Matt Pro 4",
-    provider: "旗舰系列",
-    description: "深度架构推理与复杂智能体任务",
-    contextWindow: "200K",
-    badge: "推荐",
-    capabilities: ["reasoning", "code", "vision"],
-  },
-  {
-    id: "flash",
-    name: "Matt Flash 3",
-    provider: "高速系列",
-    description: "毫秒级首字响应，适合日常高频问答",
-    contextWindow: "1M",
-    speedHint: "极速",
-    capabilities: ["fast", "vision"],
-  },
-  {
-    id: "deep",
-    name: "Matt Reasoner",
-    provider: "推理系列",
-    description: "多步数理验证与长链路规划",
-    contextWindow: "200K",
-    capabilities: ["reasoning", "code"],
-  },
+const DEFAULT_EFFORT_LEVELS: EffortLevelOption[] = [
+  { value: "fast", label: "快速" },
+  { value: "balanced", label: "均衡" },
+  { value: "deep", label: "深度" },
+  { value: "xhigh", label: "超高" },
+  { value: "max", label: "极致", accent: "violet" },
 ];
 
 const EFFORT_LABELS: Record<ReasoningEffort, string> = {
   fast: "快速",
   balanced: "均衡",
   deep: "深度",
+  xhigh: "超高",
+  max: "极致",
 };
 
-const CAP_ICON: Record<ModelCapabilityTag, typeof Brain> = {
-  reasoning: Brain,
-  vision: Eye,
-  fast: Zap,
-  code: Code2,
+const computeEffortMeta = (
+  levels: EffortLevelOption[],
+  value: ReasoningEffort,
+  recommended: ReasoningEffort,
+) => {
+  const activeIdx = Math.max(
+    0,
+    levels.findIndex((item) => item.value === value),
+  );
+  const current = levels[activeIdx] ?? levels[0]!;
+  const maxStep = Math.max(1, levels.length - 1);
+  const ratio = levels.length <= 1 ? 0 : activeIdx / maxStep;
+  const recIdx = levels.findIndex((item) => item.value === recommended);
+  const recRatio = recIdx >= 0 && levels.length > 1 ? recIdx / maxStep : -1;
+  return { activeIdx, current, ratio, recRatio, isViolet: current.accent === "violet" };
 };
 
-const CAP_LABEL: Record<ModelCapabilityTag, string> = {
-  reasoning: "深度推理",
-  vision: "视觉理解",
-  fast: "极速响应",
-  code: "代码专精",
+interface SparkleSpec {
+  x: number;
+  y: number;
+  r: number;
+  p: number;
+}
+
+const SPARKLES: SparkleSpec[] = [
+  { x: 0.32, y: 0.3, r: 0.95, p: 0.2 },
+  { x: 0.44, y: 0.68, r: 1.25, p: 1.1 },
+  { x: 0.55, y: 0.26, r: 1.05, p: 2.0 },
+  { x: 0.66, y: 0.62, r: 1.35, p: 2.9 },
+  { x: 0.75, y: 0.34, r: 1.1, p: 3.8 },
+  { x: 0.84, y: 0.66, r: 1.4, p: 4.7 },
+  { x: 0.91, y: 0.32, r: 1.0, p: 5.5 },
+];
+
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+
+const mixRgba = (
+  a: [number, number, number, number],
+  b: [number, number, number, number],
+  t: number,
+) =>
+  `rgba(${Math.round(lerp(a[0], b[0], t))},${Math.round(lerp(a[1], b[1], t))},${Math.round(
+    lerp(a[2], b[2], t),
+  )},${lerp(a[3], b[3], t).toFixed(3)})`;
+
+const drawGradientFill = (
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  fillW: number,
+  violetMix: number,
+  time: number,
+) => {
+  const grad = ctx.createLinearGradient(0, 0, Math.max(40, fillW), 0);
+  grad.addColorStop(0, mixRgba([59, 130, 246, 0.08], [99, 102, 241, 0.14], violetMix));
+  grad.addColorStop(0.38, mixRgba([96, 165, 250, 0.46], [129, 140, 248, 0.66], violetMix));
+  grad.addColorStop(0.74, mixRgba([59, 130, 246, 0.76], [147, 51, 234, 0.86], violetMix));
+  grad.addColorStop(1, mixRgba([37, 99, 235, 0.92], [168, 85, 247, 0.98], violetMix));
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, fillW, h);
+
+  // 顶部柔和微光流带，增强液态光轨质感
+  const sheenX = ((time * 42) % (w + 90)) - 45;
+  const sheen = ctx.createLinearGradient(sheenX - 36, 0, sheenX + 36, 0);
+  sheen.addColorStop(0, "rgba(255,255,255,0)");
+  sheen.addColorStop(0.5, `rgba(255,255,255,${(0.16 + violetMix * 0.14).toFixed(2)})`);
+  sheen.addColorStop(1, "rgba(255,255,255,0)");
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, 0, fillW, h);
+  ctx.clip();
+  ctx.fillStyle = sheen;
+  ctx.fillRect(0, 0, fillW, h);
+  ctx.restore();
 };
 
+const drawTrackStops = (
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  stops: number,
+  fillW: number,
+) => {
+  const pad = 16;
+  for (let i = 0; i < stops; i += 1) {
+    const t = stops <= 1 ? 0 : i / (stops - 1);
+    const cx = pad + (w - pad * 2) * t;
+    ctx.beginPath();
+    ctx.arc(cx, h / 2, 1.5, 0, Math.PI * 2);
+    ctx.fillStyle = cx < fillW - 14 ? "rgba(255,255,255,0.56)" : "rgba(130,138,154,0.42)";
+    ctx.fill();
+  }
+};
+
+interface EffortSpringState {
+  current: number;
+  velocity: number;
+  violet: number;
+  targetRatio: number;
+  targetViolet: number;
+  dragging: boolean;
+}
+
+const stepEffortSpring = (s: EffortSpringState, dt: number, reduced: boolean) => {
+  if (reduced) {
+    s.current = s.targetRatio;
+    s.velocity = 0;
+    s.violet = s.targetViolet;
+    return true;
+  }
+  if (s.dragging) {
+    s.current += (s.targetRatio - s.current) * Math.min(1, dt * 28);
+    s.velocity = 0;
+    s.violet += (s.targetViolet - s.violet) * Math.min(1, dt * 14);
+    return false;
+  }
+  const accel = (s.targetRatio - s.current) * 320 - s.velocity * 26;
+  s.velocity += accel * dt;
+  s.current += s.velocity * dt;
+  s.violet += (s.targetViolet - s.violet) * Math.min(1, dt * 12);
+  return (
+    Math.abs(s.targetRatio - s.current) < 0.0008 &&
+    Math.abs(s.velocity) < 0.001 &&
+    Math.abs(s.targetViolet - s.violet) < 0.005
+  );
+};
+
+const paintEffortVisual = (
+  track: HTMLDivElement,
+  canvas: HTMLCanvasElement,
+  ctx: CanvasRenderingContext2D,
+  thumb: HTMLSpanElement | null,
+  s: EffortSpringState,
+  stops: number,
+  now: number,
+) => {
+  const rect = track.getBoundingClientRect();
+  const w = Math.max(160, Math.round(rect.width || 280));
+  const h = Math.max(24, Math.round(rect.height || 30));
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+    canvas.width = w * dpr;
+    canvas.height = h * dpr;
+  }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  drawEffortTrackFrame(ctx, w, h, s.current, stops, s.violet, now / 1000);
+  if (!thumb) return;
+  const clamped = Math.max(0, Math.min(1, s.current));
+  const tx = clamped * Math.max(0, w - 32) + 2;
+  thumb.style.transform = `translate3d(${tx.toFixed(2)}px, 0, 0) scale(${s.dragging ? 0.94 : 1})`;
+};
+
+const startEffortVisualLoop = (
+  track: HTMLDivElement,
+  canvas: HTMLCanvasElement,
+  ctx: CanvasRenderingContext2D,
+  thumbRef: { current: HTMLSpanElement | null },
+  springRef: { current: EffortSpringState },
+  stops: number,
+) => {
+  const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+  let raf = 0;
+  let last = performance.now();
+  const renderNow = (now: number) =>
+    paintEffortVisual(track, canvas, ctx, thumbRef.current, springRef.current, stops, now);
+
+  const tick = (now: number) => {
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    const settled = stepEffortSpring(springRef.current, dt, reduced);
+    renderNow(now);
+    if (!reduced && (springRef.current.dragging || !settled || springRef.current.violet > 0.05)) {
+      raf = window.requestAnimationFrame(tick);
+    }
+  };
+  renderNow(last);
+  raf = window.requestAnimationFrame(tick);
+  const ro =
+    typeof ResizeObserver === "function"
+      ? new ResizeObserver(() => renderNow(performance.now()))
+      : null;
+  ro?.observe(track);
+  return () => {
+    window.cancelAnimationFrame(raf);
+    ro?.disconnect();
+  };
+};
+
+const drawEffortTrackFrame = (
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  ratio: number,
+  stops: number,
+  violetMix: number,
+  time: number,
+) => {
+  ctx.clearRect(0, 0, w, h);
+  const clamped = Math.max(0, Math.min(1, ratio));
+  const fillW = Math.max(28, (w - 32) * clamped + 32);
+
+  drawGradientFill(ctx, w, h, fillW, violetMix, time);
+  drawTrackStops(ctx, w, h, stops, fillW);
+
+  if (violetMix <= 0.04) return;
+  for (const s of SPARKLES) {
+    const twinkle = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(time * 2.8 + s.p));
+    const alpha = twinkle * violetMix;
+    const sx = fillW * s.x;
+    const sy = h * s.y + Math.sin(time * 1.4 + s.p) * 0.9;
+    ctx.beginPath();
+    ctx.arc(sx, sy, s.r, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(255,255,255,${alpha.toFixed(2)})`;
+    ctx.fill();
+  }
+};
+const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
+
+interface SpringVisualArgs {
+  trackRef: React.RefObject<HTMLDivElement | null>;
+  canvasRef: React.RefObject<HTMLCanvasElement | null>;
+  thumbRef: React.RefObject<HTMLSpanElement | null>;
+  stops: number;
+  targetRatio: number;
+  targetViolet: number;
+  dragging: boolean;
+}
+
+const useSpringEffortVisual = ({
+  trackRef,
+  canvasRef,
+  thumbRef,
+  stops,
+  targetRatio,
+  targetViolet,
+  dragging,
+}: SpringVisualArgs) => {
+  const springRef = useRef<EffortSpringState>({
+    current: targetRatio,
+    velocity: 0,
+    violet: targetViolet,
+    targetRatio,
+    targetViolet,
+    dragging,
+  });
+
+  useEffect(() => {
+    const s = springRef.current;
+    s.targetRatio = targetRatio;
+    s.targetViolet = targetViolet;
+    s.dragging = dragging;
+
+    const canvas = canvasRef.current;
+    const ctx = canvas?.getContext("2d");
+    const track = trackRef.current;
+    if (!canvas || !ctx || !track) return;
+    return startEffortVisualLoop(track, canvas, ctx, thumbRef, springRef, stops);
+  }, [trackRef, canvasRef, thumbRef, stops, targetRatio, targetViolet, dragging]);
+};
+
+const EffortHelpBadge = ({ helpText }: { helpText: string }) => {
+  const [shown, setShown] = useState(false);
+
+  return (
+    <div className="relative ms-auto flex items-center">
+      <button
+        type="button"
+        aria-label="关于推理深度"
+        aria-expanded={shown}
+        onClick={() => setShown((prev) => !prev)}
+        onMouseEnter={() => setShown(true)}
+        onMouseLeave={() => setShown(false)}
+        onFocus={() => setShown(true)}
+        onBlur={() => setShown(false)}
+        className={cn(
+          `inline-flex size-5 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-muted-foreground transition-colors hover:bg-secondary/80 hover:text-foreground ${MODEL_SELECTOR_FOCUS_RING}`,
+        )}
+      >
+        <HelpCircle aria-hidden="true" className="size-3.5" />
+      </button>
+      {shown && (
+        <div
+          role="tooltip"
+          className="pointer-events-none absolute right-0 bottom-7 z-(--ui-z-tooltip) w-52 rounded-lg border border-solid border-border bg-popover px-2.5 py-2 text-[11px] leading-relaxed text-popover-foreground shadow-lg dark:border-white/12"
+        >
+          {helpText}
+        </div>
+      )}
+    </div>
+  );
+};
+
+const EffortHeader = ({
+  label,
+  isViolet,
+  disabled,
+  helpText,
+}: {
+  label: string;
+  isViolet: boolean;
+  disabled: boolean;
+  helpText: string;
+}) => (
+  <>
+    <div className="flex items-center gap-1.5 text-xs">
+      <span className="text-muted-foreground">推理深度</span>
+      <span
+        className={cn(
+          "font-medium transition-colors duration-(--ui-duration-normal)",
+          isViolet && !disabled ? "text-violet-600 dark:text-violet-400" : "text-foreground",
+        )}
+      >
+        {disabled ? "固定直答" : label}
+      </span>
+      <EffortHelpBadge helpText={helpText} />
+    </div>
+    <div className="-mb-1 flex items-center justify-between text-[11px] text-muted-foreground">
+      <span>更快</span>
+      <span>更强</span>
+    </div>
+  </>
+);
+
+interface EffortTrackProps {
+  levels: EffortLevelOption[];
+  activeIdx: number;
+  label: string;
+  ratio: number;
+  isViolet: boolean;
+  disabled: boolean;
+  onChange: (next: ReasoningEffort) => void;
+}
+
+const useEffortPointerDrag = (p: EffortTrackProps) => {
+  const [dragRatio, setDragRatio] = useState<number | null>(null);
+  const updateFromEvent = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (p.disabled) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const nextRatio = clamp01((e.clientX - rect.left - 16) / Math.max(1, rect.width - 32));
+    setDragRatio(nextRatio);
+    const idx = Math.round(nextRatio * Math.max(0, p.levels.length - 1));
+    const nextVal = p.levels[idx]?.value;
+    if (nextVal && idx !== p.activeIdx) p.onChange(nextVal);
+  };
+  const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (p.disabled) return;
+    e.preventDefault();
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    e.currentTarget
+      .querySelector<HTMLInputElement>("input[type='range']")
+      ?.focus({ preventScroll: true });
+    updateFromEvent(e);
+  };
+  const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (dragRatio !== null) updateFromEvent(e);
+  };
+  const stopDrag = () => setDragRatio(null);
+  return { dragRatio, onPointerDown, onPointerMove, stopDrag };
+};
+
+const EffortHiddenInput = (
+  p: Pick<EffortTrackProps, "levels" | "activeIdx" | "label" | "disabled" | "onChange">,
+) => (
+  <input
+    type="range"
+    aria-label="推理深度"
+    aria-valuetext={p.label}
+    min={0}
+    max={Math.max(0, p.levels.length - 1)}
+    step={1}
+    value={p.activeIdx}
+    disabled={p.disabled}
+    onChange={(event) => {
+      const next = p.levels[Number(event.target.value)]?.value;
+      if (next) p.onChange(next);
+    }}
+    className="pointer-events-none absolute inset-0 m-0 size-full appearance-none opacity-0"
+  />
+);
+
+const trackCursor = (disabled: boolean, dragging: boolean) =>
+  disabled ? "cursor-not-allowed" : dragging ? "cursor-grabbing" : "cursor-grab";
+
+const EffortTrack = (p: EffortTrackProps) => {
+  const trackRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const thumbRef = useRef<HTMLSpanElement>(null);
+  const { dragRatio, onPointerDown, onPointerMove, stopDrag } = useEffortPointerDrag(p);
+  const liveRatio = dragRatio ?? p.ratio;
+  const liveViolet = p.disabled ? 0 : p.isViolet ? 1 : clamp01((liveRatio - 0.72) / 0.28);
+  const isDragging = dragRatio !== null;
+  useSpringEffortVisual({
+    trackRef,
+    canvasRef,
+    thumbRef,
+    stops: p.levels.length,
+    targetRatio: liveRatio,
+    targetViolet: liveViolet,
+    dragging: isDragging,
+  });
+
+  return (
+    <div
+      ref={trackRef}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={stopDrag}
+      onPointerCancel={stopDrag}
+      className={cn(
+        "relative h-[30px] w-full touch-none overflow-hidden rounded-full bg-foreground/[0.06] select-none focus-within:ring-1 focus-within:ring-ring focus-within:ring-inset dark:bg-white/[0.09]",
+        trackCursor(p.disabled, isDragging),
+      )}
+    >
+      <canvas
+        ref={canvasRef}
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 size-full"
+      />
+      <span
+        ref={thumbRef}
+        aria-hidden="true"
+        className={cn(
+          "pointer-events-none absolute inset-y-0.5 left-0 w-7 rounded-full border border-solid border-white/80 bg-background shadow-[0_2px_6px_rgba(15,23,42,0.2),inset_0_1px_0_rgba(255,255,255,0.9)] will-change-transform dark:border-white/35 dark:bg-neutral-100",
+          liveViolet > 0.5 && "shadow-[0_2px_10px_rgba(139,92,246,0.42)]",
+        )}
+      />
+      <EffortHiddenInput {...p} />
+    </div>
+  );
+};
+
+interface EffortSliderProps {
+  levels: EffortLevelOption[];
+  value: ReasoningEffort;
+  recommended?: ReasoningEffort;
+  helpText: string;
+  disabled?: boolean;
+  onChange: (next: ReasoningEffort) => void;
+}
+
+const EffortSliderSection = (p: EffortSliderProps) => {
+  const disabled = p.disabled ?? false;
+  const m = computeEffortMeta(p.levels, p.value, p.recommended ?? "balanced");
+
+  return (
+    <div
+      className={cn(
+        "flex flex-col gap-2 border-t border-solid border-border/80 px-3 pt-2.5 pb-2 dark:border-white/10",
+        disabled && "opacity-55",
+      )}
+    >
+      <EffortHeader
+        label={m.current.label}
+        isViolet={m.isViolet}
+        disabled={disabled}
+        helpText={p.helpText}
+      />
+      <EffortTrack
+        levels={p.levels}
+        activeIdx={m.activeIdx}
+        label={m.current.label}
+        ratio={m.ratio}
+        isViolet={m.isViolet}
+        disabled={disabled}
+        onChange={p.onChange}
+      />
+      {m.recRatio >= 0 && (
+        <div className="relative h-3.5 text-[10.5px] text-muted-foreground/85">
+          <span
+            style={{ left: `calc((100% - 2rem) * ${m.recRatio} + 1rem)` }}
+            className="absolute -translate-x-1/2 whitespace-nowrap"
+          >
+            推荐
+          </span>
+        </div>
+      )}
+    </div>
+  );
+};
 const SearchField = ({ query, onChange }: { query: string; onChange: (next: string) => void }) => (
-  <div className="flex items-center gap-2 border-b border-solid border-border px-3 py-2 dark:border-white/10">
+  <div className="flex items-center gap-2 border-b border-solid border-border/80 px-3 py-2 dark:border-white/10">
     <Search aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
     <input
       type="search"
       aria-label="搜索模型"
       value={query}
-      placeholder="搜索模型、厂商或场景…"
+      placeholder="搜索模型、供应商或能力…"
       onChange={(event) => onChange(event.target.value)}
-      className="h-6 w-full border-0 bg-transparent font-sans text-xs text-foreground outline-none placeholder:text-muted-foreground/75"
+      className="h-5 w-full border-0 bg-transparent font-sans text-xs text-foreground outline-none placeholder:text-muted-foreground/75"
     />
+    {query && (
+      <button
+        type="button"
+        aria-label="清空搜索"
+        onClick={() => onChange("")}
+        className="inline-flex size-4 shrink-0 cursor-pointer items-center justify-center rounded border-0 bg-transparent text-muted-foreground hover:text-foreground"
+      >
+        <X aria-hidden="true" className="size-3" />
+      </button>
+    )}
   </div>
 );
 
-const ModelMetaColumn = ({ item, active }: { item: ModelOption; active: boolean }) => (
-  <div className="flex shrink-0 flex-col items-end gap-1 pt-0.5">
-    <div className="flex items-center gap-1.5">
-      {item.contextWindow && (
-        <span className="font-mono text-[10px] text-muted-foreground tabular-nums">
-          {item.contextWindow}
-        </span>
-      )}
-      <span className="inline-flex size-3.5 items-center justify-center">
-        {active && <Check aria-hidden="true" className="size-3.5 text-foreground" />}
+const ModelRowMeta = ({
+  contextWindow,
+  active,
+  shortcut,
+}: {
+  contextWindow?: string;
+  active: boolean;
+  shortcut?: number;
+}) => (
+  <span className="flex shrink-0 items-center gap-2">
+    {contextWindow && (
+      <span className="font-mono text-[10.5px] text-muted-foreground tabular-nums">
+        {contextWindow}
       </span>
-    </div>
-    {item.capabilities && item.capabilities.length > 0 && (
-      <div className="flex items-center gap-1 text-muted-foreground/80">
-        {item.capabilities.map((cap) => {
-          const Icon = CAP_ICON[cap];
-          return (
-            <span key={cap} title={CAP_LABEL[cap]} className="inline-flex items-center">
-              <Icon aria-hidden="true" className="size-3" />
-            </span>
-          );
-        })}
-      </div>
     )}
-  </div>
+    {active ? (
+      <span className="inline-flex size-[18px] items-center justify-center">
+        <Check aria-hidden="true" className="size-3.5 text-foreground" />
+      </span>
+    ) : shortcut !== undefined ? (
+      <kbd className={MODEL_SELECTOR_KEYCAP_CLASSES}>{shortcut}</kbd>
+    ) : (
+      <span aria-hidden="true" className="inline-flex size-[18px]" />
+    )}
+  </span>
 );
 
 const ModelOptionRow = ({
   item,
   active,
+  shortcut,
+  showProviderIcon,
   onSelect,
 }: {
   item: ModelOption;
   active: boolean;
+  shortcut?: number;
+  showProviderIcon: boolean;
   onSelect: () => void;
 }) => (
-  <li>
-    <button
-      type="button"
-      aria-pressed={active}
-      onClick={onSelect}
-      className={cn(
-        `flex w-full cursor-pointer items-start justify-between gap-3 rounded-lg border border-solid px-2.5 py-2 text-left transition-colors duration-(--ui-duration-fast) ${MODEL_SELECTOR_FOCUS_RING}`,
-        active
-          ? "border-border bg-secondary/80 text-foreground dark:border-white/10 dark:bg-white/10"
-          : "border-transparent bg-transparent hover:bg-accent/55",
+  <button
+    type="button"
+    aria-pressed={active}
+    aria-label={`${item.name}${item.provider ? `（${item.provider}）` : ""}`}
+    title={item.description}
+    onClick={onSelect}
+    className={cn(
+      `flex min-h-8 w-full cursor-pointer items-center justify-between gap-2 rounded-lg border-0 px-2 py-1.5 text-left font-sans transition-colors duration-(--ui-duration-fast) select-none ${MODEL_SELECTOR_FOCUS_RING}`,
+      active
+        ? "bg-secondary/90 text-foreground dark:bg-white/[0.1]"
+        : "bg-transparent text-foreground hover:bg-secondary/65 dark:hover:bg-white/[0.06]",
+    )}
+  >
+    <span className="flex min-w-0 flex-1 items-center gap-2">
+      {showProviderIcon && (
+        <ProviderMark
+          providerId={resolveProviderId(item)}
+          className={cn("size-3.5", active ? "text-foreground" : "text-muted-foreground")}
+        />
       )}
-    >
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-1.5">
-          <span className="truncate font-sans text-xs font-medium text-foreground">
-            {item.name}
-          </span>
-          {item.badge && (
-            <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 font-mono text-[10px] font-medium text-muted-foreground dark:bg-white/10">
-              {item.badge}
-            </span>
-          )}
-        </div>
-        {item.description && (
-          <p className="m-0 mt-0.5 truncate font-sans text-[11px] leading-snug text-muted-foreground">
-            {item.description}
-            {item.speedHint ? ` · ${item.speedHint}` : ""}
-          </p>
-        )}
-      </div>
-      <ModelMetaColumn item={item} active={active} />
-    </button>
-  </li>
+      <span className="truncate text-[13px] font-medium">{item.name}</span>
+      {item.badge && (
+        <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] font-normal text-muted-foreground dark:bg-white/10">
+          {item.badge}
+        </span>
+      )}
+    </span>
+    <ModelRowMeta contextWindow={item.contextWindow} active={active} shortcut={shortcut} />
+  </button>
 );
 
 const groupModelsByProvider = (models: ModelOption[]) => {
-  const map = new Map<string, ModelOption[]>();
-  for (const item of models) {
+  const map = new Map<string, { item: ModelOption; idx: number }[]>();
+  models.forEach((item, idx) => {
     const key = item.provider ?? "其他模型";
     const list = map.get(key) ?? [];
-    list.push(item);
+    list.push({ item, idx });
     map.set(key, list);
-  }
+  });
   return Array.from(map.entries());
 };
 
 const GroupedModelList = ({
   models,
   selectedId,
+  shortcutFor,
   onSelect,
 }: {
   models: ModelOption[];
   selectedId: string;
+  shortcutFor: (idx: number) => number | undefined;
   onSelect: (id: string) => void;
 }) => (
-  <div
-    aria-label="按厂商分组的可用模型"
-    className="flex max-h-64 flex-col gap-2 overflow-y-auto p-1.5"
+  <fieldset
+    aria-label="按供应商分组的可用模型"
+    className="m-0 flex max-h-[280px] flex-col gap-2 overflow-y-auto border-0 p-1.5"
   >
-    {groupModelsByProvider(models).map(([provider, group]) => (
+    {groupModelsByProvider(models).map(([provider, entries]) => (
       <div key={provider} className="flex flex-col gap-0.5">
-        <span className="px-2.5 pt-1 font-mono text-[10px] font-medium tracking-wider text-muted-foreground uppercase">
+        <span className="px-2 pt-1 font-mono text-[10px] font-medium tracking-wider text-muted-foreground uppercase">
           {provider}
         </span>
-        <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
-          {group.map((item) => (
-            <ModelOptionRow
-              key={item.id}
-              item={item}
-              active={item.id === selectedId}
-              onSelect={() => onSelect(item.id)}
-            />
-          ))}
-        </ul>
+        {entries.map(({ item, idx }) => (
+          <ModelOptionRow
+            key={item.id}
+            item={item}
+            active={item.id === selectedId}
+            shortcut={shortcutFor(idx)}
+            showProviderIcon={false}
+            onSelect={() => onSelect(item.id)}
+          />
+        ))}
       </div>
     ))}
-  </div>
+  </fieldset>
 );
 
 const ModelOptionList = ({
   models,
   selectedId,
   groupByProvider,
+  enableShortcuts,
+  showProviderIcons,
   onSelect,
 }: {
   models: ModelOption[];
   selectedId: string;
   groupByProvider: boolean;
+  enableShortcuts: boolean;
+  showProviderIcons: boolean;
   onSelect: (id: string) => void;
 }) => {
   if (models.length === 0) {
@@ -302,182 +818,540 @@ const ModelOptionList = ({
       <p className="m-0 px-3 py-5 text-center text-xs text-muted-foreground">没有匹配的模型</p>
     );
   }
+  const shortcutFor = (idx: number) => (enableShortcuts && idx < 9 ? idx + 1 : undefined);
   if (groupByProvider) {
-    return <GroupedModelList models={models} selectedId={selectedId} onSelect={onSelect} />;
+    return (
+      <GroupedModelList
+        models={models}
+        selectedId={selectedId}
+        shortcutFor={shortcutFor}
+        onSelect={onSelect}
+      />
+    );
   }
   return (
-    <ul
+    <fieldset
       aria-label="可用模型列表"
-      className="m-0 flex max-h-64 list-none flex-col gap-0.5 overflow-y-auto p-1.5"
+      className="m-0 flex max-h-[280px] flex-col gap-0.5 overflow-y-auto border-0 p-1.5"
     >
-      {models.map((item) => (
+      {models.map((item, idx) => (
         <ModelOptionRow
           key={item.id}
           item={item}
           active={item.id === selectedId}
+          shortcut={shortcutFor(idx)}
+          showProviderIcon={showProviderIcons}
           onSelect={() => onSelect(item.id)}
         />
       ))}
-    </ul>
+    </fieldset>
   );
 };
 
-const EffortSegment = ({
-  effort,
-  onSelect,
+const SwitchRow = ({
+  label,
+  checked,
+  disabled,
+  icon,
+  onToggle,
 }: {
-  effort: ReasoningEffort;
-  onSelect: (next: ReasoningEffort) => void;
+  label: string;
+  checked: boolean;
+  disabled?: boolean;
+  icon?: React.ReactNode;
+  onToggle: () => void;
 }) => (
-  <fieldset className="m-0 inline-flex items-center gap-0.5 rounded-lg border border-solid border-border bg-muted/75 p-0.5 dark:border-white/10 dark:bg-white/6">
-    <legend className="sr-only">思考强度</legend>
-    {(["fast", "balanced", "deep"] as const).map((level) => (
-      <button
-        key={level}
-        type="button"
-        aria-pressed={effort === level}
-        onClick={() => onSelect(level)}
+  <div
+    className={cn(
+      "flex items-center justify-between gap-3 px-3 py-2",
+      disabled && "pointer-events-none opacity-50",
+    )}
+  >
+    <span className="inline-flex items-center gap-1.5 text-[13px] text-foreground">
+      {icon}
+      <span>{label}</span>
+    </span>
+    <button
+      type="button"
+      role="switch"
+      aria-label={label}
+      aria-checked={checked}
+      disabled={disabled}
+      onClick={onToggle}
+      className={cn(
+        `relative inline-flex h-[18px] w-8 shrink-0 cursor-pointer items-center rounded-full border-0 p-0.5 transition-colors duration-(--ui-duration-normal) ${MODEL_SELECTOR_FOCUS_RING}`,
+        checked ? "bg-foreground" : "bg-foreground/18 dark:bg-white/22",
+      )}
+    >
+      <span
+        aria-hidden="true"
         className={cn(
-          `cursor-pointer rounded-md border border-solid border-transparent px-2 py-0.5 font-sans text-[11px] font-medium transition-colors duration-(--ui-duration-fast) ${MODEL_SELECTOR_FOCUS_RING}`,
-          effort === level
-            ? "border-border bg-card text-foreground shadow-xs dark:border-white/12 dark:bg-card"
-            : "bg-transparent text-muted-foreground hover:text-foreground",
+          "block size-3.5 rounded-full bg-background shadow-xs transition-transform duration-(--ui-duration-normal)",
+          checked ? "translate-x-3.5" : "translate-x-0",
         )}
-      >
-        {EFFORT_LABELS[level]}
-      </button>
-    ))}
-  </fieldset>
+      />
+    </button>
+  </div>
 );
 
-const SelectorFooter = ({
-  showEffort,
-  effort,
-  onEffortChange,
+const SelectorFooterSwitches = ({
+  showThinking,
+  thinkingLabel,
+  extendedThinking,
+  thinkingDisabled,
+  onThinkingToggle,
   showWebSearch,
   webSearch,
   onWebSearchToggle,
 }: {
-  showEffort: boolean;
-  effort: ReasoningEffort;
-  onEffortChange: (next: ReasoningEffort) => void;
+  showThinking: boolean;
+  thinkingLabel: string;
+  extendedThinking: boolean;
+  thinkingDisabled: boolean;
+  onThinkingToggle: () => void;
   showWebSearch: boolean;
   webSearch: boolean;
   onWebSearchToggle: () => void;
 }) => (
-  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-solid border-border bg-muted/40 px-2.5 py-2 dark:border-white/10 dark:bg-white/4">
-    {showEffort && <EffortSegment effort={effort} onSelect={onEffortChange} />}
+  <div className="divide-y divide-border/70 border-t border-solid border-border/80 dark:divide-white/8 dark:border-white/10">
+    {showThinking && (
+      <SwitchRow
+        label={thinkingLabel}
+        checked={extendedThinking && !thinkingDisabled}
+        disabled={thinkingDisabled}
+        onToggle={onThinkingToggle}
+      />
+    )}
     {showWebSearch && (
-      <button
-        type="button"
-        aria-pressed={webSearch}
-        onClick={onWebSearchToggle}
-        className={cn(
-          `inline-flex h-7 cursor-pointer items-center gap-1 rounded-lg border border-solid px-2.5 font-sans text-[11px] font-medium transition-colors duration-(--ui-duration-fast) ${MODEL_SELECTOR_FOCUS_RING}`,
-          webSearch
-            ? "border-primary bg-primary text-primary-foreground shadow-xs"
-            : "border-border bg-card text-muted-foreground hover:border-foreground/20 hover:text-foreground dark:border-white/10",
-        )}
-      >
-        <Globe aria-hidden="true" className="size-3" />
-        <span>联网</span>
-      </button>
+      <SwitchRow
+        label="联网检索"
+        checked={webSearch}
+        icon={<Globe aria-hidden="true" className="size-3.5 text-muted-foreground" />}
+        onToggle={onWebSearchToggle}
+      />
     )}
   </div>
 );
-const filterModels = (models: ModelOption[], query: string) => {
+const DEFAULT_MODELS: ModelOption[] = [
+  {
+    id: "claude-sonnet-4-5",
+    name: "Claude Sonnet 4.5",
+    provider: "Anthropic",
+    providerId: "anthropic",
+    description: "日常工程编码与多步 Agent 任务主力模型",
+    contextWindow: "200K",
+    badge: "推荐",
+    capabilities: ["reasoning", "code", "vision"],
+  },
+  {
+    id: "claude-opus-4-1",
+    name: "Claude Opus 4.1",
+    provider: "Anthropic",
+    providerId: "anthropic",
+    description: "复杂架构推演与深度代码审查旗舰模型",
+    contextWindow: "200K",
+    capabilities: ["reasoning", "code"],
+  },
+  {
+    id: "gpt-5",
+    name: "GPT-5",
+    provider: "OpenAI",
+    providerId: "openai",
+    description: "全能通用推理与多模态工具编排模型",
+    contextWindow: "400K",
+    badge: "New",
+    capabilities: ["reasoning", "code", "vision"],
+  },
+  {
+    id: "gpt-5-mini",
+    name: "GPT-5 Mini",
+    provider: "OpenAI",
+    providerId: "openai",
+    description: "高性价比轻量推理，适合高频交互",
+    contextWindow: "400K",
+    speedHint: "极速",
+    capabilities: ["fast", "code"],
+  },
+  {
+    id: "gemini-2.5-pro",
+    name: "Gemini 2.5 Pro",
+    provider: "Google",
+    providerId: "google",
+    description: "超长上下文仓库检索与多模态分析",
+    contextWindow: "1M",
+    capabilities: ["reasoning", "vision", "code"],
+  },
+  {
+    id: "gemini-2.5-flash",
+    name: "Gemini 2.5 Flash",
+    provider: "Google",
+    providerId: "google",
+    description: "百万级上下文高速响应模型",
+    contextWindow: "1M",
+    speedHint: "极速",
+    capabilities: ["fast", "vision"],
+  },
+  {
+    id: "deepseek-r1",
+    name: "DeepSeek R1",
+    provider: "DeepSeek",
+    providerId: "deepseek",
+    description: "开源强化学习深度推理与数学验证",
+    contextWindow: "128K",
+    badge: "开源",
+    capabilities: ["reasoning", "code"],
+  },
+  {
+    id: "deepseek-v3",
+    name: "DeepSeek V3",
+    provider: "DeepSeek",
+    providerId: "deepseek",
+    description: "高吞吐固定直答模型，低延迟输出",
+    contextWindow: "128K",
+    capabilities: ["fast", "code"],
+    supportsReasoning: false,
+  },
+];
+
+const PROVIDER_KEYWORDS: [string, ModelProviderId][] = [
+  ["anthropic", "anthropic"],
+  ["claude", "anthropic"],
+  ["openai", "openai"],
+  ["gpt", "openai"],
+  ["google", "google"],
+  ["gemini", "google"],
+  ["deepseek", "deepseek"],
+  ["xai", "xai"],
+  ["grok", "xai"],
+  ["mistral", "mistral"],
+  ["qwen", "qwen"],
+];
+
+const resolveProviderId = (
+  model: Pick<ModelOption, "provider" | "providerId">,
+): ModelProviderId => {
+  if (model.providerId) return model.providerId;
+  const raw = (model.provider ?? "").toLowerCase();
+  for (const [kw, id] of PROVIDER_KEYWORDS) {
+    if (raw.includes(kw)) return id;
+  }
+  return "custom";
+};
+
+const PROVIDER_PATHS: Record<string, string> = {
+  anthropic: "M5.4 13L8.2 3h1.6L12.6 13h-1.7l-.6-2.3H6.7L6.1 13H5.4zm2-3.7h2.2L8.5 5.2 7.4 9.3z",
+  openai:
+    "M8 1.8a3.2 3.2 0 0 1 2.9 1.8 3.2 3.2 0 0 1 3.1 3.9 3.2 3.2 0 0 1-1.3 4.3 3.2 3.2 0 0 1-4.7 2.4 3.2 3.2 0 0 1-4.7-2.4A3.2 3.2 0 0 1 2 7.5a3.2 3.2 0 0 1 3.1-3.9A3.2 3.2 0 0 1 8 1.8zm0 3.7L5.8 6.8v2.4L8 10.5l2.2-1.3V6.8L8 5.5z",
+  google: "M8 1.6c.4 3.4 3 6 6.4 6.4-3.4.4-6 3-6.4 6.4-.4-3.4-3-6-6.4-6.4 3.4-.4 6-3 6.4-6.4z",
+  deepseek:
+    "M2.4 8.6c1.4-2.8 3.6-4.2 6.2-4.2 2.4 0 4.3 1.4 5 3.6-1.4 2.4-3.6 3.6-6.2 3.6-2 0-3.7-.9-5-3zm5.8-1.9a1.4 1.4 0 1 0 0 2.8 1.4 1.4 0 0 0 0-2.8z",
+  xai: "M3 2.5h2.2l3.1 4.4 3.2-4.4H13.6L9.4 8l4.4 5.5h-2.2l-3.3-4.3-3.4 4.3H2.8L7.2 8 3 2.5z",
+  mistral: "M2.5 3h2.5v2.5H7.5V8H8.5V5.5H11V3h2.5v10H11V8.5H9.2V11H6.8V8.5H5V13H2.5V3z",
+  qwen: "M8 2l5.2 3v6L8 14l-5.2-3V5L8 2zm0 2.6L5.1 6.3v3.4L8 11.4l2.9-1.7V6.3L8 4.6z",
+  custom: "M4 3h8a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zm2 3v4h4V6H6z",
+};
+
+const ProviderMark = ({
+  providerId,
+  className,
+}: {
+  providerId: ModelProviderId;
+  className?: string;
+}) => (
+  <svg
+    aria-hidden="true"
+    viewBox="0 0 16 16"
+    fill="currentColor"
+    className={cn("size-3.5 shrink-0", className)}
+  >
+    <path d={PROVIDER_PATHS[providerId] ?? PROVIDER_PATHS.custom} />
+  </svg>
+);
+
+interface ProviderSummary {
+  name: string;
+  providerId: string;
+  count: number;
+}
+
+const extractProviders = (models: ModelOption[]): ProviderSummary[] => {
+  const map = new Map<string, ProviderSummary>();
+  for (const m of models) {
+    if (!m.provider) continue;
+    const prev = map.get(m.provider);
+    if (prev) {
+      prev.count += 1;
+    } else {
+      map.set(m.provider, { name: m.provider, providerId: resolveProviderId(m), count: 1 });
+    }
+  }
+  return Array.from(map.values());
+};
+
+const ProviderTabStrip = ({
+  providers,
+  activeProvider,
+  onSelect,
+}: {
+  providers: ProviderSummary[];
+  activeProvider: string;
+  onSelect: (provider: string) => void;
+}) => (
+  <fieldset
+    aria-label="按供应商筛选"
+    className="m-0 flex flex-wrap items-center gap-1 border-0 border-b border-solid border-border/80 px-2 py-1.5 dark:border-white/10"
+  >
+    <button
+      type="button"
+      aria-pressed={activeProvider === "all"}
+      onClick={() => onSelect("all")}
+      className={cn(
+        `inline-flex h-6 shrink-0 cursor-pointer items-center rounded-md border border-solid px-1.5 font-sans text-[11px] font-medium transition-colors ${MODEL_SELECTOR_FOCUS_RING}`,
+        activeProvider === "all"
+          ? "border-foreground/15 bg-foreground text-background"
+          : "border-transparent bg-transparent text-muted-foreground hover:bg-secondary/75 hover:text-foreground",
+      )}
+    >
+      全部
+    </button>
+    {providers.map((p) => {
+      const active = activeProvider === p.name;
+      return (
+        <button
+          key={p.name}
+          type="button"
+          aria-pressed={active}
+          onClick={() => onSelect(p.name)}
+          className={cn(
+            `inline-flex h-6 shrink-0 cursor-pointer items-center gap-1 rounded-md border border-solid px-1.5 font-sans text-[11px] font-medium transition-colors ${MODEL_SELECTOR_FOCUS_RING}`,
+            active
+              ? "border-foreground/15 bg-foreground text-background"
+              : "border-transparent bg-transparent text-muted-foreground hover:bg-secondary/75 hover:text-foreground",
+          )}
+        >
+          <ProviderMark providerId={p.providerId} className="size-3 opacity-85" />
+          <span>{p.name}</span>
+        </button>
+      );
+    })}
+  </fieldset>
+);
+const DEFAULT_HELP_TEXT = "模型在回答前的思考时长，档位越高推理越深入，但响应耗时相应增加。";
+const IGNORED_TAGS = new Set(["INPUT", "TEXTAREA", "SELECT"]);
+
+const filterModels = (models: ModelOption[], provider: string, query: string) => {
+  const byProvider = provider === "all" ? models : models.filter((m) => m.provider === provider);
   const kw = query.trim().toLowerCase();
-  if (!kw) return models;
-  return models.filter((m) =>
-    `${m.name} ${m.provider ?? ""} ${m.description ?? ""}`.toLowerCase().includes(kw),
+  if (!kw) return byProvider;
+  return byProvider.filter((m) =>
+    `${m.name} ${m.provider ?? ""} ${m.description ?? ""} ${(m.capabilities ?? []).join(" ")}`
+      .toLowerCase()
+      .includes(kw),
   );
 };
 
-const findModelName = (models: ModelOption[], modelId: string) =>
-  (models.find((m) => m.id === modelId) ?? models[0])?.name ?? "Model";
+const isShortcutTarget = (event: KeyboardEvent) => {
+  if (event.metaKey || event.ctrlKey || event.altKey) return false;
+  const tag = (event.target as HTMLElement | null)?.tagName ?? "";
+  return !IGNORED_TAGS.has(tag) && event.key >= "1" && event.key <= "9";
+};
+
+const useShortcutListener = (
+  enabled: boolean,
+  filtered: ModelOption[],
+  onPick: (id: string) => void,
+) => {
+  useEffect(() => {
+    if (!enabled) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!isShortcutTarget(event)) return;
+      const target = filtered[Number(event.key) - 1];
+      if (!target) return;
+      event.preventDefault();
+      onPick(target.id);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [enabled, filtered, onPick]);
+};
+
+function useControlled<T>(controlled: T | undefined, fallback: T) {
+  const [inner, setInner] = useState<T>(fallback);
+  return [
+    controlled ?? inner,
+    (next: T) => {
+      if (controlled === undefined) setInner(next);
+    },
+  ] as const;
+}
+
+const useSelectorValues = (props: ModelSelectorProps, models: ModelOption[]) => {
+  const [rawId, setInnerModel] = useControlled(
+    props.modelId,
+    props.defaultModelId ?? models[0]?.id ?? "",
+  );
+  const [effort, setInnerEffort] = useControlled<ReasoningEffort>(
+    props.effort,
+    props.defaultEffort ?? "balanced",
+  );
+  const [extendedThinking, setInnerThinking] = useControlled(
+    props.extendedThinking,
+    props.defaultExtendedThinking ?? true,
+  );
+  const [webSearch, setInnerWeb] = useControlled(props.webSearch, props.defaultWebSearch ?? false);
+  const currentModel = models.find((m) => m.id === rawId) ?? models[0];
+  const modelId = currentModel?.id ?? rawId;
+
+  const emit = (mId: string, e: ReasoningEffort, th: boolean, w: boolean) =>
+    props.onValueChange?.({
+      modelId: mId,
+      provider: models.find((item) => item.id === mId)?.provider,
+      effort: e,
+      extendedThinking: th,
+      webSearch: w,
+    });
+
+  return {
+    modelId,
+    currentModel,
+    effort,
+    extendedThinking,
+    webSearch,
+    setModel: (next: string) => {
+      setInnerModel(next);
+      emit(next, effort, extendedThinking, webSearch);
+    },
+    setEffort: (next: ReasoningEffort) => {
+      setInnerEffort(next);
+      emit(modelId, next, extendedThinking, webSearch);
+    },
+    toggleThinking: () => {
+      setInnerThinking(!extendedThinking);
+      emit(modelId, effort, !extendedThinking, webSearch);
+    },
+    toggleWeb: () => {
+      setInnerWeb(!webSearch);
+      emit(modelId, effort, extendedThinking, !webSearch);
+    },
+  };
+};
 
 const useSelectorState = (props: ModelSelectorProps) => {
   const models = props.models ?? DEFAULT_MODELS;
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const [innerModel, setInnerModel] = useState(props.defaultModelId ?? models[0]?.id ?? "pro");
-  const [innerEffort, setInnerEffort] = useState<ReasoningEffort>(
-    props.defaultEffort ?? "balanced",
-  );
-  const [webSearch, setWebSearch] = useState(props.defaultWebSearch ?? false);
-
-  const modelId = props.modelId ?? innerModel;
-  const effort = props.effort ?? innerEffort;
-  const emit = (m: string, e: ReasoningEffort, w: boolean) =>
-    props.onValueChange?.({ modelId: m, effort: e, webSearch: w });
+  const [activeProvider, setActiveProvider] = useState("all");
+  const v = useSelectorValues(props, models);
 
   return {
+    ...v,
     open,
     query,
     setQuery,
-    modelId,
-    effort,
-    webSearch,
-    filtered: filterModels(models, query),
-    modelName: findModelName(models, modelId),
+    activeProvider,
+    setActiveProvider,
+    providers: extractProviders(models),
+    filtered: filterModels(models, activeProvider, query),
     handleOpenChange: (next: boolean) => {
       setOpen(next);
       if (!next) setQuery("");
     },
-    selectModel: (nextModel: string) => {
-      if (props.modelId === undefined) setInnerModel(nextModel);
-      emit(nextModel, effort, webSearch);
-      setOpen(false);
-      setQuery("");
-    },
-    selectEffort: (nextEffort: ReasoningEffort) => {
-      if (props.effort === undefined) setInnerEffort(nextEffort);
-      emit(modelId, nextEffort, webSearch);
-    },
-    toggleWeb: () => {
-      const nextWeb = !webSearch;
-      setWebSearch(nextWeb);
-      emit(modelId, effort, nextWeb);
+    selectModel: (nextModel: string, closeOnPick: boolean) => {
+      v.setModel(nextModel);
+      if (closeOnPick) {
+        setOpen(false);
+        setQuery("");
+      }
     },
   };
 };
 
-const TriggerLabel = ({
-  modelName,
-  showEffort,
-  effort,
-  webSearch,
-  hasCustomAria,
-}: {
+const resolveTriggerUi = (p: ModelSelectorProps) => ({
+  variant: p.variant ?? "pill",
+  size: p.size ?? "md",
+  align: p.align ?? "start",
+  side: p.side ?? "bottom",
+});
+
+const resolveFeatureUi = (p: ModelSelectorProps) => ({
+  showProviderTabs: p.showProviderTabs ?? true,
+  groupByProvider: p.groupByProvider ?? false,
+  showEffort: p.showEffortSlider ?? p.showEffortToggle ?? true,
+  showThinking: p.showThinkingToggle ?? true,
+  showWebSearch: p.showWebSearchToggle ?? false,
+  searchable: p.searchable ?? true,
+  enableShortcuts: p.enableShortcuts ?? true,
+});
+
+const resolveSelectorUi = (p: ModelSelectorProps) => ({
+  ...resolveTriggerUi(p),
+  ...resolveFeatureUi(p),
+  effortLevels: p.effortLevels ?? DEFAULT_EFFORT_LEVELS,
+  recommendedEffort: p.recommendedEffort ?? "balanced",
+  effortHelpText: p.effortHelpText ?? DEFAULT_HELP_TEXT,
+  thinkingLabel: p.thinkingLabel ?? "深度思考",
+});
+interface TriggerLabelProps {
+  providerId?: string;
   modelName: string;
-  showEffort: boolean;
-  effort: ReasoningEffort;
+  effortTag?: string;
   webSearch: boolean;
+  showChevron: boolean;
   hasCustomAria: boolean;
-}) => (
+}
+
+const TriggerLabel = (p: TriggerLabelProps) => (
   <>
-    {!hasCustomAria && <span className="sr-only">选择模型：</span>}
-    <span className="max-w-36 truncate">{modelName}</span>
-    {showEffort && (
-      <span className="font-normal text-muted-foreground">· {EFFORT_LABELS[effort]}</span>
+    {!p.hasCustomAria && <span className="sr-only">选择模型：</span>}
+    {p.providerId && (
+      <ProviderMark providerId={p.providerId} className="size-3.5 text-muted-foreground" />
     )}
-    {webSearch && <Globe aria-hidden="true" className="size-3 shrink-0 text-muted-foreground" />}
-    <ChevronDown
-      aria-hidden="true"
-      className="size-3.5 shrink-0 text-muted-foreground transition-transform duration-(--ui-duration-fast) group-data-popup-open:rotate-180"
-    />
+    <span className="max-w-36 truncate">{p.modelName}</span>
+    {p.effortTag && <span className="font-normal text-muted-foreground">{p.effortTag}</span>}
+    {p.webSearch && <Globe aria-hidden="true" className="size-3 shrink-0 text-muted-foreground" />}
+    {p.showChevron && (
+      <ChevronDown
+        aria-hidden="true"
+        className="size-3 shrink-0 text-muted-foreground transition-transform duration-(--ui-duration-fast) group-data-popup-open:rotate-180"
+      />
+    )}
   </>
 );
 
-const resolveSelectorUi = (props: ModelSelectorProps) => ({
-  variant: props.variant ?? "pill",
-  size: props.size ?? "md",
-  align: props.align ?? "start",
-  showEffort: props.showEffortToggle ?? true,
-  showWebSearch: props.showWebSearchToggle ?? true,
-  searchable: props.searchable ?? true,
-  groupByProvider: props.groupByProvider ?? false,
-});
+const SelectorPopupFooter = ({
+  s,
+  ui,
+  reasoningDisabled,
+}: {
+  s: ReturnType<typeof useSelectorState>;
+  ui: ReturnType<typeof resolveSelectorUi>;
+  reasoningDisabled: boolean;
+}) => (
+  <>
+    {ui.showEffort && (
+      <EffortSliderSection
+        levels={ui.effortLevels}
+        value={s.effort}
+        recommended={ui.recommendedEffort}
+        helpText={ui.effortHelpText}
+        disabled={reasoningDisabled}
+        onChange={s.setEffort}
+      />
+    )}
+    {(ui.showThinking || ui.showWebSearch) && (
+      <SelectorFooterSwitches
+        showThinking={ui.showThinking}
+        thinkingLabel={ui.thinkingLabel}
+        extendedThinking={s.extendedThinking}
+        thinkingDisabled={reasoningDisabled}
+        onThinkingToggle={s.toggleThinking}
+        showWebSearch={ui.showWebSearch}
+        webSearch={s.webSearch}
+        onWebSearchToggle={s.toggleWeb}
+      />
+    )}
+  </>
+);
 
 const SelectorPopupContent = ({
   s,
@@ -485,31 +1359,64 @@ const SelectorPopupContent = ({
 }: {
   s: ReturnType<typeof useSelectorState>;
   ui: ReturnType<typeof resolveSelectorUi>;
-}) => (
-  <Popover.Popup className={MODEL_SELECTOR_POPUP_CLASSES}>
-    {ui.searchable && <SearchField query={s.query} onChange={s.setQuery} />}
-    <ModelOptionList
-      models={s.filtered}
-      selectedId={s.modelId}
-      groupByProvider={ui.groupByProvider}
-      onSelect={s.selectModel}
-    />
-    {(ui.showEffort || ui.showWebSearch) && (
-      <SelectorFooter
-        showEffort={ui.showEffort}
-        effort={s.effort}
-        onEffortChange={s.selectEffort}
-        showWebSearch={ui.showWebSearch}
-        webSearch={s.webSearch}
-        onWebSearchToggle={s.toggleWeb}
+}) => {
+  const multiProvider = s.providers.length > 1;
+  const closeOnPick = !ui.showEffort && !ui.showThinking && !ui.showWebSearch;
+
+  return (
+    <Popover.Popup data-slot="model-selector-popup" className={MODEL_SELECTOR_POPUP_CLASSES}>
+      {ui.searchable && <SearchField query={s.query} onChange={s.setQuery} />}
+      {ui.showProviderTabs && multiProvider && (
+        <ProviderTabStrip
+          providers={s.providers}
+          activeProvider={s.activeProvider}
+          onSelect={s.setActiveProvider}
+        />
+      )}
+      <ModelOptionList
+        models={s.filtered}
+        selectedId={s.modelId}
+        groupByProvider={ui.groupByProvider && s.activeProvider === "all"}
+        enableShortcuts={ui.enableShortcuts}
+        showProviderIcons={multiProvider && s.activeProvider === "all"}
+        onSelect={(id) => s.selectModel(id, closeOnPick)}
       />
-    )}
-  </Popover.Popup>
-);
+      <SelectorPopupFooter
+        s={s}
+        ui={ui}
+        reasoningDisabled={s.currentModel?.supportsReasoning === false}
+      />
+    </Popover.Popup>
+  );
+};
+
+const findEffortLabel = (
+  levels: ReturnType<typeof resolveSelectorUi>["effortLevels"],
+  effort: ReturnType<typeof useSelectorState>["effort"],
+) => levels.find((lvl) => lvl.value === effort)?.label ?? EFFORT_LABELS[effort];
+
+const resolveTriggerMeta = (
+  s: ReturnType<typeof useSelectorState>,
+  ui: ReturnType<typeof resolveSelectorUi>,
+) => {
+  const model = s.currentModel;
+  const effortLabel = findEffortLabel(ui.effortLevels, s.effort);
+  const canReason = !model || model.supportsReasoning !== false;
+  return {
+    providerId: model && model.provider ? resolveProviderId(model) : undefined,
+    modelName: model ? model.name : "Model",
+    effortTag: ui.showEffort && canReason ? effortLabel : undefined,
+    webSearch: ui.showWebSearch && s.webSearch,
+    showChevron: ui.variant !== "ghost",
+  };
+};
 
 export const ModelSelector = (props: ModelSelectorProps) => {
   const s = useSelectorState(props);
   const ui = resolveSelectorUi(props);
+  const trigger = resolveTriggerMeta(s, ui);
+
+  useShortcutListener(s.open && ui.enableShortcuts, s.filtered, (id) => s.selectModel(id, false));
 
   return (
     <Popover.Root open={s.open} onOpenChange={s.handleOpenChange}>
@@ -523,17 +1430,13 @@ export const ModelSelector = (props: ModelSelectorProps) => {
           props.className,
         )}
       >
-        <TriggerLabel
-          modelName={s.modelName}
-          showEffort={ui.showEffort}
-          effort={s.effort}
-          webSearch={ui.showWebSearch && s.webSearch}
-          hasCustomAria={Boolean(props["aria-label"])}
-        />
+        <TriggerLabel {...trigger} hasCustomAria={Boolean(props["aria-label"])} />
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner
+          side={ui.side}
           sideOffset={8}
+          collisionPadding={16}
           align={ui.align}
           className="z-(--ui-z-popover) outline-none"
         >

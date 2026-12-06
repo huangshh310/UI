@@ -1,5 +1,6 @@
 import AiCitationApiDemo from "@/demos/ai-citation/api";
 import AiCitationBasicDemo from "@/demos/ai-citation/basic";
+import AiCitationInlineDemo from "@/demos/ai-citation/inline";
 import type { ComponentDoc } from "./registry.types";
 
 export const AI_CITATION_DOC: ComponentDoc = {
@@ -31,6 +32,14 @@ export function Example() {
       description: '使用 variant="popover" 精简角标为数字胶囊，聚焦多源文档摘录预览。',
       file: "ai-citation/api.tsx",
       Demo: AiCitationApiDemo,
+      directory: false,
+    },
+    {
+      slug: "inline",
+      name: "无框内联生活指南溯源（inline）",
+      description: "直接嵌入无框正文流，呈现 Perplexity 风格的轻量引用角标与出处摘录。",
+      file: "ai-citation/inline.tsx",
+      Demo: AiCitationInlineDemo,
       directory: false,
     },
   ],

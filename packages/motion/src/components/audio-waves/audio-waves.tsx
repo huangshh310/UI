@@ -93,7 +93,7 @@ interface MicTriggerProps {
 const MicTrigger = ({ isActive, obsidian, compact, onToggle }: MicTriggerProps) => {
   const activeStyle = obsidian
     ? "border-white/20 bg-white text-neutral-950 hover:bg-neutral-200"
-    : "border-primary bg-primary text-primary-foreground hover:opacity-92";
+    : "border-foreground bg-foreground text-background hover:opacity-90";
   const idleStyle = obsidian
     ? "border-white/12 bg-white/[0.06] text-neutral-200 hover:bg-white/[0.12]"
     : "border-border bg-muted/70 text-foreground hover:bg-accent/70 dark:border-white/12 dark:bg-white/[0.05]";
@@ -165,10 +165,10 @@ const WaveStatusMeta = ({ isActive, tone, label, locale, durationLabel }: MetaPr
 const TranscriptBox = ({ text, obsidian }: { text: string; obsidian: boolean }) => (
   <p
     className={cn(
-      "m-0 rounded-lg px-3 py-2 text-xs leading-relaxed",
+      "m-0 rounded-xl border border-solid px-3.5 py-2.5 text-[12.5px] leading-relaxed",
       obsidian
-        ? "bg-white/[0.04] text-neutral-300"
-        : "bg-muted/45 text-muted-foreground dark:bg-white/[0.04]",
+        ? "border-white/[0.08] bg-white/[0.04] text-neutral-300"
+        : "border-border/70 bg-muted/35 text-foreground/85 dark:border-white/[0.08] dark:bg-white/[0.04]",
     )}
   >
     “{text}”
@@ -205,7 +205,7 @@ const WaveShell = (p: WaveShellProps) => {
       data-tone={p.cfg.tone}
       className={cn(
         "inline-flex flex-col border border-solid",
-        p.cfg.compact ? "gap-1.5 rounded-full px-2.5 py-1.5" : "gap-2.5 rounded-xl px-3.5 py-3",
+        p.cfg.compact ? "gap-1.5 rounded-full px-3 py-1.5" : "gap-3 rounded-2xl px-4 py-3.5",
         WAVE_SHELL_TONE[p.cfg.tone],
         p.className,
       )}

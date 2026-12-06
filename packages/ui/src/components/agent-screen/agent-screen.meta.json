@@ -1,6 +1,6 @@
 {
   "name": "agent-screen",
   "title": "Agent Screen",
-  "description": "智能体实时操作屏幕视口容器，支持连接中加载态、实况画面与底栏状态切换。",
+  "description": "智能体实时操作屏幕视口容器，集成虚拟浏览器地址顶栏、人工接管控制、虚拟光标叠加层、隔离沙盒连接态与步骤时间轴回放底栏。",
   "categories": ["ai"]
 }

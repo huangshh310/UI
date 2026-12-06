@@ -1,5 +1,5 @@
 /**
- * AiChatThread 视觉变体与内置示例对话。
+ * AiChatThread 视觉变体与去 AI 味的 C 端默认对话数据。
  */
 import { cva } from "class-variance-authority";
 import type { AiChatMessage } from "./ai-chat-thread.types.js";
@@ -7,10 +7,10 @@ import type { AiChatMessage } from "./ai-chat-thread.types.js";
 export const chatThreadVariants = cva("relative flex w-full flex-col text-card-foreground", {
   variants: {
     variant: {
-      card: "gap-5 rounded-2xl border border-solid border-border bg-card p-5 shadow-xs dark:border-white/10",
-      seamless: "gap-5 bg-transparent p-0",
+      card: "gap-6 rounded-[24px] border border-solid border-border/85 bg-card p-6 shadow-[0_10px_34px_-18px_rgba(15,23,42,0.12)] dark:border-white/10 dark:shadow-[0_20px_48px_-18px_rgba(0,0,0,0.72)]",
+      seamless: "gap-6 bg-transparent p-0",
       compact:
-        "gap-3.5 rounded-2xl border border-solid border-border bg-card p-4 shadow-xs dark:border-white/10",
+        "gap-4 rounded-2xl border border-solid border-border/85 bg-card p-4 shadow-xs dark:border-white/10",
     },
   },
   defaultVariants: {
@@ -19,61 +19,88 @@ export const chatThreadVariants = cva("relative flex w-full flex-col text-card-f
 });
 
 export const CHAT_ACTION_BTN =
-  "inline-flex size-7 cursor-pointer items-center justify-center rounded-md border border-solid border-transparent bg-transparent text-muted-foreground transition-colors hover:bg-accent hover:text-foreground outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset";
+  "inline-flex size-7 cursor-pointer items-center justify-center rounded-lg border border-solid border-transparent bg-transparent text-muted-foreground transition-colors hover:bg-secondary/80 hover:text-foreground outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset";
 
 export const CHAT_DEFAULT_MESSAGES: AiChatMessage[] = [
   {
     id: "m1",
     role: "user",
-    divider: "已切换至 Nova 3 Max",
-    content: "搜索框应该用防抖（debounce）还是节流（throttle）？",
+    content: "周末想去京都看红叶，两天一晚怎么安排比较松弛、不赶路？",
     timestamp: "09:41",
   },
   {
     id: "m2",
     role: "assistant",
-    model: "Nova 3 Max · High",
     timestamp: "09:41",
-    meta: "1.4s · 164 tok",
     thinking: {
-      duration: "3s",
-      defaultOpen: true,
+      duration: "3 秒",
+      defaultOpen: false,
       steps: [
         {
-          title: "对比两者触发时机",
-          detail: "两者都能控制搜索请求频率，但触发节点截然不同。",
+          title: "按东西片区分天，减少跨城换乘",
+          detail: "把东山与岚山拆开安排，每天只保留 2–3 个核心庭园，避免往返耗在交通上。",
         },
         {
-          title: "确认搜索框的核心诉求",
-          detail: "用户停止输入后的最终关键词才是真正需要查询的值。",
+          title: "错峰避开热门寺院人流",
+          detail: "上午 8 点前进入岚山竹林与天龙寺，傍晚留给南禅寺与永观堂灯光夜枫。",
         },
       ],
     },
     webSearch: {
-      query: "debounce vs throttle search input",
+      query: "京都红叶 11 月末错峰步行路线",
       resultsCount: 3,
-      duration: "1.4s",
+      duration: "1.2s",
     },
     content:
-      "搜索场景优先使用防抖（debounce）。用户连续键入时只在停顿后发起一次查询；而节流（throttle）按固定周期触发，更适合滚动监听与窗口缩放。同时保持输入框本身即时响应，仅延迟背后的网络请求。",
-    citations: [
-      { monogram: "M", label: "MDN" },
-      { monogram: "C", label: "CSS-Tricks" },
-      { monogram: "W", label: "web.dev" },
-    ],
+      "两天一晚最舒服的节奏是**「一天东山、一天岚山」**，把交通收敛在步行与短途电车里，中间留出喝咖啡和发呆的空档。\n\n周六午后落脚东山一带，顺着南禅寺水路阁一路散步到永观堂看夜枫；周日早起去岚山趁人少逛完天龙寺曹源池，午后在桂川河岸慢慢喝杯茶再返程。",
     table: {
-      headers: ["", "Debounce", "Throttle"],
+      headers: ["时段", "推荐片区", "松弛建议"],
       rows: [
-        ["触发方式", "停顿后执行一次", "活跃期间每 n ms 执行"],
-        ["输入 “react” 请求数", "1", "2–3"],
-        ["最佳场景", "搜索、自动保存、校验", "滚动、缩放、拖拽"],
+        ["周六 14:00", "南禅寺 · 水路阁", "免费庭园开阔，适合刚抵达时慢慢找状态"],
+        ["周六 17:30", "永观堂夜枫", "提前 20 分钟排队入场，池水倒影最出片"],
+        ["周日 08:00", "岚山 · 天龙寺", "避开十点后旅游团，逛完顺路去河岸咖啡馆"],
       ],
     },
+    attachment: {
+      title: "京都秋日两天慢游手账",
+      subtitle: "含 6 处步行串联点位、避峰时段与备用雨天方案",
+      meta: "已整理",
+    },
+    citations: [
+      {
+        monogram: "京",
+        label: "京都观光协会",
+        snippet: "11 月下旬至 12 月初为东山与岚山红叶见顷期，建议 08:30 前入园以避开客流高峰。",
+      },
+      {
+        monogram: "岚",
+        label: "岚山红叶实况",
+        snippet: "天龙寺曹源池庭园 08:30 开放，清晨逆光柔和，红叶与岚山远景层次清晰。",
+      },
+      {
+        monogram: "东",
+        label: "东山慢行指南",
+        snippet: "南禅寺步行至永观堂约 8 分钟，沿途白川疏水与町家茶屋密集，适合傍晚散步。",
+      },
+    ],
     variants: [
-      "搜索场景优先使用防抖（debounce）。用户连续键入时只在停顿后发起一次查询；而节流（throttle）按固定周期触发，更适合滚动监听与窗口缩放。同时保持输入框本身即时响应，仅延迟背后的网络请求。",
-      "若希望输入体验更丝滑，推荐 250ms 防抖配合 AbortController 取消过期请求，既省流量又避免乱序回包覆盖最新结果。",
+      "两天一晚最舒服的节奏是**「一天东山、一天岚山」**，把交通收敛在步行与短途电车里，中间留出喝咖啡和发呆的空档。\n\n周六午后落脚东山一带，顺着南禅寺水路阁一路散步到永观堂看夜枫；周日早起去岚山趁人少逛完天龙寺曹源池，午后在桂川河岸慢慢喝杯茶再返程。",
+      "如果你更偏爱人少安静的氛围，可以把岚山换成**大原三千院 + 哲学之道**。\n\n周六上午直接进山看苔藓落叶与庭园静景，下午回市区沿哲学之道慢走到银阁寺周边吃晚餐，全程几乎没有拥挤感。",
     ],
   },
 ];
 
-export const CHAT_DEFAULT_FOLLOWUPS = ["加上第二天行程", "如何取消进行中的请求？"];
+export const CHAT_DEFAULT_FOLLOWUPS = [
+  "推荐两家沿途午餐和咖啡馆",
+  "如果下雨怎么调整路线？",
+  "整理成手机备忘录清单",
+];
+
+export const CHAT_FOLLOWUP_REPLIES: Record<string, string> = {
+  推荐两家沿途午餐和咖啡馆:
+    "东山段推荐南禅寺旁的 **奥丹汤豆腐**（庭园座位很安静），下午散步歇脚可以去 **Blue Bottle 京都店** 喝手冲；岚山段逛完天龙寺后，直接步行到河岸的 **% Arabica 岚山店** 或 **eX cafe** 吃炭烤团子，都不需要特意绕路。",
+  "如果下雨怎么调整路线？":
+    "雨天看苔藓和湿润红叶反而更有层次，建议把户外河岸换成**有檐廊可坐赏的庭园**：周六在南禅寺方丈庭园听雨，周日改去**诗仙堂与圆光寺**，坐在榻榻米屋檐下看落叶，穿防水鞋再带一把透明伞即可。",
+  整理成手机备忘录清单:
+    "已按时间顺序精简成便携备忘录：\n\n• 周六 14:00 南禅寺水路阁 → 16:00 附近咖啡馆歇脚 → 17:30 永观堂夜枫\n• 周日 08:00 岚山竹林 → 08:30 天龙寺曹源池 → 11:30 桂川河岸午餐返程\n• 随身提示：早晚温差约 8℃，带轻薄围巾和少量现金买寺院门票。",
+};

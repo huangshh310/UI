@@ -1,6 +1,6 @@
 {
   "name": "ai-loading-state",
   "title": "AI Loading State",
-  "description": "3×3 像素矩阵智能体加载状态器，内置 drive、dots、orbit、surfer 四种单色编排与实时等宽计时器。",
+  "description": "精密 3×3 光学余晖像素矩阵智能体加载器，支持 drive、dots、orbit、surfer 四种平滑编排、单层扫光动词、多阶段轮播说明与等宽计时器。",
   "categories": ["ai"]
 }

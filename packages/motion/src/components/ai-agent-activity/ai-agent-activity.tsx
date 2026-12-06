@@ -70,7 +70,8 @@ export const AiAgentActivityHeader = (props: AiAgentActivityHeaderProps) => {
     <div
       className={cn(
         "relative flex flex-wrap items-center justify-between gap-2 select-none",
-        showDivider && "border-b border-solid border-border/75 dark:border-white/10",
+        showDivider &&
+          "border-b border-solid border-border/75 bg-muted/25 dark:border-white/10 dark:bg-white/[0.02]",
         ctx.variant === "ghost" ? "px-1 py-1.5" : ctx.compact ? "px-3.5 py-2.5" : "px-4 py-3",
         props.className,
       )}
@@ -129,7 +130,7 @@ const ItemContentShell = ({
       aria-expanded={expanded}
       onClick={onToggle}
       className={cn(
-        "flex w-full cursor-pointer flex-col rounded-md border border-solid border-transparent bg-transparent p-0 text-left font-sans transition-colors hover:text-foreground",
+        "-mx-2 flex w-[calc(100%+1rem)] cursor-pointer flex-col rounded-xl border border-solid border-transparent bg-transparent px-2 py-1.5 text-left font-sans transition-colors hover:bg-muted/45 hover:text-foreground dark:hover:bg-white/[0.03]",
         ACTIVITY_FOCUS_RING,
       )}
     >

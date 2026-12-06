@@ -1,153 +1,70 @@
 "use client";
 
-import { useState } from "react";
-import {
-  CheckCircle2,
-  ChevronDown,
-  ChevronUp,
-  CircleSlash2,
-  Loader2,
-  Square,
-  XCircle,
-} from "lucide-react";
+/**
+ * 并行子代理监控列表：
+ * 集成 ThinkingOrb 运行信标、顶栏进度条、角色徽章、可展开执行步骤轨与逐条/批量中止控制。
+ */
 import { cn } from "@matt-ui/utils";
-import type { AiSubagentItem, AiSubagentStatus, AiSubagentsProps } from "./ai-subagents.types.js";
-import { SUBAGENTS_DEFAULT_ITEMS, aiSubagentsContainerVariants } from "./ai-subagents.variants.js";
-
-function StatusOrb({ status }: { status: AiSubagentStatus }) {
-  if (status === "running") {
-    return (
-      <span
-        aria-hidden="true"
-        className="mt-0.5 inline-block size-3.5 shrink-0 rounded-full bg-[radial-gradient(circle_at_35%_30%,#e0f2fe_0%,#7dd3fc_38%,#3b82f6_72%,#1e3a8a_100%)] shadow-[0_0_8px_rgba(59,130,246,0.32)]"
-      />
-    );
-  }
-  if (status === "queued") {
-    return (
-      <span
-        aria-hidden="true"
-        className="mt-0.5 inline-block size-3.5 shrink-0 rounded-full border border-dashed border-muted-foreground/60"
-      />
-    );
-  }
-  if (status === "completed") {
-    return (
-      <CheckCircle2 className="mt-0.5 size-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
-    );
-  }
-  if (status === "failed") {
-    return <XCircle className="mt-0.5 size-3.5 shrink-0 text-destructive" />;
-  }
-  return <CircleSlash2 className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />;
-}
-
-function SubagentDetails({ agent }: { agent: AiSubagentItem }) {
-  if (!agent.steps?.length && !agent.summary) return null;
-  return (
-    <div className="mt-2 ml-6 space-y-1.5 border-l border-border/80 pl-3.5 text-xs">
-      {agent.steps?.map((step) => (
-        <div key={step.id} className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="font-medium text-foreground/85">{step.label}</p>
-            {step.detail ? (
-              <p className="text-[11px] text-muted-foreground">{step.detail}</p>
-            ) : null}
-          </div>
-          <span className="shrink-0 text-[11px] text-muted-foreground">
-            {step.status === "done" ? "完成" : "进行中"}
-          </span>
-        </div>
-      ))}
-      {agent.summary ? <p className="pt-0.5 text-muted-foreground">{agent.summary}</p> : null}
-    </div>
-  );
-}
-
-function SubagentRowActions({
-  agent,
-  expanded,
-  onToggle,
-  onStop,
-}: {
-  agent: AiSubagentItem;
-  expanded: boolean;
-  onToggle: () => void;
-  onStop: () => void;
-}) {
-  const canStop = agent.status === "running" || agent.status === "queued";
-  const hasDetails = Boolean(agent.steps?.length || agent.summary);
-
-  return (
-    <div className="flex shrink-0 items-center gap-2 pt-0.5">
-      {agent.toolUses ? (
-        <span className="hidden text-[11px] tabular-nums text-muted-foreground sm:inline">
-          {agent.toolUses} 次工具调用
-        </span>
-      ) : null}
-      <span className="rounded-md border border-border bg-background px-1.5 py-0.5 text-[11px] font-medium text-foreground">
-        {agent.model}
-      </span>
-      {hasDetails ? (
-        <button
-          type="button"
-          onClick={onToggle}
-          aria-expanded={expanded}
-          aria-label={`${expanded ? "收起" : "展开"}子代理 ${agent.task}`}
-          className="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          {expanded ? <ChevronUp className="size-3.5" /> : <ChevronDown className="size-3.5" />}
-        </button>
-      ) : null}
-      {canStop ? (
-        <button
-          type="button"
-          onClick={onStop}
-          aria-label={`停止子代理 ${agent.task}`}
-          className="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <Square className="size-2.5 fill-current" />
-        </button>
-      ) : null}
-    </div>
-  );
-}
-
-function SubagentRow({
-  agent,
-  expanded,
-  onToggle,
-  onStop,
-}: {
-  agent: AiSubagentItem;
-  expanded: boolean;
-  onToggle: () => void;
-  onStop: () => void;
-}) {
-  return (
-    <div className="py-2.5 first:pt-2 last:pb-0">
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex min-w-0 flex-1 items-start gap-2.5">
-          <StatusOrb status={agent.status} />
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-baseline gap-x-1.5 text-[13px] leading-snug">
-              <span className="font-semibold text-foreground">{agent.role}</span>
-              <span className="text-foreground/90">{agent.task}</span>
-            </div>
-            <p className="mt-0.5 truncate text-xs text-muted-foreground">{agent.activity}</p>
-          </div>
-        </div>
-        <SubagentRowActions agent={agent} expanded={expanded} onToggle={onToggle} onStop={onStop} />
-      </div>
-      {expanded ? <SubagentDetails agent={agent} /> : null}
-    </div>
-  );
-}
+import { ChevronDown, Square } from "lucide-react";
+import { useState } from "react";
+import { ThinkingOrb } from "../thinking-orb/index.js";
+import { SubagentRow } from "./ai-subagents.parts.js";
+import type { AiSubagentItem, AiSubagentsProps } from "./ai-subagents.types.js";
+import {
+  SUBAGENT_FOCUS_RING,
+  SUBAGENTS_DEFAULT_ITEMS,
+  aiSubagentsContainerVariants,
+} from "./ai-subagents.variants.js";
 
 function getHeaderHeadline(running: number, done: number, total: number, hasActive: boolean) {
   if (running > 0) return `正在运行 ${running} 个子代理`;
   if (hasActive) return `队列中有 ${total - done} 个子代理`;
   return `已完成 ${done} / ${total} 个子代理`;
+}
+
+function HeaderRightControls(p: {
+  elapsed: string;
+  open: boolean;
+  hasActive: boolean;
+  onToggleOpen: () => void;
+  onStopAll: () => void;
+}) {
+  return (
+    <div className="flex items-center gap-1.5 text-xs">
+      <span className="font-mono text-[11px] text-muted-foreground tabular-nums">{p.elapsed}</span>
+      <button
+        type="button"
+        onClick={p.onToggleOpen}
+        aria-expanded={p.open}
+        aria-label={p.open ? "折叠子代理列表" : "展开子代理列表"}
+        className={cn(
+          "inline-flex size-6 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground",
+          SUBAGENT_FOCUS_RING,
+        )}
+      >
+        <ChevronDown
+          aria-hidden="true"
+          className={cn(
+            "size-3.5 transition-transform duration-(--ui-duration-normal)",
+            p.open && "rotate-180",
+          )}
+        />
+      </button>
+      {p.hasActive ? (
+        <button
+          type="button"
+          onClick={p.onStopAll}
+          className={cn(
+            "inline-flex h-6 cursor-pointer items-center gap-1.5 rounded-md border border-solid border-border/85 bg-background px-2 text-[11px] font-medium text-foreground transition-colors hover:border-destructive/40 hover:bg-destructive/8 hover:text-destructive dark:border-white/12 dark:bg-white/[0.05]",
+            SUBAGENT_FOCUS_RING,
+          )}
+        >
+          <Square className="size-2 fill-current" aria-hidden="true" />
+          全部停止
+        </button>
+      ) : null}
+    </div>
+  );
 }
 
 function SubagentsHeader(p: {
@@ -157,46 +74,46 @@ function SubagentsHeader(p: {
   hasActive: boolean;
   elapsed: string;
   open: boolean;
+  cardMode: boolean;
   onToggleOpen: () => void;
   onStopAll: () => void;
 }) {
+  const pct = p.total > 0 ? Math.round(((p.done + p.running * 0.35) / p.total) * 100) : 0;
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 pb-2.5">
+    <div
+      className={cn(
+        "relative flex flex-wrap items-center justify-between gap-2 border-b border-solid border-border/75 dark:border-white/10",
+        p.cardMode ? "bg-muted/25 px-4 py-3 dark:bg-white/[0.02]" : "pb-2.5",
+      )}
+    >
       <div className="flex items-center gap-2 text-xs">
-        {p.running > 0 ? (
-          <Loader2 className="size-3.5 animate-spin text-muted-foreground" aria-hidden="true" />
-        ) : (
-          <CheckCircle2 className="size-3.5 text-muted-foreground" aria-hidden="true" />
-        )}
+        <span aria-hidden="true" className="inline-flex shrink-0 items-center justify-center">
+          <ThinkingOrb
+            size={18}
+            variant="minimal"
+            state={p.running > 0 ? "working" : "breathing"}
+            speed={p.running > 0 ? 1.15 : 0.35}
+          />
+        </span>
         <span className="font-medium text-foreground">
           {getHeaderHeadline(p.running, p.done, p.total, p.hasActive)}
         </span>
-        <span className="tabular-nums text-muted-foreground">
+        <span className="rounded-full bg-muted px-2 py-0.5 font-mono text-[10.5px] text-muted-foreground tabular-nums dark:bg-white/[0.07]">
           已完成 {p.done} / {p.total}
         </span>
       </div>
-      <div className="flex items-center gap-2 text-xs">
-        <span className="tabular-nums text-muted-foreground">{p.elapsed}</span>
-        <button
-          type="button"
-          onClick={p.onToggleOpen}
-          aria-expanded={p.open}
-          aria-label={p.open ? "折叠子代理列表" : "展开子代理列表"}
-          className="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          {p.open ? <ChevronUp className="size-3.5" /> : <ChevronDown className="size-3.5" />}
-        </button>
-        {p.hasActive ? (
-          <button
-            type="button"
-            onClick={p.onStopAll}
-            className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <Square className="size-2.5 fill-current" aria-hidden="true" />
-            全部停止
-          </button>
-        ) : null}
-      </div>
+      <HeaderRightControls
+        elapsed={p.elapsed}
+        open={p.open}
+        hasActive={p.hasActive}
+        onToggleOpen={p.onToggleOpen}
+        onStopAll={p.onStopAll}
+      />
+      <span
+        aria-hidden="true"
+        style={{ width: `${Math.min(100, pct)}%` }}
+        className="pointer-events-none absolute bottom-0 left-0 h-[1.5px] bg-foreground/35 transition-[width] duration-(--ui-duration-normal) dark:bg-white/35"
+      />
     </div>
   );
 }
@@ -213,60 +130,82 @@ const stopAllActive = (items: AiSubagentItem[]) =>
       : a,
   );
 
-const DEFAULT_SUBAGENTS_CFG = {
-  initialAgents: SUBAGENTS_DEFAULT_ITEMS,
-  elapsed: "1s",
-  defaultOpen: true,
-  variant: "card" as const,
-};
+const summarizeAgents = (list: AiSubagentItem[]) => ({
+  running: list.filter((a) => a.status === "running").length,
+  done: list.filter((a) => a.status === "completed").length,
+  hasActive: list.some((a) => a.status === "running" || a.status === "queued"),
+});
 
-/**
- * 并行子代理监控列表：
- * 展示运行态发光微球、队列态虚线圈、模型标识、工具调用次数与逐条/批量中止控制。
- */
-export function AiSubagents(props: AiSubagentsProps) {
-  const cfg = { ...DEFAULT_SUBAGENTS_CFG, ...props };
-  const [internalAgents, setInternalAgents] = useState<AiSubagentItem[]>(cfg.initialAgents);
-  const [open, setOpen] = useState(cfg.defaultOpen);
-  const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
-  const list = props.agents ?? internalAgents;
-  const running = list.filter((a) => a.status === "running").length;
-  const done = list.filter((a) => a.status === "completed").length;
-  const hasActive = list.some((a) => a.status === "running" || a.status === "queued");
+function SubagentsList(p: {
+  list: AiSubagentItem[];
+  cardMode: boolean;
+  expanded: Record<string, boolean>;
+  onToggleRow: (id: string) => void;
+  onStopOne: (id: string) => void;
+}) {
+  return (
+    <div className={cn("flex flex-col gap-0.5", p.cardMode ? "p-2" : "pt-1.5")}>
+      {p.list.map((agent) => (
+        <SubagentRow
+          key={agent.id}
+          agent={agent}
+          expanded={Boolean(p.expanded[agent.id])}
+          onToggle={() => p.onToggleRow(agent.id)}
+          onStop={() => p.onStopOne(agent.id)}
+        />
+      ))}
+    </div>
+  );
+}
+
+export function AiSubagents({
+  agents,
+  initialAgents = SUBAGENTS_DEFAULT_ITEMS,
+  elapsed = "1.4s",
+  defaultOpen = true,
+  variant = "card",
+  onStopAgent,
+  onStopAll,
+  className,
+}: AiSubagentsProps) {
+  const [internal, setInternal] = useState<AiSubagentItem[]>(initialAgents);
+  const [open, setOpen] = useState(defaultOpen);
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  const list = agents ?? internal;
+  const cardMode = variant === "card";
 
   const handleStopOne = (id: string) => {
-    if (!props.agents) setInternalAgents((prev) => stopAgentById(prev, id));
-    props.onStopAgent?.(id);
+    if (!agents) setInternal((prev) => stopAgentById(prev, id));
+    onStopAgent?.(id);
   };
   const handleStopAll = () => {
-    if (!props.agents) setInternalAgents((prev) => stopAllActive(prev));
-    props.onStopAll?.();
+    if (!agents) setInternal((prev) => stopAllActive(prev));
+    onStopAll?.();
   };
 
   return (
-    <div className={cn(aiSubagentsContainerVariants({ variant: cfg.variant }), props.className)}>
+    <div
+      data-slot="ai-subagents"
+      data-variant={variant}
+      className={cn(aiSubagentsContainerVariants({ variant }), className)}
+    >
       <SubagentsHeader
-        running={running}
-        done={done}
+        {...summarizeAgents(list)}
         total={list.length}
-        hasActive={hasActive}
-        elapsed={cfg.elapsed}
+        elapsed={elapsed}
         open={open}
+        cardMode={cardMode}
         onToggleOpen={() => setOpen((v) => !v)}
         onStopAll={handleStopAll}
       />
       {open ? (
-        <div className="divide-y divide-border/50 pt-1">
-          {list.map((agent) => (
-            <SubagentRow
-              key={agent.id}
-              agent={agent}
-              expanded={Boolean(expandedIds[agent.id])}
-              onToggle={() => setExpandedIds((prev) => ({ ...prev, [agent.id]: !prev[agent.id] }))}
-              onStop={() => handleStopOne(agent.id)}
-            />
-          ))}
-        </div>
+        <SubagentsList
+          list={list}
+          cardMode={cardMode}
+          expanded={expanded}
+          onToggleRow={(id) => setExpanded((prev) => ({ ...prev, [id]: !prev[id] }))}
+          onStopOne={handleStopOne}
+        />
       ) : null}
     </div>
   );

@@ -2,7 +2,7 @@
  * 为交互组件构造统一的 ComponentDoc 文档结构。
  */
 import type { ComponentType } from "react";
-import type { CategoryId, ComponentDoc } from "../registry.types";
+import type { CategoryId, ComponentDoc, Specimen } from "@/registry/registry.types";
 
 export interface UxDocInput {
   slug: string;
@@ -12,6 +12,7 @@ export interface UxDocInput {
   hint: string;
   category: CategoryId;
   Demo: ComponentType;
+  extraSpecimens?: Specimen[];
 }
 
 const UX_API_PROPS = [
@@ -55,6 +56,7 @@ export const createUxDoc = ({
   hint,
   category,
   Demo,
+  extraSpecimens = [],
 }: UxDocInput): ComponentDoc => ({
   slug,
   name: title,
@@ -76,6 +78,7 @@ export function Demo() {
       file: `${slug}/basic.tsx`,
       Demo,
     },
+    ...extraSpecimens,
   ],
   api: UX_API_PROPS,
   accessibility: UX_ACCESSIBILITY,

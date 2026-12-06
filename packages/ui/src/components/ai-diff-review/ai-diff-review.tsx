@@ -67,8 +67,8 @@ const DiffRow = ({ line, theme, compact, checked, onToggle }: RowProps) => {
   const prefix = line.type === "add" ? "+" : line.type === "remove" ? "-" : " ";
   const obsidian = theme === "obsidian";
   const uncheckedStyle = obsidian
-    ? "border-l-transparent bg-transparent text-zinc-400 line-through"
-    : "border-l-transparent bg-transparent text-muted-foreground line-through";
+    ? "border-l-transparent bg-transparent text-zinc-500 opacity-55"
+    : "border-l-transparent bg-transparent text-muted-foreground opacity-55";
 
   return (
     <div

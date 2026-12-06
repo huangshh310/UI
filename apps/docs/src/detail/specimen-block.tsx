@@ -73,7 +73,7 @@ export const SpecimenBlock = ({
           />
           <Tabs.Panel value="preview" className="outline-none">
             <SpecimenStage
-              className={`${responsive ? "min-h-80 p-4 sm:p-7" : compact ? "min-h-40" : "min-h-68"} rounded-2xl`}
+              className={`${responsive ? "min-h-72 p-4 sm:p-7" : compact ? "min-h-36" : "min-h-52 py-6"} rounded-2xl`}
             >
               {responsive ? <ViewportFrame viewport={viewport}>{preview}</ViewportFrame> : preview}
             </SpecimenStage>

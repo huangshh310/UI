@@ -43,7 +43,7 @@ const dockTones = (obsidian: boolean) => ({
     : "border-border/85 bg-card text-foreground shadow-2xs hover:bg-accent/70 dark:border-white/12 dark:bg-white/[0.06] dark:hover:bg-white/[0.12]",
   muted: obsidian
     ? "border-white/30 bg-neutral-100 text-neutral-950 hover:bg-white"
-    : "border-primary bg-primary text-primary-foreground hover:opacity-92",
+    : "border-foreground bg-foreground text-background hover:opacity-90",
   captionOff: obsidian
     ? "border-white/8 bg-transparent text-neutral-400 hover:bg-white/[0.08] hover:text-neutral-100"
     : "border-border/60 bg-transparent text-muted-foreground hover:bg-card hover:text-foreground dark:border-white/10",
@@ -192,7 +192,7 @@ export const EndedCard = ({
       onClick={onReconnect}
       className={cn(
         "mt-1.5 inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-solid border-transparent px-4 font-sans text-xs font-medium transition-opacity hover:opacity-90",
-        obsidian ? "bg-neutral-100 text-neutral-950" : "bg-primary text-primary-foreground",
+        obsidian ? "bg-neutral-100 text-neutral-950" : "bg-foreground text-background",
         VOICE_FOCUS_RING,
       )}
     >

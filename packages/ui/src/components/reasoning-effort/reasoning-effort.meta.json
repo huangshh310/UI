@@ -1,6 +1,6 @@
 {
   "name": "reasoning-effort",
-  "title": "Reasoning Effort",
-  "description": "极简单色推理深度选择器，内置 4 档阶梯信号柱、分段胶囊与卡片双变体。",
+  "title": "ReasoningEffort",
+  "description": "精密触感推理深度选择器，支持液态肩峰步进滑块、滑动胶囊分段器、输入栏下拉、单钮图标循环、思考预算卡与四档对比卡。",
   "categories": ["ai"]
 }

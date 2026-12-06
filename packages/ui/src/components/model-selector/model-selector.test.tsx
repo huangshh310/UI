@@ -1,7 +1,8 @@
 /**
- * ModelSelector 行为规约：验证紧凑胶囊打开 Popover、按厂商分组、搜索过滤模型、切换思考强度与联网开关。
+ * ModelSelector 行为规约：验证多供应商筛选、搜索过滤、1-9 数字快捷键、
+ * 原生离散推理深度滑块、深度思考与联网开关以及非推理模型降级行为。
  */
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ModelSelector, type ModelSelectorValue } from "../../index.js";
@@ -9,50 +10,67 @@ import { ModelSelector, type ModelSelectorValue } from "../../index.js";
 afterEach(cleanup);
 
 describe("ModelSelector", () => {
-  it("点击紧凑触发器展开浮层，支持关键词筛选模型、选择新模型并切换思考强度", async () => {
+  it("支持多供应商筛选、搜索模型与 1-9 数字快捷键切换", async () => {
     const user = userEvent.setup();
     const onValueChange = vi.fn<(next: ModelSelectorValue) => void>();
 
     render(<ModelSelector onValueChange={onValueChange} />);
 
-    const trigger = screen.getByRole("button", { name: /选择模型/ });
-    await user.click(trigger);
+    await user.click(screen.getByRole("button", { name: /选择模型/ }));
+    expect(screen.getByRole("button", { name: "OpenAI" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Anthropic" })).toBeTruthy();
 
-    const search = screen.getByRole("searchbox", { name: "搜索模型" });
-    await user.type(search, "Flash");
-
-    const flashOption = screen.getByRole("button", { name: /Flash/ });
-    await user.click(flashOption);
+    await user.click(screen.getByRole("button", { name: "Google" }));
+    await user.click(screen.getByRole("button", { name: /Gemini 2.5 Flash/ }));
 
     expect(onValueChange).toHaveBeenLastCalledWith(
-      expect.objectContaining({ modelId: "flash", effort: "balanced" }),
+      expect.objectContaining({
+        modelId: "gemini-2.5-flash",
+        provider: "Google",
+        effort: "balanced",
+        extendedThinking: true,
+      }),
     );
 
-    await user.click(screen.getByRole("button", { name: /选择模型/ }));
-    await user.click(screen.getByRole("button", { name: "深度" }));
+    fireEvent.keyDown(window, { key: "1" });
     expect(onValueChange).toHaveBeenLastCalledWith(
-      expect.objectContaining({ modelId: "flash", effort: "deep" }),
+      expect.objectContaining({
+        modelId: "gemini-2.5-pro",
+        provider: "Google",
+      }),
     );
   });
 
-  it("支持按 provider 分组展示、ghost 触发器变体与联网开关切换", async () => {
+  it("支持离散推理深度滑块、深度思考与联网开关，并在非推理模型下禁用深度调节", async () => {
     const user = userEvent.setup();
     const onValueChange = vi.fn<(next: ModelSelectorValue) => void>();
 
     render(
-      <ModelSelector variant="ghost" size="sm" groupByProvider onValueChange={onValueChange} />,
+      <ModelSelector variant="ghost" size="sm" showWebSearchToggle onValueChange={onValueChange} />,
     );
 
     const trigger = screen.getByRole("button", { name: /选择模型/ });
     expect(trigger.getAttribute("data-variant")).toBe("ghost");
     await user.click(trigger);
 
-    expect(screen.getByText("旗舰系列")).toBeTruthy();
-    expect(screen.getByText("高速系列")).toBeTruthy();
-
-    await user.click(screen.getByRole("button", { name: "联网" }));
+    const slider = screen.getByRole("slider", { name: "推理深度" });
+    fireEvent.change(slider, { target: { value: "4" } });
     expect(onValueChange).toHaveBeenLastCalledWith(
-      expect.objectContaining({ modelId: "pro", webSearch: true }),
+      expect.objectContaining({ effort: "max", extendedThinking: true }),
+    );
+
+    await user.click(screen.getByRole("switch", { name: "深度思考" }));
+    expect(onValueChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({ effort: "max", extendedThinking: false }),
+    );
+
+    await user.click(screen.getByRole("switch", { name: "联网检索" }));
+    expect(onValueChange).toHaveBeenLastCalledWith(expect.objectContaining({ webSearch: true }));
+
+    await user.type(screen.getByRole("searchbox", { name: "搜索模型" }), "DeepSeek V3");
+    await user.click(screen.getByRole("button", { name: /DeepSeek V3/ }));
+    expect((screen.getByRole("slider", { name: "推理深度" }) as HTMLInputElement).disabled).toBe(
+      true,
     );
   });
 });

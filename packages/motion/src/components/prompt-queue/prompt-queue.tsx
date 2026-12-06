@@ -29,14 +29,14 @@ const QueueRowActions = ({
   onEdit?: (item: QueuedPromptItem) => void;
   onRemove?: (id: string) => void;
 }) => (
-  <div className="flex shrink-0 items-center gap-0.5 opacity-55 transition-opacity duration-(--ui-duration-fast) group-focus-within:opacity-100 group-hover:opacity-100">
+  <div className="flex shrink-0 items-center gap-0.5 opacity-75 transition-opacity duration-(--ui-duration-fast) group-focus-within:opacity-100 group-hover:opacity-100">
     {onSendNow && (
       <button
         type="button"
         aria-label={`立即插队发送：${item.content}`}
         title="中断当前生成并立即发送"
         onClick={() => onSendNow(item)}
-        className={cn(PROMPT_QUEUE_ACTION_BTN, "hover:text-signal")}
+        className={cn(PROMPT_QUEUE_ACTION_BTN, "hover:text-foreground")}
       >
         <Zap aria-hidden="true" className="size-3.5" />
       </button>
@@ -86,7 +86,7 @@ const QueueRow = (p: QueueRowProps) => {
       className={cn(
         "group flex items-center justify-between gap-2.5 transition-colors duration-(--ui-duration-fast)",
         isHigh
-          ? "bg-signal/[0.04] hover:bg-signal/[0.07] dark:bg-signal/[0.07] dark:hover:bg-signal/[0.11]"
+          ? "bg-secondary/65 hover:bg-secondary/90 dark:bg-white/[0.05] dark:hover:bg-white/[0.08]"
           : "hover:bg-muted/55 dark:hover:bg-white/[0.04]",
         PROMPT_QUEUE_ROW_SIZE[p.size],
       )}
@@ -96,7 +96,7 @@ const QueueRow = (p: QueueRowProps) => {
           #{p.index + 1}
         </span>
         {isHigh && (
-          <span className="shrink-0 rounded-md bg-signal/12 px-1.5 py-0.5 font-mono text-[10px] font-medium text-info dark:bg-signal/22">
+          <span className="shrink-0 rounded-md border border-solid border-foreground/15 bg-foreground/[0.06] px-1.5 py-0.5 font-mono text-[10px] font-medium text-foreground dark:border-white/15 dark:bg-white/10">
             优先
           </span>
         )}
@@ -140,7 +140,7 @@ const QueueHeaderActions = ({
         )}
       >
         {paused ? (
-          <Play aria-hidden="true" className="size-3 text-signal" />
+          <Play aria-hidden="true" className="size-3 text-foreground" />
         ) : (
           <Pause aria-hidden="true" className="size-3" />
         )}
@@ -175,21 +175,28 @@ interface QueueHeaderProps {
 }
 
 const QueueHeader = (p: QueueHeaderProps) => (
-  <div className={cn("flex items-center justify-between gap-2", PROMPT_QUEUE_HEADER_SIZE[p.size])}>
+  <div
+    className={cn(
+      "flex items-center justify-between gap-2 bg-muted/25 dark:bg-white/[0.02]",
+      PROMPT_QUEUE_HEADER_SIZE[p.size],
+    )}
+  >
     <button
       type="button"
       aria-expanded={p.expanded}
       onClick={p.onToggle}
       className={cn(
-        "inline-flex cursor-pointer items-center gap-2 rounded-md border border-solid border-transparent bg-transparent px-1 py-0.5 font-sans text-xs font-medium text-foreground transition-colors hover:bg-muted/60 dark:hover:bg-white/[0.05]",
+        "inline-flex cursor-pointer items-center gap-2 rounded-lg border border-solid border-transparent bg-transparent px-1.5 py-0.5 font-sans text-xs font-medium text-foreground transition-colors hover:bg-muted/70 dark:hover:bg-white/[0.05]",
         PROMPT_QUEUE_FOCUS_RING,
       )}
     >
       <span
         aria-hidden="true"
         className={cn(
-          "inline-flex size-1.5 rounded-full",
-          p.paused ? "bg-amber-500 dark:bg-amber-400" : "bg-signal",
+          "inline-flex size-2 rounded-full",
+          p.paused
+            ? "bg-amber-500 dark:bg-amber-400"
+            : "bg-emerald-500 shadow-[0_0_0_3px_rgba(16,185,129,0.2)] dark:bg-emerald-400",
         )}
       />
       <span className="tabular-nums">{p.count} 条待发送</span>
@@ -270,7 +277,7 @@ export const PromptQueue = (props: PromptQueueProps) => {
       data-variant={variant}
       data-paused={paused ? "true" : "false"}
       className={cn(
-        "@container flex w-full flex-col overflow-hidden rounded-xl border border-solid font-sans text-foreground",
+        "@container flex w-full flex-col overflow-hidden rounded-2xl border border-solid font-sans text-foreground",
         PROMPT_QUEUE_SHELL_VARIANT[variant],
         props.className,
       )}

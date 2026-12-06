@@ -29,7 +29,7 @@ const SuggestionCategoryRow = ({
   active: string;
   onSelect: (cat: string) => void;
 }) => (
-  <div className="flex flex-wrap items-center gap-1">
+  <div className="inline-flex w-fit flex-wrap items-center gap-0.5 rounded-full bg-muted/70 p-0.5 dark:bg-white/[0.06]">
     {categories.map((cat) => (
       <button
         key={cat}
@@ -37,10 +37,10 @@ const SuggestionCategoryRow = ({
         aria-pressed={active === cat}
         onClick={() => onSelect(cat)}
         className={cn(
-          `h-7 cursor-pointer rounded-lg border border-solid px-2.5 font-sans text-xs font-medium transition-colors duration-(--ui-duration-fast) ${SUGGESTION_FOCUS_RING}`,
+          `h-7 cursor-pointer rounded-full border-0 px-3 font-sans text-xs font-medium transition-all duration-(--ui-duration-fast) ${SUGGESTION_FOCUS_RING}`,
           active === cat
-            ? "border-border bg-secondary text-foreground shadow-xs dark:border-white/12 dark:bg-white/12"
-            : "border-transparent bg-transparent text-muted-foreground hover:bg-accent/50 hover:text-foreground",
+            ? "bg-card text-foreground shadow-xs dark:bg-white/14"
+            : "bg-transparent text-muted-foreground hover:text-foreground",
         )}
       >
         {cat}

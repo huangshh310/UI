@@ -1,5 +1,6 @@
 import AiOrbBasicDemo from "@/demos/ai-orb/basic";
 import AiOrbPillsDemo from "@/demos/ai-orb/pills";
+import AiOrbTonesDemo from "@/demos/ai-orb/tones";
 import type { ComponentDoc } from "./registry.types";
 
 export const AI_ORB_DOC: ComponentDoc = {
@@ -31,6 +32,14 @@ export function Example() {
       description: "传入 pill 与 badge 包裹为精致顶栏状态触发胶囊，适合嵌入对话流顶部或工具栏。",
       file: "ai-orb/pills.tsx",
       Demo: AiOrbPillsDemo,
+      directory: false,
+    },
+    {
+      slug: "tones",
+      name: "四色温光学材质画廊",
+      description: "同屏对比晴空蓝银、翡翠声场、暖珀微光与钛黑石墨四种光学色温。",
+      file: "ai-orb/tones.tsx",
+      Demo: AiOrbTonesDemo,
       directory: false,
     },
   ],

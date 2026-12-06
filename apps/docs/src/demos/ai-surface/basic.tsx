@@ -10,7 +10,7 @@ const BTN_OUTLINE =
   "cursor-pointer rounded-lg bg-card px-3 py-1.5 font-sans text-xs font-medium text-foreground shadow-2xs transition-colors outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-45";
 
 const BTN_PRIMARY =
-  "cursor-pointer rounded-lg bg-primary px-3 py-1.5 font-sans text-xs font-medium text-primary-foreground shadow-xs transition-colors outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-45";
+  "cursor-pointer rounded-lg bg-foreground px-3 py-1.5 font-sans text-xs font-medium text-background shadow-xs transition-opacity outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-45";
 
 const INITIAL_VIEW: SurfaceView = {
   main: {

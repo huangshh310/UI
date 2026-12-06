@@ -30,10 +30,10 @@ export const MESSAGE_PAGER_BTN = `inline-flex size-6 cursor-pointer items-center
 export const messageContentVariants = cva("font-sans", {
   variants: {
     from: {
-      user: "max-w-[84%] bg-secondary/80 text-foreground dark:bg-white/10",
+      user: "max-w-[82%] bg-secondary/85 text-foreground dark:bg-white/[0.09]",
       assistant: "w-full text-foreground",
       system:
-        "rounded-full border border-solid border-border bg-muted/60 px-3 py-1 text-xs text-muted-foreground dark:border-white/10 dark:bg-white/6",
+        "rounded-full border border-solid border-border/80 bg-muted/50 px-3 py-1 text-[11.5px] text-muted-foreground dark:border-white/10 dark:bg-white/[0.05]",
     },
     variant: {
       default: "",
@@ -45,22 +45,22 @@ export const messageContentVariants = cva("font-sans", {
     {
       from: "user",
       variant: "default",
-      class: "rounded-2xl rounded-br-sm px-4 py-2.5 text-sm leading-relaxed",
+      class: "rounded-[20px] rounded-br-[6px] px-4 py-2.5 text-[14px] leading-relaxed",
     },
     {
       from: "user",
       variant: "compact",
-      class: "rounded-xl rounded-br-sm px-3 py-2 text-xs leading-relaxed",
+      class: "rounded-2xl rounded-br-sm px-3 py-2 text-xs leading-relaxed",
     },
     {
       from: "user",
       variant: "flat",
       class:
-        "max-w-full rounded-xl bg-secondary/60 px-3.5 py-2.5 text-sm leading-relaxed dark:bg-white/8",
+        "max-w-full rounded-2xl border border-solid border-border/75 bg-muted/40 px-4 py-2.5 text-[14px] leading-relaxed dark:border-white/10 dark:bg-white/[0.05]",
     },
-    { from: "assistant", variant: "default", class: "text-sm leading-7" },
-    { from: "assistant", variant: "compact", class: "text-xs leading-6" },
-    { from: "assistant", variant: "flat", class: "text-sm leading-7" },
+    { from: "assistant", variant: "default", class: "text-[14.5px] leading-[1.78]" },
+    { from: "assistant", variant: "compact", class: "text-[13px] leading-6" },
+    { from: "assistant", variant: "flat", class: "text-[14.5px] leading-[1.78]" },
   ],
   defaultVariants: {
     from: "assistant",

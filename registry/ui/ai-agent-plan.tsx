@@ -34,31 +34,31 @@ export const PLAN_DEFAULT_STEPS: AiPlanStep[] = [
 ];
 
 export const PLAN_SHELL_CLASS: Record<AiAgentPlanVariant, string> = {
-  card: "rounded-xl border border-solid border-border bg-card shadow-xs dark:border-white/10",
+  card: "rounded-2xl border border-solid border-border/85 bg-card shadow-[0_12px_34px_-18px_rgba(15,23,42,0.16),0_1px_3px_rgba(15,23,42,0.04)] dark:border-white/10 dark:shadow-[0_16px_40px_-18px_rgba(0,0,0,0.65)]",
   timeline: "border-0 bg-transparent",
-  compact: "rounded-xl border border-solid border-border bg-card shadow-xs dark:border-white/10",
+  compact:
+    "rounded-2xl border border-solid border-border/85 bg-card shadow-[0_6px_20px_-12px_rgba(15,23,42,0.14)] dark:border-white/10",
 };
 
 export const PLAN_HEADER_PADDING: Record<AiAgentPlanVariant, string> = {
-  card: "px-4 pt-3.5 pb-3",
+  card: "px-5 pt-4 pb-3.5",
   timeline: "pb-3",
-  compact: "px-3.5 pt-3 pb-2.5",
+  compact: "px-4 pt-3.5 pb-2.5",
 };
 
 export const PLAN_FOOTER_PADDING: Record<AiAgentPlanVariant, string> = {
-  card: "px-4 py-3",
+  card: "px-5 py-3.5",
   timeline: "mt-3 pt-3",
-  compact: "px-3.5 py-2.5",
+  compact: "px-4 py-3",
 };
 
-export const PLAN_RESET_BTN = `inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-solid border-border bg-card px-3 font-sans text-xs font-medium text-foreground shadow-xs transition-colors hover:bg-accent dark:border-white/10 ${PLAN_FOCUS_RING}`;
+export const PLAN_RESET_BTN = `inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-solid border-border/85 bg-card px-3.5 font-sans text-xs font-medium text-foreground shadow-xs transition-colors hover:bg-secondary/70 dark:border-white/12 ${PLAN_FOCUS_RING}`;
 
-export const PLAN_ADVANCE_BTN = `inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-solid border-primary bg-primary px-3 font-sans text-xs font-medium text-primary-foreground shadow-xs transition-opacity hover:opacity-90 active:scale-[0.98] ${PLAN_FOCUS_RING}`;
+export const PLAN_ADVANCE_BTN = `inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-solid border-foreground bg-foreground px-3.5 font-sans text-xs font-medium text-background shadow-xs transition-opacity hover:opacity-90 active:scale-[0.98] ${PLAN_FOCUS_RING}`;
 
 export const PLAN_ROW_TONE: Record<AiPlanStepStatus, string> = {
   completed: "hover:bg-muted/40 dark:hover:bg-white/[0.03]",
-  running:
-    "bg-signal/[0.04] hover:bg-signal/[0.06] dark:bg-signal/[0.07] dark:hover:bg-signal/[0.1]",
+  running: "bg-secondary/65 hover:bg-secondary/85 dark:bg-white/[0.05] dark:hover:bg-white/[0.08]",
   pending: "hover:bg-muted/40 dark:hover:bg-white/[0.03]",
   failed:
     "bg-destructive/[0.04] hover:bg-destructive/[0.06] dark:bg-destructive/[0.08] dark:hover:bg-destructive/[0.11]",
@@ -68,7 +68,8 @@ export const PLAN_ROW_TONE: Record<AiPlanStepStatus, string> = {
 export const PLAN_GLYPH_TONE: Record<AiPlanStepStatus, string> = {
   completed:
     "border border-solid border-emerald-500/25 bg-emerald-500/10 text-emerald-600 dark:border-emerald-400/25 dark:bg-emerald-500/15 dark:text-emerald-400",
-  running: "bg-signal/12 text-info dark:bg-signal/20",
+  running:
+    "border border-solid border-foreground/20 bg-foreground/8 text-foreground dark:border-white/20 dark:bg-white/10",
   pending: "border border-solid border-border bg-card text-muted-foreground dark:border-white/15",
   failed:
     "border border-solid border-destructive/35 bg-destructive/10 text-destructive dark:border-destructive/45 dark:bg-destructive/15",
@@ -181,7 +182,7 @@ const PlanHeader = (p: HeaderProps) => (
         transition={{ duration: p.reduced ? 0 : 0.3, ease: "easeOut" }}
         className={cn(
           "h-full rounded-full transition-colors",
-          p.finished ? "bg-emerald-500" : "bg-signal",
+          p.finished ? "bg-emerald-500" : "bg-foreground",
         )}
       />
     </div>

@@ -12,12 +12,12 @@ import { Check, Copy, RotateCcw, ShieldAlert, ShieldCheck, Terminal, X } from "l
 import { useEffect, useRef, useState } from "react";
 
 export const approvalCardVariants = cva(
-  "flex w-full flex-col overflow-hidden rounded-2xl border border-solid border-border bg-card text-card-foreground shadow-xs",
+  "flex w-full flex-col overflow-hidden rounded-[22px] border border-solid border-border/85 bg-card text-card-foreground shadow-[0_14px_38px_-18px_rgba(15,23,42,0.18),0_1px_3px_rgba(15,23,42,0.05)] dark:border-white/12 dark:shadow-[0_20px_48px_-20px_rgba(0,0,0,0.72)]",
   {
     variants: {
       variant: {
         card: "",
-        compact: "",
+        compact: "rounded-2xl",
       },
     },
     defaultVariants: {
@@ -100,11 +100,11 @@ const APPROVAL_FOCUS_RING =
 const CMD_OPERATORS = new Set(["&&", "||", "|", ";", ">", ">>"]);
 
 const classifyCmdToken = (token: string, expectCmd: boolean): string => {
-  if (CMD_OPERATORS.has(token)) return "font-semibold text-emerald-400";
-  if (expectCmd) return "font-medium text-[#b49eff]";
-  if (token.startsWith("-")) return "text-amber-300";
-  if (/^["'].*["']$/.test(token)) return "text-emerald-300";
-  return "text-zinc-100";
+  if (CMD_OPERATORS.has(token)) return "font-semibold text-emerald-700 dark:text-emerald-400";
+  if (expectCmd) return "font-semibold text-foreground";
+  if (token.startsWith("-")) return "text-amber-700 dark:text-amber-300";
+  if (/^["'].*["']$/.test(token)) return "text-emerald-700 dark:text-emerald-300";
+  return "text-foreground/85";
 };
 
 const renderCommandTokens = (command: string) => {
@@ -149,12 +149,12 @@ const TerminalCopyButton = ({ copied, onCopy }: { copied: boolean; onCopy: () =>
     aria-label={copied ? "已复制命令" : "复制命令"}
     onClick={onCopy}
     className={cn(
-      "inline-flex h-6 cursor-pointer items-center gap-1 rounded-md border border-solid border-transparent bg-transparent px-1.5 font-sans text-[11px] font-medium text-zinc-300 transition-colors hover:bg-zinc-800 hover:text-zinc-50",
+      "inline-flex h-6 cursor-pointer items-center gap-1 rounded-md border border-solid border-transparent bg-transparent px-1.5 font-sans text-[11px] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground",
       APPROVAL_FOCUS_RING,
     )}
   >
     {copied ? (
-      <Check aria-hidden="true" className="size-3 text-emerald-400" />
+      <Check aria-hidden="true" className="size-3 text-emerald-600 dark:text-emerald-400" />
     ) : (
       <Copy aria-hidden="true" className="size-3" />
     )}
@@ -171,10 +171,10 @@ const ApprovalCommandTerminal = ({
 }) => {
   const { copied, copy } = useCopyCommand(command);
   return (
-    <div className="overflow-hidden rounded-xl bg-zinc-950 text-zinc-100">
-      <div className="flex items-center justify-between gap-2 px-3.5 pt-2.5 pb-1">
-        <div className="flex min-w-0 items-center gap-2 font-mono text-[11px] text-zinc-400">
-          <Terminal aria-hidden="true" className="size-3 shrink-0 text-emerald-400" />
+    <div className="overflow-hidden rounded-xl border border-solid border-border/80 bg-secondary/55 text-foreground dark:border-white/10 dark:bg-zinc-950">
+      <div className="flex items-center justify-between gap-2 border-b border-solid border-border/60 px-3.5 py-2 dark:border-white/8">
+        <div className="flex min-w-0 items-center gap-2 font-mono text-[11px] text-muted-foreground">
+          <Terminal aria-hidden="true" className="size-3 shrink-0 text-foreground/70" />
           <span className="truncate">{workingDir ?? "shell"}</span>
         </div>
         <TerminalCopyButton copied={copied} onCopy={copy} />
@@ -182,13 +182,13 @@ const ApprovalCommandTerminal = ({
       <div
         // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
         tabIndex={0}
-        className="overflow-x-auto px-3.5 pt-1 pb-3 outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset"
+        className="overflow-x-auto px-3.5 py-2.5 outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset"
       >
         <div className="flex min-w-max items-center gap-2 font-mono text-xs leading-relaxed">
-          <span aria-hidden="true" className="select-none font-semibold text-emerald-400">
+          <span aria-hidden="true" className="select-none font-semibold text-muted-foreground">
             $
           </span>
-          <code className="whitespace-pre text-zinc-100">
+          <code className="whitespace-pre text-foreground">
             <span className="sr-only select-none">{command}</span>
             <span aria-hidden="true">{renderCommandTokens(command)}</span>
           </code>
@@ -226,7 +226,7 @@ const ApprovalOptionList = ({
             aria-hidden="true"
             className={cn(
               "mt-0.5 inline-flex size-4 shrink-0 items-center justify-center rounded-full border border-solid transition-colors",
-              active ? "border-primary bg-primary text-primary-foreground" : "border-input bg-card",
+              active ? "border-foreground bg-foreground text-background" : "border-input bg-card",
             )}
           >
             {active && <span className="size-1.5 rounded-full bg-current" />}
@@ -370,45 +370,53 @@ const ApprovalHeader = (p: ApprovalHeaderProps) => {
   );
 };
 
-const ApprovalFooter = ({
-  impact,
-  riskLevel,
-  compact,
-  onReject,
-  onApprove,
-}: {
+interface ApprovalFooterProps {
   impact?: string;
   riskLevel: AiApprovalRisk;
   compact: boolean;
   onReject: () => void;
   onApprove: () => void;
-}) => (
+}
+
+const ApprovalFooter = (p: ApprovalFooterProps) => (
   <div
     className={cn(
       "flex flex-wrap items-center gap-2.5",
-      impact ? "justify-between" : "justify-end",
-      compact ? "px-3.5 pt-1 pb-3" : "px-4 pt-1 pb-4",
+      p.impact ? "justify-between" : "justify-end",
+      p.compact ? "px-3.5 pt-1 pb-3" : "px-4 pt-1 pb-4",
     )}
   >
-    {impact && (
+    {p.impact && (
       <div className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
         <ShieldCheck aria-hidden="true" className="size-3.5 shrink-0 text-foreground/70" />
-        <span className="truncate font-mono text-[11px] tabular-nums">{impact}</span>
+        <span className="truncate font-mono text-[11px] tabular-nums">{p.impact}</span>
       </div>
     )}
     <div className="flex items-center gap-2">
-      <Button size="sm" variant="secondary" className="h-8 rounded-lg" onClick={onReject}>
+      <Button size="sm" variant="outline" className="h-8 rounded-lg gap-1.5" onClick={p.onReject}>
         <X aria-hidden="true" className="size-3.5" />
         <span>拒绝</span>
+        <kbd
+          aria-hidden="true"
+          className="hidden font-mono text-[10px] text-muted-foreground sm:inline"
+        >
+          ⌘⌫
+        </kbd>
       </Button>
       <Button
         size="sm"
-        variant={riskLevel === "high" ? "destructive" : "primary"}
-        className="h-8 rounded-lg"
-        onClick={onApprove}
+        variant={p.riskLevel === "high" ? "destructive" : "primary"}
+        className={cn(
+          "h-8 rounded-lg gap-1.5",
+          p.riskLevel !== "high" && "bg-foreground text-background hover:bg-foreground/90",
+        )}
+        onClick={p.onApprove}
       >
         <Check aria-hidden="true" className="size-3.5" />
         <span>批准执行</span>
+        <kbd aria-hidden="true" className="hidden font-mono text-[10px] opacity-70 sm:inline">
+          ⌘⏎
+        </kbd>
       </Button>
     </div>
   </div>

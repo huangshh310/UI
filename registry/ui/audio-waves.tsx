@@ -20,29 +20,33 @@ export const WAVE_BAR_ENVELOPE = [
 ] as const;
 
 export const WAVE_SHELL_TONE: Record<AudioWavesTone, string> = {
-  default: "border-border bg-card text-card-foreground shadow-xs dark:border-white/10",
-  signal: "border-border bg-card text-card-foreground shadow-xs dark:border-white/10",
-  emerald: "border-border bg-card text-card-foreground shadow-xs dark:border-white/10",
-  obsidian: "[color-scheme:dark] border-white/10 bg-neutral-950 text-neutral-50 shadow-xs",
+  default:
+    "border-border/85 bg-card text-card-foreground shadow-[0_10px_28px_-18px_rgba(15,23,42,0.16)] dark:border-white/10",
+  signal:
+    "border-sky-500/20 bg-card text-card-foreground shadow-[0_10px_28px_-18px_rgba(14,165,233,0.2)] dark:border-sky-400/20",
+  emerald:
+    "border-emerald-500/20 bg-card text-card-foreground shadow-[0_10px_28px_-18px_rgba(16,185,129,0.2)] dark:border-emerald-400/20",
+  obsidian:
+    "[color-scheme:dark] border-white/12 bg-neutral-950 text-neutral-50 shadow-[0_16px_40px_-20px_rgba(0,0,0,0.8)]",
 };
 
 export const WAVE_BAR_ACTIVE_COLOR: Record<AudioWavesTone, string> = {
   default: "bg-foreground/85",
-  signal: "bg-signal",
+  signal: "bg-sky-600 dark:bg-sky-400",
   emerald: "bg-emerald-600 dark:bg-emerald-400",
-  obsidian: "bg-white/90",
+  obsidian: "bg-white/92",
 };
 
 export const WAVE_BAR_IDLE_COLOR: Record<AudioWavesTone, string> = {
   default: "bg-muted-foreground/30",
-  signal: "bg-muted-foreground/30",
-  emerald: "bg-muted-foreground/30",
+  signal: "bg-sky-500/25 dark:bg-sky-400/25",
+  emerald: "bg-emerald-500/25 dark:bg-emerald-400/25",
   obsidian: "bg-white/20",
 };
 
 export const WAVE_DOT_INDICATOR: Record<AudioWavesTone, string> = {
   default: "bg-foreground/80",
-  signal: "bg-signal",
+  signal: "bg-sky-500 dark:bg-sky-400",
   emerald: "bg-emerald-600 dark:bg-emerald-400",
   obsidian: "bg-white/85",
 };
@@ -153,7 +157,7 @@ interface MicTriggerProps {
 const MicTrigger = ({ isActive, obsidian, compact, onToggle }: MicTriggerProps) => {
   const activeStyle = obsidian
     ? "border-white/20 bg-white text-neutral-950 hover:bg-neutral-200"
-    : "border-primary bg-primary text-primary-foreground hover:opacity-92";
+    : "border-foreground bg-foreground text-background hover:opacity-90";
   const idleStyle = obsidian
     ? "border-white/12 bg-white/[0.06] text-neutral-200 hover:bg-white/[0.12]"
     : "border-border bg-muted/70 text-foreground hover:bg-accent/70 dark:border-white/12 dark:bg-white/[0.05]";
@@ -225,10 +229,10 @@ const WaveStatusMeta = ({ isActive, tone, label, locale, durationLabel }: MetaPr
 const TranscriptBox = ({ text, obsidian }: { text: string; obsidian: boolean }) => (
   <p
     className={cn(
-      "m-0 rounded-lg px-3 py-2 text-xs leading-relaxed",
+      "m-0 rounded-xl border border-solid px-3.5 py-2.5 text-[12.5px] leading-relaxed",
       obsidian
-        ? "bg-white/[0.04] text-neutral-300"
-        : "bg-muted/45 text-muted-foreground dark:bg-white/[0.04]",
+        ? "border-white/[0.08] bg-white/[0.04] text-neutral-300"
+        : "border-border/70 bg-muted/35 text-foreground/85 dark:border-white/[0.08] dark:bg-white/[0.04]",
     )}
   >
     “{text}”
@@ -265,7 +269,7 @@ const WaveShell = (p: WaveShellProps) => {
       data-tone={p.cfg.tone}
       className={cn(
         "inline-flex flex-col border border-solid",
-        p.cfg.compact ? "gap-1.5 rounded-full px-2.5 py-1.5" : "gap-2.5 rounded-xl px-3.5 py-3",
+        p.cfg.compact ? "gap-1.5 rounded-full px-3 py-1.5" : "gap-3 rounded-2xl px-4 py-3.5",
         WAVE_SHELL_TONE[p.cfg.tone],
         p.className,
       )}

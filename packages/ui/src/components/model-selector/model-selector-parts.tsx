@@ -1,61 +1,17 @@
 "use client";
 
 /**
- * ModelSelector 浮层内部部件：搜索框、两栏模型列表项（支持厂商分组）、圆角分段思考强度与联网开关。
+ * ModelSelector 浮层内部部件：搜索框、支持 1-9 键帽快捷键与多供应商标识的模型列表、
+ * 以及深度思考 / 联网检索拨动开关行。
  */
 import { cn } from "@matt-ui/utils";
-import { Brain, Check, Code2, Eye, Globe, Search, Zap } from "lucide-react";
-import type { ModelCapabilityTag, ModelOption, ReasoningEffort } from "./model-selector.types.js";
-import { MODEL_SELECTOR_FOCUS_RING } from "./model-selector.variants.js";
-
-export const DEFAULT_MODELS: ModelOption[] = [
-  {
-    id: "pro",
-    name: "Matt Pro 4",
-    provider: "旗舰系列",
-    description: "深度架构推理与复杂智能体任务",
-    contextWindow: "200K",
-    badge: "推荐",
-    capabilities: ["reasoning", "code", "vision"],
-  },
-  {
-    id: "flash",
-    name: "Matt Flash 3",
-    provider: "高速系列",
-    description: "毫秒级首字响应，适合日常高频问答",
-    contextWindow: "1M",
-    speedHint: "极速",
-    capabilities: ["fast", "vision"],
-  },
-  {
-    id: "deep",
-    name: "Matt Reasoner",
-    provider: "推理系列",
-    description: "多步数理验证与长链路规划",
-    contextWindow: "200K",
-    capabilities: ["reasoning", "code"],
-  },
-];
-
-export const EFFORT_LABELS: Record<ReasoningEffort, string> = {
-  fast: "快速",
-  balanced: "均衡",
-  deep: "深度",
-};
-
-const CAP_ICON: Record<ModelCapabilityTag, typeof Brain> = {
-  reasoning: Brain,
-  vision: Eye,
-  fast: Zap,
-  code: Code2,
-};
-
-const CAP_LABEL: Record<ModelCapabilityTag, string> = {
-  reasoning: "深度推理",
-  vision: "视觉理解",
-  fast: "极速响应",
-  code: "代码专精",
-};
+import { Check, Globe, Search, X } from "lucide-react";
+import { ProviderMark, resolveProviderId } from "./model-selector-providers.js";
+import type { ModelOption } from "./model-selector.types.js";
+import {
+  MODEL_SELECTOR_FOCUS_RING,
+  MODEL_SELECTOR_KEYCAP_CLASSES,
+} from "./model-selector.variants.js";
 
 export const SearchField = ({
   query,
@@ -64,143 +20,159 @@ export const SearchField = ({
   query: string;
   onChange: (next: string) => void;
 }) => (
-  <div className="flex items-center gap-2 border-b border-solid border-border px-3 py-2 dark:border-white/10">
+  <div className="flex items-center gap-2 border-b border-solid border-border/80 px-3 py-2 dark:border-white/10">
     <Search aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
     <input
       type="search"
       aria-label="搜索模型"
       value={query}
-      placeholder="搜索模型、厂商或场景…"
+      placeholder="搜索模型、供应商或能力…"
       onChange={(event) => onChange(event.target.value)}
-      className="h-6 w-full border-0 bg-transparent font-sans text-xs text-foreground outline-none placeholder:text-muted-foreground/75"
+      className="h-5 w-full border-0 bg-transparent font-sans text-xs text-foreground outline-none placeholder:text-muted-foreground/75"
     />
+    {query && (
+      <button
+        type="button"
+        aria-label="清空搜索"
+        onClick={() => onChange("")}
+        className="inline-flex size-4 shrink-0 cursor-pointer items-center justify-center rounded border-0 bg-transparent text-muted-foreground hover:text-foreground"
+      >
+        <X aria-hidden="true" className="size-3" />
+      </button>
+    )}
   </div>
 );
 
-const ModelMetaColumn = ({ item, active }: { item: ModelOption; active: boolean }) => (
-  <div className="flex shrink-0 flex-col items-end gap-1 pt-0.5">
-    <div className="flex items-center gap-1.5">
-      {item.contextWindow && (
-        <span className="font-mono text-[10px] text-muted-foreground tabular-nums">
-          {item.contextWindow}
-        </span>
-      )}
-      <span className="inline-flex size-3.5 items-center justify-center">
-        {active && <Check aria-hidden="true" className="size-3.5 text-foreground" />}
+const ModelRowMeta = ({
+  contextWindow,
+  active,
+  shortcut,
+}: {
+  contextWindow?: string;
+  active: boolean;
+  shortcut?: number;
+}) => (
+  <span className="flex shrink-0 items-center gap-2">
+    {contextWindow && (
+      <span className="font-mono text-[10.5px] text-muted-foreground tabular-nums">
+        {contextWindow}
       </span>
-    </div>
-    {item.capabilities && item.capabilities.length > 0 && (
-      <div className="flex items-center gap-1 text-muted-foreground/80">
-        {item.capabilities.map((cap) => {
-          const Icon = CAP_ICON[cap];
-          return (
-            <span key={cap} title={CAP_LABEL[cap]} className="inline-flex items-center">
-              <Icon aria-hidden="true" className="size-3" />
-            </span>
-          );
-        })}
-      </div>
     )}
-  </div>
+    {active ? (
+      <span className="inline-flex size-[18px] items-center justify-center">
+        <Check aria-hidden="true" className="size-3.5 text-foreground" />
+      </span>
+    ) : shortcut !== undefined ? (
+      <kbd className={MODEL_SELECTOR_KEYCAP_CLASSES}>{shortcut}</kbd>
+    ) : (
+      <span aria-hidden="true" className="inline-flex size-[18px]" />
+    )}
+  </span>
 );
 
 const ModelOptionRow = ({
   item,
   active,
+  shortcut,
+  showProviderIcon,
   onSelect,
 }: {
   item: ModelOption;
   active: boolean;
+  shortcut?: number;
+  showProviderIcon: boolean;
   onSelect: () => void;
 }) => (
-  <li>
-    <button
-      type="button"
-      aria-pressed={active}
-      onClick={onSelect}
-      className={cn(
-        `flex w-full cursor-pointer items-start justify-between gap-3 rounded-lg border border-solid px-2.5 py-2 text-left transition-colors duration-(--ui-duration-fast) ${MODEL_SELECTOR_FOCUS_RING}`,
-        active
-          ? "border-border bg-secondary/80 text-foreground dark:border-white/10 dark:bg-white/10"
-          : "border-transparent bg-transparent hover:bg-accent/55",
+  <button
+    type="button"
+    aria-pressed={active}
+    aria-label={`${item.name}${item.provider ? `（${item.provider}）` : ""}`}
+    title={item.description}
+    onClick={onSelect}
+    className={cn(
+      `flex min-h-8 w-full cursor-pointer items-center justify-between gap-2 rounded-lg border-0 px-2 py-1.5 text-left font-sans transition-colors duration-(--ui-duration-fast) select-none ${MODEL_SELECTOR_FOCUS_RING}`,
+      active
+        ? "bg-secondary/90 text-foreground dark:bg-white/[0.1]"
+        : "bg-transparent text-foreground hover:bg-secondary/65 dark:hover:bg-white/[0.06]",
+    )}
+  >
+    <span className="flex min-w-0 flex-1 items-center gap-2">
+      {showProviderIcon && (
+        <ProviderMark
+          providerId={resolveProviderId(item)}
+          className={cn("size-3.5", active ? "text-foreground" : "text-muted-foreground")}
+        />
       )}
-    >
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-1.5">
-          <span className="truncate font-sans text-xs font-medium text-foreground">
-            {item.name}
-          </span>
-          {item.badge && (
-            <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 font-mono text-[10px] font-medium text-muted-foreground dark:bg-white/10">
-              {item.badge}
-            </span>
-          )}
-        </div>
-        {item.description && (
-          <p className="m-0 mt-0.5 truncate font-sans text-[11px] leading-snug text-muted-foreground">
-            {item.description}
-            {item.speedHint ? ` · ${item.speedHint}` : ""}
-          </p>
-        )}
-      </div>
-      <ModelMetaColumn item={item} active={active} />
-    </button>
-  </li>
+      <span className="truncate text-[13px] font-medium">{item.name}</span>
+      {item.badge && (
+        <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] font-normal text-muted-foreground dark:bg-white/10">
+          {item.badge}
+        </span>
+      )}
+    </span>
+    <ModelRowMeta contextWindow={item.contextWindow} active={active} shortcut={shortcut} />
+  </button>
 );
 
 const groupModelsByProvider = (models: ModelOption[]) => {
-  const map = new Map<string, ModelOption[]>();
-  for (const item of models) {
+  const map = new Map<string, { item: ModelOption; idx: number }[]>();
+  models.forEach((item, idx) => {
     const key = item.provider ?? "其他模型";
     const list = map.get(key) ?? [];
-    list.push(item);
+    list.push({ item, idx });
     map.set(key, list);
-  }
+  });
   return Array.from(map.entries());
 };
 
 const GroupedModelList = ({
   models,
   selectedId,
+  shortcutFor,
   onSelect,
 }: {
   models: ModelOption[];
   selectedId: string;
+  shortcutFor: (idx: number) => number | undefined;
   onSelect: (id: string) => void;
 }) => (
-  <div
-    aria-label="按厂商分组的可用模型"
-    className="flex max-h-64 flex-col gap-2 overflow-y-auto p-1.5"
+  <fieldset
+    aria-label="按供应商分组的可用模型"
+    className="m-0 flex max-h-[280px] flex-col gap-2 overflow-y-auto border-0 p-1.5"
   >
-    {groupModelsByProvider(models).map(([provider, group]) => (
+    {groupModelsByProvider(models).map(([provider, entries]) => (
       <div key={provider} className="flex flex-col gap-0.5">
-        <span className="px-2.5 pt-1 font-mono text-[10px] font-medium tracking-wider text-muted-foreground uppercase">
+        <span className="px-2 pt-1 font-mono text-[10px] font-medium tracking-wider text-muted-foreground uppercase">
           {provider}
         </span>
-        <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
-          {group.map((item) => (
-            <ModelOptionRow
-              key={item.id}
-              item={item}
-              active={item.id === selectedId}
-              onSelect={() => onSelect(item.id)}
-            />
-          ))}
-        </ul>
+        {entries.map(({ item, idx }) => (
+          <ModelOptionRow
+            key={item.id}
+            item={item}
+            active={item.id === selectedId}
+            shortcut={shortcutFor(idx)}
+            showProviderIcon={false}
+            onSelect={() => onSelect(item.id)}
+          />
+        ))}
       </div>
     ))}
-  </div>
+  </fieldset>
 );
 
 export const ModelOptionList = ({
   models,
   selectedId,
   groupByProvider,
+  enableShortcuts,
+  showProviderIcons,
   onSelect,
 }: {
   models: ModelOption[];
   selectedId: string;
   groupByProvider: boolean;
+  enableShortcuts: boolean;
+  showProviderIcons: boolean;
   onSelect: (id: string) => void;
 }) => {
   if (models.length === 0) {
@@ -208,86 +180,117 @@ export const ModelOptionList = ({
       <p className="m-0 px-3 py-5 text-center text-xs text-muted-foreground">没有匹配的模型</p>
     );
   }
+  const shortcutFor = (idx: number) => (enableShortcuts && idx < 9 ? idx + 1 : undefined);
   if (groupByProvider) {
-    return <GroupedModelList models={models} selectedId={selectedId} onSelect={onSelect} />;
+    return (
+      <GroupedModelList
+        models={models}
+        selectedId={selectedId}
+        shortcutFor={shortcutFor}
+        onSelect={onSelect}
+      />
+    );
   }
   return (
-    <ul
+    <fieldset
       aria-label="可用模型列表"
-      className="m-0 flex max-h-64 list-none flex-col gap-0.5 overflow-y-auto p-1.5"
+      className="m-0 flex max-h-[280px] flex-col gap-0.5 overflow-y-auto border-0 p-1.5"
     >
-      {models.map((item) => (
+      {models.map((item, idx) => (
         <ModelOptionRow
           key={item.id}
           item={item}
           active={item.id === selectedId}
+          shortcut={shortcutFor(idx)}
+          showProviderIcon={showProviderIcons}
           onSelect={() => onSelect(item.id)}
         />
       ))}
-    </ul>
+    </fieldset>
   );
 };
 
-const EffortSegment = ({
-  effort,
-  onSelect,
+const SwitchRow = ({
+  label,
+  checked,
+  disabled,
+  icon,
+  onToggle,
 }: {
-  effort: ReasoningEffort;
-  onSelect: (next: ReasoningEffort) => void;
+  label: string;
+  checked: boolean;
+  disabled?: boolean;
+  icon?: React.ReactNode;
+  onToggle: () => void;
 }) => (
-  <fieldset className="m-0 inline-flex items-center gap-0.5 rounded-lg border border-solid border-border bg-muted/75 p-0.5 dark:border-white/10 dark:bg-white/6">
-    <legend className="sr-only">思考强度</legend>
-    {(["fast", "balanced", "deep"] as const).map((level) => (
-      <button
-        key={level}
-        type="button"
-        aria-pressed={effort === level}
-        onClick={() => onSelect(level)}
+  <div
+    className={cn(
+      "flex items-center justify-between gap-3 px-3 py-2",
+      disabled && "pointer-events-none opacity-50",
+    )}
+  >
+    <span className="inline-flex items-center gap-1.5 text-[13px] text-foreground">
+      {icon}
+      <span>{label}</span>
+    </span>
+    <button
+      type="button"
+      role="switch"
+      aria-label={label}
+      aria-checked={checked}
+      disabled={disabled}
+      onClick={onToggle}
+      className={cn(
+        `relative inline-flex h-[18px] w-8 shrink-0 cursor-pointer items-center rounded-full border-0 p-0.5 transition-colors duration-(--ui-duration-normal) ${MODEL_SELECTOR_FOCUS_RING}`,
+        checked ? "bg-foreground" : "bg-foreground/18 dark:bg-white/22",
+      )}
+    >
+      <span
+        aria-hidden="true"
         className={cn(
-          `cursor-pointer rounded-md border border-solid border-transparent px-2 py-0.5 font-sans text-[11px] font-medium transition-colors duration-(--ui-duration-fast) ${MODEL_SELECTOR_FOCUS_RING}`,
-          effort === level
-            ? "border-border bg-card text-foreground shadow-xs dark:border-white/12 dark:bg-card"
-            : "bg-transparent text-muted-foreground hover:text-foreground",
+          "block size-3.5 rounded-full bg-background shadow-xs transition-transform duration-(--ui-duration-normal)",
+          checked ? "translate-x-3.5" : "translate-x-0",
         )}
-      >
-        {EFFORT_LABELS[level]}
-      </button>
-    ))}
-  </fieldset>
+      />
+    </button>
+  </div>
 );
 
-export const SelectorFooter = ({
-  showEffort,
-  effort,
-  onEffortChange,
+export const SelectorFooterSwitches = ({
+  showThinking,
+  thinkingLabel,
+  extendedThinking,
+  thinkingDisabled,
+  onThinkingToggle,
   showWebSearch,
   webSearch,
   onWebSearchToggle,
 }: {
-  showEffort: boolean;
-  effort: ReasoningEffort;
-  onEffortChange: (next: ReasoningEffort) => void;
+  showThinking: boolean;
+  thinkingLabel: string;
+  extendedThinking: boolean;
+  thinkingDisabled: boolean;
+  onThinkingToggle: () => void;
   showWebSearch: boolean;
   webSearch: boolean;
   onWebSearchToggle: () => void;
 }) => (
-  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-solid border-border bg-muted/40 px-2.5 py-2 dark:border-white/10 dark:bg-white/4">
-    {showEffort && <EffortSegment effort={effort} onSelect={onEffortChange} />}
+  <div className="divide-y divide-border/70 border-t border-solid border-border/80 dark:divide-white/8 dark:border-white/10">
+    {showThinking && (
+      <SwitchRow
+        label={thinkingLabel}
+        checked={extendedThinking && !thinkingDisabled}
+        disabled={thinkingDisabled}
+        onToggle={onThinkingToggle}
+      />
+    )}
     {showWebSearch && (
-      <button
-        type="button"
-        aria-pressed={webSearch}
-        onClick={onWebSearchToggle}
-        className={cn(
-          `inline-flex h-7 cursor-pointer items-center gap-1 rounded-lg border border-solid px-2.5 font-sans text-[11px] font-medium transition-colors duration-(--ui-duration-fast) ${MODEL_SELECTOR_FOCUS_RING}`,
-          webSearch
-            ? "border-primary bg-primary text-primary-foreground shadow-xs"
-            : "border-border bg-card text-muted-foreground hover:border-foreground/20 hover:text-foreground dark:border-white/10",
-        )}
-      >
-        <Globe aria-hidden="true" className="size-3" />
-        <span>联网</span>
-      </button>
+      <SwitchRow
+        label="联网检索"
+        checked={webSearch}
+        icon={<Globe aria-hidden="true" className="size-3.5 text-muted-foreground" />}
+        onToggle={onWebSearchToggle}
+      />
     )}
   </div>
 );

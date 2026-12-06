@@ -1,9 +1,14 @@
 "use client";
 
-import { useState } from "react";
-import { CheckCircle2, ChevronDown, ChevronUp, XCircle } from "lucide-react";
+/**
+ * AI 测试执行报告面板：
+ * 集成通过/失败/跳过比例条、内凹胶囊筛选栏、文件级卡片分组与高对比度断言 Diff。
+ */
 import { cn } from "@matt-ui/utils";
+import { ChevronDown } from "lucide-react";
+import { useState } from "react";
 import { FilterToolbar, TestCaseRow } from "./ai-test-results.diff.js";
+import { ResultStatusCircle, ResultsHeader } from "./ai-test-results.header.js";
 import type {
   AiTestCase,
   AiTestFile,
@@ -14,6 +19,7 @@ import type {
 import {
   TEST_RESULTS_DEFAULT_FILES,
   TEST_RESULTS_DEFAULT_SUMMARY,
+  TEST_RESULTS_FOCUS_RING,
   aiTestResultsContainerVariants,
 } from "./ai-test-results.variants.js";
 
@@ -52,11 +58,15 @@ function FileSuiteList({
 }) {
   const suites = Array.from(new Set(visibleCases.map((c) => c.suite ?? "")));
   return (
-    <div className="mt-1.5 ml-1.5 space-y-2 border-l border-border/70 pl-4">
+    <div className="space-y-2 border-t border-solid border-border/70 px-2.5 py-2 dark:border-white/[0.08]">
       {suites.map((suite) => (
         <div key={suite || "default"} className="space-y-0.5">
-          {suite ? <p className="text-xs font-medium text-foreground">{suite}</p> : null}
-          <div className="pl-2">
+          {suite ? (
+            <p className="m-0 px-2 pt-1 font-mono text-[11px] font-medium text-muted-foreground">
+              {suite}
+            </p>
+          ) : null}
+          <div>
             {visibleCases
               .filter((c) => (c.suite ?? "") === suite)
               .map((c) => (
@@ -74,42 +84,52 @@ function FileSuiteList({
   );
 }
 
-function TestFileGroup(p: {
+interface TestFileGroupProps {
   file: AiTestFile;
   visibleCases: AiTestCase[];
   open: boolean;
   expandedCases: Record<string, boolean>;
   onToggleFile: () => void;
   onToggleCase: (id: string) => void;
-}) {
+}
+
+function TestFileGroup(p: TestFileGroupProps) {
   const failedCount = p.file.cases.filter((c) => c.status === "failed").length;
   const totalCount = p.file.totalCount ?? p.file.cases.length;
 
   return (
-    <div className="py-2 first:pt-1">
+    <div className="overflow-hidden rounded-xl border border-solid border-border/80 bg-card dark:border-white/10">
       <button
         type="button"
         onClick={p.onToggleFile}
         aria-expanded={p.open}
-        className="flex w-full items-center justify-between gap-3 rounded-md py-1 text-left transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className={cn(
+          "flex w-full cursor-pointer items-center justify-between gap-3 border-0 bg-muted/35 px-3 py-2 text-left transition-colors hover:bg-muted/60 dark:bg-white/[0.03] dark:hover:bg-white/[0.05]",
+          TEST_RESULTS_FOCUS_RING,
+        )}
       >
         <div className="flex min-w-0 items-center gap-2">
-          {failedCount > 0 ? (
-            <XCircle className="size-3.5 shrink-0 text-destructive" aria-hidden="true" />
-          ) : (
-            <CheckCircle2
-              className="size-3.5 shrink-0 text-emerald-600 dark:text-emerald-400"
-              aria-hidden="true"
-            />
-          )}
-          <span className="truncate font-mono text-xs text-foreground/90">{p.file.path}</span>
+          <ResultStatusCircle failed={failedCount > 0} />
+          <span className="truncate font-mono text-xs font-medium text-foreground">
+            {p.file.path}
+          </span>
         </div>
-        <div className="flex shrink-0 items-center gap-2 text-[11px] tabular-nums text-muted-foreground">
+        <div className="flex shrink-0 items-center gap-2 font-mono text-[11px] text-muted-foreground tabular-nums">
+          {failedCount > 0 ? (
+            <span className="rounded bg-rose-500/12 px-1.5 py-0.5 text-[10.5px] font-medium text-rose-700 dark:text-rose-300">
+              {failedCount} 失败
+            </span>
+          ) : null}
           <span>
-            {failedCount > 0 ? `${failedCount} 失败 · ` : ""}
             {totalCount} 用例 · {p.file.durationMs}ms
           </span>
-          {p.open ? <ChevronUp className="size-3.5" /> : <ChevronDown className="size-3.5" />}
+          <ChevronDown
+            aria-hidden="true"
+            className={cn(
+              "size-3.5 transition-transform duration-(--ui-duration-normal)",
+              p.open && "rotate-180",
+            )}
+          />
         </div>
       </button>
       {p.open ? (
@@ -120,44 +140,6 @@ function TestFileGroup(p: {
         />
       ) : null}
     </div>
-  );
-}
-
-function ResultsHeader({
-  failed,
-  summaryLine,
-  open,
-  onToggle,
-}: {
-  failed: number;
-  summaryLine: string;
-  open: boolean;
-  onToggle: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onToggle}
-      aria-expanded={open}
-      className="flex w-full items-center justify-between gap-3 pb-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-    >
-      <div className="flex items-center gap-2 text-xs">
-        {failed > 0 ? (
-          <XCircle className="size-4 shrink-0 text-destructive" aria-hidden="true" />
-        ) : (
-          <CheckCircle2
-            className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400"
-            aria-hidden="true"
-          />
-        )}
-        <span className="font-medium text-foreground">{summaryLine}</span>
-      </div>
-      {open ? (
-        <ChevronUp className="size-4 text-muted-foreground" />
-      ) : (
-        <ChevronDown className="size-4 text-muted-foreground" />
-      )}
-    </button>
   );
 }
 
@@ -184,7 +166,7 @@ function TestFilesBody(p: { files: AiTestFile[]; filter: AiTestFilter; slowThres
   const [expandedCases, setExpandedCases] = useState<Record<string, boolean>>({});
 
   return (
-    <div className="divide-y divide-border/50">
+    <div className="space-y-2.5">
       {p.files.map((file) => {
         const visibleCases = file.cases.filter((c) =>
           matchesFilter(c, p.filter, p.slowThresholdMs),
@@ -216,10 +198,6 @@ const DEFAULT_RESULTS_CFG = {
   variant: "card" as const,
 };
 
-/**
- * AI 测试执行报告面板：
- * 展示通过/失败/跳过汇总、状态筛选胶囊、文件级折叠树以及默认展开的失败断言 Diff。
- */
 export function AiTestResults(props: AiTestResultsProps) {
   const cfg = { ...DEFAULT_RESULTS_CFG, ...props };
   const [open, setOpen] = useState(cfg.defaultOpen);
@@ -230,6 +208,7 @@ export function AiTestResults(props: AiTestResultsProps) {
     props.summary,
     cfg.slowThresholdMs,
   );
+  const cardMode = cfg.variant === "card";
 
   const handleCopy = () => {
     props.onCopy?.(summaryLine);
@@ -239,15 +218,20 @@ export function AiTestResults(props: AiTestResultsProps) {
   };
 
   return (
-    <div className={cn(aiTestResultsContainerVariants({ variant: cfg.variant }), props.className)}>
+    <div
+      data-slot="ai-test-results"
+      data-variant={cfg.variant}
+      className={cn(aiTestResultsContainerVariants({ variant: cfg.variant }), props.className)}
+    >
       <ResultsHeader
-        failed={summary.failed}
+        summary={summary}
         summaryLine={summaryLine}
         open={open}
+        cardMode={cardMode}
         onToggle={() => setOpen((v) => !v)}
       />
       {open ? (
-        <div className="ml-2 border-l border-border/70 pl-4">
+        <div className={cardMode ? "p-3.5" : "pt-1"}>
           <FilterToolbar
             filter={filter}
             counts={counts}

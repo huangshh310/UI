@@ -5,7 +5,7 @@ export const AI_LOADING_STATE_DOC: ComponentDoc = {
   slug: "ai-loading-state",
   name: "AiLoadingState",
   description:
-    "3×3 像素矩阵智能体加载指示器，支持 drive、dots、orbit、surfer 四种单色编排与实时等宽计时器。",
+    "精密 3×3 光学余晖像素矩阵智能体加载器，支持 drive、dots、orbit、surfer 四种平滑编排、单层扫光动词、多阶段轮播说明与实时等宽计时器。",
   category: "ai",
   registryName: "ai-loading-state",
   dependencies: ["class-variance-authority", "clsx", "tailwind-merge"],
@@ -13,13 +13,14 @@ export const AI_LOADING_STATE_DOC: ComponentDoc = {
   usage: `import { AiLoadingState } from "@/components/ui/ai-loading-state";
 
 export function Example() {
-  return <AiLoadingState pattern="orbit" label="推演中" />;
+  return <AiLoadingState pattern="orbit" variant="pill" label="推演中" />;
 }`,
   specimens: [
     {
       slug: "basic",
-      name: "像素矩阵编排与实时计时",
-      description: "在 Drive、Dots、Orbit、Surfer 四种 3×3 矩阵韵律间切换，对比内联与胶囊形态。",
+      name: "光学余晖点阵与三种落位形态",
+      description:
+        "在 Drive、Dots、Orbit、Surfer 四种 3×3 余晖编排间切换，对比内联流、胶囊与上下文卡片形态。",
       file: "ai-loading-state/basic.tsx",
       Demo: AiLoadingStateBasicDemo,
     },
@@ -29,19 +30,25 @@ export function Example() {
       name: "pattern",
       type: '"drive" | "dots" | "orbit" | "surfer"',
       defaultValue: '"drive"',
-      description: "3×3 像素矩阵的运动编排模式。",
+      description: "3×3 光学点阵的运动编排模式。",
     },
     {
       name: "variant / size",
-      type: '"inline" | "pill" / "sm" | "md" | "lg"',
+      type: '"inline" | "pill" | "card" / "sm" | "md" | "lg"',
       defaultValue: '"inline" / "md"',
-      description: "无框内联或圆角微边框胶囊外观与尺寸阶梯。",
+      description: "无框内联、发丝圆胶囊或上下文卡片外观与尺寸阶梯。",
     },
     {
-      name: "label / showElapsed / elapsedSeconds",
-      type: "string / boolean / number",
-      defaultValue: '"思考中" / true / 自动递增',
-      description: "状态动词文案、是否显示等宽计时器与受控耗时秒数。",
+      name: "label / detail / steps",
+      type: "string / string / string[]",
+      defaultValue: '"思考中" / — / —',
+      description: "扫光动词文案、阶段说明副文案与自动轮播动词列表。",
+    },
+    {
+      name: "showElapsed / elapsedSeconds",
+      type: "boolean / number",
+      defaultValue: "true / 自动递增",
+      description: "是否显示等宽耗时计时器与受控耗时秒数。",
     },
     {
       name: "paused",

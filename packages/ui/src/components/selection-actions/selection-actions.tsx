@@ -2,102 +2,178 @@
 
 /**
  * SelectionActions：划词选中文本的 AI 浮动微编辑条，
- * 支持自然语言行内改写输入与快捷指令一键触发。
+ * 集成自然语言改写输入、格式切换钮、语气/翻译下拉子菜单、一键复制与溢出更多菜单。
  */
 import { cn } from "@matt-ui/utils";
-import { ChevronRight, HelpCircle, Sparkles } from "lucide-react";
+import { BookOpen, Wand2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
-import type { SelectionActionItem, SelectionActionsProps } from "./selection-actions.types.js";
+import { SelectionOverflowMenu } from "./selection-actions-menu.js";
 import {
-  SELECTION_ACTIONS_FOCUS_RING,
-  selectionActionsBarVariants,
-  selectionActionsButtonVariants,
-} from "./selection-actions.variants.js";
+  SelectionActionGroup,
+  SelectionCopyButton,
+  SelectionDivider,
+  SelectionInstructionForm,
+} from "./selection-actions-parts.js";
+import type {
+  SelectionActionItem,
+  SelectionActionOption,
+  SelectionActionsProps,
+  SelectionActionsSurface,
+} from "./selection-actions.types.js";
+import { selectionActionsBarVariants } from "./selection-actions.variants.js";
 
 const DEFAULT_ACTIONS: SelectionActionItem[] = [
   {
     id: "explain",
     label: "解释",
-    icon: <HelpCircle aria-hidden="true" className="size-3.5 text-muted-foreground" />,
+    icon: <BookOpen aria-hidden="true" className="size-3.5 opacity-70" />,
   },
   {
     id: "improve",
     label: "润色",
-    icon: <Sparkles aria-hidden="true" className="size-3.5 text-muted-foreground" />,
+    icon: <Wand2 aria-hidden="true" className="size-3.5 opacity-70" />,
   },
 ];
 
-const SelectionActionButtons = ({
-  actions,
-  loading,
-  selectedText,
-  onAction,
-}: {
-  actions: SelectionActionItem[];
+interface UtilityGroupProps {
+  showCopy: boolean;
+  moreActions?: SelectionActionOption[];
+  showDivider: boolean;
   loading: boolean;
   selectedText: string;
+  surface: SelectionActionsSurface;
   onAction?: (actionId: string, selectedText: string) => void;
-}) => {
-  if (actions.length === 0) return null;
+  onCopy?: (selectedText: string) => void;
+}
+
+const SelectionUtilityGroup = (p: UtilityGroupProps) => {
+  const hasMore = Boolean(p.moreActions && p.moreActions.length > 0);
+  if (!p.showCopy && !hasMore) return null;
   return (
     <>
-      <span aria-hidden="true" className="mx-0.5 h-4 w-px shrink-0 bg-border dark:bg-white/12" />
+      {p.showDivider && <SelectionDivider surface={p.surface} />}
       <div className="flex items-center gap-0.5">
-        {actions.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            disabled={loading}
-            onClick={() => onAction?.(item.id, selectedText)}
-            className={cn(selectionActionsButtonVariants(), SELECTION_ACTIONS_FOCUS_RING)}
-          >
-            {item.icon}
-            <span>{item.label}</span>
-          </button>
-        ))}
+        {p.showCopy && (
+          <SelectionCopyButton
+            selectedText={p.selectedText}
+            disabled={p.loading}
+            surface={p.surface}
+            onCopy={p.onCopy}
+          />
+        )}
+        {hasMore && (
+          <SelectionOverflowMenu
+            options={p.moreActions!}
+            loading={p.loading}
+            selectedText={p.selectedText}
+            surface={p.surface}
+            onAction={p.onAction}
+          />
+        )}
       </div>
     </>
   );
 };
 
-const SelectionSubmitButton = ({
-  disabled,
-  onClick,
-}: {
-  disabled: boolean;
-  onClick: (event: FormEvent) => void;
-}) => (
-  <button
-    type="button"
-    disabled={disabled}
-    aria-label="提交修改指令"
-    onClick={onClick}
-    className={cn(
-      "inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full border border-solid border-transparent text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40 dark:hover:bg-white/[0.08]",
-      SELECTION_ACTIONS_FOCUS_RING,
-    )}
-  >
-    <ChevronRight aria-hidden="true" className="size-3.5" />
-  </button>
-);
+interface ToolbarSectionsProps {
+  formatActions?: SelectionActionItem[];
+  actions: SelectionActionItem[];
+  moreActions?: SelectionActionOption[];
+  showInput: boolean;
+  showCopy: boolean;
+  loading: boolean;
+  selectedText: string;
+  surface: SelectionActionsSurface;
+  onAction?: (actionId: string, selectedText: string) => void;
+  onCopy?: (selectedText: string) => void;
+}
 
-export const SelectionActions = ({
-  selectedText = "",
-  actions = DEFAULT_ACTIONS,
-  placeholder = "描述修改意图…",
-  loading = false,
-  onAction,
-  onSubmitInstruction,
-  className,
-  ...props
-}: SelectionActionsProps) => {
+const SelectionToolbarSections = (p: ToolbarSectionsProps) => {
+  const hasFormat = Boolean(p.formatActions && p.formatActions.length > 0);
+  const hasActions = p.actions.length > 0;
+  return (
+    <>
+      {hasFormat && (
+        <>
+          {p.showInput && <SelectionDivider surface={p.surface} />}
+          <SelectionActionGroup
+            items={p.formatActions!}
+            loading={p.loading}
+            selectedText={p.selectedText}
+            surface={p.surface}
+            onAction={p.onAction}
+          />
+        </>
+      )}
+      {hasActions && (
+        <>
+          {(p.showInput || hasFormat) && <SelectionDivider surface={p.surface} />}
+          <SelectionActionGroup
+            items={p.actions}
+            loading={p.loading}
+            selectedText={p.selectedText}
+            surface={p.surface}
+            onAction={p.onAction}
+          />
+        </>
+      )}
+      <SelectionUtilityGroup
+        showCopy={p.showCopy}
+        moreActions={p.moreActions}
+        showDivider={p.showInput || hasFormat || hasActions}
+        loading={p.loading}
+        selectedText={p.selectedText}
+        surface={p.surface}
+        onAction={p.onAction}
+        onCopy={p.onCopy}
+      />
+    </>
+  );
+};
+
+const extractSelectionOpts = (props: SelectionActionsProps) => {
+  const {
+    selectedText = "",
+    formatActions,
+    actions = DEFAULT_ACTIONS,
+    moreActions,
+    showInput = true,
+    showCopy = false,
+    placeholder = "描述修改意图…",
+    surface = "card",
+    loading = false,
+    onAction,
+    onSubmitInstruction,
+    onCopy,
+    className,
+    ...rest
+  } = props;
+  return {
+    selectedText,
+    formatActions,
+    actions,
+    moreActions,
+    showInput,
+    showCopy,
+    placeholder,
+    surface,
+    loading,
+    onAction,
+    onSubmitInstruction,
+    onCopy,
+    className,
+    rest,
+  };
+};
+
+export const SelectionActions = (props: SelectionActionsProps) => {
+  const o = extractSelectionOpts(props);
   const [instruction, setInstruction] = useState("");
-
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
     const trimmed = instruction.trim();
-    if (!trimmed || loading) return;
-    onSubmitInstruction?.(trimmed, selectedText);
+    if (!trimmed || o.loading) return;
+    o.onSubmitInstruction?.(trimmed, o.selectedText);
     setInstruction("");
   };
 
@@ -106,28 +182,22 @@ export const SelectionActions = ({
       role="toolbar"
       aria-label="选中文本智能操作"
       data-slot="selection-actions"
-      data-loading={loading ? "true" : undefined}
-      className={cn(selectionActionsBarVariants(), className)}
-      {...props}
+      data-surface={o.surface}
+      data-loading={o.loading ? "true" : undefined}
+      className={cn(selectionActionsBarVariants({ surface: o.surface }), o.className)}
+      {...o.rest}
     >
-      <form onSubmit={handleSubmit} className="flex min-w-0 items-center">
-        <input
-          type="text"
+      {o.showInput && (
+        <SelectionInstructionForm
           value={instruction}
-          onChange={(e) => setInstruction(e.target.value)}
-          disabled={loading}
-          placeholder={placeholder}
-          aria-label={placeholder}
-          className="h-7 w-32 min-w-0 border-0 bg-transparent font-sans text-xs text-foreground placeholder:text-muted-foreground outline-none sm:w-40"
+          placeholder={o.placeholder}
+          loading={o.loading}
+          surface={o.surface}
+          onChange={setInstruction}
+          onSubmit={handleSubmit}
         />
-      </form>
-      <SelectionActionButtons
-        actions={actions}
-        loading={loading}
-        selectedText={selectedText}
-        onAction={onAction}
-      />
-      <SelectionSubmitButton disabled={loading || !instruction.trim()} onClick={handleSubmit} />
+      )}
+      <SelectionToolbarSections {...o} />
     </div>
   );
 };

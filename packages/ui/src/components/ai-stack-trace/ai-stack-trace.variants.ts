@@ -4,7 +4,7 @@ import type { AiStackCause, AiStackCommand, AiStackFrame } from "./ai-stack-trac
 export const aiStackTraceContainerVariants = cva("w-full text-foreground", {
   variants: {
     variant: {
-      card: "rounded-2xl border border-border bg-card/95 p-4 shadow-sm sm:p-5",
+      card: "rounded-2xl border border-solid border-border/85 bg-card p-4 shadow-[0_10px_34px_-18px_rgba(15,23,42,0.12)] sm:p-5 dark:border-white/10 dark:shadow-[0_20px_48px_-18px_rgba(0,0,0,0.72)]",
       seamless: "bg-transparent p-0",
     },
   },
@@ -12,6 +12,9 @@ export const aiStackTraceContainerVariants = cva("w-full text-foreground", {
     variant: "card",
   },
 });
+
+export const STACK_FOCUS_RING =
+  "outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset";
 
 export const STACK_DEFAULT_COMMAND: AiStackCommand = {
   command: "curl -sf localhost:3000/api/users",

@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * 示例：Message 无框助手排版、多版本分支切换与原位编辑。
+ * 示例：Message C 端柔和气泡、无框编辑正文、多版本分支切换与原位编辑。
  */
 import {
   Message,
@@ -17,7 +17,7 @@ import { Copy, Pencil, RefreshCw, ThumbsDown, ThumbsUp } from "lucide-react";
 import { useState } from "react";
 
 const UserEditableTurn = () => {
-  const [userText, setUserText] = useState("如何设计不显杂乱的智能体多步工具轨迹？");
+  const [userText, setUserText] = useState("周六想去东京代官山逛半天，怎么安排节奏比较松弛？");
   const [editing, setEditing] = useState(false);
 
   return (
@@ -51,22 +51,22 @@ export default function MessageBasicDemo() {
   return (
     <div className="flex w-full max-w-2xl flex-col gap-5">
       <UserEditableTurn />
-      <Message from="assistant" author="Matt AI" model="Matt Pro 4" timestamp="14:20">
+      <Message from="assistant" author="Matt AI" model="Claude Sonnet 4.5" timestamp="14:20">
         <MessageBranch>
           <MessageBranchContent>
             <MessageContent key="v1">
-              将连续的只读检索收敛为单行轨迹触发器，仅在用户需要排查细节时沿 1px
-              左侧引导线展开，助手正文直接流淌在无框画布上。
+              上午 10:30 从茑屋书店起步，先在二楼 Anjin 喝杯咖啡翻翻建筑杂志；中午步行 6 分钟到 Ivy
+              Place 吃早午餐，下午沿着旧山手通慢逛独立买手店与陶艺画廊，傍晚顺路去中目黑河畔看日落。
             </MessageContent>
             <MessageContent key="v2">
-              遵循「状态即摘要」原则：思考中显示微光秒表，完成后自动收起为「已思考 2.4
-              秒」，把视觉重心留给最终结论与输入器。
+              如果你想完全避开热门排队点，可以把早午餐换到代官山站南侧的社区烘焙坊，下午去旧朝仓家住宅看庭园绿意，整段步行不到
+              3 公里，节奏非常舒服。
             </MessageContent>
           </MessageBranchContent>
           <MessageActions>
             <MessageAction
               label="复制回复"
-              copyText="将连续的只读检索收敛为单行轨迹触发器，助手正文直接铺在无框画布上。"
+              copyText="上午 10:30 从茑屋书店起步，先在二楼 Anjin 喝杯咖啡，中午步行到 Ivy Place，下午沿旧山手通逛买手店。"
             >
               <Copy aria-hidden="true" className="size-3.5" />
             </MessageAction>

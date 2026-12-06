@@ -7,7 +7,7 @@ export const AI_IMAGE_REVEAL_DOC: ComponentDoc = {
   slug: "ai-image-reveal",
   name: "AiImageReveal",
   description:
-    "C 端 AI 图像生成显影组件，以克制的胶片光雾等待、柔焦银盐采样凝聚、纯净光学渐进光幕与美术馆级毛玻璃浮层呈现成图过程。",
+    "C 端 AI 图像生成显影组件，以柔和潜空间大气光雾与胶片微颗粒等待、低频色场凝聚以及自上而下的羽化光学合焦幕布呈现自然成图过程。",
   category: "ai",
   registryName: "ai-image-reveal",
   dependencies: ["motion", "lucide-react", "clsx", "tailwind-merge"],
@@ -17,7 +17,7 @@ export const AI_IMAGE_REVEAL_DOC: ComponentDoc = {
 export function Example() {
   return (
     <AiImageReveal
-      src="/artwork.png"
+      src="/artwork.jpg"
       alt="生成的艺术画面"
       variant="framed"
       badge="1024×1024"
@@ -28,15 +28,17 @@ export function Example() {
   specimens: [
     {
       slug: "basic",
-      name: "粒子聚拢与高清显影",
-      description: "自动采样目标图像色块并驱动粒子马赛克聚拢，支持画廊相框、角标与内联重播。",
+      name: "潜空间凝聚与羽化光学显影",
+      description:
+        "自动采样目标图像低频色场并以 28% 羽化梯度自上而下无接缝合焦显影，支持画廊相框、角标与内联重播。",
       file: "ai-image-reveal/basic.tsx",
       Demo: AiImageRevealBasicDemo,
     },
     {
       slug: "generating",
-      name: "异步等待态到显影完成",
-      description: "传入 generating 控制毛玻璃粒子呼吸态，图像就绪后无缝进入聚拢降噪流程。",
+      name: "异步光雾等待态到显影完成",
+      description:
+        "传入 generating 展示柔和潜空间大气光雾与胶片微颗粒，图像就绪后无缝进入羽化显影流程。",
       file: "ai-image-reveal/generating.tsx",
       Demo: AiImageRevealGeneratingDemo,
       directory: false,

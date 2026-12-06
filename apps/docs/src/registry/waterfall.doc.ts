@@ -2,6 +2,7 @@
  * Waterfall 的文档数据：智能体多步调用耗时火焰图与树表无障碍说明。
  */
 import { WaterfallBasic } from "@/demos/waterfall/basic";
+import { WaterfallVoiceLatency } from "@/demos/waterfall/voice-latency";
 import { WaterfallZoomWindow } from "@/demos/waterfall/zoom-window";
 import type { ComponentDoc } from "./registry.types";
 
@@ -47,6 +48,14 @@ export function Example() {
       description: "通过 range 聚焦任意毫秒区间，实时重算刻度尺与火焰条占比以排查长尾瓶颈。",
       file: "waterfall/zoom-window.tsx",
       Demo: WaterfallZoomWindow,
+      directory: false,
+    },
+    {
+      slug: "voice-latency",
+      name: "语音助手端到端延迟追踪",
+      description: "直观拆分语音转写、并行工具调用与首包语音合成耗时，并标注首音播放里程碑。",
+      file: "waterfall/voice-latency.tsx",
+      Demo: WaterfallVoiceLatency,
       directory: false,
     },
   ],

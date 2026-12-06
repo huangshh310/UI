@@ -1,8 +1,12 @@
 "use client";
 
-import { useState } from "react";
-import { AlertCircle, Check, ChevronDown, ChevronUp, Copy, Terminal, Wrench } from "lucide-react";
+/**
+ * AI 错误堆栈与源码上下文排查面板：
+ * 支持终端退出码条、一键「请求修复」、红线高亮出错源码上下文、框架帧折叠与 Caused by 根因链。
+ */
 import { cn } from "@matt-ui/utils";
+import { AlertCircle, Check, ChevronDown, Copy, Terminal, Wrench } from "lucide-react";
+import { useState } from "react";
 import {
   FrameworkFramesToggle,
   StackCauseFooter,
@@ -18,8 +22,25 @@ import {
   STACK_DEFAULT_CAUSE,
   STACK_DEFAULT_COMMAND,
   STACK_DEFAULT_FRAMES,
+  STACK_FOCUS_RING,
   aiStackTraceContainerVariants,
 } from "./ai-stack-trace.variants.js";
+
+function CommandExitBadge({ exitCode }: { exitCode?: number }) {
+  if (typeof exitCode !== "number") return null;
+  return (
+    <span
+      className={cn(
+        "rounded-md px-1.5 py-0.5 font-mono text-[10.5px] font-medium",
+        exitCode === 0
+          ? "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300"
+          : "bg-rose-500/12 text-rose-700 dark:text-rose-300",
+      )}
+    >
+      exit {exitCode}
+    </span>
+  );
+}
 
 function CommandHeader({
   command,
@@ -31,38 +52,38 @@ function CommandHeader({
   onToggle: () => void;
 }) {
   return (
-    <div className="mb-2.5 flex items-center justify-between gap-3 text-xs">
+    <div className="mb-2.5 flex items-center justify-between gap-3 rounded-xl border border-solid border-border/80 bg-muted/40 px-3 py-2 text-xs dark:border-white/10 dark:bg-white/[0.03]">
       <div className="flex min-w-0 items-center gap-2 text-muted-foreground">
         <Terminal className="size-3.5 shrink-0" aria-hidden="true" />
         <span className="shrink-0">已执行</span>
-        <code className="truncate font-mono text-[11.5px] text-foreground/85">
+        <code className="truncate font-mono text-[11.5px] font-medium text-foreground/90">
           {command.command}
         </code>
       </div>
       <div className="flex shrink-0 items-center gap-2">
-        {typeof command.exitCode === "number" ? (
-          <span
-            className={cn(
-              "font-mono text-[11px] font-medium",
-              command.exitCode === 0
-                ? "text-emerald-700 dark:text-emerald-300"
-                : "text-rose-700 dark:text-rose-300",
-            )}
-          >
-            exit {command.exitCode}
-          </span>
-        ) : null}
+        <CommandExitBadge exitCode={command.exitCode} />
         {command.duration ? (
-          <span className="tabular-nums text-[11px] text-muted-foreground">{command.duration}</span>
+          <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
+            {command.duration}
+          </span>
         ) : null}
         <button
           type="button"
           onClick={onToggle}
           aria-expanded={open}
           aria-label={open ? "折叠错误堆栈" : "展开错误堆栈"}
-          className="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className={cn(
+            "inline-flex size-6 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground",
+            STACK_FOCUS_RING,
+          )}
         >
-          {open ? <ChevronUp className="size-3.5" /> : <ChevronDown className="size-3.5" />}
+          <ChevronDown
+            aria-hidden="true"
+            className={cn(
+              "size-3.5 transition-transform duration-(--ui-duration-normal)",
+              open && "rotate-180",
+            )}
+          />
         </button>
       </div>
     </div>
@@ -73,7 +94,14 @@ function FrameRow({ frame }: { frame: AiStackFrame }) {
   return (
     <div className="space-y-1">
       <div className="flex flex-wrap items-baseline gap-x-2 font-mono text-[11.5px] leading-relaxed">
-        {frame.fn ? <span className="font-medium text-foreground">{frame.fn}</span> : null}
+        <span
+          aria-hidden="true"
+          className={cn(
+            "inline-block size-1.5 shrink-0 -translate-y-0.5 rounded-full",
+            frame.snippet ? "bg-rose-500" : "bg-muted-foreground/45",
+          )}
+        />
+        {frame.fn ? <span className="font-semibold text-foreground">{frame.fn}</span> : null}
         <span className="break-all text-muted-foreground">{frame.location}</span>
       </div>
       {frame.snippet ? <StackCodeSnippet snippet={frame.snippet} /> : null}
@@ -89,29 +117,37 @@ function TraceCardHeader(p: {
   onCopy: () => void;
 }) {
   return (
-    <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border/60 px-4 py-3">
+    <div className="flex flex-wrap items-start justify-between gap-3 border-b border-solid border-border/75 bg-rose-500/[0.04] px-4 py-3 dark:border-white/10 dark:bg-rose-500/[0.07]">
       <div className="min-w-0 space-y-1">
         <div className="flex items-center gap-2 text-xs">
           <AlertCircle className="size-4 shrink-0 text-destructive" aria-hidden="true" />
-          <span className="font-medium text-muted-foreground">失败</span>
+          <span className="rounded bg-rose-500/12 px-1.5 py-0.5 text-[10.5px] font-medium text-rose-700 dark:text-rose-300">
+            失败
+          </span>
           <span className="font-mono font-semibold text-foreground">{p.errorName}</span>
         </div>
-        <p className="pl-6 text-[13px] font-medium text-foreground">{p.errorMessage}</p>
+        <p className="m-0 pl-6 text-[13.5px] font-medium text-foreground">{p.errorMessage}</p>
       </div>
       <div className="flex shrink-0 items-center gap-1.5">
         <button
           type="button"
           onClick={p.onAskFix}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className={cn(
+            "inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full border-0 bg-foreground px-3 text-xs font-medium text-background transition-opacity hover:opacity-90",
+            STACK_FOCUS_RING,
+          )}
         >
-          <Wrench className="size-3.5 text-muted-foreground" aria-hidden="true" />
+          <Wrench className="size-3" aria-hidden="true" />
           请求修复
         </button>
         <button
           type="button"
           onClick={p.onCopy}
           aria-label="复制错误堆栈"
-          className="inline-flex size-7 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className={cn(
+            "inline-flex size-7 cursor-pointer items-center justify-center rounded-full border border-solid border-border/80 bg-background text-muted-foreground transition-colors hover:border-foreground/20 hover:text-foreground dark:border-white/12 dark:bg-white/[0.05]",
+            STACK_FOCUS_RING,
+          )}
         >
           {p.copied ? (
             <Check className="size-3.5 text-emerald-600 dark:text-emerald-400" />
@@ -151,10 +187,6 @@ const DEFAULT_STACK_CFG = {
   variant: "card" as const,
 };
 
-/**
- * AI 错误堆栈与源码上下文排查面板：
- * 支持命令退出码条、一键“请求修复”、高亮出错源码行、框架帧折叠归组与 Caused by 根因链。
- */
 export function AiStackTrace(props: AiStackTraceProps) {
   const cfg = { ...DEFAULT_STACK_CFG, ...props };
   const [open, setOpen] = useState(cfg.defaultOpen);
@@ -174,12 +206,16 @@ export function AiStackTrace(props: AiStackTraceProps) {
   };
 
   return (
-    <div className={cn(aiStackTraceContainerVariants({ variant: cfg.variant }), props.className)}>
+    <div
+      data-slot="ai-stack-trace"
+      data-variant={cfg.variant}
+      className={cn(aiStackTraceContainerVariants({ variant: cfg.variant }), props.className)}
+    >
       {cfg.command ? (
         <CommandHeader command={cfg.command} open={open} onToggle={() => setOpen((v) => !v)} />
       ) : null}
       {open ? (
-        <div className="overflow-hidden rounded-xl border border-border/85 bg-card">
+        <div className="overflow-hidden rounded-2xl border border-solid border-border/85 bg-card shadow-xs dark:border-white/10">
           <TraceCardHeader
             errorName={cfg.errorName}
             errorMessage={cfg.errorMessage}
@@ -187,7 +223,7 @@ export function AiStackTrace(props: AiStackTraceProps) {
             onAskFix={() => props.onAskFix?.({ name: cfg.errorName, message: cfg.errorMessage })}
             onCopy={handleCopyTrace}
           />
-          <div className="space-y-2 px-4 py-3">
+          <div className="space-y-2.5 px-4 py-3.5">
             {appFrames.map((frame) => (
               <FrameRow key={frame.id} frame={frame} />
             ))}

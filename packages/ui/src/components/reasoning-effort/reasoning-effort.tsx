@@ -1,11 +1,20 @@
 "use client";
 
 /**
- * ReasoningEffort：单色推理深度档位选择器，
- * 以精密信号柱微图标直观表达低/中/高/极致四档思考预算。
+ * ReasoningEffort：精密触感推理深度选择器。
+ * 支持液态肩峰步进滑块（stepped）、滑动胶囊分段器（segmented）、输入栏下拉（popover）、
+ * 极简图标循环钮（icon）、思考预算遥测卡（budget）与四档对比卡片（cards）六种形态。
  */
 import { cn } from "@matt-ui/utils";
+import { Check } from "lucide-react";
 import { useState } from "react";
+import { ReasoningEffortPopover, ReasoningSignalBars } from "./reasoning-effort-popover.js";
+import {
+  ReasoningEffortBudget,
+  ReasoningEffortIcon,
+  ReasoningEffortSegmented,
+} from "./reasoning-effort-pro.js";
+import { ReasoningEffortStepped } from "./reasoning-effort-stepped.js";
 import type {
   ReasoningEffortLevel,
   ReasoningEffortOption,
@@ -16,117 +25,155 @@ import {
   DEFAULT_REASONING_OPTIONS,
   REASONING_EFFORT_FOCUS_RING,
   reasoningEffortItemVariants,
-  reasoningEffortSegmentedVariants,
 } from "./reasoning-effort.variants.js";
 
-const BAR_HEIGHTS = ["h-1.5", "h-2", "h-2.5", "h-3"] as const;
-
-const SignalBars = ({ bars, active }: { bars: number; active: boolean }) => (
-  <span aria-hidden="true" className="inline-flex h-3 items-end gap-[2px]">
-    {BAR_HEIGHTS.map((height, idx) => {
-      const lit = idx < bars;
-      return (
-        <span
-          key={height}
-          className={cn(
-            "w-[2.5px] rounded-full transition-colors",
-            height,
-            lit
-              ? active
-                ? "bg-foreground"
-                : "bg-muted-foreground/75"
-              : "bg-foreground/15 dark:bg-white/14",
-          )}
-        />
-      );
-    })}
-  </span>
+const CardOptionContent = ({ opt, active }: { opt: ReasoningEffortOption; active: boolean }) => (
+  <>
+    <div className="flex w-full items-center justify-between gap-2">
+      <ReasoningSignalBars bars={opt.bars} active={active} />
+      <span className="inline-flex items-center gap-1.5 font-mono text-[10.5px] text-muted-foreground tabular-nums">
+        <span>{opt.latency}</span>
+        {opt.tokenBudget && <span>· {opt.tokenBudget}</span>}
+      </span>
+    </div>
+    <div className="flex w-full items-center justify-between gap-1.5">
+      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-foreground">
+        <span>{opt.label}</span>
+        {opt.badge && (
+          <span className="rounded bg-secondary px-1.5 py-0.5 text-[10px] font-normal text-muted-foreground">
+            {opt.badge}
+          </span>
+        )}
+      </span>
+      {active && <Check aria-hidden="true" className="size-3.5 shrink-0 text-foreground" />}
+    </div>
+    <span className="text-[11px] leading-snug text-muted-foreground">{opt.description}</span>
+    <span
+      aria-hidden="true"
+      className="mt-auto h-1 w-full overflow-hidden rounded-full bg-foreground/[0.07] dark:bg-white/[0.08]"
+    >
+      <span
+        className={cn(
+          "block h-full rounded-full transition-colors",
+          active ? "bg-foreground" : "bg-muted-foreground/35",
+        )}
+        style={{ width: `${opt.bars * 25}%` }}
+      />
+    </span>
+  </>
 );
 
-const ReasoningOptionButton = ({
-  opt,
-  variant,
-  active,
+const CardsGrid = ({
+  options,
+  current,
   disabled,
   onSelect,
 }: {
-  opt: ReasoningEffortOption;
-  variant: ReasoningEffortVariant;
-  active: boolean;
+  options: ReasoningEffortOption[];
+  current: ReasoningEffortLevel;
   disabled: boolean;
   onSelect: (value: ReasoningEffortLevel) => void;
 }) => (
-  <button
-    type="button"
-    aria-pressed={active}
-    disabled={disabled}
-    onClick={() => onSelect(opt.value)}
-    className={cn(reasoningEffortItemVariants({ variant, active }), REASONING_EFFORT_FOCUS_RING)}
-  >
-    {variant === "segmented" ? (
-      <>
-        <SignalBars bars={opt.bars} active={active} />
-        <span>{opt.label}</span>
-      </>
-    ) : (
-      <>
-        <div className="flex w-full items-center justify-between gap-2">
-          <SignalBars bars={opt.bars} active={active} />
-          <span className="font-mono text-[10.5px] text-muted-foreground tabular-nums">
-            {opt.latency}
-          </span>
-        </div>
-        <span className="text-xs font-medium text-foreground">{opt.label}</span>
-        <span className="text-[11px] leading-snug text-muted-foreground">{opt.description}</span>
-      </>
-    )}
-  </button>
+  <>
+    {options.map((opt) => {
+      const active = opt.value === current;
+      return (
+        <button
+          key={opt.value}
+          type="button"
+          aria-pressed={active}
+          disabled={disabled}
+          onClick={() => onSelect(opt.value)}
+          className={cn(reasoningEffortItemVariants({ active }), REASONING_EFFORT_FOCUS_RING)}
+        >
+          <CardOptionContent opt={opt} active={active} />
+        </button>
+      );
+    })}
+  </>
 );
 
-export const ReasoningEffortPicker = ({
-  value,
-  defaultValue = "medium",
-  variant = "segmented",
-  disabled = false,
-  options = DEFAULT_REASONING_OPTIONS,
-  onValueChange,
-  className,
-  ...props
-}: ReasoningEffortProps) => {
-  const [internal, setInternal] = useState<ReasoningEffortLevel>(defaultValue);
-  const current = value ?? internal;
+const FIELDSET_LAYOUT: Record<ReasoningEffortVariant, string> = {
+  stepped: "inline-flex",
+  segmented: "inline-flex",
+  popover: "inline-flex",
+  icon: "inline-flex",
+  budget: "flex w-full justify-center",
+  cards: "grid w-full grid-cols-2 gap-2.5 sm:grid-cols-4",
+};
+
+const extractEffortOpts = (props: ReasoningEffortProps) => {
+  const {
+    value,
+    defaultValue = "medium",
+    variant = "segmented",
+    modelLabel = "4.7",
+    budgetLabel = "思考预算",
+    showMeta = false,
+    disabled = false,
+    options = DEFAULT_REASONING_OPTIONS,
+    onValueChange,
+    className,
+    ...rest
+  } = props;
+  return {
+    value,
+    defaultValue,
+    variant,
+    modelLabel,
+    budgetLabel,
+    showMeta,
+    disabled,
+    options,
+    onValueChange,
+    className,
+    rest,
+  };
+};
+
+type ExtractedOpts = ReturnType<typeof extractEffortOpts>;
+
+const renderVariantBody = (
+  o: ExtractedOpts,
+  current: ReasoningEffortLevel,
+  select: (next: ReasoningEffortLevel) => void,
+) => {
+  const base = { current, options: o.options, disabled: o.disabled, onSelect: select };
+  if (o.variant === "stepped") {
+    return <ReasoningEffortStepped {...base} modelLabel={o.modelLabel} />;
+  }
+  if (o.variant === "segmented") {
+    return <ReasoningEffortSegmented {...base} showMeta={o.showMeta} />;
+  }
+  if (o.variant === "popover") return <ReasoningEffortPopover {...base} showMeta={o.showMeta} />;
+  if (o.variant === "icon") return <ReasoningEffortIcon {...base} />;
+  if (o.variant === "budget") {
+    return <ReasoningEffortBudget {...base} budgetLabel={o.budgetLabel} />;
+  }
+  return <CardsGrid {...base} />;
+};
+
+export const ReasoningEffortPicker = (props: ReasoningEffortProps) => {
+  const o = extractEffortOpts(props);
+  const [internal, setInternal] = useState<ReasoningEffortLevel>(o.defaultValue);
+  const current = o.value ?? internal;
 
   const select = (next: ReasoningEffortLevel) => {
-    if (disabled) return;
-    if (value === undefined) setInternal(next);
-    onValueChange?.(next);
+    if (o.disabled) return;
+    if (o.value === undefined) setInternal(next);
+    o.onValueChange?.(next);
   };
 
   return (
     <fieldset
       aria-label="推理深度"
       data-slot="reasoning-effort"
-      data-variant={variant}
+      data-variant={o.variant}
       data-value={current}
-      className={cn(
-        "m-0 min-w-0 border-0 p-0",
-        variant === "segmented"
-          ? reasoningEffortSegmentedVariants()
-          : "grid w-full grid-cols-2 gap-2.5 sm:grid-cols-4",
-        className,
-      )}
-      {...props}
+      className={cn("m-0 min-w-0 border-0 p-0", FIELDSET_LAYOUT[o.variant], o.className)}
+      {...o.rest}
     >
-      {options.map((opt) => (
-        <ReasoningOptionButton
-          key={opt.value}
-          opt={opt}
-          variant={variant}
-          active={opt.value === current}
-          disabled={disabled}
-          onSelect={select}
-        />
-      ))}
+      {renderVariantBody(o, current, select)}
     </fieldset>
   );
 };

@@ -2,12 +2,14 @@
 
 /**
  * AiChatThread 的富媒体子部件：
- * 模型分隔线、天空蓝微球思考折叠轨、联网检索摘要、行内来源微胶囊、圆角对比表、右侧刻度轨与悬浮追问输入条。
+ * 合并式轻声过程披露、交互式来源核验条、极简对比表、交付物手账卡与轮次刻度轨。
  */
 import { cn } from "@matt-ui/utils";
-import { ArrowUp, ChevronDown, ChevronUp, Globe, Lightbulb, Mic, Plus, Square } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { ChevronDown, ExternalLink, FileText, Globe } from "lucide-react";
+import { useState } from "react";
+import { ThinkingOrb } from "../thinking-orb/index.js";
 import type {
+  AiChatAttachment,
   AiChatCitation,
   AiChatTable,
   AiChatThinking,
@@ -17,118 +19,214 @@ import type {
 const FOCUS_RING =
   "outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset";
 
-/** 14px 天空蓝渐变迷你思考球 */
-const MiniSkyOrb = () => (
-  <span
-    aria-hidden="true"
-    className="inline-block size-3.5 shrink-0 rounded-full shadow-[inset_0_1px_1px_rgba(255,255,255,0.85)]"
-    style={{
-      background: "radial-gradient(circle at 35% 28%, #e0f2fe 0%, #60a5fa 48%, #2563eb 100%)",
-    }}
-  />
-);
-
 export const ChatDivider = ({ label }: { label: string }) => (
-  <div className="my-1 flex items-center gap-3 text-[11px] text-muted-foreground">
-    <span aria-hidden="true" className="h-px flex-1 bg-border/80 dark:bg-white/[0.08]" />
+  <div className="my-1 flex items-center gap-3 text-[11px] text-muted-foreground/80">
+    <span aria-hidden="true" className="h-px flex-1 bg-border/75 dark:bg-white/[0.08]" />
     <span className="shrink-0">{label}</span>
-    <span aria-hidden="true" className="h-px flex-1 bg-border/80 dark:bg-white/[0.08]" />
+    <span aria-hidden="true" className="h-px flex-1 bg-border/75 dark:bg-white/[0.08]" />
   </div>
 );
 
-export const ChatThinkingTrace = ({ thinking }: { thinking: AiChatThinking }) => {
-  const [open, setOpen] = useState(thinking.defaultOpen ?? false);
+const buildProcessSummary = (
+  thinking?: AiChatThinking,
+  webSearch?: AiChatWebSearch,
+  streaming?: boolean,
+) => {
+  if (streaming) return "正在整理思路与资料";
+  const parts: string[] = [];
+  if (thinking) parts.push(`已思考 ${thinking.duration}`);
+  if (webSearch) parts.push(`参考 ${webSearch.resultsCount} 处来源`);
+  return parts.join(" · ");
+};
+
+const ProcessTimelineBody = ({
+  thinking,
+  webSearch,
+}: {
+  thinking?: AiChatThinking;
+  webSearch?: AiChatWebSearch;
+}) => (
+  <div className="mt-2 ml-[8.5px] flex flex-col gap-2.5 border-l border-solid border-border/80 pl-4 dark:border-white/10">
+    {thinking?.steps.map((step) => (
+      <div key={step.title} className="flex flex-col gap-0.5">
+        <span className="text-xs font-medium text-foreground/80">{step.title}</span>
+        <p className="m-0 text-xs leading-relaxed text-muted-foreground">{step.detail}</p>
+      </div>
+    ))}
+    {webSearch && (
+      <div
+        data-slot="ai-chat-web-search"
+        className="inline-flex w-fit items-center gap-1.5 rounded-md bg-muted/65 px-2 py-1 text-[11px] text-muted-foreground dark:bg-white/[0.05]"
+      >
+        <Globe aria-hidden="true" className="size-3 shrink-0" />
+        <span>检索「{webSearch.query}」</span>
+        <span className="font-mono tabular-nums opacity-75">· {webSearch.duration}</span>
+      </div>
+    )}
+  </div>
+);
+
+const ProcessOrb = ({ streaming }: { streaming: boolean }) => (
+  <span aria-hidden="true" className="inline-flex shrink-0 items-center justify-center">
+    <ThinkingOrb
+      size={18}
+      variant="minimal"
+      state={streaming ? "working" : "breathing"}
+      speed={streaming ? 1.15 : 0.45}
+    />
+  </span>
+);
+
+export const ChatProcessDisclosure = ({
+  thinking,
+  webSearch,
+  streaming,
+}: {
+  thinking?: AiChatThinking;
+  webSearch?: AiChatWebSearch;
+  streaming?: boolean;
+}) => {
+  const [open, setOpen] = useState(thinking?.defaultOpen ?? false);
+  const summary = buildProcessSummary(thinking, webSearch, streaming);
+  const hasDetails = Boolean(thinking?.steps.length || webSearch);
+
   return (
-    <div data-slot="ai-chat-thinking" className="mb-3 flex flex-col">
+    <div data-slot="ai-chat-thinking" className="mb-2.5 flex flex-col">
       <button
         type="button"
         aria-expanded={open}
+        disabled={!hasDetails}
         onClick={() => setOpen((v) => !v)}
         className={cn(
-          "inline-flex w-fit cursor-pointer items-center gap-2 rounded-md border border-solid border-transparent py-0.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground",
+          "inline-flex w-fit cursor-pointer items-center gap-1.5 rounded-md border-0 bg-transparent px-0 py-0.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground disabled:cursor-default",
           FOCUS_RING,
         )}
       >
-        <MiniSkyOrb />
-        <span>已思考 {thinking.duration}</span>
-        {open ? (
-          <ChevronUp aria-hidden="true" className="size-3.5" />
-        ) : (
-          <ChevronDown aria-hidden="true" className="size-3.5" />
+        <ProcessOrb streaming={Boolean(streaming)} />
+        <span>{summary}</span>
+        {hasDetails && (
+          <ChevronDown
+            aria-hidden="true"
+            className={cn("size-3.5 transition-transform duration-200", open && "rotate-180")}
+          />
         )}
       </button>
+      {open && hasDetails && <ProcessTimelineBody thinking={thinking} webSearch={webSearch} />}
+    </div>
+  );
+};
 
-      {open && (
-        <div className="mt-2 ml-1.5 flex flex-col gap-3 border-l border-solid border-border/85 pl-4 dark:border-white/10">
-          {thinking.steps.map((step) => (
-            <div key={step.title} className="relative flex flex-col gap-0.5">
-              <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-                <Lightbulb aria-hidden="true" className="size-3.5 shrink-0 opacity-75" />
-                <span>{step.title}</span>
-              </div>
-              <p className="m-0 pl-5 text-xs leading-relaxed text-foreground/85">{step.detail}</p>
-            </div>
-          ))}
+export const ChatAttachmentCard = ({ attachment }: { attachment: AiChatAttachment }) => (
+  <div className="mt-3.5 flex items-center justify-between gap-3 rounded-xl border border-solid border-border/85 bg-muted/35 px-3.5 py-2.5 transition-colors hover:bg-muted/55 dark:border-white/10 dark:bg-white/[0.03]">
+    <div className="flex min-w-0 items-center gap-2.5">
+      <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-solid border-border/80 bg-background text-foreground/75 dark:border-white/10 dark:bg-white/[0.06]">
+        <FileText aria-hidden="true" className="size-3.5" />
+      </span>
+      <div className="min-w-0">
+        <div className="truncate text-[13px] font-medium text-foreground">{attachment.title}</div>
+        <div className="truncate text-[11.5px] text-muted-foreground">{attachment.subtitle}</div>
+      </div>
+    </div>
+    {attachment.meta && (
+      <span className="shrink-0 rounded-full bg-background px-2 py-0.5 text-[11px] font-medium text-muted-foreground ring-1 ring-inset ring-border/80 dark:bg-white/[0.06] dark:ring-white/10">
+        {attachment.meta}
+      </span>
+    )}
+  </div>
+);
+
+const CitationPill = ({
+  item,
+  active,
+  onToggle,
+}: {
+  item: AiChatCitation;
+  active: boolean;
+  onToggle: () => void;
+}) => {
+  const pillCls = cn(
+    "inline-flex h-6 cursor-pointer items-center gap-1.5 rounded-full border border-solid pr-2.5 pl-1 text-[11px] font-medium transition-colors",
+    FOCUS_RING,
+    active
+      ? "border-foreground/25 bg-secondary text-foreground dark:border-white/22 dark:bg-white/12"
+      : "border-border/80 bg-muted/50 text-muted-foreground hover:border-foreground/20 hover:text-foreground dark:border-white/10 dark:bg-white/[0.04]",
+  );
+  const inner = (
+    <>
+      <span
+        aria-hidden="true"
+        className="inline-flex size-4 items-center justify-center rounded-full bg-background text-[10px] font-semibold text-foreground/75 dark:bg-white/10"
+      >
+        {item.monogram}
+      </span>
+      <span>{item.label}</span>
+    </>
+  );
+
+  if (item.snippet) {
+    return (
+      <button type="button" aria-pressed={active} onClick={onToggle} className={pillCls}>
+        {inner}
+      </button>
+    );
+  }
+  return item.href ? (
+    <a href={item.href} target="_blank" rel="noreferrer" className={pillCls}>
+      {inner}
+    </a>
+  ) : (
+    <span className={pillCls}>{inner}</span>
+  );
+};
+
+export const ChatCitationsRow = ({ citations }: { citations: AiChatCitation[] }) => {
+  const [activeLabel, setActiveLabel] = useState<string | null>(null);
+  const activeItem = citations.find((c) => c.label === activeLabel && c.snippet);
+
+  return (
+    <div className="mt-3 flex flex-col gap-2">
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className="mr-0.5 text-[11px] text-muted-foreground/80">参考来源</span>
+        {citations.map((item) => (
+          <CitationPill
+            key={item.label}
+            item={item}
+            active={activeLabel === item.label}
+            onToggle={() => setActiveLabel((prev) => (prev === item.label ? null : item.label))}
+          />
+        ))}
+      </div>
+      {activeItem && (
+        <div className="flex items-start justify-between gap-3 rounded-xl border border-solid border-border/80 bg-muted/40 px-3 py-2 text-xs leading-relaxed text-muted-foreground dark:border-white/10 dark:bg-white/[0.04]">
+          <p className="m-0">
+            <span className="mr-1.5 font-medium text-foreground">{activeItem.label}</span>
+            {activeItem.snippet}
+          </p>
+          {activeItem.href && (
+            <a
+              href={activeItem.href}
+              target="_blank"
+              rel="noreferrer"
+              aria-label={`打开 ${activeItem.label}`}
+              className="mt-0.5 shrink-0 text-muted-foreground hover:text-foreground"
+            >
+              <ExternalLink aria-hidden="true" className="size-3.5" />
+            </a>
+          )}
         </div>
       )}
     </div>
   );
 };
 
-export const ChatWebSearchRow = ({ search }: { search: AiChatWebSearch }) => (
-  <div
-    data-slot="ai-chat-web-search"
-    className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground"
-  >
-    <span className="inline-flex items-center gap-2">
-      <Globe aria-hidden="true" className="size-3.5 shrink-0 opacity-80" />
-      <span>
-        已联网检索 <span className="text-foreground/80">“{search.query}”</span>
-      </span>
-    </span>
-    <span className="font-mono text-[11px] tabular-nums">
-      {search.resultsCount} 条结果 · {search.duration}
-    </span>
-  </div>
-);
-
-export const ChatCitationsRow = ({ citations }: { citations: AiChatCitation[] }) => (
-  <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-    {citations.map((item) => {
-      const inner = (
-        <>
-          <span
-            aria-hidden="true"
-            className="inline-flex size-4 items-center justify-center rounded-full bg-background font-mono text-[9.5px] font-semibold text-foreground/75 dark:bg-white/10"
-          >
-            {item.monogram}
-          </span>
-          <span>{item.label}</span>
-        </>
-      );
-      const cls =
-        "inline-flex h-6 items-center gap-1.5 rounded-full border border-solid border-border/80 bg-muted/75 pr-2.5 pl-1 text-[11px] font-medium text-foreground/80 transition-colors hover:bg-muted dark:border-white/10 dark:bg-white/[0.06]";
-      return item.href ? (
-        <a key={item.label} href={item.href} target="_blank" rel="noreferrer" className={cls}>
-          {inner}
-        </a>
-      ) : (
-        <span key={item.label} className={cls}>
-          {inner}
-        </span>
-      );
-    })}
-  </div>
-);
-
 export const ChatComparisonTable = ({ table }: { table: AiChatTable }) => (
-  <div className="mt-3 overflow-hidden rounded-xl border border-solid border-border bg-card dark:border-white/10">
+  <div className="mt-3.5 overflow-hidden rounded-xl border border-solid border-border/85 bg-muted/20 dark:border-white/10 dark:bg-white/[0.02]">
     <table className="w-full border-collapse text-left text-xs">
       <thead>
-        <tr className="border-b border-solid border-border bg-muted/45 dark:border-white/10 dark:bg-white/[0.03]">
+        <tr className="border-b border-solid border-border/80 bg-muted/45 dark:border-white/10 dark:bg-white/[0.03]">
           {table.headers.map((header, idx) => (
-            <th key={idx} scope="col" className="px-3.5 py-2 font-medium text-foreground">
-              {header || <span className="sr-only">对比项</span>}
+            <th key={idx} scope="col" className="px-3.5 py-2.5 font-medium text-muted-foreground">
+              {header || <span className="sr-only">项目</span>}
             </th>
           ))}
         </tr>
@@ -137,14 +235,16 @@ export const ChatComparisonTable = ({ table }: { table: AiChatTable }) => (
         {table.rows.map((row, rIdx) => (
           <tr
             key={rIdx}
-            className="border-b border-solid border-border/70 last:border-b-0 dark:border-white/[0.07]"
+            className="border-b border-solid border-border/65 last:border-b-0 dark:border-white/[0.07]"
           >
             {row.map((cell, cIdx) => (
               <td
                 key={cIdx}
                 className={cn(
-                  "px-3.5 py-2.5",
-                  cIdx === 0 ? "font-medium text-foreground/85" : "text-foreground/80",
+                  "px-3.5 py-2.5 leading-relaxed",
+                  cIdx === 0
+                    ? "font-medium whitespace-nowrap text-foreground"
+                    : "text-foreground/85",
                 )}
               >
                 {cell}
@@ -164,151 +264,21 @@ export const ChatCheckpointsRail = ({
   count: number;
   activeIndex: number;
 }) => {
-  if (count <= 0) return null;
+  if (count <= 1) return null;
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none absolute top-1/2 right-2 hidden -translate-y-1/2 flex-col items-end gap-1.5 sm:flex"
+      className="pointer-events-none absolute top-1/2 right-2.5 hidden -translate-y-1/2 flex-col items-end gap-1.5 sm:flex"
     >
-      {Array.from({ length: count }, (_, idx) => {
-        const active = idx === activeIndex;
-        return (
-          <span
-            key={idx}
-            className={cn(
-              "h-[2px] rounded-full transition-all",
-              active ? "w-3.5 bg-foreground" : "w-2 bg-foreground/20 dark:bg-white/20",
-            )}
-          />
-        );
-      })}
-    </div>
-  );
-};
-
-const ComposerFooterBar = ({
-  modelName,
-  effortLabel,
-  contextUsage,
-}: {
-  modelName: string;
-  effortLabel: string;
-  contextUsage: number;
-}) => {
-  const pct = Math.min(100, Math.max(0, contextUsage));
-  const dash = 2 * Math.PI * 5.5;
-  const offset = dash * (1 - pct / 100);
-  return (
-    <div className="flex items-center justify-end gap-2 px-1 text-[11px] text-muted-foreground">
-      <span className="font-medium text-foreground/80">{modelName}</span>
-      <span className="rounded-md bg-muted px-1.5 py-0.5 text-[10.5px] font-medium text-foreground/80 dark:bg-white/[0.07]">
-        {effortLabel}
-      </span>
-      <span title={`上下文已占用 ${pct}%`} className="inline-flex">
-        <span className="sr-only">上下文已占用 {pct}%</span>
-        <svg aria-hidden="true" viewBox="0 0 14 14" className="size-3.5 -rotate-90">
-          <circle
-            cx="7"
-            cy="7"
-            r="5.5"
-            fill="none"
-            stroke="currentColor"
-            strokeOpacity="0.2"
-            strokeWidth="1.5"
-          />
-          <circle
-            cx="7"
-            cy="7"
-            r="5.5"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeDasharray={dash}
-            strokeDashoffset={offset}
-            strokeLinecap="round"
-          />
-        </svg>
-      </span>
-    </div>
-  );
-};
-
-const ComposerSubmitButton = ({
-  streaming,
-  disabled,
-}: {
-  streaming: boolean;
-  disabled: boolean;
-}) => (
-  <button
-    type="submit"
-    disabled={disabled}
-    aria-label={streaming ? "停止生成" : "发送追问"}
-    className={cn(
-      "inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full border border-solid border-transparent bg-foreground text-background transition-opacity disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground",
-      FOCUS_RING,
-    )}
-  >
-    {streaming ? (
-      <Square aria-hidden="true" className="size-2.5 fill-current" />
-    ) : (
-      <ArrowUp aria-hidden="true" className="size-3.5" />
-    )}
-  </button>
-);
-
-interface ComposerProps {
-  placeholder: string;
-  streaming: boolean;
-  modelName: string;
-  effortLabel: string;
-  contextUsage: number;
-  onSubmit: (value: string) => void;
-}
-
-export const ChatFollowUpComposer = (p: ComposerProps) => {
-  const [draft, setDraft] = useState("");
-  const handleSubmit = (event: FormEvent) => {
-    event.preventDefault();
-    const trimmed = draft.trim();
-    if (!trimmed) return;
-    p.onSubmit(trimmed);
-    setDraft("");
-  };
-
-  return (
-    <div className="flex flex-col gap-2 pt-1">
-      <form
-        onSubmit={handleSubmit}
-        className="flex items-center gap-2 rounded-full border border-solid border-border bg-card py-1.5 pr-1.5 pl-3 shadow-xs transition-colors focus-within:border-foreground/25 dark:border-white/12 dark:bg-white/[0.03]"
-      >
+      {Array.from({ length: count }, (_, idx) => (
         <span
-          aria-hidden="true"
-          className="inline-flex size-6 shrink-0 items-center justify-center text-muted-foreground"
-        >
-          <Plus className="size-3.5" />
-        </span>
-        <input
-          type="text"
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          placeholder={p.placeholder}
-          aria-label={p.placeholder}
-          className="h-7 min-w-0 flex-1 border-0 bg-transparent font-sans text-xs text-foreground placeholder:text-muted-foreground outline-none"
+          key={idx}
+          className={cn(
+            "h-[2px] rounded-full transition-all",
+            idx === activeIndex ? "w-3.5 bg-foreground" : "w-2 bg-foreground/20 dark:bg-white/20",
+          )}
         />
-        <span
-          aria-hidden="true"
-          className="inline-flex size-7 shrink-0 items-center justify-center text-muted-foreground"
-        >
-          <Mic className="size-3.5" />
-        </span>
-        <ComposerSubmitButton streaming={p.streaming} disabled={!p.streaming && !draft.trim()} />
-      </form>
-      <ComposerFooterBar
-        modelName={p.modelName}
-        effortLabel={p.effortLabel}
-        contextUsage={p.contextUsage}
-      />
+      ))}
     </div>
   );
 };

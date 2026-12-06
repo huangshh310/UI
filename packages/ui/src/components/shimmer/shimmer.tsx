@@ -2,7 +2,7 @@
 
 /**
  * Shimmer：面向流式推理与回复等待态的真实水平流光扫掠文字与段落占位骨架。
- * 底层文本保持实色语义对比度，装饰扫光层标记 aria-hidden 并通过 Web Animations API 驱动，
+ * 采用单层 bg-clip-text 水平扫光避免双层叠字发虚，并通过 Web Animations API 驱动，
  * 自动响应 prefers-reduced-motion 与无动画运行环境。
  */
 import { cn } from "@matt-ui/utils";
@@ -28,7 +28,7 @@ const prefersReducedMotion = (): boolean =>
   typeof window.matchMedia === "function" &&
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/** 使用 Web Animations API 驱动从左到右的真实背景流光扫掠 */
+/** 使用 Web Animations API 驱动从左到右的克制留白停顿流光扫掠 */
 const useShimmerSweep = (
   ref: RefObject<HTMLSpanElement | null>,
   active: boolean,
@@ -39,12 +39,29 @@ const useShimmerSweep = (
     const el = ref.current;
     if (!active || !el || typeof el.animate !== "function" || prefersReducedMotion()) return;
     const animation = el.animate(
-      [{ backgroundPosition: "150% 0" }, { backgroundPosition: "-150% 0" }],
-      { duration, delay, iterations: Infinity, easing: "linear" },
+      [
+        { backgroundPosition: "100% 0", offset: 0 },
+        { backgroundPosition: "100% 0", offset: 0.16 },
+        { backgroundPosition: "0% 0", offset: 0.84 },
+        { backgroundPosition: "0% 0", offset: 1 },
+      ],
+      { duration, delay, iterations: Infinity, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
     );
     return () => animation.cancel();
   }, [ref, active, duration, delay]);
 };
+
+const buildShimmerStyle = (active: boolean, tone: ShimmerProps["tone"] = "muted") =>
+  active
+    ? {
+        backgroundColor:
+          tone === "foreground" ? "var(--ui-foreground)" : "var(--ui-muted-foreground)",
+        backgroundImage: SHIMMER_SWEEP_GRADIENT[tone],
+        backgroundSize: "240% 100%",
+        backgroundRepeat: "no-repeat",
+        backgroundPosition: "100% 0",
+      }
+    : undefined;
 
 export const Shimmer = ({
   as: Tag = "span",
@@ -69,23 +86,15 @@ export const Shimmer = ({
       className={cn(shimmerTextVariants({ size, tone, variant }), className)}
       {...props}
     >
-      <span className="relative inline-block">
-        <span>{children}</span>
-        {active && (
-          <span
-            ref={sweepRef}
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-clip-text text-transparent select-none motion-reduce:hidden"
-            style={{
-              backgroundImage: SHIMMER_SWEEP_GRADIENT[tone],
-              backgroundSize: "260% 100%",
-              backgroundRepeat: "no-repeat",
-              backgroundPosition: "150% 0",
-            }}
-          >
-            {children}
-          </span>
+      <span
+        ref={sweepRef}
+        className={cn(
+          "inline-block",
+          active && "bg-clip-text text-transparent motion-reduce:text-current",
         )}
+        style={buildShimmerStyle(active, tone)}
+      >
+        {children}
       </span>
     </Tag>
   );

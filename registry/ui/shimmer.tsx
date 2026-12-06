@@ -3,7 +3,7 @@
 
 /**
  * Shimmer：面向流式推理与回复等待态的真实水平流光扫掠文字与段落占位骨架。
- * 底层文本保持实色语义对比度，装饰扫光层标记 aria-hidden 并通过 Web Animations API 驱动，
+ * 采用单层 bg-clip-text 水平扫光避免双层叠字发虚，并通过 Web Animations API 驱动，
  * 自动响应 prefers-reduced-motion 与无动画运行环境。
  */
 
@@ -19,49 +19,53 @@ import {
 
 /** 扫光动画时长（毫秒），供 Web Animations API 直接驱动 */
 export const SHIMMER_SPEED_MS: Record<ShimmerSpeed, number> = {
-  slow: 2800,
-  normal: 1800,
-  fast: 1100,
+  slow: 3000,
+  normal: 2250,
+  fast: 1400,
 };
 
-/** 扫光装饰层按语义色调区分的线性渐变高光带 */
+/** 单层光学扫光渐变：柔和宽羽化高光带，避免字符发虚 */
 export const SHIMMER_SWEEP_GRADIENT: Record<ShimmerTone, string> = {
-  muted: "linear-gradient(110deg, transparent 28%, var(--ui-foreground) 50%, transparent 72%)",
+  muted:
+    "linear-gradient(100deg, var(--ui-muted-foreground) 30%, var(--ui-foreground) 50%, var(--ui-muted-foreground) 70%)",
   foreground:
-    "linear-gradient(110deg, transparent 28%, color-mix(in oklab, var(--ui-background) 78%, transparent) 50%, transparent 72%)",
+    "linear-gradient(100deg, var(--ui-foreground) 30%, color-mix(in oklab, var(--ui-foreground) 32%, var(--ui-background)) 50%, var(--ui-foreground) 70%)",
   signal:
-    "linear-gradient(110deg, transparent 28%, color-mix(in oklab, var(--ui-signal-foreground) 82%, var(--ui-signal)) 50%, transparent 72%)",
+    "linear-gradient(100deg, var(--ui-muted-foreground) 28%, var(--ui-foreground) 50%, var(--ui-muted-foreground) 72%)",
 };
 
 /** 段落骨架条水平流光渐变 */
 export const SHIMMER_LINE_SWEEP_GRADIENT =
-  "linear-gradient(110deg, transparent 25%, color-mix(in oklab, var(--ui-background) 72%, transparent) 50%, transparent 75%)";
+  "linear-gradient(108deg, transparent 22%, color-mix(in oklab, var(--ui-background) 78%, transparent) 50%, transparent 78%)";
 
-export const SHIMMER_LINE_WIDTHS = ["w-[88%]", "w-[74%]", "w-[60%]", "w-[81%]", "w-[48%]"] as const;
+export const SHIMMER_LINE_WIDTHS = ["w-[90%]", "w-[76%]", "w-[62%]", "w-[82%]", "w-[48%]"] as const;
 
-export const shimmerTextVariants = cva("relative inline-flex items-center font-sans font-medium", {
-  variants: {
-    size: {
-      xs: "text-xs leading-5",
-      sm: "text-sm leading-5",
-      md: "text-base leading-6",
+export const shimmerTextVariants = cva(
+  "relative inline-flex items-center font-sans font-medium tracking-[-0.005em]",
+  {
+    variants: {
+      size: {
+        xs: "text-xs leading-5",
+        sm: "text-[13.5px] leading-5",
+        md: "text-base leading-6",
+      },
+      tone: {
+        muted: "text-muted-foreground",
+        foreground: "text-foreground",
+        signal: "text-foreground",
+      },
+      variant: {
+        default: "",
+        pill: "rounded-full border border-solid border-border/80 bg-card/95 px-3.5 py-1.5 shadow-[0_4px_14px_-8px_rgba(15,23,42,0.16)] backdrop-blur-md dark:border-white/12 dark:bg-white/[0.04]",
+      },
     },
-    tone: {
-      muted: "text-muted-foreground",
-      foreground: "text-foreground",
-      signal: "text-signal",
-    },
-    variant: {
-      default: "",
-      pill: "rounded-full border border-solid border-border bg-card px-3 py-1 shadow-xs dark:border-white/10",
+    defaultVariants: {
+      size: "xs",
+      tone: "muted",
+      variant: "default",
     },
   },
-  defaultVariants: {
-    size: "xs",
-    tone: "muted",
-    variant: "default",
-  },
-});
+);
 
 export const shimmerLinesContainerVariants = cva("flex w-full flex-col", {
   variants: {
@@ -72,7 +76,7 @@ export const shimmerLinesContainerVariants = cva("flex w-full flex-col", {
     },
     variant: {
       default: "py-1",
-      card: "rounded-xl border border-solid border-border bg-card p-4 shadow-xs dark:border-white/10",
+      card: "rounded-2xl border border-solid border-border/85 bg-card p-5 shadow-[0_8px_24px_-14px_rgba(15,23,42,0.14)] dark:border-white/10",
     },
   },
   defaultVariants: {
@@ -141,7 +145,7 @@ const prefersReducedMotion = (): boolean =>
   typeof window.matchMedia === "function" &&
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/** 使用 Web Animations API 驱动从左到右的真实背景流光扫掠 */
+/** 使用 Web Animations API 驱动从左到右的克制留白停顿流光扫掠 */
 const useShimmerSweep = (
   ref: RefObject<HTMLSpanElement | null>,
   active: boolean,
@@ -152,12 +156,29 @@ const useShimmerSweep = (
     const el = ref.current;
     if (!active || !el || typeof el.animate !== "function" || prefersReducedMotion()) return;
     const animation = el.animate(
-      [{ backgroundPosition: "150% 0" }, { backgroundPosition: "-150% 0" }],
-      { duration, delay, iterations: Infinity, easing: "linear" },
+      [
+        { backgroundPosition: "100% 0", offset: 0 },
+        { backgroundPosition: "100% 0", offset: 0.16 },
+        { backgroundPosition: "0% 0", offset: 0.84 },
+        { backgroundPosition: "0% 0", offset: 1 },
+      ],
+      { duration, delay, iterations: Infinity, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
     );
     return () => animation.cancel();
   }, [ref, active, duration, delay]);
 };
+
+const buildShimmerStyle = (active: boolean, tone: ShimmerProps["tone"] = "muted") =>
+  active
+    ? {
+        backgroundColor:
+          tone === "foreground" ? "var(--ui-foreground)" : "var(--ui-muted-foreground)",
+        backgroundImage: SHIMMER_SWEEP_GRADIENT[tone],
+        backgroundSize: "240% 100%",
+        backgroundRepeat: "no-repeat",
+        backgroundPosition: "100% 0",
+      }
+    : undefined;
 
 export const Shimmer = ({
   as: Tag = "span",
@@ -182,23 +203,15 @@ export const Shimmer = ({
       className={cn(shimmerTextVariants({ size, tone, variant }), className)}
       {...props}
     >
-      <span className="relative inline-block">
-        <span>{children}</span>
-        {active && (
-          <span
-            ref={sweepRef}
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-clip-text text-transparent select-none motion-reduce:hidden"
-            style={{
-              backgroundImage: SHIMMER_SWEEP_GRADIENT[tone],
-              backgroundSize: "260% 100%",
-              backgroundRepeat: "no-repeat",
-              backgroundPosition: "150% 0",
-            }}
-          >
-            {children}
-          </span>
+      <span
+        ref={sweepRef}
+        className={cn(
+          "inline-block",
+          active && "bg-clip-text text-transparent motion-reduce:text-current",
         )}
+        style={buildShimmerStyle(active, tone)}
+      >
+        {children}
       </span>
     </Tag>
   );

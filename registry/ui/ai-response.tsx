@@ -13,7 +13,6 @@ import {
   Copy,
   ExternalLink,
   Link2,
-  Loader2,
   RotateCcw,
   ThumbsDown,
   ThumbsUp,
@@ -26,24 +25,24 @@ export const AI_RESPONSE_FOCUS_RING =
   "outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset";
 
 export const AI_RESPONSE_COLLAPSE_TRANSITION = {
-  duration: 0.18,
+  duration: 0.2,
   ease: [0.22, 1, 0.36, 1] as const,
 };
 
-export const AI_RESPONSE_ACTION_BTN = `inline-flex size-7 cursor-pointer items-center justify-center rounded-lg border border-solid border-transparent bg-transparent text-muted-foreground transition-colors duration-(--ui-duration-fast) hover:bg-muted hover:text-foreground dark:hover:bg-white/[0.08] ${AI_RESPONSE_FOCUS_RING}`;
+export const AI_RESPONSE_ACTION_BTN = `inline-flex size-7 cursor-pointer items-center justify-center rounded-lg border border-solid border-transparent bg-transparent text-muted-foreground transition-colors duration-(--ui-duration-fast) hover:bg-secondary/80 hover:text-foreground dark:hover:bg-white/[0.08] ${AI_RESPONSE_FOCUS_RING}`;
 
-export const AI_RESPONSE_TRIGGER_BTN = `inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-solid border-transparent bg-transparent px-2 py-1 font-sans text-xs font-medium text-muted-foreground transition-colors duration-(--ui-duration-fast) hover:bg-muted/70 hover:text-foreground dark:hover:bg-white/[0.06] ${AI_RESPONSE_FOCUS_RING}`;
+export const AI_RESPONSE_TRIGGER_BTN = `inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-solid border-border/80 bg-muted/45 px-2.5 py-1 font-sans text-[11.5px] font-medium text-muted-foreground transition-colors duration-(--ui-duration-fast) hover:border-foreground/20 hover:bg-secondary/75 hover:text-foreground dark:border-white/10 dark:bg-white/[0.04] dark:hover:bg-white/[0.08] ${AI_RESPONSE_FOCUS_RING}`;
 
 export const AI_RESPONSE_SHELL_VARIANT: Record<AiResponseVariant, string> = {
-  card: "rounded-xl border border-solid border-border bg-card shadow-xs dark:border-white/10",
+  card: "rounded-[22px] border border-solid border-border/85 bg-card shadow-[0_10px_34px_-18px_rgba(15,23,42,0.12)] dark:border-white/10 dark:shadow-[0_20px_48px_-18px_rgba(0,0,0,0.72)]",
   ghost: "border-0 bg-transparent",
   glass:
-    "rounded-xl border border-solid border-border bg-popover/90 shadow-xs backdrop-blur-xl dark:border-white/10 dark:bg-popover/85",
+    "rounded-[22px] border border-solid border-border/85 bg-popover/90 shadow-sm backdrop-blur-xl dark:border-white/10 dark:bg-popover/85",
 };
 
 export const AI_RESPONSE_SHELL_PADDING: Record<AiResponseSize, string> = {
   sm: "p-4",
-  md: "p-5",
+  md: "p-6",
 };
 export type AiResponseStatus = "idle" | "generating" | "streaming" | "complete" | "error";
 
@@ -300,22 +299,28 @@ const MarkdownCodeBlock = ({ lang, code }: { lang: string; code: string }) => {
   };
 
   return (
-    <div className="my-3.5 overflow-hidden rounded-xl bg-muted/55">
-      <div className="flex items-center justify-between px-3.5 pt-2.5 pb-1">
-        <span className="font-mono text-[11px] text-muted-foreground">{lang || "code"}</span>
+    <div className="my-3.5 overflow-hidden rounded-xl border border-solid border-border/80 bg-muted/35 dark:border-white/10 dark:bg-black/30">
+      <div className="flex items-center justify-between border-b border-solid border-border/70 bg-muted/45 px-3.5 py-1.5 dark:border-white/[0.08] dark:bg-white/[0.03]">
+        <span className="font-mono text-[11px] font-medium text-muted-foreground">
+          {lang || "code"}
+        </span>
         <button
           type="button"
           onClick={handleCopy}
           aria-label="复制代码块"
-          className={`inline-flex size-6 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground transition-colors hover:bg-accent hover:text-foreground ${AI_RESPONSE_FOCUS_RING}`}
+          className={`inline-flex size-6 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground ${AI_RESPONSE_FOCUS_RING}`}
         >
-          {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
+          {copied ? (
+            <Check className="size-3.5 text-emerald-600 dark:text-emerald-400" />
+          ) : (
+            <Copy className="size-3.5" />
+          )}
         </button>
       </div>
       <pre
         // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
         tabIndex={0}
-        className="m-0 overflow-x-auto px-3.5 pt-1 pb-3 font-mono text-[12.5px] leading-relaxed text-foreground outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset"
+        className="m-0 overflow-x-auto px-3.5 py-3 font-mono text-[12.5px] leading-relaxed text-foreground outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset"
       >
         <code>{code}</code>
       </pre>
@@ -452,7 +457,10 @@ const renderBlock = (block: MarkdownBlock, index: number, showCaret: boolean): R
     );
   }
   return (
-    <p key={index} className="my-2.5 text-sm leading-[1.7] text-foreground/90 first:mt-0 last:mb-0">
+    <p
+      key={index}
+      className="my-2.5 text-[14.5px] leading-[1.78] text-foreground/92 first:mt-0 last:mb-0"
+    >
       {renderInline(block.text, `p-${index}`)}
       {caret}
     </p>
@@ -586,23 +594,27 @@ const ResponseStatusDot = ({ status }: { status: AiResponseStatus }) => {
   }
   if (status === "generating" || status === "streaming") {
     return (
-      <Loader2
+      <span
         aria-hidden="true"
-        className="size-3.5 shrink-0 animate-spin text-signal motion-reduce:animate-none"
-      />
+        className="relative inline-flex size-3.5 shrink-0 items-center justify-center"
+      >
+        <span className="absolute size-3 animate-ping rounded-full bg-foreground/25 motion-reduce:hidden" />
+        <span className="relative size-1.5 rounded-full bg-foreground" />
+      </span>
     );
   }
   return (
     <span aria-hidden="true" className="inline-flex size-3.5 shrink-0 items-center justify-center">
-      <span className="size-1.5 rounded-full bg-muted-foreground/55 dark:bg-white/35" />
+      <span className="size-1.5 rounded-full bg-foreground/60 dark:bg-white/55" />
     </span>
   );
 };
 
 const ResponseGeneratingSkeleton = ({ label }: { label: string }) => (
-  <div className="space-y-2.5 py-1" aria-busy="true">
-    <div className="h-2.5 w-3/4 animate-pulse rounded-full bg-muted dark:bg-white/10" />
-    <div className="h-2.5 w-1/2 animate-pulse rounded-full bg-muted dark:bg-white/10" />
+  <div className="space-y-3 py-1" aria-busy="true">
+    <div className="h-2.5 w-4/5 animate-pulse rounded-full bg-foreground/[0.08] dark:bg-white/10" />
+    <div className="h-2.5 w-3/5 animate-pulse rounded-full bg-foreground/[0.06] dark:bg-white/[0.08]" />
+    <div className="h-2.5 w-2/5 animate-pulse rounded-full bg-foreground/[0.05] dark:bg-white/[0.06]" />
     <p className="m-0 pt-1 text-xs text-muted-foreground">{label}</p>
   </div>
 );
@@ -610,25 +622,37 @@ const ResponseGeneratingSkeleton = ({ label }: { label: string }) => (
 const ToolStatusGlyph = ({ status }: { status: AiResponseTool["status"] }) => {
   if (status === "running") {
     return (
-      <Loader2 className="size-3.5 shrink-0 animate-spin text-signal motion-reduce:animate-none" />
+      <span aria-hidden="true" className="relative inline-flex size-3 items-center justify-center">
+        <span className="absolute size-2.5 animate-ping rounded-full bg-foreground/25 motion-reduce:hidden" />
+        <span className="relative size-1.5 rounded-full bg-foreground" />
+      </span>
     );
   }
   if (status === "error") return <AlertCircle className="size-3.5 shrink-0 text-destructive" />;
-  return <Check className="size-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />;
+  return (
+    <span
+      aria-hidden="true"
+      className="inline-flex size-4 shrink-0 items-center justify-center rounded-full bg-emerald-500/12 text-emerald-600 dark:bg-emerald-500/18 dark:text-emerald-400"
+    >
+      <Check className="size-2.5 stroke-[2.5]" />
+    </span>
+  );
 };
 
 const ToolListRow = ({ tool }: { tool: AiResponseTool }) => (
   <li
     className={cn(
-      "flex items-center justify-between gap-3 rounded-lg border border-solid px-3 py-2 text-xs",
+      "flex items-center justify-between gap-3 rounded-xl border border-solid px-3 py-2 text-xs",
       tool.status === "error"
         ? "border-destructive/35 bg-destructive/[0.06] dark:border-destructive/50 dark:bg-destructive/12"
-        : "border-border/80 bg-muted/35 dark:border-white/10 dark:bg-white/[0.03]",
+        : "border-border/80 bg-muted/30 dark:border-white/10 dark:bg-white/[0.03]",
     )}
   >
     <div className="flex min-w-0 items-center gap-2">
       <ToolStatusGlyph status={tool.status} />
-      <span className="truncate font-mono text-[12px] text-foreground">{tool.name}</span>
+      <span className="truncate font-mono text-[12px] font-medium text-foreground">
+        {tool.name}
+      </span>
       {tool.detail && <span className="truncate text-muted-foreground">· {tool.detail}</span>}
     </div>
     {tool.duration && (
@@ -653,14 +677,14 @@ const ResponseToolsPanel = ({
   if (tools.length === 0) return null;
 
   return (
-    <div className={cn("mt-3", className)}>
+    <div className={cn("mt-3.5", className)}>
       <button
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className={cn("-ml-2", AI_RESPONSE_TRIGGER_BTN)}
+        className={AI_RESPONSE_TRIGGER_BTN}
       >
-        <Wrench aria-hidden="true" className="size-3.5 text-muted-foreground/80" />
+        <Wrench aria-hidden="true" className="size-3 text-muted-foreground/85" />
         <span className="tabular-nums">已调用 {tools.length} 项工具</span>
         <ChevronDown
           aria-hidden="true"
@@ -706,13 +730,13 @@ const SourceCardRow = ({
         target={external ? "_blank" : undefined}
         rel={external ? "noopener noreferrer" : undefined}
         className={cn(
-          "group flex flex-col gap-1 rounded-lg border border-solid border-border/80 bg-muted/30 p-2.5 text-left no-underline transition-colors hover:border-foreground/20 hover:bg-muted/60 dark:border-white/10 dark:bg-white/[0.03] dark:hover:border-white/20 dark:hover:bg-white/[0.06]",
+          "group flex flex-col gap-1.5 rounded-xl border border-solid border-border/80 bg-muted/25 p-3 text-left no-underline transition-colors hover:border-foreground/25 hover:bg-muted/55 dark:border-white/10 dark:bg-white/[0.03] dark:hover:border-white/20 dark:hover:bg-white/[0.06]",
           AI_RESPONSE_FOCUS_RING,
         )}
       >
         <div className="flex items-center justify-between gap-2">
           <span className="flex min-w-0 items-center gap-1.5 text-xs font-medium text-foreground">
-            <span className="inline-flex size-4 shrink-0 items-center justify-center rounded-md bg-muted font-mono text-[10px] text-muted-foreground dark:bg-white/10">
+            <span className="inline-flex size-4 shrink-0 items-center justify-center rounded-full bg-background font-mono text-[10px] font-semibold text-foreground/75 ring-1 ring-inset ring-border/80 dark:bg-white/10 dark:ring-white/10">
               {index + 1}
             </span>
             <span className="truncate">{source.title}</span>
@@ -723,9 +747,11 @@ const SourceCardRow = ({
           />
         </div>
         {source.snippet && (
-          <p className="m-0 line-clamp-1 text-[11px] text-muted-foreground">{source.snippet}</p>
+          <p className="m-0 line-clamp-1 text-[11.5px] leading-relaxed text-muted-foreground">
+            {source.snippet}
+          </p>
         )}
-        <span className="truncate font-mono text-[10px] text-muted-foreground">
+        <span className="truncate font-mono text-[10px] text-muted-foreground/80">
           {hostOf(cleaned)}
         </span>
       </a>
@@ -749,7 +775,7 @@ const SourcesAnimatedList = ({
         animate={{ opacity: 1, height: "auto" }}
         exit={reduced ? { opacity: 0 } : { opacity: 0, height: 0 }}
         transition={reduced ? { duration: 0 } : AI_RESPONSE_COLLAPSE_TRANSITION}
-        className="m-0 mt-2 grid list-none gap-2 overflow-hidden p-0 sm:grid-cols-2"
+        className="m-0 mt-2.5 grid list-none gap-2 overflow-hidden p-0 sm:grid-cols-2"
       >
         {items.map((item, index) => (
           <SourceCardRow
@@ -784,7 +810,7 @@ const ResponseSourcesPanel = ({
   return (
     <div
       className={cn(
-        "mt-3 border-t border-solid border-border/75 pt-2.5 dark:border-white/10",
+        "mt-4 border-t border-solid border-border/75 pt-3.5 dark:border-white/10",
         className,
       )}
     >
@@ -792,9 +818,9 @@ const ResponseSourcesPanel = ({
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className={cn("-ml-2", AI_RESPONSE_TRIGGER_BTN)}
+        className={AI_RESPONSE_TRIGGER_BTN}
       >
-        <Link2 aria-hidden="true" className="size-3.5 text-muted-foreground/80" />
+        <Link2 aria-hidden="true" className="size-3 text-muted-foreground/85" />
         <span className="tabular-nums">参考来源（{validSources.length}）</span>
         <ChevronDown
           aria-hidden="true"

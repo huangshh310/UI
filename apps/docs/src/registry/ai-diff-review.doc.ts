@@ -1,5 +1,6 @@
 import AiDiffReviewBasicDemo from "@/demos/ai-diff-review/basic";
 import AiDiffReviewConfigDemo from "@/demos/ai-diff-review/config";
+import AiDiffReviewCopyRewriteDemo from "@/demos/ai-diff-review/copy-rewrite";
 import type { ComponentDoc } from "./registry.types";
 
 export const AI_DIFF_REVIEW_DOC: ComponentDoc = {
@@ -30,6 +31,14 @@ export function Example() {
       description: '使用 theme="adaptive" 跟随宿主浅色/深色主题审阅配置文件增删。',
       file: "ai-diff-review/config.tsx",
       Demo: AiDiffReviewConfigDemo,
+      directory: false,
+    },
+    {
+      slug: "copy-rewrite",
+      name: "C 端文案与邮件润色审阅",
+      description: "在自适应浅色/深色主题下逐行对比 AI 文案润色建议，一键采纳或驳回。",
+      file: "ai-diff-review/copy-rewrite.tsx",
+      Demo: AiDiffReviewCopyRewriteDemo,
       directory: false,
     },
   ],

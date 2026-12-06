@@ -20,20 +20,20 @@ export const SUGGESTIONS_GRID_COLUMNS: Record<SuggestionsColumns, string> = {
 };
 
 export const suggestionPillVariants = cva(
-  `inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-solid font-sans font-medium transition-colors duration-(--ui-duration-fast) ${SUGGESTION_FOCUS_RING}`,
+  `inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-solid font-sans font-medium transition-[transform,border-color,background-color,box-shadow] duration-(--ui-duration-fast) hover:-translate-y-px active:translate-y-0 ${SUGGESTION_FOCUS_RING}`,
   {
     variants: {
       variant: {
         default:
-          "border-border bg-card text-foreground shadow-xs hover:border-foreground/20 hover:bg-accent/50 dark:border-white/10 dark:hover:border-white/20",
+          "border-border/85 bg-card text-foreground shadow-[0_2px_8px_-4px_rgba(15,23,42,0.12)] hover:border-foreground/25 hover:bg-accent/40 hover:shadow-[0_6px_16px_-8px_rgba(15,23,42,0.18)] dark:border-white/12 dark:hover:border-white/22",
         ghost:
-          "border-transparent bg-secondary/70 text-foreground hover:bg-secondary dark:bg-white/8 dark:hover:bg-white/12",
+          "border-transparent bg-secondary/75 text-foreground hover:bg-secondary dark:bg-white/[0.08] dark:hover:bg-white/[0.12]",
         signal:
-          "border-signal/35 bg-signal/10 text-foreground hover:border-signal/55 hover:bg-signal/15 dark:border-signal/40 dark:bg-signal/14",
+          "border-foreground/15 bg-secondary/90 text-foreground hover:border-foreground/30 hover:bg-accent dark:border-white/15 dark:bg-secondary dark:hover:bg-accent",
       },
       size: {
-        sm: "h-7 px-3 text-[11px]",
-        md: "h-8 px-3.5 text-xs",
+        sm: "h-7 px-3 text-[11.5px]",
+        md: "h-8.5 px-3.5 text-xs",
       },
     },
     defaultVariants: {
@@ -44,20 +44,20 @@ export const suggestionPillVariants = cva(
 );
 
 export const suggestionCardVariants = cva(
-  `group flex cursor-pointer items-start justify-between gap-3 rounded-xl border border-solid text-left transition-colors duration-(--ui-duration-fast) ${SUGGESTION_FOCUS_RING}`,
+  `group flex cursor-pointer items-start justify-between gap-3 rounded-2xl border border-solid text-left transition-[transform,border-color,background-color,box-shadow] duration-(--ui-duration-fast) hover:-translate-y-0.5 active:translate-y-0 ${SUGGESTION_FOCUS_RING}`,
   {
     variants: {
       surface: {
         default:
-          "border-border bg-card shadow-xs hover:border-foreground/20 hover:bg-accent/50 dark:border-white/10 dark:hover:border-white/20",
+          "border-border/85 bg-card shadow-[0_4px_14px_-10px_rgba(15,23,42,0.14)] hover:border-foreground/22 hover:bg-card hover:shadow-[0_12px_26px_-14px_rgba(15,23,42,0.2)] dark:border-white/10 dark:hover:border-white/20",
         ghost:
-          "border-border/75 bg-secondary/45 hover:border-border hover:bg-secondary/75 dark:border-white/10 dark:bg-white/5 dark:hover:border-white/20 dark:hover:bg-white/8",
+          "border-border/75 bg-secondary/45 hover:border-border hover:bg-secondary/75 dark:border-white/10 dark:bg-white/[0.04] dark:hover:border-white/20 dark:hover:bg-white/[0.08]",
         glass:
-          "border-border bg-popover/90 shadow-xs backdrop-blur-xl hover:border-foreground/20 hover:bg-accent/50 dark:border-white/10 dark:bg-popover/85 dark:hover:border-white/20",
+          "border-border/80 bg-popover/90 shadow-xs backdrop-blur-xl hover:border-foreground/22 hover:bg-popover dark:border-white/12 dark:bg-popover/85 dark:hover:border-white/22",
       },
       size: {
-        sm: "p-3",
-        md: "p-3.5",
+        sm: "p-3.5",
+        md: "p-4",
       },
     },
     defaultVariants: {
@@ -68,14 +68,15 @@ export const suggestionCardVariants = cva(
 );
 
 export const suggestionListContainerVariants = cva(
-  "flex w-full flex-col divide-y divide-border overflow-hidden rounded-xl border border-solid font-sans dark:divide-white/10",
+  "flex w-full flex-col divide-y divide-border/75 overflow-hidden rounded-2xl border border-solid font-sans dark:divide-white/10",
   {
     variants: {
       surface: {
-        default: "border-border bg-card shadow-xs dark:border-white/10",
+        default:
+          "border-border/85 bg-card shadow-[0_8px_24px_-16px_rgba(15,23,42,0.14)] dark:border-white/10",
         ghost: "border-border/75 bg-transparent dark:border-white/10",
         glass:
-          "border-border bg-popover/90 shadow-xs backdrop-blur-xl dark:border-white/10 dark:bg-popover/85",
+          "border-border/80 bg-popover/90 shadow-xs backdrop-blur-xl dark:border-white/12 dark:bg-popover/85",
       },
     },
     defaultVariants: {
@@ -147,7 +148,7 @@ const SuggestionCategoryRow = ({
   active: string;
   onSelect: (cat: string) => void;
 }) => (
-  <div className="flex flex-wrap items-center gap-1">
+  <div className="inline-flex w-fit flex-wrap items-center gap-0.5 rounded-full bg-muted/70 p-0.5 dark:bg-white/[0.06]">
     {categories.map((cat) => (
       <button
         key={cat}
@@ -155,10 +156,10 @@ const SuggestionCategoryRow = ({
         aria-pressed={active === cat}
         onClick={() => onSelect(cat)}
         className={cn(
-          `h-7 cursor-pointer rounded-lg border border-solid px-2.5 font-sans text-xs font-medium transition-colors duration-(--ui-duration-fast) ${SUGGESTION_FOCUS_RING}`,
+          `h-7 cursor-pointer rounded-full border-0 px-3 font-sans text-xs font-medium transition-all duration-(--ui-duration-fast) ${SUGGESTION_FOCUS_RING}`,
           active === cat
-            ? "border-border bg-secondary text-foreground shadow-xs dark:border-white/12 dark:bg-white/12"
-            : "border-transparent bg-transparent text-muted-foreground hover:bg-accent/50 hover:text-foreground",
+            ? "bg-card text-foreground shadow-xs dark:bg-white/14"
+            : "bg-transparent text-muted-foreground hover:text-foreground",
         )}
       >
         {cat}
@@ -385,7 +386,7 @@ export const Suggestion = ({
     {icon && <span className="shrink-0 text-muted-foreground">{icon}</span>}
     <span>{children ?? suggestion}</span>
     {badge && (
-      <span className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground dark:bg-white/10">
+      <span className="rounded-md bg-background/85 px-1.5 py-0.5 font-mono text-[10px] text-foreground/80 dark:bg-black/35 dark:text-foreground/85">
         {badge}
       </span>
     )}

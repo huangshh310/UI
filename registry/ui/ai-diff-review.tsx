@@ -12,12 +12,14 @@ import { Check, FileDiff, RotateCcw, X } from "lucide-react";
 import { useState } from "react";
 
 export const diffReviewShellVariants = cva(
-  "w-full overflow-hidden rounded-2xl border border-solid shadow-xs",
+  "w-full overflow-hidden rounded-[22px] border border-solid",
   {
     variants: {
       theme: {
-        adaptive: "border-border bg-card text-card-foreground",
-        obsidian: "[color-scheme:dark] border-zinc-800 bg-zinc-950 text-zinc-100",
+        adaptive:
+          "border-border/85 bg-card text-card-foreground shadow-[0_14px_36px_-18px_rgba(15,23,42,0.16),0_1px_3px_rgba(15,23,42,0.04)] dark:border-white/10",
+        obsidian:
+          "[color-scheme:dark] border-white/12 bg-zinc-950 text-zinc-100 shadow-[0_22px_54px_-22px_rgba(0,0,0,0.85)]",
       },
     },
     defaultVariants: {
@@ -230,7 +232,9 @@ const DiffFooterActions = (p: Omit<DiffFooterProps, "totalCount">) => {
         variant="primary"
         className={cn(
           "h-8 rounded-lg",
-          p.obsidian && "bg-zinc-100 text-zinc-950 hover:bg-zinc-200",
+          p.obsidian
+            ? "bg-zinc-100 text-zinc-950 hover:bg-zinc-200"
+            : "bg-foreground text-background hover:bg-foreground/90",
         )}
         disabled={p.selectedCount === 0}
         onClick={p.onApply}
@@ -320,8 +324,8 @@ const DiffRow = ({ line, theme, compact, checked, onToggle }: RowProps) => {
   const prefix = line.type === "add" ? "+" : line.type === "remove" ? "-" : " ";
   const obsidian = theme === "obsidian";
   const uncheckedStyle = obsidian
-    ? "border-l-transparent bg-transparent text-zinc-400 line-through"
-    : "border-l-transparent bg-transparent text-muted-foreground line-through";
+    ? "border-l-transparent bg-transparent text-zinc-500 opacity-55"
+    : "border-l-transparent bg-transparent text-muted-foreground opacity-55";
 
   return (
     <div

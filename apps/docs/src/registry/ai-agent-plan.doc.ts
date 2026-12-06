@@ -1,4 +1,5 @@
 import AiAgentPlanBasicDemo from "@/demos/ai-agent-plan/basic";
+import AiAgentPlanCompactDemo from "@/demos/ai-agent-plan/compact";
 import AiAgentPlanResearchDemo from "@/demos/ai-agent-plan/research";
 import type { ComponentDoc } from "./registry.types";
 
@@ -30,6 +31,14 @@ export function Example() {
       description: '使用 variant="timeline" 与步骤说明，呈现长周期 Agent 调研管线的连贯执行轨迹。',
       file: "ai-agent-plan/research.tsx",
       Demo: AiAgentPlanResearchDemo,
+      directory: false,
+    },
+    {
+      slug: "compact",
+      name: "紧凑内嵌筹备卡片（compact）",
+      description: "适合嵌入对话流或边栏的精炼多步筹备面板，直观展示已完成、进行中与待办阶段。",
+      file: "ai-agent-plan/compact.tsx",
+      Demo: AiAgentPlanCompactDemo,
       directory: false,
     },
   ],

@@ -1,119 +1,88 @@
 "use client";
 
 /**
- * ModelSelector：紧凑型模型与推理深度浮层选择器。
- * 提供毛玻璃浮层、分组两栏模型列表、思考强度分段控制与联网开关。
+ * ModelSelector：多供应商模型与推理深度浮层选择器。
+ * 集成顶部多供应商筛选栏、1-9 键帽快捷键、离散推理深度滑块与深度思考 / 联网开关。
  */
 import { Popover } from "@base-ui/react/popover";
 import { cn } from "@matt-ui/utils";
 import { ChevronDown, Globe } from "lucide-react";
-import { useState } from "react";
+import { EFFORT_LABELS } from "./model-selector-effort-canvas.js";
+import { EffortSliderSection } from "./model-selector-effort.js";
+import { ModelOptionList, SearchField, SelectorFooterSwitches } from "./model-selector-parts.js";
+import { ProviderMark, ProviderTabStrip, resolveProviderId } from "./model-selector-providers.js";
 import {
-  DEFAULT_MODELS,
-  EFFORT_LABELS,
-  ModelOptionList,
-  SearchField,
-  SelectorFooter,
-} from "./model-selector-parts.js";
-import type { ModelOption, ModelSelectorProps, ReasoningEffort } from "./model-selector.types.js";
+  resolveSelectorUi,
+  useSelectorState,
+  useShortcutListener,
+} from "./model-selector-state.js";
+import type { ModelSelectorProps } from "./model-selector.types.js";
 import {
   MODEL_SELECTOR_POPUP_CLASSES,
   modelSelectorTriggerVariants,
 } from "./model-selector.variants.js";
 
-const filterModels = (models: ModelOption[], query: string) => {
-  const kw = query.trim().toLowerCase();
-  if (!kw) return models;
-  return models.filter((m) =>
-    `${m.name} ${m.provider ?? ""} ${m.description ?? ""}`.toLowerCase().includes(kw),
-  );
-};
-
-const findModelName = (models: ModelOption[], modelId: string) =>
-  (models.find((m) => m.id === modelId) ?? models[0])?.name ?? "Model";
-
-const useSelectorState = (props: ModelSelectorProps) => {
-  const models = props.models ?? DEFAULT_MODELS;
-  const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState("");
-  const [innerModel, setInnerModel] = useState(props.defaultModelId ?? models[0]?.id ?? "pro");
-  const [innerEffort, setInnerEffort] = useState<ReasoningEffort>(
-    props.defaultEffort ?? "balanced",
-  );
-  const [webSearch, setWebSearch] = useState(props.defaultWebSearch ?? false);
-
-  const modelId = props.modelId ?? innerModel;
-  const effort = props.effort ?? innerEffort;
-  const emit = (m: string, e: ReasoningEffort, w: boolean) =>
-    props.onValueChange?.({ modelId: m, effort: e, webSearch: w });
-
-  return {
-    open,
-    query,
-    setQuery,
-    modelId,
-    effort,
-    webSearch,
-    filtered: filterModels(models, query),
-    modelName: findModelName(models, modelId),
-    handleOpenChange: (next: boolean) => {
-      setOpen(next);
-      if (!next) setQuery("");
-    },
-    selectModel: (nextModel: string) => {
-      if (props.modelId === undefined) setInnerModel(nextModel);
-      emit(nextModel, effort, webSearch);
-      setOpen(false);
-      setQuery("");
-    },
-    selectEffort: (nextEffort: ReasoningEffort) => {
-      if (props.effort === undefined) setInnerEffort(nextEffort);
-      emit(modelId, nextEffort, webSearch);
-    },
-    toggleWeb: () => {
-      const nextWeb = !webSearch;
-      setWebSearch(nextWeb);
-      emit(modelId, effort, nextWeb);
-    },
-  };
-};
-
-const TriggerLabel = ({
-  modelName,
-  showEffort,
-  effort,
-  webSearch,
-  hasCustomAria,
-}: {
+interface TriggerLabelProps {
+  providerId?: string;
   modelName: string;
-  showEffort: boolean;
-  effort: ReasoningEffort;
+  effortTag?: string;
   webSearch: boolean;
+  showChevron: boolean;
   hasCustomAria: boolean;
-}) => (
+}
+
+const TriggerLabel = (p: TriggerLabelProps) => (
   <>
-    {!hasCustomAria && <span className="sr-only">选择模型：</span>}
-    <span className="max-w-36 truncate">{modelName}</span>
-    {showEffort && (
-      <span className="font-normal text-muted-foreground">· {EFFORT_LABELS[effort]}</span>
+    {!p.hasCustomAria && <span className="sr-only">选择模型：</span>}
+    {p.providerId && (
+      <ProviderMark providerId={p.providerId} className="size-3.5 text-muted-foreground" />
     )}
-    {webSearch && <Globe aria-hidden="true" className="size-3 shrink-0 text-muted-foreground" />}
-    <ChevronDown
-      aria-hidden="true"
-      className="size-3.5 shrink-0 text-muted-foreground transition-transform duration-(--ui-duration-fast) group-data-popup-open:rotate-180"
-    />
+    <span className="max-w-36 truncate">{p.modelName}</span>
+    {p.effortTag && <span className="font-normal text-muted-foreground">{p.effortTag}</span>}
+    {p.webSearch && <Globe aria-hidden="true" className="size-3 shrink-0 text-muted-foreground" />}
+    {p.showChevron && (
+      <ChevronDown
+        aria-hidden="true"
+        className="size-3 shrink-0 text-muted-foreground transition-transform duration-(--ui-duration-fast) group-data-popup-open:rotate-180"
+      />
+    )}
   </>
 );
 
-const resolveSelectorUi = (props: ModelSelectorProps) => ({
-  variant: props.variant ?? "pill",
-  size: props.size ?? "md",
-  align: props.align ?? "start",
-  showEffort: props.showEffortToggle ?? true,
-  showWebSearch: props.showWebSearchToggle ?? true,
-  searchable: props.searchable ?? true,
-  groupByProvider: props.groupByProvider ?? false,
-});
+const SelectorPopupFooter = ({
+  s,
+  ui,
+  reasoningDisabled,
+}: {
+  s: ReturnType<typeof useSelectorState>;
+  ui: ReturnType<typeof resolveSelectorUi>;
+  reasoningDisabled: boolean;
+}) => (
+  <>
+    {ui.showEffort && (
+      <EffortSliderSection
+        levels={ui.effortLevels}
+        value={s.effort}
+        recommended={ui.recommendedEffort}
+        helpText={ui.effortHelpText}
+        disabled={reasoningDisabled}
+        onChange={s.setEffort}
+      />
+    )}
+    {(ui.showThinking || ui.showWebSearch) && (
+      <SelectorFooterSwitches
+        showThinking={ui.showThinking}
+        thinkingLabel={ui.thinkingLabel}
+        extendedThinking={s.extendedThinking}
+        thinkingDisabled={reasoningDisabled}
+        onThinkingToggle={s.toggleThinking}
+        showWebSearch={ui.showWebSearch}
+        webSearch={s.webSearch}
+        onWebSearchToggle={s.toggleWeb}
+      />
+    )}
+  </>
+);
 
 const SelectorPopupContent = ({
   s,
@@ -121,31 +90,64 @@ const SelectorPopupContent = ({
 }: {
   s: ReturnType<typeof useSelectorState>;
   ui: ReturnType<typeof resolveSelectorUi>;
-}) => (
-  <Popover.Popup className={MODEL_SELECTOR_POPUP_CLASSES}>
-    {ui.searchable && <SearchField query={s.query} onChange={s.setQuery} />}
-    <ModelOptionList
-      models={s.filtered}
-      selectedId={s.modelId}
-      groupByProvider={ui.groupByProvider}
-      onSelect={s.selectModel}
-    />
-    {(ui.showEffort || ui.showWebSearch) && (
-      <SelectorFooter
-        showEffort={ui.showEffort}
-        effort={s.effort}
-        onEffortChange={s.selectEffort}
-        showWebSearch={ui.showWebSearch}
-        webSearch={s.webSearch}
-        onWebSearchToggle={s.toggleWeb}
+}) => {
+  const multiProvider = s.providers.length > 1;
+  const closeOnPick = !ui.showEffort && !ui.showThinking && !ui.showWebSearch;
+
+  return (
+    <Popover.Popup data-slot="model-selector-popup" className={MODEL_SELECTOR_POPUP_CLASSES}>
+      {ui.searchable && <SearchField query={s.query} onChange={s.setQuery} />}
+      {ui.showProviderTabs && multiProvider && (
+        <ProviderTabStrip
+          providers={s.providers}
+          activeProvider={s.activeProvider}
+          onSelect={s.setActiveProvider}
+        />
+      )}
+      <ModelOptionList
+        models={s.filtered}
+        selectedId={s.modelId}
+        groupByProvider={ui.groupByProvider && s.activeProvider === "all"}
+        enableShortcuts={ui.enableShortcuts}
+        showProviderIcons={multiProvider && s.activeProvider === "all"}
+        onSelect={(id) => s.selectModel(id, closeOnPick)}
       />
-    )}
-  </Popover.Popup>
-);
+      <SelectorPopupFooter
+        s={s}
+        ui={ui}
+        reasoningDisabled={s.currentModel?.supportsReasoning === false}
+      />
+    </Popover.Popup>
+  );
+};
+
+const findEffortLabel = (
+  levels: ReturnType<typeof resolveSelectorUi>["effortLevels"],
+  effort: ReturnType<typeof useSelectorState>["effort"],
+) => levels.find((lvl) => lvl.value === effort)?.label ?? EFFORT_LABELS[effort];
+
+const resolveTriggerMeta = (
+  s: ReturnType<typeof useSelectorState>,
+  ui: ReturnType<typeof resolveSelectorUi>,
+) => {
+  const model = s.currentModel;
+  const effortLabel = findEffortLabel(ui.effortLevels, s.effort);
+  const canReason = !model || model.supportsReasoning !== false;
+  return {
+    providerId: model && model.provider ? resolveProviderId(model) : undefined,
+    modelName: model ? model.name : "Model",
+    effortTag: ui.showEffort && canReason ? effortLabel : undefined,
+    webSearch: ui.showWebSearch && s.webSearch,
+    showChevron: ui.variant !== "ghost",
+  };
+};
 
 export const ModelSelector = (props: ModelSelectorProps) => {
   const s = useSelectorState(props);
   const ui = resolveSelectorUi(props);
+  const trigger = resolveTriggerMeta(s, ui);
+
+  useShortcutListener(s.open && ui.enableShortcuts, s.filtered, (id) => s.selectModel(id, false));
 
   return (
     <Popover.Root open={s.open} onOpenChange={s.handleOpenChange}>
@@ -159,17 +161,13 @@ export const ModelSelector = (props: ModelSelectorProps) => {
           props.className,
         )}
       >
-        <TriggerLabel
-          modelName={s.modelName}
-          showEffort={ui.showEffort}
-          effort={s.effort}
-          webSearch={ui.showWebSearch && s.webSearch}
-          hasCustomAria={Boolean(props["aria-label"])}
-        />
+        <TriggerLabel {...trigger} hasCustomAria={Boolean(props["aria-label"])} />
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner
+          side={ui.side}
           sideOffset={8}
+          collisionPadding={16}
           align={ui.align}
           className="z-(--ui-z-popover) outline-none"
         >

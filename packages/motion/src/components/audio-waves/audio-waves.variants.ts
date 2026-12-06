@@ -12,29 +12,33 @@ export const WAVE_BAR_ENVELOPE = [
 ] as const;
 
 export const WAVE_SHELL_TONE: Record<AudioWavesTone, string> = {
-  default: "border-border bg-card text-card-foreground shadow-xs dark:border-white/10",
-  signal: "border-border bg-card text-card-foreground shadow-xs dark:border-white/10",
-  emerald: "border-border bg-card text-card-foreground shadow-xs dark:border-white/10",
-  obsidian: "[color-scheme:dark] border-white/10 bg-neutral-950 text-neutral-50 shadow-xs",
+  default:
+    "border-border/85 bg-card text-card-foreground shadow-[0_10px_28px_-18px_rgba(15,23,42,0.16)] dark:border-white/10",
+  signal:
+    "border-sky-500/20 bg-card text-card-foreground shadow-[0_10px_28px_-18px_rgba(14,165,233,0.2)] dark:border-sky-400/20",
+  emerald:
+    "border-emerald-500/20 bg-card text-card-foreground shadow-[0_10px_28px_-18px_rgba(16,185,129,0.2)] dark:border-emerald-400/20",
+  obsidian:
+    "[color-scheme:dark] border-white/12 bg-neutral-950 text-neutral-50 shadow-[0_16px_40px_-20px_rgba(0,0,0,0.8)]",
 };
 
 export const WAVE_BAR_ACTIVE_COLOR: Record<AudioWavesTone, string> = {
   default: "bg-foreground/85",
-  signal: "bg-signal",
+  signal: "bg-sky-600 dark:bg-sky-400",
   emerald: "bg-emerald-600 dark:bg-emerald-400",
-  obsidian: "bg-white/90",
+  obsidian: "bg-white/92",
 };
 
 export const WAVE_BAR_IDLE_COLOR: Record<AudioWavesTone, string> = {
   default: "bg-muted-foreground/30",
-  signal: "bg-muted-foreground/30",
-  emerald: "bg-muted-foreground/30",
+  signal: "bg-sky-500/25 dark:bg-sky-400/25",
+  emerald: "bg-emerald-500/25 dark:bg-emerald-400/25",
   obsidian: "bg-white/20",
 };
 
 export const WAVE_DOT_INDICATOR: Record<AudioWavesTone, string> = {
   default: "bg-foreground/80",
-  signal: "bg-signal",
+  signal: "bg-sky-500 dark:bg-sky-400",
   emerald: "bg-emerald-600 dark:bg-emerald-400",
   obsidian: "bg-white/85",
 };

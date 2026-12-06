@@ -1,5 +1,6 @@
 import AiArtifactBasicDemo from "@/demos/ai-artifact/basic";
 import AiArtifactCodeFirstDemo from "@/demos/ai-artifact/code-first";
+import AiArtifactSplitDemo from "@/demos/ai-artifact/split";
 import type { ComponentDoc } from "./registry.types";
 
 export const AI_ARTIFACT_DOC: ComponentDoc = {
@@ -32,6 +33,14 @@ export function Example() {
         '通过 defaultTab="code" 与 previewSurface="obsidian" 默认聚焦带行号与语法着色的曜石源码视图。',
       file: "ai-artifact/code-first.tsx",
       Demo: AiArtifactCodeFirstDemo,
+      directory: false,
+    },
+    {
+      slug: "split",
+      name: "预览与源码双栏对照（split）",
+      description: "通过 variant='split' 在宽屏同台对照实时组件预览与生成源码。",
+      file: "ai-artifact/split.tsx",
+      Demo: AiArtifactSplitDemo,
       directory: false,
     },
   ],

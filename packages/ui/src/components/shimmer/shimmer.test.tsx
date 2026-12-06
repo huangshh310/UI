@@ -60,15 +60,29 @@ describe("Shimmer", () => {
 
     try {
       const { rerender, unmount } = render(<Shimmer speed="fast">扫光测试</Shimmer>);
+      const expectedFrames = [
+        { backgroundPosition: "100% 0", offset: 0 },
+        { backgroundPosition: "100% 0", offset: 0.16 },
+        { backgroundPosition: "0% 0", offset: 0.84 },
+        { backgroundPosition: "0% 0", offset: 1 },
+      ];
       expect(animate).toHaveBeenCalledWith(
-        [{ backgroundPosition: "150% 0" }, { backgroundPosition: "-150% 0" }],
-        expect.objectContaining({ duration: 1100, iterations: Infinity, easing: "linear" }),
+        expectedFrames,
+        expect.objectContaining({
+          duration: 1400,
+          iterations: Infinity,
+          easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+        }),
       );
 
       rerender(<Shimmer speed="slow">扫光测试</Shimmer>);
       expect(animate).toHaveBeenLastCalledWith(
-        [{ backgroundPosition: "150% 0" }, { backgroundPosition: "-150% 0" }],
-        expect.objectContaining({ duration: 2800, iterations: Infinity, easing: "linear" }),
+        expectedFrames,
+        expect.objectContaining({
+          duration: 3000,
+          iterations: Infinity,
+          easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+        }),
       );
 
       unmount();

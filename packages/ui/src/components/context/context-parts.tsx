@@ -43,6 +43,7 @@ export const ContextRingIcon = ({ pct }: { pct: number }) => {
         strokeLinecap="round"
         strokeDasharray={circumference}
         strokeDashoffset={offset}
+        className="transition-[stroke-dashoffset] duration-(--ui-duration-slow) ease-out"
       />
     </svg>
   );
@@ -173,13 +174,13 @@ export const ContextBreakdownContent = (p: ContextBreakdownContentProps) => {
         compactable={p.compactable}
         onToggleCompact={p.onToggleCompact}
       />
-      <div className="flex h-1.5 w-full gap-0.5 overflow-hidden rounded-full bg-secondary dark:bg-white/10">
+      <div className="flex h-2 w-full gap-0.5 overflow-hidden rounded-full bg-secondary/90 p-0.5 dark:bg-white/10">
         {p.segments.map((seg) => (
           <div
             key={seg.id}
             style={{ width: `${Math.min(100, Math.max(2, (seg.tokens / p.maxTokens) * 100))}%` }}
             className={cn(
-              "h-full rounded-full transition-opacity duration-(--ui-duration-fast)",
+              "h-full rounded-full transition-[width,opacity] duration-(--ui-duration-slow) ease-out",
               CONTEXT_TONE_BAR[seg.tone ?? "signal"],
               p.focusedId !== null && p.focusedId !== seg.id && "opacity-25",
             )}

@@ -1,4 +1,5 @@
 import PromptQueueBasicDemo from "@/demos/prompt-queue/basic";
+import PromptQueueComposerDockDemo from "@/demos/prompt-queue/composer-dock";
 import PromptQueueVariantsDemo from "@/demos/prompt-queue/variants";
 import type { ComponentDoc } from "./registry.types";
 
@@ -31,6 +32,14 @@ export function Example() {
       description: "通过 variant='elevated' 与 size='sm' 适配窄侧栏或轻量智能体抽屉。",
       file: "prompt-queue/variants.tsx",
       Demo: PromptQueueVariantsDemo,
+      directory: false,
+    },
+    {
+      slug: "composer-dock",
+      name: "吸附输入栏的实时排队体验",
+      description: "在助手流式回复期间边看边输入，新消息自动平滑入栈并支持闪电插队发送。",
+      file: "prompt-queue/composer-dock.tsx",
+      Demo: PromptQueueComposerDockDemo,
       directory: false,
     },
   ],

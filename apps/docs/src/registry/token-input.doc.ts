@@ -3,6 +3,7 @@
  */
 import { TokenInputBasic } from "@/demos/token-input/basic";
 import { TokenInputDeletionModes } from "@/demos/token-input/deletion-modes";
+import { TokenInputTravelComposer } from "@/demos/token-input/travel-composer";
 import type { ComponentDoc } from "./registry.types";
 
 export const TOKEN_INPUT_DOC: ComponentDoc = {
@@ -43,6 +44,14 @@ export function Example() {
       description: "在整块删除、二次退格确认删除与还原为纯文本三种编辑手感之间切换。",
       file: "token-input/deletion-modes.tsx",
       Demo: TokenInputDeletionModes,
+      directory: false,
+    },
+    {
+      slug: "travel-composer",
+      name: "C 端行程多语义胶囊输入器",
+      description: "用晴空、琥珀与翡翠三色语义胶囊在自然语言中混排收藏夹、避坑偏好与日历目标。",
+      file: "token-input/travel-composer.tsx",
+      Demo: TokenInputTravelComposer,
       directory: false,
     },
   ],

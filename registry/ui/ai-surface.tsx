@@ -42,11 +42,11 @@ export const surfaceRootVariants = cva("flex w-full min-w-0 flex-col gap-3.5 tex
 
 export const SURFACE_TONE_TEXT: Record<SurfaceTone, string> = {
   neutral: "text-foreground",
-  signal: "text-info",
+  signal: "text-foreground",
   success: "text-emerald-700 dark:text-emerald-400",
   warning: "text-amber-700 dark:text-amber-400",
   danger: "text-destructive",
-  info: "text-info",
+  info: "text-muted-foreground",
 };
 
 export const SURFACE_STATUS_TEXT: Record<SurfaceStatus, string> = {
@@ -64,7 +64,7 @@ export const SURFACE_STATUS_META: Record<
 > = {
   idle: { label: "待命", variant: "outline", dot: false, pulse: false },
   pending: { label: "等待中", variant: "warning", dot: true, pulse: false },
-  running: { label: "执行中", variant: "signal", dot: true, pulse: true },
+  running: { label: "执行中", variant: "secondary", dot: true, pulse: true },
   done: { label: "已完成", variant: "success", dot: true, pulse: false },
   error: { label: "异常", variant: "destructive", dot: true, pulse: false },
   cancelled: { label: "已取消", variant: "secondary", dot: false, pulse: false },
@@ -72,11 +72,11 @@ export const SURFACE_STATUS_META: Record<
 
 export const TONE_TO_BADGE: Record<SurfaceTone, BadgeVariant> = {
   neutral: "secondary",
-  signal: "signal",
+  signal: "secondary",
   success: "success",
   warning: "warning",
   danger: "destructive",
-  info: "soft",
+  info: "outline",
 };
 
 export const TONE_TO_ALERT: Record<SurfaceTone, AlertVariant> = {
@@ -130,7 +130,7 @@ export const GRID_COLS_CLASS = {
 } as const;
 
 export const CONTROL_INPUT_CLASS =
-  "box-border w-full rounded-lg border border-solid border-input bg-card px-3 py-2 font-sans text-sm text-foreground transition-colors placeholder:text-muted-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/25 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive";
+  "box-border w-full rounded-xl border border-solid border-input bg-card px-3.5 py-2.5 font-sans text-sm text-foreground shadow-2xs transition-colors placeholder:text-muted-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/25 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive";
 export type SurfaceTone = "neutral" | "signal" | "success" | "warning" | "danger" | "info";
 export type SurfaceStatus = "idle" | "pending" | "running" | "done" | "error" | "cancelled";
 export type SurfaceRuleEffect = "SHOW" | "HIDE" | "ENABLE" | "DISABLE";

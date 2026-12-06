@@ -36,8 +36,8 @@ export const REASONING_DEFAULT_STEPS: AiReasoningStep[] = [
 ];
 
 export const REASONING_SHELL_CLASS: Record<AiReasoningVariant, string> = {
-  card: "rounded-xl border border-solid border-border bg-card text-card-foreground shadow-xs dark:border-white/10",
+  card: "rounded-2xl border border-solid border-border/85 bg-card text-card-foreground shadow-[0_10px_28px_-16px_rgba(15,23,42,0.14),0_1px_3px_rgba(15,23,42,0.04)] dark:border-white/10 dark:shadow-[0_14px_34px_-16px_rgba(0,0,0,0.62)]",
   ghost:
-    "rounded-xl border border-solid border-border/70 bg-muted/40 text-card-foreground dark:border-white/10 dark:bg-white/[0.03]",
-  inline: "rounded-lg border-0 bg-transparent text-foreground",
+    "rounded-2xl border border-solid border-border/70 bg-muted/35 text-card-foreground dark:border-white/10 dark:bg-white/[0.03]",
+  inline: "rounded-xl border-0 bg-transparent text-foreground",
 };

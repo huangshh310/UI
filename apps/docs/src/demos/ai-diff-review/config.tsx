@@ -9,7 +9,7 @@ export default function AiDiffReviewConfigDemo() {
       fileName="registry.json"
       summary="更新组件清单总数与分类标签"
       language="json"
-      theme="obsidian"
+      theme="adaptive"
       lines={[
         { id: "c1", lineNumber: 4, type: "context", content: '  "name": "matt-ui",' },
         { id: "c2", lineNumber: 5, type: "remove", content: '  "totalItems": 71,' },

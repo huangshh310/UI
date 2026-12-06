@@ -86,45 +86,53 @@ const ApprovalHeader = (p: ApprovalHeaderProps) => {
   );
 };
 
-const ApprovalFooter = ({
-  impact,
-  riskLevel,
-  compact,
-  onReject,
-  onApprove,
-}: {
+interface ApprovalFooterProps {
   impact?: string;
   riskLevel: AiApprovalRisk;
   compact: boolean;
   onReject: () => void;
   onApprove: () => void;
-}) => (
+}
+
+const ApprovalFooter = (p: ApprovalFooterProps) => (
   <div
     className={cn(
       "flex flex-wrap items-center gap-2.5",
-      impact ? "justify-between" : "justify-end",
-      compact ? "px-3.5 pt-1 pb-3" : "px-4 pt-1 pb-4",
+      p.impact ? "justify-between" : "justify-end",
+      p.compact ? "px-3.5 pt-1 pb-3" : "px-4 pt-1 pb-4",
     )}
   >
-    {impact && (
+    {p.impact && (
       <div className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
         <ShieldCheck aria-hidden="true" className="size-3.5 shrink-0 text-foreground/70" />
-        <span className="truncate font-mono text-[11px] tabular-nums">{impact}</span>
+        <span className="truncate font-mono text-[11px] tabular-nums">{p.impact}</span>
       </div>
     )}
     <div className="flex items-center gap-2">
-      <Button size="sm" variant="secondary" className="h-8 rounded-lg" onClick={onReject}>
+      <Button size="sm" variant="outline" className="h-8 rounded-lg gap-1.5" onClick={p.onReject}>
         <X aria-hidden="true" className="size-3.5" />
         <span>拒绝</span>
+        <kbd
+          aria-hidden="true"
+          className="hidden font-mono text-[10px] text-muted-foreground sm:inline"
+        >
+          ⌘⌫
+        </kbd>
       </Button>
       <Button
         size="sm"
-        variant={riskLevel === "high" ? "destructive" : "primary"}
-        className="h-8 rounded-lg"
-        onClick={onApprove}
+        variant={p.riskLevel === "high" ? "destructive" : "primary"}
+        className={cn(
+          "h-8 rounded-lg gap-1.5",
+          p.riskLevel !== "high" && "bg-foreground text-background hover:bg-foreground/90",
+        )}
+        onClick={p.onApprove}
       >
         <Check aria-hidden="true" className="size-3.5" />
         <span>批准执行</span>
+        <kbd aria-hidden="true" className="hidden font-mono text-[10px] opacity-70 sm:inline">
+          ⌘⏎
+        </kbd>
       </Button>
     </div>
   </div>

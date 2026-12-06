@@ -49,22 +49,11 @@ const useCanvasLoopEffect = (
     return runCanvasLoop(canvas, ctx, engineRef.current, {
       w: size.w,
       h: size.h,
-      density: input.density,
       colors: input.colors,
       durationRef,
       onRefine,
     });
-  }, [
-    canvasRef,
-    engineRef,
-    size.w,
-    size.h,
-    input.density,
-    input.colors,
-    input.reduce,
-    durationRef,
-    onRefine,
-  ]);
+  }, [canvasRef, engineRef, size.w, size.h, input.colors, input.reduce, durationRef, onRefine]);
 };
 
 const useRefineFinishEffect = (phase: AiImageRevealPhase, delayMs: number, onDone: () => void) => {
@@ -118,10 +107,10 @@ export const useImageRevealController = (
   const loadedSrc = !waiting && state.key === cycleKey ? state.loadedSrc : null;
   const { durationRef, callbacksRef } = useLatestRevealRefs(input);
   const engineRef = useRef<RevealEngineState>({
-    field: null,
     mode: "idle",
     gatherStart: -1,
     refined: false,
+    latentImg: null,
     kick: () => {},
   });
 
@@ -142,7 +131,7 @@ export const useImageRevealController = (
     onPhase: handlePhase,
     onError: handleError,
   });
-  useRefineFinishEffect(phase, (input.reduce ? 0.3 : input.duration * 0.5) * 1000, handleDone);
+  useRefineFinishEffect(phase, (input.reduce ? 0.3 : input.duration * 0.56) * 1000, handleDone);
 
   return { phase, loadedSrc, replay };
 };

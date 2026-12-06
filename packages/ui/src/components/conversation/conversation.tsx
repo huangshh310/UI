@@ -159,11 +159,11 @@ export const ConversationEmptyState = ({
     className={cn(conversationEmptyVariants({ size }), className)}
     {...props}
   >
-    <span className="inline-flex size-9 items-center justify-center rounded-xl border border-solid border-border bg-card text-foreground/80 shadow-xs dark:border-white/10">
-      {icon ?? <MessageSquare aria-hidden="true" className="size-4" />}
+    <span className="inline-flex size-12 items-center justify-center rounded-2xl border border-solid border-border/80 bg-gradient-to-b from-card to-muted/50 text-foreground/85 shadow-[0_6px_20px_-8px_rgba(15,23,42,0.16),inset_0_1px_0_rgba(255,255,255,0.7)] dark:border-white/12 dark:from-white/[0.08] dark:to-white/[0.02] dark:shadow-[0_10px_24px_-10px_rgba(0,0,0,0.65)]">
+      {icon ?? <MessageSquare aria-hidden="true" className="size-5" />}
     </span>
     {badge && (
-      <span className="inline-flex items-center rounded-full border border-solid border-border bg-muted/60 px-2.5 py-0.5 font-mono text-[10px] font-medium text-muted-foreground dark:border-white/10 dark:bg-white/6">
+      <span className="inline-flex items-center rounded-full border border-solid border-border/80 bg-muted/55 px-2.5 py-0.5 font-mono text-[10.5px] font-medium text-muted-foreground dark:border-white/10 dark:bg-white/[0.06]">
         {badge}
       </span>
     )}
@@ -171,16 +171,16 @@ export const ConversationEmptyState = ({
       <p
         className={cn(
           "m-0 font-sans font-semibold tracking-tight text-foreground",
-          size === "sm" ? "text-base" : "text-lg",
+          size === "sm" ? "text-base" : "text-[19px] leading-snug",
         )}
       >
         {title}
       </p>
       {description && (
-        <p className="m-0 text-xs leading-relaxed text-muted-foreground">{description}</p>
+        <p className="m-0 text-[13px] leading-relaxed text-muted-foreground">{description}</p>
       )}
     </div>
-    {children && <div className="mt-2 w-full">{children}</div>}
+    {children && <div className="mt-2.5 w-full">{children}</div>}
   </div>
 );
 
@@ -189,7 +189,7 @@ const UnreadBadge = ({ count, floating }: { count: number; floating?: boolean })
     <span
       aria-hidden="true"
       className={cn(
-        "inline-flex min-w-4 items-center justify-center rounded-full bg-signal px-1.5 py-0.5 font-mono text-[10px] leading-none font-semibold text-signal-foreground tabular-nums",
+        "inline-flex min-w-4 items-center justify-center rounded-full bg-foreground px-1.5 py-0.5 font-mono text-[10px] leading-none font-semibold text-background tabular-nums",
         floating && "pointer-events-none absolute -top-1.5 -right-1.5 shadow-xs",
       )}
     >

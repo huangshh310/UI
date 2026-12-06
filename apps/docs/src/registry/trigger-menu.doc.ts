@@ -3,6 +3,7 @@
  */
 import { TriggerMenuBasic } from "@/demos/trigger-menu/basic";
 import { TriggerMenuPromptComposer } from "@/demos/trigger-menu/prompt-composer";
+import { TriggerMenuSlashNotes } from "@/demos/trigger-menu/slash-notes";
 import type { ComponentDoc } from "./registry.types";
 
 export const TRIGGER_MENU_DOC: ComponentDoc = {
@@ -45,6 +46,14 @@ export function Example() {
       description: "省略子元素时渲染内置输入区，同时监听 @ 文件与 # 标签触发规则。",
       file: "trigger-menu/basic.tsx",
       Demo: TriggerMenuBasic,
+      directory: false,
+    },
+    {
+      slug: "slash-notes",
+      name: "灵感笔记斜杠写作指令（/ 与 @）",
+      description: "在长文笔记中键入 / 呼出 AI 润色/摘要/翻译命令，或键入 @ 插入本地行程资料。",
+      file: "trigger-menu/slash-notes.tsx",
+      Demo: TriggerMenuSlashNotes,
       directory: false,
     },
   ],

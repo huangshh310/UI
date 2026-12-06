@@ -21,7 +21,7 @@ export default function ThinkingOrbBasicDemo() {
 
   return (
     <div className="flex w-full flex-col items-center gap-6 py-2">
-      <ThinkingOrb state={state} variant="halo" size={136} label={current?.caption} interactive />
+      <ThinkingOrb state={state} variant="framed" size={148} label={current?.caption} interactive />
       <div className="inline-flex flex-wrap items-center justify-center gap-0.5 rounded-xl border border-solid border-border bg-muted/70 p-1 shadow-xs dark:border-white/10 dark:bg-white/[0.05]">
         {STATES.map((item) => {
           const active = item.id === state;

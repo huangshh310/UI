@@ -1,4 +1,5 @@
 import AiReasoningBasicDemo from "@/demos/ai-reasoning/basic";
+import AiReasoningInlineDemo from "@/demos/ai-reasoning/inline";
 import AiReasoningStreamingDemo from "@/demos/ai-reasoning/streaming";
 import type { ComponentDoc } from "./registry.types";
 
@@ -30,6 +31,14 @@ export function Example() {
       description: '对比 status="thinking" 与 status="completed" 在 ghost 内嵌形态下的状态反馈。',
       file: "ai-reasoning/streaming.tsx",
       Demo: AiReasoningStreamingDemo,
+      directory: false,
+    },
+    {
+      slug: "inline",
+      name: "无框行内思维链披露（inline）",
+      description: "以极轻无框样式直接嵌于 C 端回复正文上方，默认收起或按需展开思考细节。",
+      file: "ai-reasoning/inline.tsx",
+      Demo: AiReasoningInlineDemo,
       directory: false,
     },
   ],

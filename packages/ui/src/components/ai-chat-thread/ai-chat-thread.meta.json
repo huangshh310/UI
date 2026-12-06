@@ -1,5 +1,6 @@
 {
   "name": "ai-chat-thread",
   "title": "AI Chat Thread",
-  "description": "C 端 AI 对话消息流，支持用户/助手气泡、多版本回复分支切换、复制反馈与快捷追问。"
+  "description": "去 AI 味的 C 端编辑式对话消息流，支持柔和用户胶囊、画布直排正文、折叠过程披露、交互来源核验、手账交付卡、版本分支切换与情境化追问。",
+  "categories": ["ai"]
 }

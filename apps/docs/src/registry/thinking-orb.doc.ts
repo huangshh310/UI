@@ -7,7 +7,7 @@ export const THINKING_ORB_DOC: ComponentDoc = {
   slug: "thinking-orb",
   name: "ThinkingOrb",
   description:
-    "3D 光学水晶星尘思考球，基于 Canvas 分层光学渲染实现 9 种 AI 认知态的色温与形态平滑演进，支持精密刻度表圈、双环氛围光晕与微光状态胶囊。",
+    "零依赖 WebGL 液态丝绸思考球，基于球面域扭曲流体着色器实现 9 种 AI 认知态的通透云雾色温与形态平滑演进，支持凹槽托盘、呼吸光环、指针视差与微光状态胶囊。",
   category: "ai",
   registryName: "thinking-orb",
   dependencies: ["class-variance-authority", "clsx", "tailwind-merge"],
@@ -20,15 +20,16 @@ export function Example() {
   specimens: [
     {
       slug: "basic",
-      name: "3D 球面粒子认知态切换",
-      description: "点击底部毛玻璃状态胶囊，观察 3D 球面粒子群在 5 种典型 AI 认知态间的丝滑运动。",
+      name: "液态丝绸认知态切换",
+      description:
+        "点击底部状态胶囊，观察球面云雾流体在 6 种典型 AI 认知态间的平滑色温与流速演进。",
       file: "thinking-orb/basic.tsx",
       Demo: ThinkingOrbBasicDemo,
     },
     {
       slug: "variants",
       name: "外观变体与内联状态胶囊",
-      description: "对比 minimal 无框、framed 玻璃表圈与 halo 柔光环，及右侧状态标签组合。",
+      description: "对比 minimal 无框悬浮、framed 凹槽托盘与 halo 柔光环，及右侧状态标签组合。",
       file: "thinking-orb/variants.tsx",
       Demo: ThinkingOrbVariantsDemo,
       directory: false,
@@ -36,7 +37,8 @@ export function Example() {
     {
       slug: "states",
       name: "全部 9 种认知状态矩阵",
-      description: "完整预览 working、searching、solving、listening、connecting 等 9 种物理编排。",
+      description:
+        "完整预览 working、searching、solving、listening、breathing 等 9 种流体色温与动效编排。",
       file: "thinking-orb/states.tsx",
       Demo: ThinkingOrbStatesDemo,
       directory: false,
@@ -47,13 +49,13 @@ export function Example() {
       name: "state",
       type: '"working" | "searching" | "solving" | "listening" | "connecting" | "weaving" | "composing" | "breathing" | "shaping"',
       defaultValue: '"working"',
-      description: "粒子群当前的认知运动形态。",
+      description: "液态流体球当前的认知色温与运动形态。",
     },
     {
       name: "variant",
       type: '"minimal" | "framed" | "halo"',
       defaultValue: '"minimal"',
-      description: "外观风格：无框纯粒子、毛玻璃表圈或柔光氛围环。",
+      description: "外观风格：无框悬浮、柔和凹槽托盘或轻盈呼吸光环。",
     },
     {
       name: "size / speed",

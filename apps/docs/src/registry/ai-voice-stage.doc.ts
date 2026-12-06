@@ -1,4 +1,5 @@
 import AiVoiceStageBasicDemo from "@/demos/ai-voice-stage/basic";
+import AiVoiceStageCompactDockDemo from "@/demos/ai-voice-stage/compact-dock";
 import AiVoiceStageSpeakingDemo from "@/demos/ai-voice-stage/speaking";
 import type { ComponentDoc } from "./registry.types";
 
@@ -31,6 +32,14 @@ export function Example() {
         '以 variant="obsidian" 与 defaultState="speaking" 呈现暗色语音演播舞台与实时播报字幕。',
       file: "ai-voice-stage/speaking.tsx",
       Demo: AiVoiceStageSpeakingDemo,
+      directory: false,
+    },
+    {
+      slug: "compact-dock",
+      name: "紧凑悬浮语音停靠条（compact）",
+      description: "以 variant='compact' 与双轨声纹环适配工作台边栏或常驻语音笔记条。",
+      file: "ai-voice-stage/compact-dock.tsx",
+      Demo: AiVoiceStageCompactDockDemo,
       directory: false,
     },
   ],

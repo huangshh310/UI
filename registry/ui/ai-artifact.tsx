@@ -11,12 +11,13 @@ import { Check, Code2, Copy, Download, Eye, FileCode2 } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
 export const artifactShellVariants = cva(
-  "w-full overflow-hidden rounded-xl border border-solid shadow-xs",
+  "w-full overflow-hidden rounded-[22px] border border-solid",
   {
     variants: {
       obsidian: {
-        false: "border-border bg-card text-card-foreground dark:border-white/10",
-        true: "[color-scheme:dark] border-zinc-800 bg-zinc-950 text-zinc-100",
+        false:
+          "border-border/85 bg-card text-card-foreground shadow-[0_16px_42px_-20px_rgba(15,23,42,0.18),0_1px_3px_rgba(15,23,42,0.05)] dark:border-white/10",
+        true: "[color-scheme:dark] border-white/12 bg-zinc-950 text-zinc-100 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.85)]",
       },
     },
     defaultVariants: {
@@ -258,7 +259,7 @@ const ToolbarActions = (p: ToolbarActionsProps) => {
   );
   const iconTone = p.obsidian ? "text-zinc-300" : "text-muted-foreground";
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
+    <div className="flex shrink-0 items-center gap-1.5">
       {p.variant !== "split" && (
         <TabToggleButtons tab={p.tab} obsidian={p.obsidian} onTabChange={p.onTabChange} />
       )}
@@ -312,20 +313,20 @@ const ArtifactToolbar = (p: ArtifactToolbarProps) => {
   return (
     <div
       className={cn(
-        "flex flex-wrap items-center justify-between gap-2.5 border-b border-solid",
-        p.variant === "compact" ? "px-3.5 py-2.5" : "px-4 py-3",
+        "flex items-center justify-between gap-2 border-b border-solid",
+        p.variant === "compact" ? "px-3.5 py-2" : "px-3.5 py-2.5",
         p.obsidian
           ? "border-zinc-800 bg-zinc-900/80"
           : "border-border/75 bg-muted/30 dark:border-white/10 dark:bg-white/[0.025]",
       )}
     >
-      <div className="flex min-w-0 flex-wrap items-center gap-2.5">
+      <div className="flex min-w-0 flex-1 items-center gap-2">
         <span
           aria-hidden="true"
           className={cn(
-            "inline-flex size-7 shrink-0 items-center justify-center rounded-lg border border-solid",
+            "inline-flex size-6.5 shrink-0 items-center justify-center rounded-lg border border-solid",
             p.obsidian
-              ? "border-zinc-700 bg-zinc-900 text-sky-300"
+              ? "border-zinc-700 bg-zinc-900 text-zinc-200"
               : "border-border/80 bg-card text-foreground shadow-2xs dark:border-white/10 dark:bg-white/[0.05]",
           )}
         >
@@ -338,7 +339,7 @@ const ArtifactToolbar = (p: ArtifactToolbarProps) => {
           obsidian={p.obsidian}
           onVersionChange={p.onVersionChange}
         />
-        <span className={cn("hidden font-mono text-[11px] tabular-nums md:inline", muted)}>
+        <span className={cn("hidden shrink-0 font-mono text-[11px] tabular-nums xl:inline", muted)}>
           {p.language.toUpperCase()} · {p.lineCount} 行
         </span>
       </div>

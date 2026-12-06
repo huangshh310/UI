@@ -44,19 +44,18 @@ export const waterfallGridVariants = cva("grid items-center", {
 });
 
 export const WATERFALL_SHELL_CLASS =
-  "@container flex w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-solid border-border bg-card p-2 font-sans text-card-foreground shadow-xs";
+  "@container flex w-full min-w-0 flex-col overflow-hidden rounded-[22px] border border-solid border-border/85 bg-card p-3 font-sans text-card-foreground shadow-[0_14px_36px_-18px_rgba(15,23,42,0.16),0_1px_3px_rgba(15,23,42,0.04)] dark:border-white/10";
 
-export const WATERFALL_TOOLBAR_CLASS =
-  "flex items-center justify-between gap-2 px-2.5 pt-1.5 pb-2.5";
+export const WATERFALL_TOOLBAR_CLASS = "flex items-center justify-between gap-2 px-2.5 pt-1 pb-2.5";
 
 export const WATERFALL_CONTROL_BTN_CLASS =
-  "inline-flex h-7 cursor-pointer items-center gap-1 rounded-lg bg-secondary px-2.5 font-sans text-xs font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring";
+  "inline-flex h-7 cursor-pointer items-center gap-1 rounded-full border border-solid border-border/80 bg-background px-3 font-sans text-xs font-medium text-foreground shadow-2xs transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/75 focus-visible:ring-2 focus-visible:ring-ring dark:border-white/12";
 
 export const WATERFALL_HEADER_ROW_CLASS =
-  "mb-1 rounded-xl bg-muted/65 text-[11px] font-medium text-muted-foreground";
+  "mb-1 rounded-xl bg-muted/55 text-[11px] font-medium text-muted-foreground dark:bg-white/[0.04]";
 
 export const WATERFALL_ROW_CLASS =
-  "group rounded-lg text-xs transition-colors duration-(--ui-duration-instant) outline-none hover:bg-muted/50 focus-visible:bg-accent/70 focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset data-[selected]:bg-signal/10";
+  "group rounded-lg text-xs transition-colors duration-(--ui-duration-instant) outline-none hover:bg-muted/50 focus-visible:bg-accent/70 focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset data-[selected]:bg-secondary";
 
 export const WATERFALL_ROW_HEADER_CLASS =
   "flex min-w-0 items-center gap-1.5 py-2 pr-2.5 pl-[calc((var(--waterfall-level,1)-1)*14px+10px)] font-medium text-foreground outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset";
@@ -74,14 +73,14 @@ export const WATERFALL_TICK_CLASS =
   "pointer-events-none absolute bottom-1 left-(--waterfall-tick) -translate-x-1/2 font-mono text-[10px] leading-none text-muted-foreground whitespace-nowrap";
 
 export const WATERFALL_MARK_CLASS =
-  "pointer-events-none absolute top-0 bottom-0 left-(--waterfall-mark) z-10 flex items-start border-l border-dashed border-signal pl-1 pt-1 font-mono text-[10px] leading-none font-medium text-foreground whitespace-nowrap data-[outside]:hidden";
+  "pointer-events-none absolute top-0 bottom-0 left-(--waterfall-mark) z-10 flex items-start border-l border-dashed border-foreground/35 pl-1 pt-1 font-mono text-[10px] leading-none font-medium text-foreground whitespace-nowrap data-[outside]:hidden";
 
 export const WATERFALL_TONE_BAR_CLASS: Record<WaterfallSpanTone, string> = {
-  default: "bg-primary/80",
-  signal: "bg-signal",
-  success: "bg-emerald-600 dark:bg-emerald-500",
-  warning: "bg-amber-500",
-  destructive: "bg-destructive",
+  default: "bg-foreground/75",
+  signal: "bg-sky-600 dark:bg-sky-400",
+  success: "bg-emerald-600/90 dark:bg-emerald-400/90",
+  warning: "bg-amber-500/90 dark:bg-amber-400/90",
+  destructive: "bg-rose-600/90 dark:bg-rose-400/90",
 };
 export type WaterfallSpanTone = "default" | "signal" | "success" | "warning" | "destructive";
 

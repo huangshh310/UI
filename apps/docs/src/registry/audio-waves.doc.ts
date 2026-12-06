@@ -1,5 +1,6 @@
 import AudioWavesBasicDemo from "@/demos/audio-waves/basic";
 import AudioWavesCompactDemo from "@/demos/audio-waves/compact";
+import AudioWavesDictationBarDemo from "@/demos/audio-waves/dictation-bar";
 import type { ComponentDoc } from "./registry.types";
 
 export const AUDIO_WAVES_DOC: ComponentDoc = {
@@ -30,6 +31,14 @@ export function Example() {
       description: "组合 variant、tone 与 compact 属性，适配暗色语音面板和聊天输入框内联口述场景。",
       file: "audio-waves/compact.tsx",
       Demo: AudioWavesCompactDemo,
+      directory: false,
+    },
+    {
+      slug: "dictation-bar",
+      name: "实时语音口述与转写卡片",
+      description: "结合晴空蓝声柱、语言标签切换与实时转写字幕卡片呈现 C 端语音听写体验。",
+      file: "audio-waves/dictation-bar.tsx",
+      Demo: AudioWavesDictationBarDemo,
       directory: false,
     },
   ],

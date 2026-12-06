@@ -1,5 +1,5 @@
 /**
- * ThinkingOrb 的样式定义：极简悬浮、精密刻度玻璃表圈、双环氛围光环与微光状态胶囊。
+ * ThinkingOrb 的样式定义：无框悬浮、柔和凹槽托盘、轻盈呼吸光环与极简状态胶囊。
  */
 import { cva } from "class-variance-authority";
 import type { ThinkingOrbState } from "./thinking-orb.types.js";
@@ -22,17 +22,21 @@ export interface OrbThemeAccent {
   haloTint: string;
 }
 
-/** 各认知态的光学主题色（用于外环微光与状态胶囊脉冲点平滑呼应） */
+/** 与 WebGL 流体球色温严格对齐的克制指示点与氛围光晕色 */
 export const ORB_STATE_ACCENTS: Record<ThinkingOrbState, OrbThemeAccent> = {
-  working: { dot: "#7a5ee4", glow: "rgba(122,94,228,0.45)", haloTint: "rgba(122,94,228,0.16)" },
-  searching: { dot: "#0ea5e9", glow: "rgba(14,165,233,0.45)", haloTint: "rgba(14,165,233,0.16)" },
-  solving: { dot: "#6366f1", glow: "rgba(99,102,241,0.48)", haloTint: "rgba(99,102,241,0.18)" },
-  listening: { dot: "#06b6d4", glow: "rgba(6,182,212,0.44)", haloTint: "rgba(6,182,212,0.16)" },
-  connecting: { dot: "#818cf8", glow: "rgba(56,189,248,0.46)", haloTint: "rgba(129,140,248,0.17)" },
-  weaving: { dot: "#c026d3", glow: "rgba(192,38,211,0.44)", haloTint: "rgba(168,85,247,0.17)" },
-  composing: { dot: "#f59e0b", glow: "rgba(245,158,11,0.44)", haloTint: "rgba(245,158,11,0.16)" },
-  breathing: { dot: "#8b73f2", glow: "rgba(139,115,242,0.36)", haloTint: "rgba(139,115,242,0.12)" },
-  shaping: { dot: "#10b981", glow: "rgba(16,185,129,0.44)", haloTint: "rgba(16,185,129,0.16)" },
+  working: { dot: "#3b82f6", glow: "rgba(59,130,246,0.28)", haloTint: "rgba(96,165,250,0.18)" },
+  searching: { dot: "#0ea5e9", glow: "rgba(14,165,233,0.28)", haloTint: "rgba(56,189,248,0.18)" },
+  solving: { dot: "#4f6df5", glow: "rgba(79,109,245,0.26)", haloTint: "rgba(99,132,246,0.17)" },
+  listening: { dot: "#2563eb", glow: "rgba(37,99,235,0.28)", haloTint: "rgba(147,197,253,0.22)" },
+  connecting: {
+    dot: "#64748b",
+    glow: "rgba(100,116,139,0.24)",
+    haloTint: "rgba(148,163,184,0.16)",
+  },
+  weaving: { dot: "#14b8a6", glow: "rgba(20,184,166,0.26)", haloTint: "rgba(45,212,191,0.17)" },
+  composing: { dot: "#d97706", glow: "rgba(217,119,6,0.26)", haloTint: "rgba(251,191,36,0.16)" },
+  breathing: { dot: "#94a3b8", glow: "rgba(148,163,184,0.22)", haloTint: "rgba(168,194,224,0.16)" },
+  shaping: { dot: "#10b981", glow: "rgba(16,185,129,0.26)", haloTint: "rgba(52,211,153,0.17)" },
 };
 
 export const thinkingOrbFrameVariants = cva(
@@ -42,11 +46,11 @@ export const thinkingOrbFrameVariants = cva(
       variant: {
         minimal: "",
         framed:
-          "border border-solid border-foreground/12 bg-gradient-to-b from-card via-card/95 to-muted/70 shadow-[inset_0_1px_1px_rgba(255,255,255,0.95),inset_0_-1px_2px_rgba(19,20,24,0.05),0_2px_6px_-2px_rgba(19,20,24,0.08),0_10px_24px_-12px_rgba(19,20,24,0.18)] dark:border-white/14 dark:from-white/[0.08] dark:via-card/90 dark:to-black/40 dark:shadow-[inset_0_1px_1px_rgba(255,255,255,0.16),inset_0_-1px_2px_rgba(0,0,0,0.45),0_12px_28px_-12px_rgba(0,0,0,0.72)]",
-        halo: "border border-solid border-foreground/12 bg-gradient-to-b from-card/95 via-card/85 to-muted/65 shadow-[inset_0_1px_1px_rgba(255,255,255,0.95),0_0_0_4px_color-mix(in_oklab,var(--ui-foreground)_3%,transparent),0_14px_34px_-14px_rgba(19,20,24,0.22)] backdrop-blur-md dark:border-white/16 dark:from-white/[0.09] dark:via-card/80 dark:to-black/45 dark:shadow-[inset_0_1px_1px_rgba(255,255,255,0.18),0_0_0_4px_rgba(255,255,255,0.045),0_16px_38px_-14px_rgba(0,0,0,0.78)]",
+          "border border-solid border-foreground/[0.08] bg-secondary/75 shadow-[inset_0_2px_8px_rgba(15,23,42,0.07),0_1px_2px_rgba(15,23,42,0.04)] dark:border-white/[0.1] dark:bg-white/[0.04] dark:shadow-[inset_0_2px_10px_rgba(0,0,0,0.48),0_1px_0_rgba(255,255,255,0.06)]",
+        halo: "border border-solid border-foreground/[0.07] bg-card/65 shadow-[0_10px_30px_-14px_rgba(15,23,42,0.16)] backdrop-blur-md dark:border-white/[0.1] dark:bg-white/[0.03] dark:shadow-[0_14px_34px_-14px_rgba(0,0,0,0.68)]",
       },
       interactive: {
-        true: "cursor-pointer hover:scale-[1.03] hover:border-foreground/22 active:scale-[0.99] dark:hover:border-white/26",
+        true: "cursor-pointer hover:scale-[1.035] active:scale-[0.985]",
         false: "",
       },
     },
@@ -80,7 +84,7 @@ export const thinkingOrbLabelVariants = cva(
     variants: {
       placement: {
         bottom:
-          "rounded-full border border-solid border-border bg-card/90 px-3 py-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.75),0_2px_8px_-4px_rgba(19,20,24,0.12)] backdrop-blur-sm dark:border-white/12 dark:bg-card/80 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_4px_12px_-4px_rgba(0,0,0,0.5)]",
+          "rounded-full border border-solid border-border/90 bg-card/90 px-3 py-1 shadow-xs backdrop-blur-sm dark:border-white/10 dark:bg-card/80",
         right: "text-foreground/90",
       },
     },

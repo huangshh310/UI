@@ -5,12 +5,14 @@ import { cva } from "class-variance-authority";
 import type { AiDiffLine, AiDiffLineType, AiDiffReviewTheme } from "./ai-diff-review.types.js";
 
 export const diffReviewShellVariants = cva(
-  "w-full overflow-hidden rounded-2xl border border-solid shadow-xs",
+  "w-full overflow-hidden rounded-[22px] border border-solid",
   {
     variants: {
       theme: {
-        adaptive: "border-border bg-card text-card-foreground",
-        obsidian: "[color-scheme:dark] border-zinc-800 bg-zinc-950 text-zinc-100",
+        adaptive:
+          "border-border/85 bg-card text-card-foreground shadow-[0_14px_36px_-18px_rgba(15,23,42,0.16),0_1px_3px_rgba(15,23,42,0.04)] dark:border-white/10",
+        obsidian:
+          "[color-scheme:dark] border-white/12 bg-zinc-950 text-zinc-100 shadow-[0_22px_54px_-22px_rgba(0,0,0,0.85)]",
       },
     },
     defaultVariants: {
