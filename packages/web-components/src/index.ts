@@ -2,6 +2,8 @@
  * @matt-ui/web-components 公开入口。
  * 导入入口即注册自定义元素，同时导出元素类供框架类型适配使用。
  */
+import { MattAccordion } from "./components/accordion.js";
+import { MattAccordionItem } from "./components/accordion-item.js";
 import { MattAvatar } from "./components/avatar.js";
 import { MattButton } from "./components/button.js";
 import { MattCheckbox } from "./components/checkbox.js";
@@ -30,6 +32,8 @@ import { MattToggle } from "./components/toggle.js";
 import { defineElement } from "./utils/dom.js";
 
 export {
+  MattAccordion,
+  MattAccordionItem,
   MattAvatar,
   MattButton,
   MattCheckbox,
@@ -60,6 +64,8 @@ export {
 };
 
 export const registerMattElements = (): void => {
+  defineElement("matt-accordion", MattAccordion);
+  defineElement("matt-accordion-item", MattAccordionItem);
   defineElement("matt-avatar", MattAvatar);
   defineElement("matt-button", MattButton);
   defineElement("matt-checkbox", MattCheckbox);

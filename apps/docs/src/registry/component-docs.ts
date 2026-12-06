@@ -85,6 +85,7 @@ import { SPINNER_DOC } from "./spinner.doc";
 import { SPLIT_BUTTON_DOC } from "./split-button.doc";
 import { SPOTLIGHT_CARD_DOC } from "./spotlight-card.doc";
 import { SPOTLIGHT_SEARCH_DOC } from "./spotlight-search.doc";
+import { SELECT_DOC } from "./select.doc";
 import { SPRING_SELECT_DOC } from "./spring-select.doc";
 import { STAGGERED_LIST_DOC } from "./staggered-list.doc";
 import { STATS_OVERVIEW_BLOCK_DOC } from "./stats-overview-block.doc";
@@ -125,6 +126,7 @@ export const COMPONENTS: ComponentDoc[] = [
   DRAW_CHECKBOX_DOC,
   STRETCH_SWITCH_DOC,
   SPRING_SELECT_DOC,
+  SELECT_DOC,
   COMBOBOX_DOC,
   AUTOCOMPLETE_DOC,
   OTP_INPUT_DOC,

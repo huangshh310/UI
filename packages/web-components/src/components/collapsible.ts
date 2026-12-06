@@ -1,92 +1,45 @@
 /**
- * matt-collapsible：跨框架渐进披露容器。
- * 使用 trigger 命名插槽与默认内容插槽，open 属性是共享状态事实源。
+ * matt-collapsible：SSR-first 渐进披露容器。
+ * 服务端可直接渲染 data-trigger/data-panel；升级时接管这些节点而不是重建。
  */
-import { controlStyles } from "../utils/control-styles.js";
-
-let nextId = 0;
-
-const styles = `
-  ${controlStyles}
-  :host {
-    display: block;
-  }
-  button {
-    background: transparent;
-    color: inherit;
-    cursor: pointer;
-    font-weight: 500;
-    justify-content: space-between;
-    padding: 8px 12px;
-    width: 100%;
-  }
-  button::after {
-    content: '⌄';
-    transition: transform 160ms ease;
-  }
-  button[aria-expanded='true']::after {
-    transform: rotate(180deg);
-  }
-  [part='panel'] {
-    padding: 0 12px 12px;
-  }
-`;
+import {
+  adoptDisclosureParts,
+  ensureDisclosureRelationships,
+  migrateLegacyDisclosure,
+  setDisclosureOpen,
+  syncDisclosure,
+  type DisclosureParts,
+} from "../utils/disclosure.js";
 
 export class MattCollapsible extends HTMLElement {
   static observedAttributes = ["disabled", "open"];
 
-  private button?: HTMLButtonElement;
-  private panel?: HTMLDivElement;
-  private readonly panelId = `matt-collapsible-panel-${++nextId}`;
-
-  constructor() {
-    super();
-    this.attachShadow({ mode: "open" });
-  }
+  private parts: DisclosureParts = {};
 
   connectedCallback(): void {
-    this.render();
+    migrateLegacyDisclosure(this);
+    const parts = adoptDisclosureParts(this);
+    if (this.parts.button !== parts.button && parts.button) {
+      parts.button.type = "button";
+      parts.button.addEventListener("click", () => this.toggle());
+    }
+    this.parts = parts;
+    ensureDisclosureRelationships(this.parts, "matt-collapsible");
+    this.sync();
   }
 
   attributeChangedCallback(): void {
     this.sync();
   }
 
-  private render(): void {
-    if (!this.shadowRoot || this.button) return;
-    this.shadowRoot.innerHTML = `
-      <style>${styles}</style>
-      <button class="control" type="button" aria-controls="${this.panelId}">
-        <slot name="trigger"></slot>
-      </button>
-      <div part="panel" id="${this.panelId}"><slot></slot></div>
-    `;
-    this.button = this.shadowRoot.querySelector("button") ?? undefined;
-    this.panel = this.shadowRoot.querySelector('[part="panel"]') ?? undefined;
-    this.button?.addEventListener("click", () => {
-      if (!this.hasAttribute("disabled")) this.toggle();
-    });
-    this.sync();
-  }
-
   private sync(): void {
-    const open = this.hasAttribute("open");
-    if (this.button) {
-      this.button.disabled = this.hasAttribute("disabled");
-      this.button.setAttribute("aria-expanded", open ? "true" : "false");
-    }
-    if (this.panel) {
-      if (open) this.panel.removeAttribute("hidden");
-      else this.panel.setAttribute("hidden", "");
-    }
+    syncDisclosure(this, this.parts);
   }
 
   private toggle(): void {
+    if (this.hasAttribute("disabled")) return;
     const open = !this.hasAttribute("open");
-    if (open) this.setAttribute("open", "");
-    else this.removeAttribute("open");
-    this.dispatchEvent(
-      new CustomEvent("change", { bubbles: true, composed: true, detail: { open } }),
-    );
+    setDisclosureOpen(this, open);
+    this.dispatchEvent(new CustomEvent("change", { bubbles: true, detail: { open } }));
   }
 }

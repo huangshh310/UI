@@ -1,44 +1,28 @@
 /**
- * 目录页的筛选状态：搜索关键字与页签（全部、最近、某个分类）。
+ * 组件目录的搜索状态：目录以组件为单位，示例只作为组件的实时预览。
  */
 import { useMemo, useState } from "react";
-import { DIRECTORY, type DirectoryEntry } from "@/registry/registry";
-import type { DirectoryFilter } from "@/registry/registry.types";
+import { COMPONENTS } from "@/registry/registry";
+import type { ComponentDoc } from "@/registry/registry.types";
 
-/** 示例是否匹配关键字：名称、说明、所属组件名或所属组件的任意场景示例匹配即可，忽略大小写 */
-const matchesQuery = ({ specimen, component }: DirectoryEntry, query: string) => {
+/** 组件是否匹配关键字：名称、说明或任意示例文案匹配即可，忽略大小写 */
+const matchesQuery = (component: ComponentDoc, query: string) => {
   const needle = query.trim().toLowerCase();
   if (!needle) return true;
-  const direct = [specimen.name, specimen.description, component.name, component.description]
-    .join(" ")
-    .toLowerCase();
-  if (direct.includes(needle)) return true;
-  // 只有组件主示例参与隐藏次级场景的关键字检索，避免已独立展示的示例重复命中
-  const isPrimary = component.specimens[0]?.slug === specimen.slug;
-  if (!isPrimary) return false;
-  return component.specimens.some(
-    (s) =>
-      s.directory === false &&
-      (s.name.toLowerCase().includes(needle) || s.description.toLowerCase().includes(needle)),
+  const componentText = [component.name, component.description].join(" ").toLowerCase();
+  if (componentText.includes(needle)) return true;
+  return component.specimens.some((specimen) =>
+    [specimen.name, specimen.description].join(" ").toLowerCase().includes(needle),
   );
 };
 
-/**
- * @param recentSlugs 最近收录的组件。由服务端在构建时算好传入，
- *                    避免服务端与客户端因「当前时间」不同而渲染出不同结果
- */
-export const useDirectoryFilter = (recentSlugs: string[]) => {
+export const useDirectoryFilter = () => {
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<DirectoryFilter>("all");
 
-  const entries = useMemo(() => {
-    const matchesFilter = ({ component }: DirectoryEntry) => {
-      if (filter === "all") return true;
-      if (filter === "recent") return recentSlugs.includes(component.slug);
-      return component.category === filter;
-    };
-    return DIRECTORY.filter((entry) => matchesFilter(entry) && matchesQuery(entry, query));
-  }, [query, filter, recentSlugs]);
+  const components = useMemo(
+    () => COMPONENTS.filter((component) => matchesQuery(component, query)),
+    [query],
+  );
 
-  return { query, setQuery, filter, setFilter, entries };
+  return { query, setQuery, components };
 };

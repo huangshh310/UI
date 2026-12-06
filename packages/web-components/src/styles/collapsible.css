@@ -1,0 +1,99 @@
+/*
+ * matt-collapsible 的 SSR 视觉契约。
+ * trigger/panel 均在 light DOM 中由服务端输出，chevron 使用与 canonical 相同的几何路径。
+ */
+@layer matt-ui.components {
+  matt-collapsible {
+    display: block;
+    width: 100%;
+    color: var(--ui-foreground);
+    font-family: var(--ui-font-sans);
+  }
+
+  matt-collapsible *,
+  matt-collapsible *::before,
+  matt-collapsible *::after {
+    box-sizing: border-box;
+  }
+
+  matt-collapsible > [data-trigger] {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin: 0;
+    border: 0;
+    border-radius: var(--ui-radius-lg);
+    background: transparent;
+    color: var(--ui-foreground);
+    cursor: pointer;
+    font-family: var(--ui-font-sans);
+    font-size: var(--ui-text-sm);
+    font-weight: var(--ui-font-weight-medium);
+    line-height: 1.25rem;
+    outline: none;
+    padding: 0.5rem 0.75rem;
+    text-align: left;
+    transition:
+      background-color var(--ui-duration-fast) var(--ui-ease-out),
+      color var(--ui-duration-fast) var(--ui-ease-out);
+  }
+
+  matt-collapsible > [data-trigger]:hover {
+    background-color: var(--ui-accent);
+  }
+
+  matt-collapsible > [data-trigger]:focus-visible {
+    box-shadow: 0 0 0 2px color-mix(in oklab, var(--ui-ring) 50%, transparent);
+  }
+
+  matt-collapsible > [data-trigger]:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+    pointer-events: none;
+  }
+
+  matt-collapsible > [data-trigger]::after {
+    content: "";
+    width: 1rem;
+    height: 1rem;
+    flex-shrink: 0;
+    background-color: var(--ui-muted-foreground);
+    --matt-collapsible-chevron: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='m6%209%206%206%206-6'/%3E%3C/svg%3E");
+    -webkit-mask-image: var(--matt-collapsible-chevron);
+    mask-image: var(--matt-collapsible-chevron);
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-position: center;
+    mask-position: center;
+    -webkit-mask-size: contain;
+    mask-size: contain;
+    transition: transform var(--ui-duration-fast) var(--ui-ease-out);
+  }
+
+  matt-collapsible[open] > [data-trigger]::after {
+    transform: rotate(180deg);
+  }
+
+  matt-collapsible > [data-panel] {
+    overflow: hidden;
+    color: var(--ui-muted-foreground);
+    font-size: var(--ui-text-sm);
+  }
+
+  matt-collapsible > [data-panel][hidden] {
+    display: none !important;
+  }
+
+  matt-collapsible [data-panel-body] {
+    padding: 0.25rem 0.75rem 0.75rem;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    matt-collapsible > [data-trigger],
+    matt-collapsible > [data-trigger]::after {
+      transition: none;
+    }
+  }
+}

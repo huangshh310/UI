@@ -3,14 +3,9 @@
  * 在详情页查看预览与源码、复制安装命令，以及使用命令面板。
  */
 import type { Page } from "@playwright/test";
+import { WEB_COMPONENT_KERNEL_SLUGS } from "../src/registry/framework-support";
 import { expect, test } from "./support/test";
-
 const CLI_COMMAND = "pnpm dlx @matt-ui/cli add huangshh310/UI/button";
-
-/** 目录中的代表性卡片总数：按钮 19，表单 23，浮层 11，展示 9，导航与布局 10，动效 5，AI 与智能体 34，区块 13 */
-const SPECIMEN_COUNT = 145;
-const BUTTON_SPECIMEN_COUNT = 19;
-const FORM_SPECIMEN_COUNT = 29;
 
 /** 目录页中的示例卡片 */
 const specimens = (page: Page) => page.getByTestId("specimen-card");
@@ -46,30 +41,41 @@ test.describe("组件目录", () => {
     await page.goto("/components");
   });
 
-  test("列出全部示例，每张卡片里是实时渲染的组件", async ({ page }) => {
-    await expect(specimens(page)).toHaveCount(SPECIMEN_COUNT);
+  test("按分类章节列出全部组件，每张卡片里是实时渲染的代表示例", async ({ page }) => {
+    await expect(specimens(page)).toHaveCount(140);
+    await expect(page.getByRole("heading", { name: "按钮" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "表单" })).toBeVisible();
     await expect(specimens(page).first().locator('[data-slot="button"]').first()).toBeVisible();
   });
 
-  test("搜索只留下名称匹配的示例", async ({ page }) => {
-    await page.getByRole("searchbox", { name: "搜索组件" }).fill("加载状态");
+  test("卡片暴露真实框架支持状态", async ({ page }) => {
+    await expect(specimens(page).first()).toContainText("6 个框架");
+
+    await page.getByRole("searchbox", { name: "搜索组件" }).fill("Accordion");
+    await expect(specimens(page).first()).toContainText("内核过渡");
+
+    await page.getByRole("searchbox", { name: "搜索组件" }).fill("Liquid Ripple Button");
+    await expect(specimens(page).first()).toContainText("React");
+  });
+
+  test("右侧分类索引可以跳转到对应章节", async ({ page }) => {
+    await page.getByRole("link", { name: "表单" }).first().click();
+    await expect(page).toHaveURL(/\/components#forms$/);
+    await expect(page.getByRole("heading", { name: "表单" })).toBeVisible();
+  });
+
+  test("搜索只留下名称或描述匹配的组件", async ({ page }) => {
+    await page.getByRole("searchbox", { name: "搜索组件" }).fill("像素矩阵");
 
     await expect(specimens(page)).toHaveCount(1);
-    await expect(specimens(page).first()).toContainText("加载状态");
+    await expect(specimens(page).first()).toContainText("AiLoadingState");
   });
 
   test("搜索没有结果时给出提示", async ({ page }) => {
     await page.getByRole("searchbox", { name: "搜索组件" }).fill("不存在的组件");
 
     await expect(specimens(page)).toHaveCount(0);
-    await expect(page.getByText("没有匹配的示例")).toBeVisible();
-  });
-
-  test("「最近」页签只显示最近收录的组件，并带 NEW 标记", async ({ page }) => {
-    await page.getByRole("tab", { name: "最近" }).click();
-
-    await expect(specimens(page)).toHaveCount(SPECIMEN_COUNT);
-    await expect(specimens(page).first()).toContainText("NEW");
+    await expect(page.getByText("没有匹配的组件")).toBeVisible();
   });
 
   test("卡片上的复制按钮复制该组件的 CLI 安装命令", async ({ page, context }) => {
@@ -83,31 +89,158 @@ test.describe("组件目录", () => {
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(CLI_COMMAND);
   });
 
-  test("分类页签筛选示例，并标记当前选中的分类", async ({ page }) => {
-    const buttonTab = page.getByRole("tab", { name: "按钮" });
-    await buttonTab.click();
-    await expect(buttonTab).toHaveAttribute("aria-selected", "true");
-    await expect(specimens(page)).toHaveCount(BUTTON_SPECIMEN_COUNT);
+  test("卡片上的名称链接到组件详情页", async ({ page }) => {
+    await specimens(page).first().getByRole("link").first().click();
 
-    const formTab = page.getByRole("tab", { name: "表单" });
-    await formTab.click();
-    await expect(formTab).toHaveAttribute("aria-selected", "true");
-    await expect(specimens(page)).toHaveCount(FORM_SPECIMEN_COUNT);
-  });
-
-  test("卡片上的名称链接到组件详情页的对应示例", async ({ page }) => {
-    await specimens(page).first().getByRole("link").click();
-
-    await expect(page).toHaveURL(/\/components\/button#/);
+    await expect(page).toHaveURL(/\/components\/button$/);
     await expect(
       page.getByRole("heading", { level: 1, name: "Button", exact: true }),
     ).toBeVisible();
   });
 });
 
+for (const slug of WEB_COMPONENT_KERNEL_SLUGS) {
+  test(`共享内核详情完整切换：${slug}`, async ({ page }) => {
+    await page.goto(`/components/${slug}?framework=web`);
+    const main = page.getByTestId("component-main");
+
+    await expect(main.getByTestId("kernel-preview")).toBeVisible();
+    await expect(page.getByTestId("install-block")).toContainText(
+      "pnpm add @matt-ui/web-components",
+    );
+
+    await main.getByRole("tab", { name: "用法" }).click();
+    await expect(main.getByRole("tabpanel", { name: "用法" })).toContainText(`matt-${slug}`);
+
+    await main.getByRole("tab", { name: "代码" }).click();
+    await expect(main.getByRole("tabpanel", { name: "代码" })).toContainText("export class Matt");
+    await expect(page.getByTestId("api-table")).toContainText(`matt-${slug}`);
+  });
+}
+
 test.describe("组件详情页", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/components/button");
+  });
+
+  test("框架选择器按真实支持状态切换或禁用", async ({ page }) => {
+    const selector = page.getByRole("navigation", { name: "框架选择" });
+    await expect(selector.getByRole("link", { name: "React" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+
+    await selector.getByRole("link", { name: "Web" }).click();
+    await expect(page).toHaveURL(/\/components\/button\?framework=web$/);
+    await expect(selector.getByRole("link", { name: "Web" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    await expect(page.getByTestId("framework-support-note")).toHaveCount(0);
+
+    await page.goto("/components/accordion?framework=web");
+    await expect(page.getByTestId("framework-support-note")).toContainText("完整 SSR");
+    await expect(page.getByTestId("framework-support-note")).toContainText("视觉 parity");
+    await expect(page.getByTestId("framework-support-note")).toContainText("迁移中");
+
+    await page.goto("/components/badge");
+    const badgeSelector = page.getByRole("navigation", { name: "框架选择" });
+    await expect(badgeSelector.getByRole("link", { name: "Web" })).toHaveCount(0);
+    await expect(badgeSelector.getByText("Web", { exact: true })).toHaveCount(0);
+    await expect(page.getByTestId("framework-support-note")).toContainText("共享内核尚未实现");
+    await expect(page.getByTestId("framework-support-note")).toContainText("canonical React");
+  });
+
+  test("Accordion 的 Web 框架详情切换真实用法、安装、源码与 attribute API", async ({ page }) => {
+    await page.goto("/components/accordion?framework=web");
+    const main = page.getByTestId("component-main");
+
+    await expect(main.locator("matt-accordion-item")).toHaveCount(2);
+    const trigger = main.getByRole("button", { name: "如何保证键盘与无障碍一致？" });
+    const firstItem = main.locator("matt-accordion-item").first();
+    await trigger.click();
+    await expect(firstItem).not.toHaveAttribute("open", "");
+    await trigger.click();
+    await expect(firstItem).toHaveAttribute("open", "");
+
+    await main.getByRole("tab", { name: "用法" }).click();
+    await expect(main.getByRole("tabpanel", { name: "用法" })).toContainText("matt-accordion-item");
+    await expect(main.getByRole("tabpanel", { name: "用法" })).toContainText(
+      "@matt-ui/web-components",
+    );
+
+    await main.getByRole("tab", { name: "代码" }).click();
+    await expect(main.getByRole("tabpanel", { name: "代码" })).toContainText("MattAccordionItem");
+    await expect(main.getByRole("tabpanel", { name: "代码" })).not.toContainText(
+      "export const Accordion",
+    );
+
+    await expect(page.getByTestId("install-block")).toContainText(
+      "pnpm add @matt-ui/web-components",
+    );
+    const table = page.getByTestId("api-table");
+    await expect(table).toContainText("matt-accordion.multiple");
+    await expect(table).toContainText("matt-accordion-item.open");
+    await expect(table).not.toContainText("AccordionItem[]");
+
+    await expect(page.locator("article > header")).not.toContainText("default / card / separated");
+    await main.getByRole("tab", { name: "预览" }).click();
+    await expect(page.getByText("Web Components 内核实时预览")).toHaveCount(1);
+    const multiple = page.getByRole("region", { name: "多开模式" });
+    await expect(multiple.locator('matt-accordion-item[open=""]')).toHaveCount(2);
+
+    await page.setViewportSize({ width: 768, height: 900 });
+    const overflow = await table.evaluate((element) => element.scrollWidth - element.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(1);
+  });
+
+  test("Accordion 按框架生成真实集成形态", async ({ page }) => {
+    const cases = [
+      ["web", '<script type="module">'],
+      ["vue", "<template>"],
+      ["svelte", '<script lang="ts">'],
+      ["solid", "export const App"],
+      ["angular", "CUSTOM_ELEMENTS_SCHEMA"],
+    ] as const;
+
+    for (const [framework, expected] of cases) {
+      await page.goto(`/components/accordion?framework=${framework}`);
+      const main = page.getByTestId("component-main");
+      await main.getByRole("tab", { name: "用法" }).click();
+      await expect(main.getByRole("tabpanel", { name: "用法" })).toContainText(expected);
+    }
+  });
+
+  test("交互控件按框架生成真实事件绑定，Solid JSX 使用合法 void elements", async ({ page }) => {
+    const cases = [
+      ["vue", '@change="onChange"'],
+      ["svelte", "onchange={onChange}"],
+      ["solid", "onChange={onChange}"],
+      ["angular", '(change)="onChange($event)"'],
+    ] as const;
+
+    for (const [framework, expected] of cases) {
+      await page.goto(`/components/switch?framework=${framework}`);
+      const main = page.getByTestId("component-main");
+      await main.getByRole("tab", { name: "用法" }).click();
+      const usage = main.getByRole("tabpanel", { name: "用法" });
+      await expect(usage).toContainText(expected);
+      await expect(usage).toContainText("onChange");
+      await expect(usage).toContainText("detail.checked");
+    }
+
+    await page.goto("/components/switch?framework=web");
+    const main = page.getByTestId("component-main");
+    await main.getByRole("tab", { name: "用法" }).click();
+    await expect(main.getByRole("tabpanel", { name: "用法" })).toContainText(
+      'addEventListener("change", onChange)',
+    );
+
+    await page.goto("/components/input?framework=solid");
+    await main.getByRole("tab", { name: "用法" }).click();
+    await expect(main.getByRole("tabpanel", { name: "用法" })).toContainText(
+      '<input type="email" placeholder="you@example.com" aria-label="邮箱" />',
+    );
   });
 
   test("主面板默认显示预览，「用法」是最小示例，「代码」是组件的完整源码", async ({ page }) => {

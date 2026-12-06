@@ -1,0 +1,54 @@
+/* matt-avatar 的 SSR 视觉契约：fallback 与图片层叠关系在无客户端 JS 时已成立。 */
+@layer matt-ui.components {
+  matt-avatar {
+    position: relative;
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    overflow: hidden;
+    border: 1px solid color-mix(in oklab, var(--ui-border) 70%, transparent);
+    border-radius: var(--ui-radius-full);
+    background-color: var(--ui-secondary);
+    color: var(--ui-secondary-foreground);
+    font-family: var(--ui-font-sans);
+    font-size: var(--ui-text-sm);
+    font-weight: var(--ui-font-weight-semibold);
+    line-height: 1;
+    vertical-align: middle;
+  }
+
+  matt-avatar[size="sm"] {
+    width: 2rem;
+    height: 2rem;
+    font-size: var(--ui-text-xs);
+  }
+
+  matt-avatar[size="lg"] {
+    width: 3rem;
+    height: 3rem;
+    font-size: var(--ui-text-base);
+  }
+
+  matt-avatar > img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  matt-avatar > [data-fallback] {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+  }
+
+  matt-avatar > [hidden] {
+    display: none !important;
+  }
+}

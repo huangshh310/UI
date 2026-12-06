@@ -1,38 +1,32 @@
 /**
- * matt-slider：跨框架滑块自定义元素。
- * 内部保留原生 input[type=range]，键盘步进与指针行为由浏览器提供。
+ * matt-slider：SSR-first 的跨框架滑块。
+ * 原生 input[type=range] 保留方向键与指针行为；CSS 变量只表达视觉填充比例。
  */
-const styles = `
-  :host {
-    display: block;
-    min-inline-size: 180px;
-  }
-  input {
-    accent-color: var(--matt-primary, #171717);
-    inline-size: 100%;
-  }
-  input:focus-visible {
-    outline: 2px solid var(--matt-ring, #4f46e5);
-    outline-offset: 3px;
-  }
-  input:disabled {
-    cursor: not-allowed;
-    opacity: 0.5;
-  }
-`;
+import { adoptOrCreate, numberAttribute, percentInRange } from "../utils/light-dom.js";
 
 export class MattSlider extends HTMLElement {
   static observedAttributes = ["disabled", "label", "max", "min", "step", "value"];
 
   private input?: HTMLInputElement;
 
-  constructor() {
-    super();
-    this.attachShadow({ mode: "open" });
-  }
+  private readonly handleInput = (): void => {
+    const value = this.input?.value ?? "0";
+    if (this.getAttribute("value") !== value) this.setAttribute("value", value);
+    this.syncPercent();
+  };
 
   connectedCallback(): void {
-    this.render();
+    const input = adoptOrCreate(this, ":scope > input", () => {
+      const created = document.createElement("input");
+      created.type = "range";
+      return created;
+    });
+    if (this.input !== input) {
+      this.input = input;
+      input.type = "range";
+      input.addEventListener("input", this.handleInput);
+    }
+    this.sync();
   }
 
   attributeChangedCallback(): void {
@@ -47,28 +41,26 @@ export class MattSlider extends HTMLElement {
     this.setAttribute("value", value);
   }
 
-  private render(): void {
-    if (!this.shadowRoot || this.input) return;
-    this.shadowRoot.innerHTML = `<style>${styles}</style><input type="range" />`;
-    this.input = this.shadowRoot.querySelector("input") ?? undefined;
-    this.input?.addEventListener("input", (event) => {
-      const value = this.input?.value ?? "0";
-      if (this.getAttribute("value") !== value) this.setAttribute("value", value);
-      if (!event.composed) {
-        this.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
-      }
-    });
-    this.sync();
+  private syncRangeAttributes(input: HTMLInputElement): void {
+    input.min = this.getAttribute("min") ?? (input.min || "0");
+    input.max = this.getAttribute("max") ?? (input.max || "100");
+    input.step = this.getAttribute("step") ?? (input.step || "1");
   }
 
   private sync(): void {
     if (!this.input) return;
-    this.input.min = this.getAttribute("min") ?? "0";
-    this.input.max = this.getAttribute("max") ?? "100";
-    this.input.step = this.getAttribute("step") ?? "1";
-    const value = this.getAttribute("value") ?? "0";
+    this.syncRangeAttributes(this.input);
+    const value = this.getAttribute("value") ?? this.input.value;
     if (this.input.value !== value) this.input.value = value;
     this.input.disabled = this.hasAttribute("disabled");
     this.input.setAttribute("aria-label", this.getAttribute("label") ?? "滑块");
+    this.syncPercent();
+  }
+
+  private syncPercent(): void {
+    const min = numberAttribute(this, "min", Number(this.input?.min ?? 0));
+    const max = numberAttribute(this, "max", Number(this.input?.max ?? 100));
+    const value = Number(this.input?.value ?? this.getAttribute("value") ?? 0);
+    this.style.setProperty("--matt-slider-percent", `${percentInRange(value, min, max)}%`);
   }
 }

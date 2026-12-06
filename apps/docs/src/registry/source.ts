@@ -13,6 +13,9 @@ const DEMOS_DIR = join(process.cwd(), "src/demos");
 /** 仓库根目录下由脚本生成的 Registry 源文件 */
 const REGISTRY_UI_DIR = join(process.cwd(), "../../registry/ui");
 
+/** 共享 Web Components 内核的源码目录 */
+const WEB_COMPONENTS_DIR = join(process.cwd(), "../../packages/web-components/src/components");
+
 /** 文件顶部面向维护者的说明注释，展示给使用者时去掉 */
 const HEADER_COMMENT = /\/\*\*[\s\S]*?\*\/\n/;
 
@@ -49,4 +52,16 @@ export const highlightSpecimen = async (file: string, registryName: string): Pro
 export const highlightComponentSource = async (registryName: string): Promise<string> => {
   const raw = await readFile(join(REGISTRY_UI_DIR, `${registryName}.tsx`), "utf8");
   return highlightCode(raw.replace(GENERATED_BANNER, ""));
+};
+
+/** 高亮共享 Web Components 内核的一个或多个真实源码文件 */
+export const highlightWebComponentSource = async (files: string[]): Promise<string> => {
+  const sections = await Promise.all(
+    files.map(async (file) => {
+      const raw = await readFile(join(WEB_COMPONENTS_DIR, file), "utf8");
+      return `// ${file}
+${raw.trim()}`;
+    }),
+  );
+  return highlightCode(sections.join("\n\n"));
 };

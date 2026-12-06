@@ -1,24 +1,17 @@
 /**
- * matt-menu：跨框架动作菜单。
- * 菜单不维护表单值；激活动作后派发 select、关闭并还回触发器焦点。
+ * matt-menu：SSR-first 跨框架动作菜单。
+ * trigger/popup/menuitem 可由服务端直接渲染；激活动作后派发 select、关闭并还回触发器焦点。
  */
 import { OverlayController } from "../utils/overlay-controller.js";
+import { PopupPositioner } from "../utils/popup-positioner.js";
 import { ListNavigator } from "../utils/list-navigation.js";
 import { readOptionData, type SelectOptionData } from "./select-options.js";
 
-const styles = `
-  :host { color: var(--matt-foreground,#171717); display: inline-block; font-family: var(--matt-font-sans,system-ui,sans-serif); }
-  [part='trigger'] { display: inline-block; }
-  [part='popup'] { background: var(--matt-background,#fff); border: 1px solid var(--matt-border,#d4d4d4); border-radius: 10px; box-shadow: 0 14px 40px rgb(0 0 0 / .16); max-height: 260px; min-inline-size: 180px; overflow: auto; padding: 5px; position: fixed; z-index: 1000; }
-  [part='popup'][hidden] { display: none; }
-  [part='item'] { border-radius: 7px; cursor: default; padding: 8px 9px; }
-  [part='item'][data-active='true'] { background: var(--matt-accent,#f5f5f5); }
-  [part='item'][aria-disabled='true'] { opacity: .45; }
-`;
+let nextMenuId = 0;
 
 export class MattMenu extends HTMLElement {
   static observedAttributes = ["label", "open"];
-  private triggerRegion?: HTMLElement;
+  private trigger?: HTMLButtonElement;
   private popup?: HTMLElement;
   private items: SelectOptionData[] = [];
   private readonly navigator = new ListNavigator(
@@ -28,131 +21,136 @@ export class MattMenu extends HTMLElement {
       this.focusActiveItem(index);
     },
   );
-  private syncQueued = false;
-  private observer?: MutationObserver;
   private readonly overlay = new OverlayController(this, (reason) =>
     this.close(reason === "escape"),
   );
-
-  constructor() {
-    super();
-    this.attachShadow({ mode: "open" });
-  }
+  private readonly positioner = new PopupPositioner(() => this.positionPopup());
 
   connectedCallback(): void {
-    this.render();
-    this.observer ??= new MutationObserver(() => this.scheduleSync());
-    this.observer.observe(this, { attributes: true, childList: true, subtree: true });
-    this.scheduleSync();
+    this.migrateLegacyMarkup();
+    this.adoptParts();
+    this.sync();
   }
 
   disconnectedCallback(): void {
-    this.observer?.disconnect();
     this.overlay.stop();
+    this.positioner.stop();
   }
 
   attributeChangedCallback(): void {
-    this.scheduleSync();
+    this.sync();
   }
 
-  private render(): void {
-    if (!this.shadowRoot || this.popup) return;
-    this.shadowRoot.innerHTML = `
-      <style>${styles}</style>
-      <span part="trigger"><slot name="trigger"></slot></span>
-      <div part="popup" role="menu" hidden></div>
-    `;
-    const triggerRegion = this.shadowRoot.querySelector('[part="trigger"]') as HTMLElement | null;
-    const popup = this.shadowRoot.querySelector('[part="popup"]') as HTMLElement | null;
-    if (!triggerRegion || !popup) return;
-    this.triggerRegion = triggerRegion;
-    this.popup = popup;
-    triggerRegion.addEventListener("click", () => this.setOpen(!this.hasAttribute("open")));
-    popup.addEventListener("click", (event) => this.handleItemClick(event));
-    popup.addEventListener("keydown", (event) => this.handlePopupKeydown(event));
+  /** 兼容 Shadow DOM 时代的 trigger slot；新公开契约使用 data-trigger/data-popup。 */
+  private migrateLegacyMarkup(): void {
+    if (this.querySelector(":scope > [data-popup]")) return;
+    const legacyTrigger = this.querySelector(":scope > [slot='trigger']");
+    const trigger = this.createTrigger(legacyTrigger);
+    const popup = document.createElement("div");
+    popup.dataset.popup = "";
+    for (const child of Array.from(this.children)) {
+      if (child instanceof HTMLElement && child.tagName.toLowerCase() === "matt-menu-item") {
+        popup.append(child);
+      }
+    }
+    this.replaceChildren(trigger, popup);
   }
 
-  private scheduleSync(): void {
-    if (this.syncQueued) return;
-    this.syncQueued = true;
-    queueMicrotask(() => {
-      this.syncQueued = false;
-      if (this.isConnected) this.sync();
+  private createTrigger(legacyTrigger: Element | null): HTMLButtonElement {
+    if (legacyTrigger instanceof HTMLButtonElement) {
+      legacyTrigger.dataset.trigger = "";
+      legacyTrigger.removeAttribute("slot");
+      return legacyTrigger;
+    }
+    const trigger = document.createElement("button");
+    trigger.type = "button";
+    trigger.dataset.trigger = "";
+    if (legacyTrigger) trigger.append(...legacyTrigger.childNodes);
+    return trigger;
+  }
+
+  private adoptParts(): void {
+    const trigger = this.querySelector(":scope > [data-trigger]");
+    const popup = this.querySelector(":scope > [data-popup]");
+    if (!(trigger instanceof HTMLButtonElement) || !(popup instanceof HTMLElement)) return;
+    if (this.trigger !== trigger) {
+      this.trigger = trigger;
+      trigger.type = "button";
+      trigger.addEventListener("click", () => this.setOpen(!this.hasAttribute("open")));
+    }
+    if (this.popup !== popup) {
+      this.popup = popup;
+      popup.addEventListener("click", (event) => this.handleItemClick(event));
+      popup.addEventListener("keydown", (event) => this.handlePopupKeydown(event));
+    }
+    this.ensureSemantics();
+  }
+
+  private ensureSemantics(): void {
+    if (!this.trigger || !this.popup) return;
+    if (!this.popup.id) this.popup.id = `matt-menu-popup-${++nextMenuId}`;
+    this.trigger.setAttribute("aria-haspopup", "menu");
+    this.trigger.setAttribute("aria-controls", this.popup.id);
+    this.popup.setAttribute("role", "menu");
+    this.itemElements().forEach((item) => {
+      item.setAttribute("role", "menuitem");
+      item.tabIndex = -1;
     });
+  }
+
+  private itemElements(): HTMLElement[] {
+    return [...(this.popup?.querySelectorAll("matt-menu-item") ?? [])].filter(
+      (item): item is HTMLElement => item instanceof HTMLElement,
+    );
   }
 
   private sync(): void {
-    if (!this.popup) return;
-    this.items = readOptionData(this, "matt-menu-item");
+    if (!this.popup || !this.trigger) return;
+    this.items = readOptionData(this.popup, "matt-menu-item");
     const open = this.hasAttribute("open");
+    this.trigger.setAttribute("aria-expanded", open ? "true" : "false");
     this.popup.hidden = !open;
     this.popup.setAttribute("aria-label", this.getAttribute("label") ?? "菜单");
-    this.renderItems();
+    this.itemElements().forEach((item) => {
+      item.setAttribute("aria-disabled", item.hasAttribute("disabled") ? "true" : "false");
+    });
     if (open) {
-      this.ensureActiveItem();
+      this.navigator.reset();
       this.overlay.start();
+      this.positioner.start();
       this.positionPopup();
     } else {
       this.overlay.stop();
+      this.positioner.stop();
     }
-  }
-
-  private renderItems(): void {
-    if (!this.popup) return;
-    this.popup.textContent = "";
-    this.items.forEach((item, index) => {
-      const element = document.createElement("div");
-      element.dataset.value = item.value;
-      element.dataset.index = String(index);
-      element.dataset.active = index === this.navigator.activeIndex ? "true" : "false";
-      element.setAttribute("part", "item");
-      element.setAttribute("role", "menuitem");
-      element.setAttribute("aria-disabled", item.disabled ? "true" : "false");
-      element.tabIndex = -1;
-      element.textContent = item.label;
-      this.popup?.append(element);
-    });
   }
 
   private setOpen(open: boolean): void {
     if (open === this.hasAttribute("open")) return;
     if (open) this.setAttribute("open", "");
     else this.removeAttribute("open");
-    if (open) this.prepareActiveItem();
   }
 
   private close(focusTrigger = false): void {
     if (!this.hasAttribute("open")) return;
     this.removeAttribute("open");
-    if (focusTrigger) this.triggerElement()?.focus();
-  }
-
-  private triggerElement(): HTMLElement | null {
-    return this.querySelector('[slot="trigger"]');
-  }
-
-  private prepareActiveItem(): void {
-    this.navigator.reset();
-  }
-
-  private ensureActiveItem(): void {
-    this.navigator.ensure();
+    if (focusTrigger) this.trigger?.focus();
   }
 
   private syncActiveItem(index = this.navigator.activeIndex): void {
-    this.popup?.querySelectorAll("[data-index]").forEach((item) => {
-      const element = item as HTMLElement;
-      element.dataset.active = element.dataset.index === String(index) ? "true" : "false";
+    this.itemElements().forEach((item, itemIndex) => {
+      item.dataset.active = itemIndex === index ? "true" : "false";
     });
   }
 
   private focusActiveItem(index = this.navigator.activeIndex): void {
-    (this.popup?.querySelector(`[data-index="${index}"]`) as HTMLElement | null)?.focus();
+    this.itemElements()[index]?.focus();
   }
 
   private handleItemClick(event: MouseEvent): void {
-    const item = (event.target as HTMLElement).closest("[data-value]") as HTMLElement | null;
-    if (item) this.activateIndex(Number(item.dataset.index));
+    const item = (event.target as HTMLElement).closest("matt-menu-item") as HTMLElement | null;
+    const index = item ? this.itemElements().indexOf(item) : -1;
+    if (index >= 0) this.activateIndex(index);
   }
 
   private handlePopupKeydown(event: KeyboardEvent): void {
@@ -173,15 +171,13 @@ export class MattMenu extends HTMLElement {
   private activateIndex(index: number): void {
     const item = this.items[index];
     if (!item || item.disabled) return;
-    this.dispatchEvent(
-      new CustomEvent("select", { bubbles: true, composed: true, detail: { value: item.value } }),
-    );
+    this.dispatchEvent(new CustomEvent("select", { bubbles: true, detail: { value: item.value } }));
     this.close(true);
   }
 
   private positionPopup(): void {
-    if (!this.triggerRegion || !this.popup || this.popup.hidden) return;
-    const rect = this.triggerRegion.getBoundingClientRect();
+    if (!this.trigger || !this.popup || this.popup.hidden) return;
+    const rect = this.trigger.getBoundingClientRect();
     this.popup.style.insetInlineStart = `${rect.left}px`;
     this.popup.style.insetBlockStart = `${rect.bottom + 6}px`;
   }

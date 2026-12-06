@@ -1,41 +1,23 @@
 /**
- * matt-data-table：跨框架声明式数据表格内核。
- * light DOM 提供列/行数据；Shadow DOM 负责排序、搜索、分页与表格 aria 状态。
+ * matt-data-table：SSR-first 跨框架声明式数据表格内核。
+ * 服务端直接输出 toolbar/table/pagination；升级后接管排序、搜索、分页与选择。
  */
 import {
   filterRows,
-  readDataColumns,
-  readDataRows,
+  readTableColumns,
+  readTableRows,
   sortRows,
   type DataColumn,
   type DataRowData,
 } from "./data-table-data.js";
+import { migrateLegacyDataTable } from "./data-table-migration.js";
 import {
   parseSelected,
   selectionState,
   togglePageSelection,
   toggleRowSelection,
 } from "./data-table-selection.js";
-import {
-  createHeaderCell,
-  createRowElement,
-  createSelectionHeaderCell,
-} from "./data-table-render.js";
-
-const styles = `
-  :host { color: var(--matt-foreground,#171717); display: block; font-family: var(--matt-font-sans,system-ui,sans-serif); }
-  [part='toolbar'] { display: flex; justify-content: flex-end; margin-block-end: 10px; }
-  [part='search'] { background: var(--matt-background,#fff); border: 1px solid var(--matt-border,#d4d4d4); border-radius: 8px; color: inherit; font: inherit; min-height: 34px; padding: 0 10px; }
-  [part='container'] { border: 1px solid var(--matt-border,#d4d4d4); border-radius: 10px; overflow-x: auto; }
-  table { border-collapse: collapse; inline-size: 100%; }
-  th { background: var(--matt-muted,#f5f5f5); font-weight: 600; padding: 0; text-align: start; }
-  th button { background: transparent; border: 0; color: inherit; cursor: pointer; font: inherit; inline-size: 100%; padding: 10px 12px; text-align: inherit; }
-  td { border-block-start: 1px solid var(--matt-border,#e5e5e5); padding: 10px 12px; }
-  [data-align='right'] { text-align: end; }
-  [part='pagination'] { align-items: center; display: flex; gap: 10px; justify-content: flex-end; margin-block-start: 10px; }
-  [part='pagination'] button { background: var(--matt-background,#fff); border: 1px solid var(--matt-border,#d4d4d4); border-radius: 7px; color: inherit; cursor: pointer; font: inherit; padding: 5px 10px; }
-  [part='pagination'] button:disabled { cursor: not-allowed; opacity: .45; }
-`;
+import { createRowElement, createSelectionHeaderCell } from "./data-table-render.js";
 
 export class MattDataTable extends HTMLElement {
   static observedAttributes = [
@@ -53,32 +35,47 @@ export class MattDataTable extends HTMLElement {
   private query = "";
   private syncQueued = false;
   private observer?: MutationObserver;
-
-  constructor() {
-    super();
-    this.attachShadow({ mode: "open" });
-  }
+  private listenersAttached = false;
 
   connectedCallback(): void {
-    this.renderShell();
+    migrateLegacyDataTable(this);
+    this.attachListeners();
     this.observer ??= new MutationObserver(() => this.scheduleSync());
-    this.observer.observe(this, { attributes: true, childList: true, subtree: true });
-    this.scheduleSync();
+    this.observer.observe(this, { childList: true, subtree: true, characterData: true });
+    this.sync();
   }
 
   disconnectedCallback(): void {
     this.observer?.disconnect();
+    this.observer = undefined;
   }
 
   attributeChangedCallback(): void {
-    this.scheduleSync();
+    this.sync();
   }
 
-  private renderShell(): void {
-    if (!this.shadowRoot || this.shadowRoot.firstChild) return;
-    this.shadowRoot.innerHTML = `<style>${styles}</style><div part="toolbar"></div><div part="container"></div><div part="pagination"></div>`;
-    this.shadowRoot.addEventListener("click", (event) => this.handleClick(event));
-    this.shadowRoot.addEventListener("input", (event) => this.handleInput(event));
+  private attachListeners(): void {
+    if (this.listenersAttached) return;
+    this.listenersAttached = true;
+    this.addEventListener("click", (event) => this.handleClick(event));
+    this.addEventListener("input", (event) => this.handleInput(event));
+    this.addEventListener(
+      "change",
+      (event) => {
+        if (event.target !== this) event.stopPropagation();
+      },
+      true,
+    );
+  }
+
+  private table(): HTMLTableElement | null {
+    return this.querySelector(":scope > [data-table-container] table[data-table]");
+  }
+
+  private rowElements(): HTMLTableRowElement[] {
+    return [...(this.table()?.querySelectorAll("tbody tr[data-row-id]") ?? [])].filter(
+      (row): row is HTMLTableRowElement => row instanceof HTMLTableRowElement,
+    );
   }
 
   private scheduleSync(): void {
@@ -91,11 +88,33 @@ export class MattDataTable extends HTMLElement {
   }
 
   private sync(): void {
-    this.columns = readDataColumns(this);
-    this.rows = readDataRows(this);
-    this.renderToolbar();
-    this.renderTable();
-    this.renderPagination();
+    const table = this.table();
+    if (!table) return;
+    this.columns = readTableColumns(table);
+    this.rows = readTableRows(table);
+    table.setAttribute("aria-label", this.getAttribute("label") ?? "数据表格");
+    this.ensureSelectionStructure();
+    this.syncSearch();
+    this.syncHeaders();
+    this.syncRows();
+    this.syncPagination();
+  }
+
+  private ensureSelectionStructure(): void {
+    const table = this.table();
+    if (!table || !this.hasAttribute("selectable")) return;
+    const headRow = table.querySelector("thead tr");
+    if (headRow && !headRow.querySelector("[data-select-all]")) {
+      headRow.prepend(createSelectionHeaderCell());
+    }
+    const selected = this.selectedIds();
+    for (const row of this.rowElements()) {
+      if (row.querySelector("[data-select-row]")) continue;
+      const data = this.rows.find((item) => item.id === row.dataset.rowId);
+      if (!data) continue;
+      const selectionRow = createRowElement(data, [], true, selected).firstElementChild;
+      if (selectionRow) row.prepend(selectionRow);
+    }
   }
 
   private visibleRows(): DataRowData[] {
@@ -114,51 +133,75 @@ export class MattDataTable extends HTMLElement {
     return Math.max(1, Number(this.getAttribute("page") ?? "1") || 1);
   }
 
+  private pageCount(): number {
+    return Math.max(1, Math.ceil(this.visibleRows().length / this.pageSize()));
+  }
+
+  private effectivePage(): number {
+    return Math.min(this.page(), this.pageCount());
+  }
+
   private pageRows(): DataRowData[] {
     const rows = this.visibleRows();
-    const pageCount = Math.max(1, Math.ceil(rows.length / this.pageSize()));
-    const page = Math.min(this.page(), pageCount);
+    const page = this.effectivePage();
     return rows.slice((page - 1) * this.pageSize(), page * this.pageSize());
   }
 
-  private renderToolbar(): void {
-    const toolbar = this.shadowRoot?.querySelector('[part="toolbar"]');
-    if (!toolbar) return;
-    if (!this.hasAttribute("searchable")) {
-      toolbar.innerHTML = "";
-      return;
-    }
-    if (!toolbar.querySelector('[part="search"]')) {
-      toolbar.innerHTML = `<input part="search" type="search" placeholder="搜索…" aria-label="搜索表格" />`;
-    }
-    const input = toolbar.querySelector("input");
-    if (input && input.value !== this.query) input.value = this.query;
+  private syncSearch(): void {
+    const search = this.querySelector("[data-search]");
+    if (!(search instanceof HTMLInputElement)) return;
+    search.hidden = !this.hasAttribute("searchable");
+    if (search.value !== this.query) search.value = this.query;
   }
 
-  private renderTable(): void {
-    const container = this.shadowRoot?.querySelector('[part="container"]');
-    if (!container) return;
-    const label = this.getAttribute("label") ?? "数据表格";
-    container.innerHTML = `<table><thead><tr></tr></thead><tbody></tbody></table>`;
-    container.querySelector("table")?.setAttribute("aria-label", label);
-    const headRow = container.querySelector("thead tr");
-    const body = container.querySelector("tbody");
-    if (this.hasAttribute("selectable")) headRow?.append(createSelectionHeaderCell());
-    this.columns.forEach((column) =>
-      headRow?.append(
-        createHeaderCell(
-          column,
-          this.getAttribute("sort") ?? "",
-          this.getAttribute("direction") ?? "",
-        ),
-      ),
-    );
-    this.pageRows().forEach((row) =>
-      body?.append(
-        createRowElement(row, this.columns, this.hasAttribute("selectable"), this.selectedIds()),
-      ),
-    );
+  private syncHeaders(): void {
+    const sort = this.getAttribute("sort") ?? "";
+    const direction = this.getAttribute("direction") ?? "";
+    for (const header of this.querySelectorAll("thead th[data-column]")) {
+      const key = header.getAttribute("data-column");
+      header.setAttribute("aria-sort", key === sort ? direction || "ascending" : "none");
+    }
+  }
+
+  private syncRows(): void {
+    this.reorderRows();
+    const visibleIds = new Set(this.pageRows().map((row) => row.id));
+    const selected = this.selectedIds();
+    for (const row of this.rowElements()) {
+      const id = row.dataset.rowId ?? "";
+      row.hidden = !visibleIds.has(id);
+      row.setAttribute("aria-selected", selected.includes(id) ? "true" : "false");
+      const control = row.querySelector("[data-select-row]");
+      if (control instanceof HTMLInputElement) control.checked = selected.includes(id);
+    }
     this.syncSelectionControl();
+  }
+
+  private reorderRows(): void {
+    const body = this.table()?.querySelector("tbody");
+    if (!body) return;
+    const rowsById = new Map(this.rowElements().map((row) => [row.dataset.rowId ?? "", row]));
+    const visibleOrder = this.visibleRows()
+      .map((row) => rowsById.get(row.id))
+      .filter((row): row is HTMLTableRowElement => Boolean(row));
+    const visibleSet = new Set(visibleOrder);
+    const hiddenOrder = this.rowElements().filter((row) => !visibleSet.has(row));
+    const desired = [...visibleOrder, ...hiddenOrder];
+    const current = this.rowElements();
+    if (desired.every((row, index) => row === current[index])) return;
+    for (const row of desired) body.append(row);
+  }
+
+  private syncPagination(): void {
+    const page = this.effectivePage();
+    const count = this.pageCount();
+    const prev = this.querySelector("[data-prev]");
+    const next = this.querySelector("[data-next]");
+    const status = this.querySelector("[data-page-status]");
+    if (prev instanceof HTMLButtonElement) prev.disabled = page <= 1;
+    if (next instanceof HTMLButtonElement) next.disabled = page >= count;
+    const text = `${page} / ${count}`;
+    if (status && status.textContent !== text) status.textContent = text;
   }
 
   private selectedIds(): string[] {
@@ -172,8 +215,8 @@ export class MattDataTable extends HTMLElement {
   }
 
   private syncSelectionControl(): void {
-    const control = this.shadowRoot?.querySelector("[data-select-all]") as HTMLInputElement | null;
-    if (!control) return;
+    const control = this.querySelector("[data-select-all]");
+    if (!(control instanceof HTMLInputElement)) return;
     const state = selectionState(
       this.selectedIds(),
       this.pageRows().map((row) => row.id),
@@ -182,26 +225,9 @@ export class MattDataTable extends HTMLElement {
     control.indeterminate = state.some && !state.all;
   }
 
-  private renderPagination(): void {
-    const pagination = this.shadowRoot?.querySelector('[part="pagination"]');
-    if (!pagination) return;
-    const rows = this.visibleRows();
-    const pageCount = Math.max(1, Math.ceil(rows.length / this.pageSize()));
-    const page = Math.min(this.page(), pageCount);
-    pagination.innerHTML = `
-      <button part="prev" type="button" ${page <= 1 ? "disabled" : ""}>上一页</button>
-      <span part="page-status">${page} / ${pageCount}</span>
-      <button part="next" type="button" ${page >= pageCount ? "disabled" : ""}>下一页</button>
-    `;
-  }
-
   private handleInput(event: Event): void {
-    if (
-      !(event.target instanceof HTMLInputElement) ||
-      event.target.getAttribute("part") !== "search"
-    ) {
+    if (!(event.target instanceof HTMLInputElement) || !event.target.matches("[data-search]"))
       return;
-    }
     this.query = event.target.value;
     this.setAttribute("page", "1");
     this.sync();
@@ -222,20 +248,21 @@ export class MattDataTable extends HTMLElement {
       this.writeSelected(togglePageSelection(this.selectedIds(), pageIds, !state.all));
       return;
     }
-    const pagination = target.closest("[part='prev'],[part='next']");
-    if (pagination) {
-      this.movePage(pagination.getAttribute("part") === "next" ? 1 : -1);
+    if (target.closest("[data-prev]")) {
+      this.movePage(-1);
+      return;
+    }
+    if (target.closest("[data-next]")) {
+      this.movePage(1);
       return;
     }
     const header = target.closest("[data-column]") as HTMLElement | null;
-    if (!header) return;
-    const column = this.columns.find((item) => item.key === header.dataset.column);
+    const column = this.columns.find((item) => item.key === header?.dataset.column);
     if (column?.sortable) this.toggleSort(column.key);
   }
 
   private movePage(delta: number): void {
-    const pageCount = Math.max(1, Math.ceil(this.visibleRows().length / this.pageSize()));
-    const next = Math.min(pageCount, Math.max(1, this.page() + delta));
+    const next = Math.min(this.pageCount(), Math.max(1, this.page() + delta));
     if (next === this.page()) return;
     this.setAttribute("page", String(next));
     this.dispatchChange();
@@ -260,7 +287,6 @@ export class MattDataTable extends HTMLElement {
     this.dispatchEvent(
       new CustomEvent("change", {
         bubbles: true,
-        composed: true,
         detail: {
           direction: this.getAttribute("direction") ?? "none",
           page: this.page(),

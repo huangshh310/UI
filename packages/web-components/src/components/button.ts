@@ -1,64 +1,68 @@
 /**
- * matt-button：跨框架按钮自定义元素。
- * 负责禁用、加载防护和视觉状态，业务点击行为由宿主框架监听原生 click。
+ * matt-button：SSR-first 的跨框架按钮自定义元素。
+ *
+ * 公开 SSR 结构是在 host 内直接放置原生 button；元素升级时接管这个 button，
+ * 不重建 DOM。只有客户端直接写入文本内容时才补全原生 button，保证旧用法仍可运行。
+ * 视觉由 @matt-ui/web-components/styles.css 在文档层提供，因此无客户端 JS 的 SSR HTML
+ * 已经具备完整样式与语义。
  */
-import { controlStyles } from "../utils/control-styles.js";
-
-const styles = `
-  ${controlStyles}
-  button {
-    background: var(--matt-primary, #4f46e5);
-    border: 0;
-    color: var(--matt-primary-foreground, #fff);
-    cursor: pointer;
-    font-weight: 500;
-    justify-content: center;
-    padding: 0 14px;
-  }
-  button[data-variant='secondary'] {
-    background: var(--matt-secondary, #e7e5e4);
-    color: var(--matt-secondary-foreground, #1c1917);
-  }
-`;
 
 export class MattButton extends HTMLElement {
-  static observedAttributes = ["disabled", "loading", "variant"];
+  static observedAttributes = ["disabled", "loading", "variant", "size", "radius"];
 
   private button?: HTMLButtonElement;
-
-  constructor() {
-    super();
-    this.attachShadow({ mode: "open" });
-  }
+  private readonly handleClick = (event: MouseEvent): void => {
+    if (this.hasAttribute("loading")) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
+  };
 
   connectedCallback(): void {
-    this.render();
+    // capture 阶段拦截：即使升级前已有监听器挂在内部 button 上，也不能绕过 loading 防护
+    this.addEventListener("click", this.handleClick, true);
+    this.adoptOrCreateButton();
+    this.sync();
   }
 
   attributeChangedCallback(): void {
     this.sync();
   }
 
-  private render(): void {
-    if (!this.shadowRoot || this.button) return;
-    this.shadowRoot.innerHTML = `
-      <style>${styles}</style>
-      <button class="control" type="button"><slot></slot></button>
-    `;
-    this.button = this.shadowRoot.querySelector("button") ?? undefined;
-    this.button?.addEventListener("click", (event) => {
-      if (this.hasAttribute("loading") || this.hasAttribute("disabled")) {
-        event.preventDefault();
-        event.stopImmediatePropagation();
-      }
-    });
-    this.sync();
+  /** 优先接管 SSR 渲染的原生 button；不存在时才为客户端直写内容补结构 */
+  private adoptOrCreateButton(): void {
+    const existing = this.querySelector("button");
+    if (existing instanceof HTMLButtonElement) {
+      this.attach(existing);
+      return;
+    }
+
+    const button = document.createElement("button");
+    button.type = "button";
+    while (this.firstChild) {
+      button.append(this.firstChild);
+    }
+    this.append(button);
+    this.attach(button);
+  }
+
+  private attach(button: HTMLButtonElement): void {
+    if (this.button === button) return;
+    this.button = button;
+    if (!button.hasAttribute("type")) button.type = "button";
   }
 
   private sync(): void {
     if (!this.button) return;
+    const loading = this.hasAttribute("loading");
     this.button.disabled = this.hasAttribute("disabled");
-    this.button.dataset.variant = this.getAttribute("variant") ?? "primary";
-    this.button.setAttribute("aria-busy", this.hasAttribute("loading") ? "true" : "false");
+    this.button.setAttribute("aria-busy", loading ? "true" : "false");
+    if (loading) {
+      this.button.setAttribute("aria-disabled", "true");
+      this.button.setAttribute("data-loading", "");
+    } else {
+      this.button.removeAttribute("aria-disabled");
+      this.button.removeAttribute("data-loading");
+    }
   }
 }

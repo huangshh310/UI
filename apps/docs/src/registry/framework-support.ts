@@ -1,0 +1,74 @@
+/**
+ * 组件跨框架支持矩阵的唯一事实源。
+ * React 是完整 canonical 实现；其余五入口共享 @matt-ui/web-components 内核。
+ * “存在内核”不等于已经达到完整 SSR 与视觉/行为 parity，因此支持状态必须分层表达。
+ */
+export type FrameworkId = "react" | "vue" | "svelte" | "solid" | "angular" | "web";
+
+export const FRAMEWORKS: { id: FrameworkId; label: string }[] = [
+  { id: "react", label: "React" },
+  { id: "vue", label: "Vue" },
+  { id: "svelte", label: "Svelte" },
+  { id: "solid", label: "Solid" },
+  { id: "angular", label: "Angular" },
+  { id: "web", label: "Web" },
+];
+
+/** 当前已经拥有 Web Components 行为内核的 canonical 组件 slug */
+export const WEB_COMPONENT_KERNEL_SLUGS = [
+  "accordion",
+  "avatar",
+  "button",
+  "checkbox",
+  "collapsible",
+  "combobox",
+  "data-table",
+  "dialog",
+  "input",
+  "menu",
+  "meter",
+  "popover",
+  "radio-group",
+  "select",
+  "slider",
+  "switch",
+  "tabs",
+  "textarea",
+  "toggle",
+] as const;
+
+export type WebComponentKernelSlug = (typeof WEB_COMPONENT_KERNEL_SLUGS)[number];
+
+/**
+ * 已通过 ADR-007 完整验收的内核。
+ * 当前没有组件达到该标准；迁移完成后逐个登记，且必须是已有内核 slug 的子集。
+ */
+export const FULL_PARITY_KERNEL_SLUGS = [
+  "button",
+] as const satisfies readonly WebComponentKernelSlug[];
+
+export type KernelSupportLevel = "react-only" | "behavior-kernel" | "full-parity";
+
+const WEB_COMPONENT_SLUGS = new Set<string>(WEB_COMPONENT_KERNEL_SLUGS);
+const FULL_PARITY_SLUGS = new Set<string>(FULL_PARITY_KERNEL_SLUGS);
+
+export const hasWebComponentKernel = (slug: string): slug is WebComponentKernelSlug =>
+  WEB_COMPONENT_SLUGS.has(slug);
+
+export const hasFullParityKernel = (slug: string): boolean => FULL_PARITY_SLUGS.has(slug);
+
+export const kernelSupportLevel = (slug: string): KernelSupportLevel => {
+  if (hasFullParityKernel(slug)) return "full-parity";
+  if (hasWebComponentKernel(slug)) return "behavior-kernel";
+  return "react-only";
+};
+
+export const supportedFrameworks = (slug: string): FrameworkId[] =>
+  hasWebComponentKernel(slug) ? FRAMEWORKS.map(({ id }) => id) : ["react"];
+
+export const frameworkSupportLabel = (slug: string): string => {
+  const level = kernelSupportLevel(slug);
+  if (level === "full-parity") return "6 个框架";
+  if (level === "behavior-kernel") return "内核过渡";
+  return "React";
+};

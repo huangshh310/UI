@@ -84,7 +84,7 @@ describe("Form", () => {
 
   it("FormRadioGroup 放在 FormField 内时每个单选项仍保留各自的可访问名称并支持切换", async () => {
     const onValueChange = vi.fn<(value: string) => void>();
-    render(
+    const { container } = render(
       <Form variant="card" controlVariant="filled" controlSize="sm">
         <FormSection title="计费方案" description="可随时升级或降级">
           <FormField name="plan" layout="horizontal">
@@ -110,6 +110,10 @@ describe("Form", () => {
 
     expect(screen.getByText("计费方案")).toBeTruthy();
     expect(screen.getByText("推荐")).toBeTruthy();
+    const hiddenRadioIds = [...container.querySelectorAll('input[type="radio"]')].map((input) =>
+      input.getAttribute("id"),
+    );
+    expect(new Set(hiddenRadioIds).size).toBe(hiddenRadioIds.length);
     expect(screen.getByRole("radio", { name: "免费版" }).getAttribute("aria-checked")).toBe("true");
     await userEvent.click(screen.getByRole("radio", { name: "专业版" }));
 

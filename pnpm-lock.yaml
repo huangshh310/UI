@@ -259,6 +259,9 @@ importers:
       '@matt-ui/ui':
         specifier: workspace:*
         version: link:../../packages/ui
+      '@matt-ui/web-components':
+        specifier: workspace:*
+        version: link:../../packages/web-components
       '@phosphor-icons/react':
         specifier: 'catalog:'
         version: 2.1.10(react-dom@19.3.1(react@19.3.1))(react@19.3.1)

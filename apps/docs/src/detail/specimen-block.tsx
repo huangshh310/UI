@@ -16,6 +16,7 @@ interface SpecimenBlockProps {
   preview: ReactNode;
   codeHtml: string;
   responsive?: boolean;
+  compact?: boolean;
 }
 
 const SpecimenHeader = ({
@@ -55,6 +56,7 @@ export const SpecimenBlock = ({
   preview,
   codeHtml,
   responsive = false,
+  compact = false,
 }: SpecimenBlockProps) => {
   const [viewport, setViewport] = useState<PreviewViewport>("full");
 
@@ -71,7 +73,7 @@ export const SpecimenBlock = ({
           />
           <Tabs.Panel value="preview" className="outline-none">
             <SpecimenStage
-              className={`${responsive ? "min-h-80 p-4 sm:p-7" : "min-h-68"} rounded-2xl`}
+              className={`${responsive ? "min-h-80 p-4 sm:p-7" : compact ? "min-h-40" : "min-h-68"} rounded-2xl`}
             >
               {responsive ? <ViewportFrame viewport={viewport}>{preview}</ViewportFrame> : preview}
             </SpecimenStage>

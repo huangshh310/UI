@@ -1,0 +1,94 @@
+/* matt-popover 的 SSR 视觉契约：trigger 与 popup 都在 light DOM 中输出，popup 使用固定定位。 */
+@layer matt-ui.components {
+  matt-popover {
+    display: inline-block;
+    color: var(--ui-foreground);
+    font-family: var(--ui-font-sans);
+  }
+
+  matt-popover > [data-trigger] {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    height: 2.375rem;
+    margin: 0;
+    border: 1px solid var(--ui-input);
+    border-radius: var(--ui-radius-lg);
+    background-color: var(--ui-card);
+    color: var(--ui-foreground);
+    cursor: pointer;
+    font-family: var(--ui-font-sans);
+    font-size: var(--ui-text-sm);
+    font-weight: var(--ui-font-weight-medium);
+    line-height: 1.25rem;
+    outline: none;
+    padding-inline: 1rem;
+    transition:
+      background-color var(--ui-duration-fast) var(--ui-ease-out),
+      border-color var(--ui-duration-fast) var(--ui-ease-out),
+      box-shadow var(--ui-duration-fast) var(--ui-ease-out);
+  }
+
+  matt-popover > [data-trigger]:hover {
+    background-color: color-mix(in oklab, var(--ui-accent) 70%, transparent);
+  }
+
+  matt-popover > [data-trigger]:focus-visible {
+    outline: 2px solid var(--ui-ring);
+    outline-offset: 2px;
+  }
+
+  matt-popover > [data-popup] {
+    position: fixed;
+    z-index: var(--ui-z-dropdown, 1000);
+    width: 18rem;
+    max-width: calc(100vw - 1rem);
+    overflow: hidden;
+    border: 1px solid color-mix(in oklab, var(--ui-border) 80%, transparent);
+    border-radius: var(--ui-radius-xl);
+    background-color: var(--ui-popover, var(--ui-card));
+    box-shadow: 0 12px 32px -10px rgb(0 0 0 / 0.16);
+    color: var(--ui-popover-foreground, var(--ui-foreground));
+    font-family: var(--ui-font-sans);
+    font-size: var(--ui-text-sm);
+    line-height: 1.5;
+    outline: none;
+    padding: 0.75rem;
+    backdrop-filter: blur(16px);
+  }
+
+  matt-popover > [data-popup][hidden] {
+    display: none !important;
+  }
+
+  matt-popover [data-popup-title] {
+    margin: 0 0 0.25rem;
+    color: var(--ui-foreground);
+    font-size: var(--ui-text-sm);
+    font-weight: var(--ui-font-weight-semibold);
+    letter-spacing: -0.01em;
+  }
+
+  matt-popover [data-popup-description] {
+    margin: 0 0 0.5rem;
+    color: var(--ui-muted-foreground);
+    font-size: var(--ui-text-xs);
+    line-height: 1.5;
+  }
+
+  matt-popover [data-popup] button {
+    font: inherit;
+  }
+
+  :where(.dark, [data-theme="dark"]) matt-popover > [data-popup] {
+    border-color: rgb(255 255 255 / 0.1);
+    box-shadow: 0 18px 42px -12px rgb(0 0 0 / 0.7);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    matt-popover > [data-trigger] {
+      transition: none;
+    }
+  }
+}

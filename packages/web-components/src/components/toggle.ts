@@ -1,53 +1,38 @@
 /**
- * matt-toggle：跨框架双状态按钮。
- * pressed 属性是共享状态事实源，按钮保留原生键盘激活能力。
+ * matt-toggle：SSR-first 的跨框架双状态按钮。
+ * pressed attribute 是共享状态事实源，原生 button 保留 Enter / Space 激活能力。
  */
-import { controlStyles } from "../utils/control-styles.js";
-
-const styles = `
-  ${controlStyles}
-  button {
-    background: transparent;
-    border: 1px solid var(--matt-border, #d4d4d4);
-    color: inherit;
-    cursor: pointer;
-    font-weight: 500;
-    padding: 0 12px;
-  }
-  button[aria-pressed='true'] {
-    background: var(--matt-secondary, #e7e5e4);
-    color: var(--matt-secondary-foreground, #1c1917);
-  }
-`;
+import { adoptOrCreate } from "../utils/light-dom.js";
 
 export class MattToggle extends HTMLElement {
   static observedAttributes = ["disabled", "pressed"];
 
   private button?: HTMLButtonElement;
 
-  constructor() {
-    super();
-    this.attachShadow({ mode: "open" });
-  }
+  private readonly handleClick = (): void => {
+    if (!this.hasAttribute("disabled")) this.toggle();
+  };
 
   connectedCallback(): void {
-    this.render();
-  }
-
-  attributeChangedCallback(): void {
+    const button = adoptOrCreate(
+      this,
+      ":scope > button",
+      () => {
+        const created = document.createElement("button");
+        created.type = "button";
+        return created;
+      },
+      true,
+    );
+    if (this.button !== button) {
+      this.button = button;
+      if (!button.hasAttribute("type")) button.type = "button";
+      button.addEventListener("click", this.handleClick);
+    }
     this.sync();
   }
 
-  private render(): void {
-    if (!this.shadowRoot || this.button) return;
-    this.shadowRoot.innerHTML = `
-      <style>${styles}</style>
-      <button class="control" type="button"><slot></slot></button>
-    `;
-    this.button = this.shadowRoot.querySelector("button") ?? undefined;
-    this.button?.addEventListener("click", () => {
-      if (!this.hasAttribute("disabled")) this.toggle();
-    });
+  attributeChangedCallback(): void {
     this.sync();
   }
 

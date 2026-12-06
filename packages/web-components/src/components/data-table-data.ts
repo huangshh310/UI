@@ -42,6 +42,25 @@ export const readDataRows = (host: HTMLElement): DataRowData[] =>
     ),
   }));
 
+export const readTableColumns = (table: HTMLTableElement): DataColumn[] =>
+  [...table.querySelectorAll("thead th[data-column]")].map((column) => ({
+    align: column.getAttribute("data-align") ?? "left",
+    header: text(column),
+    key: column.getAttribute("data-column") ?? "",
+    sortable: Boolean(column.querySelector("[data-sort]")),
+  }));
+
+export const readTableRows = (table: HTMLTableElement): DataRowData[] =>
+  [...table.querySelectorAll("tbody tr[data-row-id]")].map((row, index) => ({
+    id: row.getAttribute("data-row-id") ?? String(index),
+    cells: Object.fromEntries(
+      [...row.querySelectorAll("td[data-key]")].map((cell) => [
+        cell.getAttribute("data-key") ?? "",
+        text(cell),
+      ]),
+    ),
+  }));
+
 const numeric = (value: string) => value !== "" && !Number.isNaN(Number(value));
 
 const compare = (left: string, right: string) => {

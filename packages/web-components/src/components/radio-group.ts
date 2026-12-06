@@ -7,10 +7,13 @@ import { MattRadio } from "./radio.js";
 const forwardKeys = new Set(["ArrowDown", "ArrowRight"]);
 const backwardKeys = new Set(["ArrowUp", "ArrowLeft"]);
 
+let nextRadioGroupId = 0;
+
 export class MattRadioGroup extends HTMLElement {
-  static observedAttributes = ["disabled", "label", "value"];
+  static observedAttributes = ["disabled", "label", "name", "value"];
 
   private initialized = false;
+  private readonly generatedName = `matt-radio-group-${++nextRadioGroupId}`;
   private observer?: MutationObserver;
   private syncQueued = false;
 
@@ -103,6 +106,13 @@ export class MattRadioGroup extends HTMLElement {
     this.selectValue(next.value);
   }
 
+  private groupName(): string {
+    const explicit = this.getAttribute("name");
+    if (explicit) return explicit;
+    const ssrName = this.querySelector("input[type='radio']")?.getAttribute("name");
+    return ssrName || this.generatedName;
+  }
+
   private syncRadios(): void {
     const radios = this.radios();
     if (!radios.length) return;
@@ -116,6 +126,7 @@ export class MattRadioGroup extends HTMLElement {
       if (checked) radio.setAttribute("checked", "");
       else radio.removeAttribute("checked");
       radio.setGroupDisabled(groupDisabled);
+      radio.setGroupName(this.groupName());
       const tabStop = selected ? radio === selected : radio === firstEnabled;
       radio.setControlTabIndex(tabStop && !groupDisabled ? 0 : -1);
     }

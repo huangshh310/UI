@@ -16,6 +16,7 @@
     "@matt-ui/motion": "workspace:*",
     "@matt-ui/tokens": "workspace:*",
     "@matt-ui/ui": "workspace:*",
+    "@matt-ui/web-components": "workspace:*",
     "@phosphor-icons/react": "catalog:",
     "geist": "catalog:",
     "lucide-react": "catalog:",

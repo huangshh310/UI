@@ -5,6 +5,8 @@
 import { registerBrowserElements } from "./utils/register-browser.js";
 import type { JSX as SolidJSX } from "@solidjs/web";
 import type {
+  MattAccordionAttributes,
+  MattAccordionItemAttributes,
   MattAvatarAttributes,
   MattButtonAttributes,
   MattCheckboxAttributes,
@@ -33,6 +35,8 @@ import type {
   MattTextareaAttributes,
   MattToggleAttributes,
 } from "./framework-types.js";
+import type { MattAccordion } from "./components/accordion.js";
+import type { MattAccordionItem } from "./components/accordion-item.js";
 import type { MattAvatar } from "./components/avatar.js";
 import type { MattButton } from "./components/button.js";
 import type { MattCheckbox } from "./components/checkbox.js";
@@ -67,6 +71,8 @@ type SolidCustomElement<
 declare module "@solidjs/web" {
   namespace JSX {
     interface IntrinsicElements {
+      "matt-accordion": SolidCustomElement<MattAccordion, MattAccordionAttributes>;
+      "matt-accordion-item": SolidCustomElement<MattAccordionItem, MattAccordionItemAttributes>;
       "matt-avatar": SolidCustomElement<MattAvatar, MattAvatarAttributes>;
       "matt-button": SolidCustomElement<MattButton, MattButtonAttributes>;
       "matt-checkbox": SolidCustomElement<MattCheckbox, MattCheckboxAttributes>;

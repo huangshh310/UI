@@ -1,6 +1,7 @@
 "use client";
 
 import { ResizablePanels } from "@matt-ui/ui";
+import { useId } from "react";
 
 const SidebarPane = () => (
   <div className="flex h-full flex-col gap-2 bg-secondary/45 p-3.5">
@@ -35,12 +36,13 @@ const CanvasPane = () => (
 );
 
 export default function ResizablePanelsBasicDemo() {
+  const id = useId();
   return (
     <ResizablePanels
       className="h-48 max-w-md shadow-md"
       panels={[
-        { id: "nav", defaultSize: 38, minSize: 24, content: <SidebarPane /> },
-        { id: "canvas", defaultSize: 62, minSize: 36, content: <CanvasPane /> },
+        { id: `${id}-nav`, defaultSize: 38, minSize: 24, content: <SidebarPane /> },
+        { id: `${id}-canvas`, defaultSize: 62, minSize: 36, content: <CanvasPane /> },
       ]}
     />
   );

@@ -1,0 +1,236 @@
+/*
+ * matt-button 的 SSR 视觉契约。
+ * 选择器只依赖 host attribute 与 light DOM 原生 button，因此客户端 JS 升级前样式已经完整。
+ * 视觉取值对应 canonical React Button；颜色、时长与焦点环只消费 --ui-* Token。
+ */
+
+@layer matt-ui.components {
+  matt-button {
+    display: inline-flex;
+    flex-shrink: 0;
+    vertical-align: middle;
+  }
+
+  matt-button > button {
+    box-sizing: border-box;
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    margin: 0;
+    appearance: none;
+    border: 1px solid transparent;
+    border-radius: var(--ui-radius-lg);
+    font-family: var(--ui-font-sans);
+    font-weight: var(--ui-font-weight-medium);
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    text-decoration: none;
+    user-select: none;
+    cursor: pointer;
+    transition-property: background-color, border-color, color, transform, box-shadow;
+    transition-duration: var(--ui-duration-fast);
+    transition-timing-function: var(--ui-ease-out);
+    outline: none;
+  }
+
+  matt-button > button:active {
+    transform: scale(0.98);
+  }
+
+  matt-button > button:focus-visible {
+    outline: 2px solid var(--ui-ring);
+    outline-offset: 2px;
+  }
+
+  matt-button > button:disabled {
+    pointer-events: none;
+    cursor: not-allowed;
+    opacity: 0.45;
+  }
+
+  matt-button[loading] > button {
+    pointer-events: none;
+  }
+
+  matt-button > button svg {
+    width: 1rem;
+    height: 1rem;
+    flex-shrink: 0;
+    pointer-events: none;
+  }
+
+  /* loading 指示器是 CSS pseudo-element，不依赖客户端 JS 插入 SVG，因此 SSR 首帧即可见 */
+  matt-button[loading] > button::before {
+    content: "";
+    width: 1rem;
+    height: 1rem;
+    flex-shrink: 0;
+    background-color: currentcolor;
+    /* 与 canonical ButtonSpinner 相同的 SVG 几何；mask alpha 复现底环 25% 与圆弧 100% */
+    --matt-button-spinner-mask: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2016%2016'%20fill='none'%3E%3Ccircle%20cx='8'%20cy='8'%20r='6'%20stroke='black'%20stroke-opacity='0.25'%20stroke-width='2'/%3E%3Cpath%20d='M14%208a6%206%200%200%200-6-6'%20stroke='black'%20stroke-width='2'%20stroke-linecap='round'/%3E%3C/svg%3E");
+    -webkit-mask-image: var(--matt-button-spinner-mask);
+    mask-image: var(--matt-button-spinner-mask);
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-size: 100% 100%;
+    mask-size: 100% 100%;
+    animation: matt-button-spin 1s linear infinite;
+  }
+
+  matt-button[size="sm"] > button {
+    height: 2rem;
+    padding-inline: 0.75rem;
+    font-size: var(--ui-text-xs);
+    line-height: 1rem;
+  }
+
+  matt-button:not([size]) > button,
+  matt-button[size="md"] > button {
+    height: 2.375rem;
+    padding-inline: 1rem;
+    font-size: var(--ui-text-sm);
+    line-height: 1.25rem;
+  }
+
+  matt-button[size="lg"] > button {
+    height: 2.75rem;
+    padding-inline: 1.5rem;
+    font-size: 15px;
+  }
+
+  matt-button[size="lg"]:not([radius="pill"]) > button {
+    border-radius: var(--ui-radius-xl);
+  }
+
+  matt-button[size="icon"] > button {
+    width: 2.375rem;
+    height: 2.375rem;
+    padding: 0;
+    font-size: var(--ui-text-sm);
+    line-height: 1.25rem;
+  }
+
+  matt-button[radius="pill"] > button {
+    border-radius: var(--ui-radius-full);
+  }
+
+  matt-button:not([variant]) > button,
+  matt-button[variant="primary"] > button {
+    background-color: var(--ui-primary);
+    color: var(--ui-primary-foreground);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.16),
+      0 1px 2px rgb(19 20 24 / 0.1);
+  }
+
+  matt-button:not([variant]) > button:hover,
+  matt-button[variant="primary"] > button:hover {
+    background-color: color-mix(in oklab, var(--ui-primary) 90%, transparent);
+  }
+
+  matt-button[variant="secondary"] > button {
+    background-color: var(--ui-secondary);
+    color: var(--ui-secondary-foreground);
+  }
+
+  matt-button[variant="secondary"] > button:hover {
+    background-color: var(--ui-accent);
+  }
+
+  matt-button[variant="outline"] > button {
+    border-color: var(--ui-input);
+    background-color: var(--ui-card);
+    color: var(--ui-foreground);
+    box-shadow: var(--ui-shadow-xs);
+  }
+
+  matt-button[variant="outline"] > button:hover {
+    background-color: color-mix(in oklab, var(--ui-accent) 70%, transparent);
+  }
+
+  matt-button[variant="ghost"] > button {
+    background-color: transparent;
+    color: var(--ui-foreground);
+  }
+
+  matt-button[variant="ghost"] > button:hover {
+    background-color: var(--ui-accent);
+  }
+
+  matt-button[variant="destructive"] > button {
+    background-color: var(--ui-destructive);
+    color: var(--ui-destructive-foreground);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.18),
+      0 1px 2px rgb(0 0 0 / 0.08);
+  }
+
+  matt-button[variant="destructive"] > button:hover {
+    background-color: color-mix(in oklab, var(--ui-destructive) 90%, transparent);
+  }
+
+  matt-button[variant="link"] > button {
+    height: auto;
+    padding-inline: 0;
+    border-radius: 0;
+    background-color: transparent;
+    color: var(--ui-foreground);
+    text-decoration-line: underline;
+    text-decoration-color: var(--ui-input);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+  }
+
+  matt-button[variant="link"] > button:hover {
+    text-decoration-color: var(--ui-foreground);
+  }
+
+  matt-button[variant="link"] > button:active {
+    transform: none;
+  }
+
+  matt-button[variant="signal"] > button {
+    background-color: var(--ui-signal);
+    color: var(--ui-signal-foreground);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.22),
+      0 1px 2px rgb(101 71 212 / 0.28);
+  }
+
+  matt-button[variant="signal"] > button:hover {
+    background-color: color-mix(in oklab, var(--ui-signal) 92%, transparent);
+  }
+
+  :where(.dark, [data-theme="dark"]) matt-button:not([variant]) > button,
+  :where(.dark, [data-theme="dark"]) matt-button[variant="primary"] > button {
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.2),
+      0 1px 2px rgb(0 0 0 / 0.3);
+  }
+
+  :where(.dark, [data-theme="dark"]) matt-button[variant="outline"] > button {
+    background-color: color-mix(in oklab, var(--ui-card) 90%, transparent);
+  }
+
+  :where(.dark, [data-theme="dark"]) matt-button[variant="outline"] > button:hover {
+    background-color: var(--ui-accent);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    matt-button > button:active {
+      transform: none;
+    }
+
+    matt-button[loading] > button::before {
+      animation: none;
+    }
+  }
+}
+
+@keyframes matt-button-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

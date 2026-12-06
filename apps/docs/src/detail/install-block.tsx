@@ -74,3 +74,42 @@ export const InstallBlock = ({ command, dependencies, targetPath }: InstallBlock
     </Tabs.Root>
   </section>
 );
+
+interface PackageInstallBlockProps {
+  packageName: string;
+  importPath: string;
+  notes: string[];
+}
+
+/** 共享 Web Components 内核的包安装面板；明确区别于 canonical React 的 CLI 源码分发 */
+export const PackageInstallBlock = ({
+  packageName,
+  importPath,
+  notes,
+}: PackageInstallBlockProps) => (
+  <section
+    data-testid="install-block"
+    aria-labelledby="install-title"
+    className="rounded-3xl bg-(--site-surface) p-6 shadow-xs"
+  >
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h2 id="install-title" className="text-lg font-semibold tracking-tight">
+          安装
+        </h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          当前框架使用共享 Web Components 内核，而不是 React CLI 源码分发。
+        </p>
+      </div>
+    </div>
+    <CommandLine command={`pnpm add ${packageName}`} label="复制内核安装命令" />
+    <div className="mt-4 rounded-2xl bg-(--site-stage) px-4 py-3">
+      <div className="font-mono text-[13px] text-foreground">import "{importPath}";</div>
+      <ul className="mt-2 flex list-disc flex-col gap-1 pl-5 text-sm text-muted-foreground">
+        {notes.map((note) => (
+          <li key={note}>{note}</li>
+        ))}
+      </ul>
+    </div>
+  </section>
+);

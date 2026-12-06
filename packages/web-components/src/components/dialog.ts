@@ -1,30 +1,16 @@
 /**
- * matt-dialog：跨框架模态对话框。
- * 优先使用原生 dialog 的顶层渲染与 Escape 关闭能力，公开状态由 open attribute 表达。
+ * matt-dialog：SSR-first 跨框架模态对话框。
+ * trigger 与原生 dialog 可由服务端直接渲染；升级后只接管 showModal/close 与状态同步。
  */
-const styles = `
-  :host { color: var(--matt-foreground,#171717); font-family: var(--matt-font-sans,system-ui,sans-serif); }
-  dialog { background: var(--matt-background,#fff); border: 1px solid var(--matt-border,#d4d4d4); border-radius: 14px; box-shadow: 0 24px 70px rgb(0 0 0 / 0.22); color: inherit; max-width: min(430px,calc(100vw - 32px)); padding: 0; }
-  dialog::backdrop { background: rgb(0 0 0 / 0.42); }
-  .header { align-items: center; border-bottom: 1px solid var(--matt-border,#e5e5e5); display: flex; justify-content: space-between; padding: 15px 18px; }
-  .title { font-size: 15px; font-weight: 650; }
-  .close { background: transparent; border: 0; border-radius: 7px; color: var(--matt-muted-foreground,#737373); cursor: pointer; font: inherit; inline-size: 28px; block-size: 28px; }
-  .close:hover { background: var(--matt-accent,#f5f5f5); color: var(--matt-foreground,#171717); }
-  .body { padding: 18px; }
-`;
-
 export class MattDialog extends HTMLElement {
   static observedAttributes = ["label", "open"];
   private dialog?: HTMLDialogElement;
   private logicalOpen = false;
-
-  constructor() {
-    super();
-    this.attachShadow({ mode: "open" });
-  }
+  private trigger?: HTMLButtonElement;
 
   connectedCallback(): void {
-    this.render();
+    this.migrateLegacyMarkup();
+    this.adoptParts();
     this.sync();
   }
 
@@ -32,32 +18,77 @@ export class MattDialog extends HTMLElement {
     this.sync();
   }
 
-  private render(): void {
-    if (!this.shadowRoot || this.dialog) return;
-    this.shadowRoot.innerHTML = `
-      <style>${styles}</style>
-      <span data-part="trigger"><slot name="trigger"></slot></span>
-      <dialog part="dialog">
-        <div class="header">
-          <div class="title"><slot name="title"></slot></div>
-          <button class="close" data-part="close" type="button" aria-label="关闭对话框">×</button>
-        </div>
-        <div class="body"><slot></slot></div>
-      </dialog>
-    `;
-    this.dialog = this.shadowRoot.querySelector("dialog") ?? undefined;
-    this.shadowRoot
-      .querySelector('[data-part="trigger"]')
-      ?.addEventListener("click", () => this.openDialog());
-    this.shadowRoot
-      .querySelector('[data-part="close"]')
-      ?.addEventListener("click", () => this.requestClose());
-    this.dialog?.addEventListener("close", () => this.finishClose());
+  /** 兼容 Shadow DOM 时代的 trigger/title slot；新公开契约使用 data-* 结构。 */
+  private migrateLegacyMarkup(): void {
+    if (this.querySelector(":scope > [data-dialog]")) return;
+    const legacyTrigger = this.querySelector(":scope > [slot='trigger']");
+    const legacyTitle = this.querySelector(":scope > [slot='title']");
+    if (!legacyTrigger && this.childElementCount === 0) return;
+
+    const trigger = this.createTrigger(legacyTrigger);
+    const dialog = document.createElement("dialog");
+    dialog.dataset.dialog = "";
+    const header = document.createElement("div");
+    header.dataset.dialogHeader = "";
+    const title = document.createElement("h2");
+    title.dataset.dialogTitle = "";
+    if (legacyTitle) title.append(...legacyTitle.childNodes);
+    const close = document.createElement("button");
+    close.type = "button";
+    close.dataset.close = "";
+    close.setAttribute("aria-label", "关闭对话框");
+    close.textContent = "×";
+    header.append(title, close);
+    const body = document.createElement("div");
+    body.dataset.dialogBody = "";
+    for (const child of Array.from(this.childNodes)) {
+      if (child !== trigger && child !== legacyTrigger && child !== legacyTitle) body.append(child);
+    }
+    dialog.append(header, body);
+    this.replaceChildren(trigger, dialog);
+  }
+
+  private createTrigger(legacyTrigger: Element | null): HTMLButtonElement {
+    if (legacyTrigger instanceof HTMLButtonElement) {
+      legacyTrigger.dataset.trigger = "";
+      legacyTrigger.removeAttribute("slot");
+      return legacyTrigger;
+    }
+    const trigger = document.createElement("button");
+    trigger.type = "button";
+    trigger.dataset.trigger = "";
+    if (legacyTrigger) trigger.append(...legacyTrigger.childNodes);
+    return trigger;
+  }
+
+  private adoptParts(): void {
+    const trigger = this.querySelector(":scope > [data-trigger]");
+    const dialog = this.querySelector(":scope > dialog[data-dialog]");
+    if (!(trigger instanceof HTMLButtonElement) || !(dialog instanceof HTMLDialogElement)) return;
+    if (this.trigger !== trigger) {
+      this.trigger = trigger;
+      trigger.type = "button";
+      trigger.addEventListener("click", () => this.openDialog());
+    }
+    if (this.dialog !== dialog) {
+      this.dialog = dialog;
+      dialog.addEventListener("close", () => this.finishClose());
+      dialog.querySelector("[data-close]")?.addEventListener("click", () => this.requestClose());
+    }
+    this.ensureRelationships();
+  }
+
+  private ensureRelationships(): void {
+    if (!this.trigger || !this.dialog) return;
+    if (!this.dialog.id) this.dialog.id = `matt-dialog-${Math.random().toString(36).slice(2)}`;
+    this.trigger.setAttribute("aria-haspopup", "dialog");
+    this.trigger.setAttribute("aria-controls", this.dialog.id);
   }
 
   private sync(): void {
     if (!this.dialog) return;
     this.dialog.setAttribute("aria-label", this.getAttribute("label") ?? "对话框");
+    this.trigger?.setAttribute("aria-expanded", this.hasAttribute("open") ? "true" : "false");
     if (this.hasAttribute("open") && !this.logicalOpen) {
       this.logicalOpen = true;
       this.showNative();
@@ -70,9 +101,7 @@ export class MattDialog extends HTMLElement {
   private openDialog(): void {
     if (this.logicalOpen) return;
     this.setAttribute("open", "");
-    this.dispatchEvent(
-      new CustomEvent("change", { bubbles: true, composed: true, detail: { open: true } }),
-    );
+    this.dispatchEvent(new CustomEvent("change", { bubbles: true, detail: { open: true } }));
   }
 
   private requestClose(): void {
@@ -85,9 +114,7 @@ export class MattDialog extends HTMLElement {
     this.logicalOpen = false;
     if (this.hasAttribute("open")) this.removeAttribute("open");
     this.dialog?.removeAttribute("open");
-    this.dispatchEvent(
-      new CustomEvent("change", { bubbles: true, composed: true, detail: { open: false } }),
-    );
+    this.dispatchEvent(new CustomEvent("change", { bubbles: true, detail: { open: false } }));
   }
 
   private showNative(): void {

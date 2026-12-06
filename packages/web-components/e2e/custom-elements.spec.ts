@@ -14,7 +14,7 @@ test("五个框架适配入口都能在独立浏览器上下文完成注册", as
   const server = createServer((request, response) => {
     if (request.url === "/") {
       response.setHeader("content-type", "text/html; charset=utf-8");
-      response.end(`<matt-button id="save">保存</matt-button>`);
+      response.end(`<matt-button id="save"><button type="button">保存</button></matt-button>`);
       return;
     }
     const file = path.join(dist, (request.url ?? "").replace(/^\/+/, ""));
@@ -52,9 +52,13 @@ test("框架适配入口在真实浏览器中注册元素并完成交互", async
     if (request.url === "/") {
       response.setHeader("content-type", "text/html; charset=utf-8");
       response.end(`
+        <matt-accordion id="accordion">
+          <matt-accordion-item value="one"><span slot="trigger">第一项</span><p>第一内容</p></matt-accordion-item>
+          <matt-accordion-item value="two"><span slot="trigger">第二项</span><p>第二内容</p></matt-accordion-item>
+        </matt-accordion>
         <matt-avatar id="avatar" name="Matt Chen"></matt-avatar>
         <matt-meter id="meter" value="65" max="100" label="存储用量"></matt-meter>
-        <matt-button id="save">保存</matt-button>
+        <matt-button id="save"><button type="button">保存</button></matt-button>
         <matt-textarea id="textarea" value="初始"></matt-textarea>
         <matt-slider id="slider" value="30" min="0" max="100" label="音量"></matt-slider>
         <matt-radio-group id="plan" value="pro" label="套餐">
@@ -135,7 +139,16 @@ test("框架适配入口在真实浏览器中注册元素并完成交互", async
   await page.goto(`http://127.0.0.1:${port}/`);
   await page.waitForFunction(() => customElements.get("matt-data-table") !== undefined);
 
-  const avatarFallback = page.locator("#avatar").locator("[part='fallback']");
+  await page.getByRole("button", { name: "第一项" }).click();
+  await expect(page.locator("#accordion matt-accordion-item").first()).toHaveAttribute("open", "");
+  await page.getByRole("button", { name: "第二项" }).click();
+  await expect(page.locator("#accordion matt-accordion-item").nth(1)).toHaveAttribute("open", "");
+  await expect(page.locator("#accordion matt-accordion-item").first()).not.toHaveAttribute(
+    "open",
+    "",
+  );
+
+  const avatarFallback = page.locator("#avatar").locator("[data-fallback]");
   await expect(avatarFallback).toHaveText("MC");
   const meter = page.locator("#meter").locator("[role='meter']");
   await expect(meter).toHaveAttribute("aria-valuenow", "65");
@@ -220,15 +233,15 @@ test("框架适配入口在真实浏览器中注册元素并完成交互", async
   );
   await page.getByRole("searchbox", { name: "搜索表格" }).fill("a");
   await page.getByRole("button", { name: "下一页" }).click();
-  await expect(table.locator("css=tbody tr")).toHaveCount(1);
-  await expect(table.locator("css=tbody tr").first()).toContainText("Bart");
+  await expect(table.locator("css=tbody tr:visible")).toHaveCount(1);
+  await expect(table.locator("css=tbody tr:visible").first()).toContainText("Bart");
 
   const switchElement = page.locator("#switch");
-  await switchElement.click();
+  await switchElement.locator("button").click();
   await expect(switchElement).toHaveAttribute("checked", "");
 
   const toggle = page.locator("#toggle");
-  await toggle.click();
+  await toggle.locator("button").click();
   await expect(toggle).toHaveAttribute("pressed", "");
 
   const collapsible = page.locator("#collapsible");

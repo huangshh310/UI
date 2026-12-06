@@ -1,0 +1,201 @@
+/* matt-tabs 的 SSR 视觉契约：tab/panel 均在 light DOM 中输出，active 态由 attribute 静态选择。 */
+@layer matt-ui.components {
+  matt-tabs {
+    display: flex;
+    width: 100%;
+    flex-direction: column;
+    gap: 0.875rem;
+    color: var(--ui-foreground);
+    font-family: var(--ui-font-sans);
+  }
+
+  matt-tab-list {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    user-select: none;
+  }
+
+  matt-tabs[full-width] matt-tab-list {
+    display: flex;
+    width: 100%;
+  }
+
+  matt-tab {
+    display: inline-flex;
+    min-width: 0;
+  }
+
+  matt-tabs[full-width] matt-tab {
+    flex: 1;
+  }
+
+  matt-tab > button[role="tab"] {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    width: 100%;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    height: 2rem;
+    margin: 0;
+    border: 0;
+    background: transparent;
+    color: var(--ui-muted-foreground);
+    cursor: pointer;
+    font-family: var(--ui-font-sans);
+    font-size: var(--ui-text-xs);
+    font-weight: var(--ui-font-weight-medium);
+    line-height: 1rem;
+    outline: none;
+    padding-inline: 0.875rem;
+    white-space: nowrap;
+    transition:
+      color var(--ui-duration-fast) var(--ui-ease-out),
+      background-color var(--ui-duration-fast) var(--ui-ease-out),
+      box-shadow var(--ui-duration-fast) var(--ui-ease-out);
+  }
+
+  matt-tab > button[role="tab"]:hover {
+    color: var(--ui-foreground);
+  }
+
+  matt-tab > button[role="tab"]:focus-visible {
+    box-shadow: 0 0 0 2px var(--ui-ring);
+  }
+
+  matt-tab > button[role="tab"]:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+    pointer-events: none;
+  }
+
+  matt-tabs[size="sm"] matt-tab > button[role="tab"] {
+    height: 1.75rem;
+    padding-inline: 0.625rem;
+  }
+
+  matt-tabs[size="lg"] matt-tab > button[role="tab"] {
+    height: 2.375rem;
+    padding-inline: 1rem;
+    font-size: var(--ui-text-sm);
+  }
+
+  matt-tabs:not([variant]) matt-tab-list,
+  matt-tabs[variant="pill"] matt-tab-list,
+  matt-tabs[variant="underline"] matt-tab-list {
+    gap: 0.125rem;
+    border: 1px solid color-mix(in oklab, var(--ui-border) 75%, transparent);
+    border-radius: var(--ui-radius-full);
+    background-color: color-mix(in oklab, var(--ui-secondary) 80%, transparent);
+    box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.04);
+    padding: 0.25rem;
+  }
+
+  matt-tabs:not([variant]) matt-tab > button[role="tab"],
+  matt-tabs[variant="pill"] matt-tab > button[role="tab"] {
+    border-radius: var(--ui-radius-full);
+  }
+
+  matt-tabs:not([variant]) matt-tab > button[role="tab"][aria-selected="true"],
+  matt-tabs[variant="pill"] matt-tab > button[role="tab"][aria-selected="true"] {
+    background-color: var(--ui-card);
+    color: var(--ui-foreground);
+    box-shadow:
+      0 1px 3px rgb(0 0 0 / 0.08),
+      0 0.5px 1px rgb(0 0 0 / 0.04),
+      inset 0 0 0 1px color-mix(in oklab, var(--ui-border) 75%, transparent);
+  }
+
+  matt-tabs[variant="line"] matt-tab-list,
+  matt-tabs[variant="underline"] matt-tab-list {
+    display: flex;
+    gap: 1.25rem;
+    border-bottom: 1px solid color-mix(in oklab, var(--ui-border) 80%, transparent);
+  }
+
+  matt-tabs[variant="line"] matt-tab > button[role="tab"],
+  matt-tabs[variant="underline"] matt-tab > button[role="tab"] {
+    height: 2.25rem;
+    border-radius: 0.375rem 0.375rem 0 0;
+    padding-inline: 0.25rem;
+    padding-bottom: 0.625rem;
+  }
+
+  matt-tabs[variant="line"] matt-tab > button[role="tab"][aria-selected="true"],
+  matt-tabs[variant="underline"] matt-tab > button[role="tab"][aria-selected="true"] {
+    color: var(--ui-foreground);
+    box-shadow: inset 0 -2px 0 var(--ui-foreground);
+  }
+
+  matt-tabs[variant="card"] matt-tab-list,
+  matt-tabs[variant="enclosed"] matt-tab-list {
+    gap: 0.25rem;
+    border: 1px solid color-mix(in oklab, var(--ui-border) 80%, transparent);
+    border-radius: var(--ui-radius-xl);
+    padding: 0.25rem;
+  }
+
+  matt-tabs[variant="card"] matt-tab-list {
+    background-color: var(--ui-card);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
+  }
+
+  matt-tabs[variant="enclosed"] matt-tab-list {
+    background-color: color-mix(in oklab, var(--ui-secondary) 60%, transparent);
+    box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.03);
+  }
+
+  matt-tabs[variant="card"] matt-tab > button[role="tab"],
+  matt-tabs[variant="enclosed"] matt-tab > button[role="tab"] {
+    border-radius: var(--ui-radius-lg);
+  }
+
+  matt-tabs[variant="card"] matt-tab > button[role="tab"][aria-selected="true"] {
+    background-color: var(--ui-primary);
+    color: var(--ui-primary-foreground);
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.12);
+  }
+
+  matt-tabs[variant="enclosed"] matt-tab > button[role="tab"][aria-selected="true"] {
+    background-color: var(--ui-background);
+    color: var(--ui-foreground);
+    box-shadow:
+      0 1px 3px rgb(0 0 0 / 0.07),
+      inset 0 0 0 1px color-mix(in oklab, var(--ui-border) 75%, transparent);
+  }
+
+  matt-tab [data-badge] {
+    border-radius: var(--ui-radius-full);
+    background-color: var(--ui-secondary);
+    color: var(--ui-muted-foreground);
+    font-family: ui-monospace, monospace;
+    font-size: 10px;
+    line-height: 1;
+    padding: 0.125rem 0.375rem;
+  }
+
+  matt-tab-panel {
+    display: block;
+    color: var(--ui-foreground);
+    font-size: var(--ui-text-sm);
+    line-height: 1.625;
+    outline: none;
+  }
+
+  matt-tab-panel[hidden] {
+    display: none !important;
+  }
+
+  matt-tab-panel:focus-visible {
+    box-shadow: 0 0 0 2px var(--ui-ring);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    matt-tab > button[role="tab"] {
+      transition: none;
+    }
+  }
+}

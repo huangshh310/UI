@@ -16,7 +16,7 @@ pnpm lint && pnpm format:check && pnpm typecheck && pnpm test && pnpm build
 
 这些约定无法从配置文件中直接看出：
 
-- 相对导入写 `.js` 扩展名（`import { cn } from "./cn.js"`），目标是 `.ts` 或 `.tsx` 时也一样。
+- packages 内的相对导入写 `.js` 扩展名（`import { cn } from "./cn.js"`），目标是 `.ts` 或 `.tsx` 时也一样；`apps/docs` 使用 Next/Turbopack resolver，优先使用 `@/` alias，确需相对导入时跟随该应用现有的 extensionless 写法。
 - 依赖版本只写在 `pnpm-workspace.yaml` 的 `catalog` 中，`package.json` 里写 `catalog:`。新增依赖用 `pnpm add`，它会把版本写进 catalog；依赖已在 catalog 中时，直接在 `package.json` 里加一行 `catalog:` 再 `pnpm install`。
 - 版本交给发布年龄策略选择；安装被策略拦截时停下来询问用户。
 - 依赖带安装脚本时，在 `pnpm-workspace.yaml` 的 `allowBuilds` 中逐个表态并写明理由。

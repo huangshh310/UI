@@ -20,7 +20,7 @@ import {
 } from "@/components/ui/card";
 import { DrawCheckbox } from "@/components/ui/draw-checkbox";
 import { EmptyState } from "@/components/ui/empty-state";
-import { FormRadioGroup, FormRadioItem } from "@/components/ui/form";
+import { FormField, FormRadioGroup, FormRadioItem } from "@/components/ui/form";
 import { Progress, type ProgressTone } from "@/components/ui/progress";
 import { SpringSelect } from "@/components/ui/spring-select";
 import { Tabs } from "@/components/ui/tabs";
@@ -1805,25 +1805,32 @@ const SurfaceRadioControl = (p: SurfaceRendererProps) => {
   const m = extractControlMeta(p.node, p);
   const options = resolveEnumList(p.propertySchema);
   return (
-    <FieldWrapper label={m.label} required={m.required} description={m.description} error={m.error}>
-      <FormRadioGroup
-        aria-label={m.label}
-        value={m.textValue}
-        disabled={m.locked}
-        onValueChange={(val) => p.onValueChange(m.field, val)}
+    <FormField name={m.field} invalid={Boolean(m.error)}>
+      <FieldWrapper
+        label={m.label}
+        required={m.required}
+        description={m.description}
+        error={m.error}
       >
-        {options.map((opt) => (
-          <FormRadioItem
-            key={opt.value}
-            value={opt.value}
-            label={opt.label}
-            description={opt.description}
-            badge={opt.badge}
-            variant="compact"
-          />
-        ))}
-      </FormRadioGroup>
-    </FieldWrapper>
+        <FormRadioGroup
+          aria-label={m.label}
+          value={m.textValue}
+          disabled={m.locked}
+          onValueChange={(val) => p.onValueChange(m.field, val)}
+        >
+          {options.map((opt) => (
+            <FormRadioItem
+              key={opt.value}
+              value={opt.value}
+              label={opt.label}
+              description={opt.description}
+              badge={opt.badge}
+              variant="compact"
+            />
+          ))}
+        </FormRadioGroup>
+      </FieldWrapper>
+    </FormField>
   );
 };
 

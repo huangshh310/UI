@@ -1,0 +1,201 @@
+/* matt-data-table 的 SSR 视觉契约：toolbar、原生 table 与分页都在 light DOM 中输出。 */
+@layer matt-ui.components {
+  matt-data-table {
+    display: block;
+    width: 100%;
+    overflow: hidden;
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius-xl);
+    background-color: var(--ui-card);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
+    color: var(--ui-card-foreground, var(--ui-foreground));
+    font-family: var(--ui-font-sans);
+  }
+
+  matt-data-table [data-toolbar] {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    min-height: 3.25rem;
+    border-bottom: 1px solid color-mix(in oklab, var(--ui-border) 75%, transparent);
+    padding: 0.625rem 1rem;
+  }
+
+  matt-data-table [data-toolbar]:empty,
+  matt-data-table [data-toolbar]:has([data-search][hidden]) {
+    display: none;
+  }
+
+  matt-data-table [data-search] {
+    width: min(15rem, 100%);
+    min-height: 2.125rem;
+    border: 1px solid var(--ui-input);
+    border-radius: var(--ui-radius-lg);
+    background-color: var(--ui-background);
+    color: var(--ui-foreground);
+    font-family: var(--ui-font-sans);
+    font-size: var(--ui-text-sm);
+    outline: none;
+    padding: 0 0.625rem;
+  }
+
+  matt-data-table [data-search]::placeholder {
+    color: var(--ui-muted-foreground);
+  }
+
+  matt-data-table [data-search]:focus-visible {
+    border-color: var(--ui-ring);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ui-ring) 22%, transparent);
+  }
+
+  matt-data-table [data-table-container] {
+    width: 100%;
+    overflow-x: auto;
+    outline: none;
+  }
+
+  matt-data-table table[data-table] {
+    width: 100%;
+    border-collapse: collapse;
+    color: var(--ui-foreground);
+    font-size: 0.8125rem;
+    line-height: 1.25rem;
+  }
+
+  matt-data-table thead {
+    background-color: color-mix(in oklab, var(--ui-muted) 55%, transparent);
+  }
+
+  matt-data-table th {
+    height: 2.5rem;
+    color: var(--ui-muted-foreground);
+    font-size: var(--ui-text-xs);
+    font-weight: var(--ui-font-weight-medium);
+    padding: 0;
+    text-align: start;
+    white-space: nowrap;
+  }
+
+  matt-data-table th:first-child,
+  matt-data-table td:first-child {
+    padding-left: 1.25rem;
+  }
+
+  matt-data-table th:last-child,
+  matt-data-table td:last-child {
+    padding-right: 1.25rem;
+  }
+
+  matt-data-table th[data-column],
+  matt-data-table td {
+    padding-inline: 1rem;
+  }
+
+  matt-data-table th button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    font: inherit;
+    padding: 0.625rem 1rem;
+    text-align: inherit;
+  }
+
+  matt-data-table th button:hover {
+    color: var(--ui-foreground);
+  }
+
+  matt-data-table th button:focus-visible {
+    outline: 2px solid var(--ui-ring);
+    outline-offset: -2px;
+  }
+
+  matt-data-table th[aria-sort="ascending"] button::after {
+    content: "↑";
+    font-size: 0.6875rem;
+  }
+
+  matt-data-table th[aria-sort="descending"] button::after {
+    content: "↓";
+    font-size: 0.6875rem;
+  }
+
+  matt-data-table td {
+    height: 2.875rem;
+    border-top: 1px solid color-mix(in oklab, var(--ui-border) 70%, transparent);
+    color: var(--ui-foreground);
+    padding-block: 0.75rem;
+  }
+
+  matt-data-table [data-align="right"],
+  matt-data-table [data-align="right"] button {
+    text-align: end;
+    justify-content: flex-end;
+  }
+
+  matt-data-table [data-align="center"],
+  matt-data-table [data-align="center"] button {
+    text-align: center;
+    justify-content: center;
+  }
+
+  matt-data-table tr[hidden] {
+    display: none !important;
+  }
+
+  matt-data-table tr[aria-selected="true"] td {
+    background-color: color-mix(in oklab, var(--ui-accent) 48%, transparent);
+  }
+
+  matt-data-table input[type="checkbox"] {
+    width: 1rem;
+    height: 1rem;
+    margin: 0;
+    accent-color: var(--ui-primary);
+    vertical-align: middle;
+  }
+
+  matt-data-table [data-pagination] {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.625rem;
+    min-height: 3rem;
+    border-top: 1px solid color-mix(in oklab, var(--ui-border) 75%, transparent);
+    color: var(--ui-muted-foreground);
+    font-size: var(--ui-text-xs);
+    padding: 0.625rem 1rem;
+  }
+
+  matt-data-table [data-pagination] button {
+    min-height: 1.875rem;
+    border: 1px solid var(--ui-input);
+    border-radius: 0.4375rem;
+    background-color: var(--ui-card);
+    color: var(--ui-foreground);
+    cursor: pointer;
+    font-family: var(--ui-font-sans);
+    font-size: var(--ui-text-xs);
+    padding: 0 0.625rem;
+  }
+
+  matt-data-table [data-pagination] button:hover:not(:disabled) {
+    background-color: var(--ui-accent);
+  }
+
+  matt-data-table [data-pagination] button:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+  }
+
+  :where(.dark, [data-theme="dark"]) matt-data-table {
+    border-color: rgb(255 255 255 / 0.1);
+    box-shadow: 0 12px 30px -10px rgb(0 0 0 / 0.45);
+  }
+}

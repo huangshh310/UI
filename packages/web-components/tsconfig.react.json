@@ -4,5 +4,5 @@
   "compilerOptions": {
     "jsx": "react-jsx"
   },
-  "include": ["type-fixtures/react.tsx"]
+  "include": ["type-fixtures/react.tsx", "type-fixtures/react-overlays.tsx"]
 }

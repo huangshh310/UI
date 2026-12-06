@@ -1,52 +1,39 @@
 /**
- * matt-select：跨框架单选选择器。
- * light DOM option 只作为数据层；触发器、listbox、键盘导航与选中状态由 Shadow DOM 统一实现。
+ * matt-select：SSR-first 跨框架单选选择器。
+ * trigger、listbox 与原始 matt-option 都由 light DOM 承载；升级后只接管状态、键盘导航与定位。
  */
 import { OverlayController } from "../utils/overlay-controller.js";
+import { PopupPositioner } from "../utils/popup-positioner.js";
 import { ListNavigator } from "../utils/list-navigation.js";
 import { readSelectOptions, type SelectOptionData } from "./select-options.js";
 
-const styles = `
-  :host { color: var(--matt-foreground,#171717); display: inline-block; font-family: var(--matt-font-sans,system-ui,sans-serif); min-inline-size: 180px; }
-  [part='trigger'] { align-items: center; background: var(--matt-background,#fff); border: 1px solid var(--matt-border,#d4d4d4); border-radius: 8px; box-sizing: border-box; color: inherit; cursor: pointer; display: flex; font: inherit; inline-size: 100%; justify-content: space-between; min-height: 38px; padding: 0 11px; }
-  [part='trigger']:focus-visible { border-color: var(--matt-ring,#4f46e5); box-shadow: 0 0 0 3px color-mix(in srgb,var(--matt-ring,#4f46e5) 24%,transparent); outline: none; }
-  [part='trigger']:disabled { cursor: not-allowed; opacity: .5; }
-  [part='popup'] { background: var(--matt-background,#fff); border: 1px solid var(--matt-border,#d4d4d4); border-radius: 10px; box-shadow: 0 14px 40px rgb(0 0 0 / .16); box-sizing: border-box; max-height: 240px; min-inline-size: 180px; overflow: auto; padding: 5px; position: fixed; z-index: 1000; }
-  [part='popup'][hidden] { display: none; }
-  [part='option'] { border-radius: 7px; cursor: default; padding: 8px 9px; }
-  [part='option'][data-active='true'] { background: var(--matt-accent,#f5f5f5); }
-  [part='option'][aria-selected='true'] { font-weight: 620; }
-  [part='option'][aria-disabled='true'] { opacity: .45; }
-  .placeholder { color: var(--matt-muted-foreground,#737373); }
-`;
+let nextSelectId = 0;
 
 export class MattSelect extends HTMLElement {
   static observedAttributes = ["disabled", "label", "open", "placeholder", "value"];
   private trigger?: HTMLButtonElement;
-  private valueText?: HTMLSpanElement;
   private popup?: HTMLElement;
   private options: SelectOptionData[] = [];
+  private observer?: MutationObserver;
+  private syncQueued = false;
+  private wasOpen = false;
+  private readonly overlay = new OverlayController(this, () => this.close(true));
+  private readonly positioner = new PopupPositioner(() => this.positionPopup());
   private readonly navigator = new ListNavigator(
     () => this.options,
     (index) => {
       this.syncActiveOption(index);
-      this.focusActiveOption(index);
+      if (this.hasAttribute("open")) this.focusActiveOption(index);
     },
   );
-  private observer?: MutationObserver;
-  private syncQueued = false;
-  private readonly overlay = new OverlayController(this, () => this.close(true));
-
-  constructor() {
-    super();
-    this.attachShadow({ mode: "open" });
-  }
 
   connectedCallback(): void {
-    this.render();
+    this.migrateLegacyMarkup();
+    this.adoptParts();
     this.observer ??= new MutationObserver(() => this.scheduleSync());
     this.observer.observe(this, {
       attributes: true,
+      attributeFilter: ["value", "disabled"],
       childList: true,
       subtree: true,
       characterData: true,
@@ -57,10 +44,12 @@ export class MattSelect extends HTMLElement {
   disconnectedCallback(): void {
     this.observer?.disconnect();
     this.overlay.stop();
+    this.positioner.stop();
   }
 
   attributeChangedCallback(): void {
-    this.scheduleSync();
+    if (this.trigger && this.popup) this.sync();
+    else this.scheduleSync();
   }
 
   get value(): string {
@@ -71,30 +60,66 @@ export class MattSelect extends HTMLElement {
     this.setAttribute("value", value);
   }
 
-  private render(): void {
-    if (!this.shadowRoot || this.trigger) return;
-    this.shadowRoot.innerHTML = `
-      <style>${styles}</style>
-      <button part="trigger" type="button" aria-haspopup="listbox" aria-expanded="false">
-        <span data-part="value"></span><span aria-hidden="true">⌄</span>
-      </button>
-      <div part="popup" role="listbox" hidden></div>
-    `;
-    const trigger = this.shadowRoot.querySelector('[part="trigger"]') as HTMLButtonElement | null;
-    const popup = this.shadowRoot.querySelector('[part="popup"]') as HTMLElement | null;
-    if (!trigger || !popup) return;
-    this.trigger = trigger;
-    this.valueText = this.shadowRoot.querySelector('[data-part="value"]') ?? undefined;
-    this.popup = popup;
-    trigger.addEventListener("click", () => this.setOpen(!this.hasAttribute("open")));
-    trigger.addEventListener("keydown", (event) => {
-      if (event.key === "ArrowDown") {
+  /** 兼容 Shadow DOM 时代的裸 option 数据节点；新公开契约使用 data-trigger/data-popup。 */
+  private migrateLegacyMarkup(): void {
+    if (this.querySelector(":scope > [data-popup]")) return;
+    const trigger = document.createElement("button");
+    trigger.type = "button";
+    trigger.dataset.trigger = "";
+    const valueText = document.createElement("span");
+    valueText.dataset.value = "";
+    const icon = document.createElement("span");
+    icon.dataset.icon = "";
+    icon.setAttribute("aria-hidden", "true");
+    icon.textContent = "⌄";
+    trigger.append(valueText, icon);
+
+    const popup = document.createElement("div");
+    popup.dataset.popup = "";
+    for (const option of Array.from(this.querySelectorAll(":scope > matt-option"))) {
+      popup.append(option);
+    }
+    this.replaceChildren(trigger, popup);
+  }
+
+  private adoptParts(): void {
+    const trigger = this.querySelector(":scope > [data-trigger]");
+    const popup = this.querySelector(":scope > [data-popup]");
+    if (!(trigger instanceof HTMLButtonElement) || !(popup instanceof HTMLElement)) return;
+    if (this.trigger !== trigger) {
+      this.trigger = trigger;
+      trigger.type = "button";
+      trigger.addEventListener("click", () => this.setOpen(!this.hasAttribute("open")));
+      trigger.addEventListener("keydown", (event) => {
+        if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
         event.preventDefault();
         this.setOpen(true);
-      }
+      });
+    }
+    if (this.popup !== popup) {
+      this.popup = popup;
+      popup.addEventListener("click", (event) => this.handleOptionClick(event));
+      popup.addEventListener("keydown", (event) => this.handlePopupKeydown(event));
+    }
+    this.ensureSemantics();
+  }
+
+  private ensureSemantics(): void {
+    if (!this.trigger || !this.popup) return;
+    if (!this.popup.id) this.popup.id = `matt-select-listbox-${++nextSelectId}`;
+    this.trigger.setAttribute("aria-haspopup", "listbox");
+    this.trigger.setAttribute("aria-controls", this.popup.id);
+    this.popup.setAttribute("role", "listbox");
+    this.optionElements().forEach((option) => {
+      option.setAttribute("role", "option");
+      option.tabIndex = -1;
     });
-    popup.addEventListener("click", (event) => this.handleOptionClick(event));
-    popup.addEventListener("keydown", (event) => this.handlePopupKeydown(event));
+  }
+
+  private optionElements(): HTMLElement[] {
+    return [...(this.popup?.querySelectorAll("matt-option") ?? [])].filter(
+      (option): option is HTMLElement => option instanceof HTMLElement,
+    );
   }
 
   private scheduleSync(): void {
@@ -108,46 +133,53 @@ export class MattSelect extends HTMLElement {
 
   private sync(): void {
     if (!this.trigger || !this.popup) return;
-    this.options = readSelectOptions(this);
+    this.options = readSelectOptions(this.popup);
     const open = this.hasAttribute("open");
     this.trigger.disabled = this.hasAttribute("disabled");
     this.trigger.setAttribute("aria-expanded", open ? "true" : "false");
     this.trigger.setAttribute("aria-label", this.getAttribute("label") ?? "选择");
     this.popup.setAttribute("aria-label", this.getAttribute("label") ?? "选项");
     this.popup.hidden = !open;
-    this.renderValue();
-    this.renderOptions();
+    this.syncValue();
+    this.syncOptions();
+    this.syncOpenState(open);
+  }
+
+  private syncOpenState(open: boolean): void {
+    if (open && !this.wasOpen) this.prepareActiveOption();
+    else if (open) this.navigator.ensure();
     if (open) {
-      this.ensureActiveOption();
       this.overlay.start();
+      this.positioner.start();
       this.positionPopup();
     } else {
       this.overlay.stop();
+      this.positioner.stop();
     }
+    this.wasOpen = open;
   }
 
-  private renderValue(): void {
-    if (!this.valueText) return;
+  private syncValue(): void {
+    if (!this.trigger) return;
+    let valueText = this.trigger.querySelector("[data-value]") as HTMLElement | null;
+    if (!valueText) {
+      valueText = document.createElement("span");
+      valueText.dataset.value = "";
+      this.trigger.prepend(valueText);
+    }
     const selected = this.options.find((option) => option.value === this.value);
-    this.valueText.textContent = selected?.label ?? this.getAttribute("placeholder") ?? "选择…";
-    this.valueText.classList.toggle("placeholder", !selected);
+    const text = selected?.label ?? this.getAttribute("placeholder") ?? "选择…";
+    if (valueText.textContent !== text) valueText.textContent = text;
+    const placeholder = selected ? "false" : "true";
+    if (valueText.dataset.placeholder !== placeholder) valueText.dataset.placeholder = placeholder;
   }
 
-  private renderOptions(): void {
-    if (!this.popup) return;
-    this.popup.textContent = "";
-    this.options.forEach((option, index) => {
-      const item = document.createElement("div");
-      item.dataset.value = option.value;
-      item.dataset.index = String(index);
-      item.dataset.active = index === this.navigator.activeIndex ? "true" : "false";
-      item.setAttribute("part", "option");
-      item.setAttribute("role", "option");
-      item.setAttribute("aria-selected", option.value === this.value ? "true" : "false");
-      item.setAttribute("aria-disabled", option.disabled ? "true" : "false");
-      item.tabIndex = -1;
-      item.textContent = option.label;
-      this.popup?.append(item);
+  private syncOptions(): void {
+    this.optionElements().forEach((element, index) => {
+      const option = this.options[index];
+      element.setAttribute("aria-selected", option?.value === this.value ? "true" : "false");
+      element.setAttribute("aria-disabled", option?.disabled ? "true" : "false");
+      element.dataset.index = String(index);
     });
   }
 
@@ -155,7 +187,6 @@ export class MattSelect extends HTMLElement {
     if (this.hasAttribute("disabled") || open === this.hasAttribute("open")) return;
     if (open) this.setAttribute("open", "");
     else this.removeAttribute("open");
-    if (open) this.prepareActiveOption();
   }
 
   private close(focusTrigger = false): void {
@@ -171,25 +202,20 @@ export class MattSelect extends HTMLElement {
     this.navigator.reset(selected);
   }
 
-  private ensureActiveOption(): void {
-    this.navigator.ensure();
-  }
-
   private syncActiveOption(index = this.navigator.activeIndex): void {
-    this.popup?.querySelectorAll("[data-index]").forEach((item) => {
-      const element = item as HTMLElement;
-      element.dataset.active = element.dataset.index === String(index) ? "true" : "false";
+    this.optionElements().forEach((element, optionIndex) => {
+      element.dataset.active = optionIndex === index ? "true" : "false";
     });
   }
 
   private focusActiveOption(index = this.navigator.activeIndex): void {
-    (this.popup?.querySelector(`[data-index="${index}"]`) as HTMLElement | null)?.focus();
+    this.optionElements()[index]?.focus();
   }
 
   private handleOptionClick(event: MouseEvent): void {
-    const item = (event.target as HTMLElement).closest("[data-value]") as HTMLElement | null;
-    if (!item) return;
-    this.selectIndex(Number(item.dataset.index));
+    const item = (event.target as HTMLElement).closest("matt-option") as HTMLElement | null;
+    const index = item ? this.optionElements().indexOf(item) : -1;
+    if (index >= 0) this.selectIndex(index);
   }
 
   private handlePopupKeydown(event: KeyboardEvent): void {
@@ -212,14 +238,8 @@ export class MattSelect extends HTMLElement {
     if (!option || option.disabled) return;
     if (this.value !== option.value) {
       this.value = option.value;
-      this.renderValue();
-      this.renderOptions();
       this.dispatchEvent(
-        new CustomEvent("change", {
-          bubbles: true,
-          composed: true,
-          detail: { value: option.value },
-        }),
+        new CustomEvent("change", { bubbles: true, detail: { value: option.value } }),
       );
     }
     this.close(true);

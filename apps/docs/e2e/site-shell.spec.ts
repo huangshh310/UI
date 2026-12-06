@@ -47,17 +47,17 @@ test.describe("窄屏", () => {
       expect((await link.boundingBox())!.height).toBeLessThan(40);
     }
 
-    const tablist = page.getByRole("tablist", { name: "组件分类" });
-    expect((await tablist.boundingBox())!.height).toBeLessThanOrEqual(44);
-    for (const tab of await tablist.getByRole("tab").all()) {
-      expect((await tab.boundingBox())!.height).toBeLessThan(40);
+    const categoryNav = page.getByRole("navigation", { name: "组件分类" });
+    expect((await categoryNav.boundingBox())!.height).toBeLessThanOrEqual(44);
+    for (const link of await categoryNav.getByRole("link").all()) {
+      expect((await link.boundingBox())!.height).toBeLessThan(40);
     }
 
     // 窄屏下分类胶囊溢出时展示向右滚动按钮，点击后可向右滚动
     const nextButton = page.getByRole("button", { name: "向右滚动分类" });
     await expect(nextButton).toBeVisible();
     await nextButton.click();
-    await expect.poll(() => tablist.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+    await expect.poll(() => categoryNav.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
 
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
@@ -70,11 +70,11 @@ test.describe("中等宽度屏幕", () => {
 
   test("目录分类胶囊保持单行且不折行挤压", async ({ page }) => {
     await page.goto("/components");
-    const tablist = page.getByRole("tablist", { name: "组件分类" });
+    const categoryNav = page.getByRole("navigation", { name: "组件分类" });
 
-    expect((await tablist.boundingBox())!.height).toBeLessThanOrEqual(44);
-    for (const tab of await tablist.getByRole("tab").all()) {
-      expect((await tab.boundingBox())!.height).toBeLessThan(40);
+    expect((await categoryNav.boundingBox())!.height).toBeLessThanOrEqual(44);
+    for (const link of await categoryNav.getByRole("link").all()) {
+      expect((await link.boundingBox())!.height).toBeLessThan(40);
     }
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),

@@ -1,0 +1,282 @@
+/*
+ * matt-accordion 的 SSR 视觉契约。
+ * 复合结构全部在 light DOM 中由服务端输出；CSS 只依赖 host attribute 与 data-* 语义槽位。
+ * 视觉取值对应 canonical React Accordion 的 default/card/separated 变体。
+ */
+@layer matt-ui.components {
+  matt-accordion {
+    box-sizing: border-box;
+    display: flex;
+    width: 100%;
+    flex-direction: column;
+    color: var(--ui-foreground);
+    font-family: var(--ui-font-sans);
+  }
+
+  matt-accordion *,
+  matt-accordion *::before,
+  matt-accordion *::after {
+    box-sizing: border-box;
+  }
+
+  matt-accordion:not([variant]),
+  matt-accordion[variant="default"],
+  matt-accordion[variant="divided"] {
+    border-block: 1px solid color-mix(in oklab, var(--ui-border) 80%, transparent);
+  }
+
+  matt-accordion:not([variant]) > matt-accordion-item + matt-accordion-item,
+  matt-accordion[variant="default"] > matt-accordion-item + matt-accordion-item,
+  matt-accordion[variant="divided"] > matt-accordion-item + matt-accordion-item,
+  matt-accordion[variant="card"] > matt-accordion-item + matt-accordion-item,
+  matt-accordion[variant="boxed"] > matt-accordion-item + matt-accordion-item {
+    border-top: 1px solid color-mix(in oklab, var(--ui-border) 80%, transparent);
+  }
+
+  matt-accordion[variant="card"],
+  matt-accordion[variant="boxed"] {
+    overflow: hidden;
+    border: 1px solid color-mix(in oklab, var(--ui-border) 80%, transparent);
+    border-radius: var(--ui-radius-2xl);
+    background-color: var(--ui-card);
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.04);
+  }
+
+  matt-accordion[variant="separated"] {
+    gap: 0.625rem;
+  }
+
+  matt-accordion[variant="separated"] > matt-accordion-item {
+    overflow: hidden;
+    border: 1px solid color-mix(in oklab, var(--ui-border) 80%, transparent);
+    border-radius: var(--ui-radius-xl);
+    background-color: var(--ui-card);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.03);
+    transition:
+      border-color var(--ui-duration-fast) var(--ui-ease-out),
+      background-color var(--ui-duration-fast) var(--ui-ease-out);
+  }
+
+  matt-accordion[variant="separated"] > matt-accordion-item:hover {
+    border-color: color-mix(in oklab, var(--ui-foreground) 20%, transparent);
+  }
+
+  matt-accordion[variant="separated"] > matt-accordion-item[open] {
+    border-color: color-mix(in oklab, var(--ui-foreground) 25%, transparent);
+  }
+
+  matt-accordion-item {
+    display: block;
+    min-width: 0;
+    transition: background-color var(--ui-duration-fast) var(--ui-ease-out);
+  }
+
+  matt-accordion[variant="card"] > matt-accordion-item[open],
+  matt-accordion[variant="boxed"] > matt-accordion-item[open] {
+    background-color: color-mix(in oklab, var(--ui-secondary) 25%, transparent);
+  }
+
+  matt-accordion-item > [data-trigger] {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin: 0;
+    border: 0;
+    background: transparent;
+    color: var(--ui-foreground);
+    cursor: pointer;
+    font-family: var(--ui-font-sans);
+    font-size: var(--ui-text-sm);
+    font-weight: var(--ui-font-weight-medium);
+    line-height: 1.25rem;
+    outline: none;
+    padding: 0.875rem 0.25rem;
+    text-align: left;
+    transition:
+      color var(--ui-duration-fast) var(--ui-ease-out),
+      background-color var(--ui-duration-fast) var(--ui-ease-out);
+  }
+
+  matt-accordion[variant="card"] matt-accordion-item > [data-trigger],
+  matt-accordion[variant="boxed"] matt-accordion-item > [data-trigger] {
+    padding-inline: 1.25rem;
+  }
+
+  matt-accordion[variant="separated"] matt-accordion-item > [data-trigger] {
+    padding-inline: 1rem;
+  }
+
+  matt-accordion[variant="card"] matt-accordion-item > [data-trigger]:hover,
+  matt-accordion[variant="boxed"] matt-accordion-item > [data-trigger]:hover,
+  matt-accordion[variant="separated"] matt-accordion-item > [data-trigger]:hover {
+    background-color: color-mix(in oklab, var(--ui-secondary) 35%, transparent);
+  }
+
+  matt-accordion-item > [data-trigger]:hover {
+    color: color-mix(in oklab, var(--ui-foreground) 85%, transparent);
+  }
+
+  matt-accordion-item > [data-trigger]:focus-visible {
+    box-shadow: inset 0 0 0 2px var(--ui-ring);
+  }
+
+  matt-accordion-item > [data-trigger]:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+    pointer-events: none;
+  }
+
+  matt-accordion-item [data-label] {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  matt-accordion-item [data-text] {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 0.125rem;
+  }
+
+  matt-accordion-item [data-heading] {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  matt-accordion-item [data-title] {
+    overflow: hidden;
+    min-width: 0;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  matt-accordion-item [data-subtitle] {
+    color: var(--ui-muted-foreground);
+    font-size: var(--ui-text-xs);
+    font-weight: 400;
+    line-height: 1rem;
+    white-space: normal;
+  }
+
+  matt-accordion-item [data-badge] {
+    flex-shrink: 0;
+    border-radius: var(--ui-radius-full);
+    background-color: var(--ui-secondary);
+    color: var(--ui-muted-foreground);
+    font-family: ui-monospace, monospace;
+    font-size: 10px;
+    line-height: 1;
+    padding: 0.125rem 0.375rem;
+  }
+
+  matt-accordion-item [data-icon] {
+    display: flex;
+    width: 1.75rem;
+    height: 1.75rem;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid color-mix(in oklab, var(--ui-border) 75%, transparent);
+    border-radius: var(--ui-radius-lg);
+    background-color: color-mix(in oklab, var(--ui-secondary) 60%, transparent);
+    color: var(--ui-foreground);
+  }
+
+  /* chevron 使用与 lucide ChevronDown 相同的几何路径；currentColor 通过 mask alpha 着色 */
+  matt-accordion-item > [data-trigger]::after {
+    content: "";
+    width: 1rem;
+    height: 1rem;
+    flex-shrink: 0;
+    background-color: var(--ui-muted-foreground);
+    --matt-accordion-chevron: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='m6%209%206%206%206-6'/%3E%3C/svg%3E");
+    -webkit-mask-image: var(--matt-accordion-chevron);
+    mask-image: var(--matt-accordion-chevron);
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-position: center;
+    mask-position: center;
+    -webkit-mask-size: contain;
+    mask-size: contain;
+    transition:
+      transform var(--ui-duration-fast) var(--ui-ease-out),
+      background-color var(--ui-duration-fast) var(--ui-ease-out);
+  }
+
+  matt-accordion-item > [data-trigger]:hover::after {
+    background-color: var(--ui-foreground);
+  }
+
+  matt-accordion-item[open] > [data-trigger]::after {
+    transform: rotate(180deg);
+  }
+
+  /* plus 关闭态是加号；open 态隐藏竖线成为减号，与 canonical plus 指示器的最终状态一致 */
+  matt-accordion[indicator="plus"] matt-accordion-item > [data-trigger]::after {
+    width: 0.75rem;
+    height: 0.75rem;
+    --matt-accordion-plus: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2012%2012'%3E%3Cpath%20d='M0%205.25h12v1.5H0z'/%3E%3Cpath%20class='vertical'%20d='M5.25%200h1.5v12h-1.5z'/%3E%3C/svg%3E");
+    -webkit-mask-image: var(--matt-accordion-plus);
+    mask-image: var(--matt-accordion-plus);
+    transform: none;
+  }
+
+  matt-accordion[indicator="plus"] matt-accordion-item[open] > [data-trigger]::after {
+    --matt-accordion-minus: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2012%2012'%3E%3Cpath%20d='M0%205.25h12v1.5H0z'/%3E%3C/svg%3E");
+    -webkit-mask-image: var(--matt-accordion-minus);
+    mask-image: var(--matt-accordion-minus);
+  }
+
+  matt-accordion-item > [data-panel] {
+    overflow: hidden;
+  }
+
+  matt-accordion-item > [data-panel][hidden] {
+    display: none !important;
+  }
+
+  matt-accordion-item [data-panel-body] {
+    color: var(--ui-muted-foreground);
+    font-size: var(--ui-text-xs);
+    line-height: 1.625;
+    padding: 0 0.25rem 1rem;
+  }
+
+  matt-accordion[variant="card"] matt-accordion-item [data-panel-body],
+  matt-accordion[variant="boxed"] matt-accordion-item [data-panel-body] {
+    padding-inline: 1.25rem;
+  }
+
+  matt-accordion[variant="separated"] matt-accordion-item [data-panel-body] {
+    padding-inline: 1rem;
+  }
+
+  :where(.dark, [data-theme="dark"]) matt-accordion:not([variant]),
+  :where(.dark, [data-theme="dark"]) matt-accordion[variant="default"],
+  :where(.dark, [data-theme="dark"]) matt-accordion[variant="divided"],
+  :where(.dark, [data-theme="dark"]) matt-accordion[variant="card"],
+  :where(.dark, [data-theme="dark"]) matt-accordion[variant="boxed"],
+  :where(.dark, [data-theme="dark"]) matt-accordion[variant="separated"] > matt-accordion-item {
+    border-color: rgb(255 255 255 / 0.12);
+  }
+
+  :where(.dark, [data-theme="dark"]) matt-accordion[variant="card"] > matt-accordion-item[open],
+  :where(.dark, [data-theme="dark"]) matt-accordion[variant="boxed"] > matt-accordion-item[open] {
+    background-color: rgb(255 255 255 / 0.02);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    matt-accordion-item,
+    matt-accordion-item > [data-trigger],
+    matt-accordion-item > [data-trigger]::after {
+      transition: none;
+    }
+  }
+}

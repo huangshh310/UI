@@ -25,7 +25,18 @@ matt-ui 的跨框架 Web Components 内核。当前第一批包含：
 
 ```ts
 import "@matt-ui/web-components";
+import "@matt-ui/web-components/styles.css";
 ```
+
+完整 SSR 契约要求组件语义结构直接出现在 light DOM 中。以 Button 为例：
+
+```html
+<matt-button variant="primary">
+  <button type="button">保存</button>
+</matt-button>
+```
+
+自定义元素升级后会接管这个原生 button，而不是重建它；因此服务端 HTML 在 JavaScript 运行前已经具备语义与最终视觉。
 
 ## 框架接入
 
@@ -39,7 +50,7 @@ import "@matt-ui/web-components/react";
 export function SaveButton() {
   return (
     <matt-button variant="secondary" onClick={() => console.log("save")}>
-      保存
+      <button type="button">保存</button>
     </matt-button>
   );
 }
@@ -66,7 +77,7 @@ vue({
 });
 ```
 
-模板中直接使用 `<matt-button @click="save">保存</matt-button>`。
+模板中使用同一 SSR 结构：`<matt-button @click="save"><button type="button">保存</button></matt-button>`。
 
 ### Svelte
 
@@ -83,7 +94,11 @@ import "@matt-ui/web-components/svelte";
 import "@matt-ui/web-components/solid";
 
 export function SaveButton() {
-  return <matt-button variant="secondary">保存</matt-button>;
+  return (
+    <matt-button variant="secondary">
+      <button type="button">保存</button>
+    </matt-button>
+  );
 }
 ```
 
@@ -96,7 +111,7 @@ import { CUSTOM_ELEMENTS_SCHEMA, Component } from "@angular/core";
 import "@matt-ui/web-components/angular";
 
 @Component({
-  template: `<matt-button (click)="save()">保存</matt-button>`,
+  template: `<matt-button (click)="save()"><button type="button">保存</button></matt-button>`,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class SaveButtonComponent {
@@ -110,8 +125,8 @@ export class SaveButtonComponent {
 
 ## 状态与事件约定
 
-布尔状态使用同名 attribute/property，例如 `disabled`、`checked`、`loading`。表单类元素的值使用 `value` 或 `checked`；变更事件向外派发 `input` / `change`。视觉变量以 `--matt-*` 暴露，宿主应用可以覆盖主题。
+布尔状态使用同名 attribute/property，例如 `disabled`、`checked`、`loading`。表单类元素的值使用 `value` 或 `checked`；变更事件向外派发 `input` / `change`。视觉样式随 `@matt-ui/web-components/styles.css` 分发，并消费宿主应用已有的 `--ui-*` Token。
 
 ## 当前边界
 
-当前内核已覆盖独立控制件、组合控件、浮层、选择器与数据表格的基础行为，但不是 React 组件库的一比一迁移。虚拟滚动、列宽调整、复杂单元格渲染、服务侧排序/分页等高级数据场景仍由 React 高层组件承载；跨框架内核只沉淀可明确复用的交互语义。
+当前内核已覆盖独立控制件、组合控件、浮层、选择器与数据表格的基础行为。Button 已按 SSR-first light DOM parity 契约迁移；其余组件仍是过渡行为内核，不是 React 组件库的一比一迁移。虚拟滚动、列宽调整、复杂单元格渲染、服务侧排序/分页等高级数据场景仍由 React 高层组件承载；跨框架内核只沉淀可明确复用的交互语义。

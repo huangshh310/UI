@@ -1,54 +1,80 @@
 /**
- * matt-popover：跨框架非模态浮层。
- * 负责触发开关、简单锚定、外部点击关闭与 Escape 关闭；复杂碰撞翻转仍由后续定位层扩展。
+ * matt-popover：SSR-first 跨框架非模态浮层。
+ * trigger/popup 可由服务端直接渲染；升级后只接管定位、开关、外部点击与 Escape。
  */
 import { OverlayController } from "../utils/overlay-controller.js";
+import { PopupPositioner } from "../utils/popup-positioner.js";
 
-const styles = `
-  :host { color: var(--matt-foreground,#171717); display: inline-block; font-family: var(--matt-font-sans,system-ui,sans-serif); }
-  [part='trigger'] { display: inline-block; }
-  [part='popup'] { background: var(--matt-background,#fff); border: 1px solid var(--matt-border,#d4d4d4); border-radius: 10px; box-shadow: 0 14px 40px rgb(0 0 0 / 0.16); min-inline-size: 160px; padding: 6px; position: fixed; z-index: 1000; }
-  [part='popup'][hidden] { display: none; }
-`;
+let nextId = 0;
 
 export class MattPopover extends HTMLElement {
   static observedAttributes = ["label", "open"];
-  private triggerRegion?: HTMLElement;
+  private trigger?: HTMLButtonElement;
   private popup?: HTMLElement;
   private readonly overlay = new OverlayController(this, () => this.setOpen(false, true));
-  private positioningActive = false;
-
-  constructor() {
-    super();
-    this.attachShadow({ mode: "open" });
-  }
+  private readonly positioner = new PopupPositioner(() => this.positionPopup());
 
   connectedCallback(): void {
-    this.render();
+    this.migrateLegacyMarkup();
+    this.adoptParts();
     this.sync();
   }
 
   disconnectedCallback(): void {
     this.overlay.stop();
-    this.stopPositioningListeners();
+    this.positioner.stop();
   }
 
   attributeChangedCallback(): void {
     this.sync();
   }
 
-  private render(): void {
-    if (!this.shadowRoot || this.popup) return;
-    this.shadowRoot.innerHTML = `
-      <style>${styles}</style>
-      <span part="trigger"><slot name="trigger"></slot></span>
-      <div part="popup" role="dialog" hidden><slot></slot></div>
-    `;
-    this.triggerRegion = this.shadowRoot.querySelector('[part="trigger"]') ?? undefined;
-    this.popup = this.shadowRoot.querySelector('[part="popup"]') ?? undefined;
-    this.triggerRegion?.addEventListener("click", () =>
-      this.setOpen(!this.hasAttribute("open"), true),
-    );
+  /** 兼容 Shadow DOM 时代的 trigger slot；新公开契约使用 data-trigger/data-popup */
+  private migrateLegacyMarkup(): void {
+    if (this.querySelector(":scope > [data-trigger]")) return;
+    const legacyTrigger = this.querySelector(":scope > [slot='trigger']");
+    if (!legacyTrigger && this.childElementCount === 0) return;
+
+    const trigger =
+      legacyTrigger instanceof HTMLButtonElement
+        ? legacyTrigger
+        : (() => {
+            const created = document.createElement("button");
+            created.type = "button";
+            if (legacyTrigger) created.append(...legacyTrigger.childNodes);
+            return created;
+          })();
+    trigger.type = "button";
+    trigger.dataset.trigger = "";
+    trigger.removeAttribute("slot");
+
+    const popup = document.createElement("div");
+    popup.dataset.popup = "";
+    for (const child of Array.from(this.childNodes)) {
+      if (child !== trigger) popup.append(child);
+    }
+    this.replaceChildren(trigger, popup);
+  }
+
+  private adoptParts(): void {
+    const trigger = this.querySelector(":scope > [data-trigger]");
+    const popup = this.querySelector(":scope > [data-popup]");
+    if (!(trigger instanceof HTMLButtonElement) || !(popup instanceof HTMLElement)) return;
+    if (this.trigger !== trigger) {
+      this.trigger = trigger;
+      trigger.type = "button";
+      trigger.addEventListener("click", () => this.setOpen(!this.hasAttribute("open"), true));
+    }
+    this.popup = popup;
+    this.ensureRelationships();
+  }
+
+  private ensureRelationships(): void {
+    if (!this.trigger || !this.popup) return;
+    if (!this.popup.id) this.popup.id = `matt-popover-popup-${++nextId}`;
+    this.trigger.setAttribute("aria-haspopup", "dialog");
+    this.trigger.setAttribute("aria-controls", this.popup.id);
+    this.popup.setAttribute("role", "dialog");
   }
 
   private setOpen(open: boolean, emit: boolean): void {
@@ -56,44 +82,29 @@ export class MattPopover extends HTMLElement {
     if (open) this.setAttribute("open", "");
     else this.removeAttribute("open");
     if (emit) {
-      this.dispatchEvent(
-        new CustomEvent("change", { bubbles: true, composed: true, detail: { open } }),
-      );
+      this.dispatchEvent(new CustomEvent("change", { bubbles: true, detail: { open } }));
     }
   }
 
   private sync(): void {
-    if (!this.popup) return;
+    if (!this.popup || !this.trigger) return;
     const open = this.hasAttribute("open");
+    this.trigger.setAttribute("aria-expanded", open ? "true" : "false");
     this.popup.hidden = !open;
     this.popup.setAttribute("aria-label", this.getAttribute("label") ?? "浮层");
     if (open) {
       this.overlay.start();
-      this.startPositioningListeners();
+      this.positioner.start();
       this.positionPopup();
     } else {
       this.overlay.stop();
-      this.stopPositioningListeners();
+      this.positioner.stop();
     }
   }
 
-  private startPositioningListeners(): void {
-    if (this.positioningActive) return;
-    window.addEventListener("resize", this.positionPopup);
-    window.addEventListener("scroll", this.positionPopup, true);
-    this.positioningActive = true;
-  }
-
-  private stopPositioningListeners(): void {
-    if (!this.positioningActive) return;
-    window.removeEventListener("resize", this.positionPopup);
-    window.removeEventListener("scroll", this.positionPopup, true);
-    this.positioningActive = false;
-  }
-
   private positionPopup = (): void => {
-    if (!this.triggerRegion || !this.popup || this.popup.hidden) return;
-    const rect = this.triggerRegion.getBoundingClientRect();
+    if (!this.trigger || !this.popup || this.popup.hidden) return;
+    const rect = this.trigger.getBoundingClientRect();
     const width = this.popup.offsetWidth;
     const left = Math.max(8, Math.min(rect.left, window.innerWidth - width - 8));
     this.popup.style.insetInlineStart = `${left}px`;

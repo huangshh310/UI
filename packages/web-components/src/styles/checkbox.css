@@ -1,0 +1,144 @@
+/*
+ * matt-checkbox 的 SSR 视觉契约。
+ * 勾选 glyph 使用 SVG mask alpha，currentcolor 会随 checked tone 正确反转。
+ */
+@layer matt-ui.components {
+  matt-checkbox {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 0.625rem;
+    vertical-align: middle;
+    font-family: var(--ui-font-sans);
+    user-select: none;
+  }
+
+  matt-checkbox[label] {
+    cursor: pointer;
+  }
+
+  matt-checkbox[label]::after {
+    content: attr(label);
+    color: var(--ui-foreground);
+    font-size: 13px;
+    font-weight: var(--ui-font-weight-medium);
+    line-height: var(--ui-leading-snug);
+  }
+
+  matt-checkbox > input[type="checkbox"] {
+    position: relative;
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    appearance: none;
+    border: 1px solid color-mix(in oklab, var(--ui-foreground) 22%, transparent);
+    border-radius: 6px;
+    background-color: var(--ui-background);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
+    cursor: pointer;
+    outline: none;
+    transition:
+      transform var(--ui-duration-fast) cubic-bezier(0.34, 1.56, 0.64, 1),
+      background-color var(--ui-duration-fast) var(--ui-ease-out),
+      border-color var(--ui-duration-fast) var(--ui-ease-out),
+      box-shadow var(--ui-duration-fast) var(--ui-ease-out);
+  }
+
+  matt-checkbox > input[type="checkbox"]::before {
+    content: "";
+    width: 14px;
+    height: 14px;
+    background-color: currentcolor;
+    --matt-checkbox-check-mask: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M20%206%209%2017l-5-5'/%3E%3C/svg%3E");
+    -webkit-mask-image: var(--matt-checkbox-check-mask);
+    mask-image: var(--matt-checkbox-check-mask);
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-position: center;
+    mask-position: center;
+    -webkit-mask-size: 100% 100%;
+    mask-size: 100% 100%;
+    opacity: 0;
+    transform: scale(0.6);
+    transition:
+      opacity var(--ui-duration-fast) var(--ui-ease-out),
+      transform var(--ui-duration-fast) cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  matt-checkbox > input[type="checkbox"]:hover {
+    border-color: color-mix(in oklab, var(--ui-foreground) 38%, transparent);
+  }
+
+  matt-checkbox > input[type="checkbox"]:active {
+    transform: scale(0.88);
+  }
+
+  matt-checkbox[checked] > input[type="checkbox"],
+  matt-checkbox > input[type="checkbox"]:checked {
+    border-color: var(--ui-primary);
+    background-color: var(--ui-primary);
+    color: var(--ui-primary-foreground);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18);
+  }
+
+  matt-checkbox[checked] > input[type="checkbox"]::before,
+  matt-checkbox > input[type="checkbox"]:checked::before {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  matt-checkbox[tone="signal"][checked] > input[type="checkbox"],
+  matt-checkbox[tone="signal"] > input[type="checkbox"]:checked {
+    border-color: var(--ui-signal);
+    background-color: var(--ui-signal);
+    color: var(--ui-signal-foreground);
+  }
+
+  matt-checkbox[shape="circle"] > input[type="checkbox"] {
+    border-radius: var(--ui-radius-full);
+  }
+
+  matt-checkbox[shape="square"] > input[type="checkbox"] {
+    border-radius: 3px;
+  }
+
+  matt-checkbox[size="sm"] > input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+  }
+
+  matt-checkbox[size="lg"] > input[type="checkbox"] {
+    width: 22px;
+    height: 22px;
+  }
+
+  matt-checkbox > input[type="checkbox"]:focus-visible {
+    outline: 2px solid var(--ui-ring);
+    outline-offset: 2px;
+  }
+
+  matt-checkbox > input[type="checkbox"]:disabled,
+  matt-checkbox[disabled] {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+
+  :where(.dark, [data-theme="dark"]) matt-checkbox > input[type="checkbox"] {
+    background-color: var(--ui-card);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    matt-checkbox > input[type="checkbox"],
+    matt-checkbox > input[type="checkbox"]::before {
+      transition: none;
+    }
+
+    matt-checkbox > input[type="checkbox"]:active {
+      transform: none;
+    }
+  }
+}

@@ -1,31 +1,56 @@
 /** 跨框架自定义元素的共享 attribute 契约。 */
 
+export interface MattAccordionAttributes {
+  indicator?: "chevron" | "plus";
+  multiple?: boolean | string;
+  variant?: "default" | "card" | "separated" | "divided" | "boxed";
+}
+
+export interface MattAccordionItemAttributes {
+  disabled?: boolean | string;
+  open?: boolean | string;
+  value?: string;
+}
+
 export interface MattButtonAttributes {
   disabled?: boolean | string;
   loading?: boolean | string;
-  variant?: "primary" | "secondary";
+  radius?: "default" | "pill";
+  size?: "sm" | "md" | "lg" | "icon";
+  variant?: "primary" | "secondary" | "outline" | "ghost" | "destructive" | "link" | "signal";
 }
 
 export interface MattInputAttributes {
   disabled?: boolean | string;
   placeholder?: string;
+  radius?: "md" | "lg" | "pill";
+  size?: "sm" | "md" | "lg";
   type?: string;
   value?: string;
+  variant?: "default" | "filled" | "ghost";
 }
 
 export interface MattCheckboxAttributes {
   checked?: boolean | string;
   disabled?: boolean | string;
+  label?: string;
+  shape?: "rounded" | "circle" | "square";
+  size?: "sm" | "md" | "lg";
+  tone?: "primary" | "signal" | "destructive";
 }
 
 export interface MattSwitchAttributes {
   checked?: boolean | string;
   disabled?: boolean | string;
+  label?: string;
+  size?: "sm" | "md";
 }
 
 export interface MattToggleAttributes {
   disabled?: boolean | string;
   pressed?: boolean | string;
+  size?: "sm" | "default" | "lg";
+  variant?: "default" | "outline";
 }
 
 export interface MattCollapsibleAttributes {
@@ -35,6 +60,7 @@ export interface MattCollapsibleAttributes {
 
 export interface MattAvatarAttributes {
   name?: string;
+  size?: "sm" | "md" | "lg";
   src?: string;
 }
 
@@ -42,14 +68,18 @@ export interface MattMeterAttributes {
   label?: string;
   max?: number | string;
   min?: number | string;
+  tone?: "default" | "success" | "warning" | "destructive";
   value?: number | string;
 }
 
 export interface MattTextareaAttributes {
   disabled?: boolean | string;
   placeholder?: string;
+  radius?: "md" | "lg" | "pill";
   rows?: number | string;
+  size?: "sm" | "md" | "lg";
   value?: string;
+  variant?: "default" | "filled" | "ghost";
 }
 
 export interface MattSliderAttributes {
@@ -70,7 +100,10 @@ export interface MattRadioAttributes {
 export interface MattRadioGroupAttributes {
   disabled?: boolean | string;
   label?: string;
+  name?: string;
+  orientation?: "vertical" | "horizontal";
   value?: string;
+  variant?: "default" | "card" | "minimal";
 }
 
 export interface MattTabAttributes {
@@ -86,7 +119,10 @@ export interface MattTabPanelAttributes {
   value?: string;
 }
 export interface MattTabsAttributes {
+  "full-width"?: boolean | string;
+  size?: "sm" | "md" | "lg";
   value?: string;
+  variant?: "pill" | "line" | "card" | "enclosed" | "underline";
 }
 
 export interface MattDialogAttributes {

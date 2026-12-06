@@ -1,182 +1,129 @@
 "use client";
 
 /**
- * 组件目录的主体：轻盈胶囊分类页签、极简搜索框与无缝单体画廊网格。
- * 分类页签内置完整的左右方向键切换与无障碍 tablist 语义。
+ * 组件目录主体：component-first 的分类章节式产品目录。
+ * 默认按分类分组并提供右侧索引；输入搜索后切换为扁平结果网格。
  */
-import { Tabs } from "@base-ui/react/tabs";
-import { CaretLeftIcon, CaretRightIcon, MagnifyingGlassIcon } from "@phosphor-icons/react/dist/ssr";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { CATEGORIES } from "@/registry/registry";
-import type { DirectoryFilter } from "@/registry/registry.types";
-import { SpecimenCard } from "./specimen-card";
+import { MagnifyingGlassIcon } from "@phosphor-icons/react/dist/ssr";
+import { CATEGORIES, COMPONENTS } from "@/registry/registry";
+import type { ComponentDoc } from "@/registry/registry.types";
+import { CategoryJumpNav } from "./category-jump-nav";
+import { ComponentCard } from "./component-card";
 import { useDirectoryFilter } from "./use-directory-filter";
 
-const WIDE_SLUGS = new Set(["data-table", "advanced-data-table"]);
+const gridClass = (category: string) =>
+  category === "blocks"
+    ? "grid grid-cols-1 gap-5"
+    : "grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3";
 
-const TABS: { id: DirectoryFilter; label: string }[] = [
-  { id: "all", label: "全部" },
-  { id: "recent", label: "最近" },
-  ...CATEGORIES,
-];
-
-const TAB_CLASSES =
-  "inline-flex shrink-0 cursor-pointer items-center whitespace-nowrap scroll-mx-10 rounded-full px-3.5 py-1.5 text-sm font-medium text-muted-foreground outline-none transition-colors duration-(--ui-duration-fast) hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring aria-selected:bg-(--site-surface) aria-selected:text-foreground aria-selected:shadow-xs";
-
-const SCROLL_BUTTON_CLASSES =
-  "pointer-events-auto inline-flex size-7 cursor-pointer items-center justify-center rounded-full bg-(--site-surface) text-foreground shadow-sm transition-colors duration-(--ui-duration-fast) hover:bg-accent";
-
-const scrollBehavior = (): ScrollBehavior =>
-  window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
-
-const revealTab = (target: HTMLElement) => {
-  target.scrollIntoView({ behavior: scrollBehavior(), inline: "nearest", block: "nearest" });
-};
-
-/** 追踪横向滚动容器的左右溢出状态，并提供平滑步进滚动方法 */
-const useHorizontalScroll = () => {
-  const listRef = useRef<HTMLDivElement>(null);
-  const [overflow, setOverflow] = useState({ left: false, right: false });
-
-  const syncOverflow = useCallback(() => {
-    const el = listRef.current;
-    if (!el) return;
-    const left = el.scrollLeft > 2;
-    const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 2;
-    setOverflow((prev) => (prev.left === left && prev.right === right ? prev : { left, right }));
-  }, []);
-
-  useEffect(() => {
-    const el = listRef.current;
-    if (!el) return;
-    syncOverflow();
-    const observer = new ResizeObserver(syncOverflow);
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [syncOverflow]);
-
-  const scrollTabs = (direction: -1 | 1) => {
-    const el = listRef.current;
-    if (!el) return;
-    const distance = Math.max(160, Math.round(el.clientWidth * 0.55));
-    el.scrollBy({ left: direction * distance, behavior: scrollBehavior() });
-  };
-
-  return { listRef, overflow, syncOverflow, scrollTabs };
-};
-
-const ScrollEdgeButton = ({ side, onClick }: { side: "left" | "right"; onClick: () => void }) => (
-  <div
-    className={
-      side === "left"
-        ? "pointer-events-none absolute inset-y-0 left-0 flex items-center bg-linear-to-r from-(--site-tile) from-55% to-transparent pr-5 pl-1"
-        : "pointer-events-none absolute inset-y-0 right-0 flex items-center bg-linear-to-l from-(--site-tile) from-55% to-transparent pr-1 pl-5"
-    }
-  >
-    <button
-      type="button"
-      tabIndex={-1}
-      aria-label={side === "left" ? "向左滚动分类" : "向右滚动分类"}
-      onClick={onClick}
-      className={SCROLL_BUTTON_CLASSES}
-    >
-      {side === "left" ? (
-        <CaretLeftIcon weight="bold" className="size-3.5" aria-hidden="true" />
-      ) : (
-        <CaretRightIcon weight="bold" className="size-3.5" aria-hidden="true" />
-      )}
-    </button>
-  </div>
-);
-
-/** 单行可横向滚动的分类胶囊：宽度不足时保持胶囊形态，边缘渐隐并提供左右滚动按钮 */
-const CategoryTabs = () => {
-  const { listRef, overflow, syncOverflow, scrollTabs } = useHorizontalScroll();
-
-  return (
-    <div className="relative inline-flex max-w-full min-w-0 items-center overflow-hidden rounded-full bg-(--site-tile)">
-      <Tabs.List
-        ref={listRef}
-        aria-label="组件分类"
-        onScroll={syncOverflow}
-        className="flex flex-nowrap items-center gap-0.5 overflow-x-auto p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-      >
-        {TABS.map(({ id, label }) => (
-          <Tabs.Tab
-            key={id}
-            value={id}
-            onFocus={(event) => revealTab(event.currentTarget)}
-            onClick={(event) => revealTab(event.currentTarget)}
-            className={TAB_CLASSES}
-          >
-            {label}
-          </Tabs.Tab>
-        ))}
-      </Tabs.List>
-      {overflow.left && <ScrollEdgeButton side="left" onClick={() => scrollTabs(-1)} />}
-      {overflow.right && <ScrollEdgeButton side="right" onClick={() => scrollTabs(1)} />}
-    </div>
-  );
-};
-
-const DirectoryToolbar = ({
+const SearchBox = ({
   query,
   onQueryChange,
 }: {
   query: string;
   onQueryChange: (value: string) => void;
 }) => (
-  <div className="flex flex-col-reverse items-start gap-3 pb-2 xl:flex-row xl:items-center xl:justify-between xl:gap-4">
-    <CategoryTabs />
-    <label className="flex h-10 w-full shrink-0 items-center gap-2.5 rounded-full bg-(--site-surface) px-4 text-sm shadow-2xs transition-shadow focus-within:ring-2 focus-within:ring-ring sm:w-80 xl:w-64 2xl:w-72">
-      <MagnifyingGlassIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-      <input
-        type="search"
-        aria-label="搜索组件"
-        placeholder="搜索组件…"
-        value={query}
-        onChange={(event) => onQueryChange(event.target.value)}
-        className="w-full bg-transparent outline-none placeholder:text-muted-foreground"
+  <label className="flex h-10 w-full items-center gap-2.5 rounded-full bg-(--site-surface) px-4 text-sm shadow-2xs transition-shadow focus-within:ring-2 focus-within:ring-ring sm:w-80">
+    <MagnifyingGlassIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+    <input
+      type="search"
+      aria-label="搜索组件"
+      placeholder="搜索组件…"
+      value={query}
+      onChange={(event) => onQueryChange(event.target.value)}
+      className="w-full bg-transparent outline-none placeholder:text-muted-foreground"
+    />
+  </label>
+);
+
+const CategoryIndex = ({ groups }: { groups: [string, ComponentDoc[]][] }) => (
+  <aside className="hidden xl:block">
+    <nav aria-label="分类索引" className="sticky top-24 flex flex-col gap-1 text-sm">
+      <p className="m-0 mb-2 font-mono text-[11px] font-medium text-muted-foreground">本页分类</p>
+      {groups.map(([id, items]) => (
+        <a
+          key={id}
+          href={`#${id}`}
+          className="flex items-center justify-between rounded-lg px-2.5 py-1.5 text-muted-foreground transition-colors hover:bg-(--site-surface) hover:text-foreground"
+        >
+          <span>{CATEGORIES.find((category) => category.id === id)?.label}</span>
+          <span className="font-mono text-[10px]">{items.length}</span>
+        </a>
+      ))}
+    </nav>
+  </aside>
+);
+
+const ComponentGrid = ({
+  components,
+  category,
+  recentSlugs,
+}: {
+  components: ComponentDoc[];
+  category: string;
+  recentSlugs: string[];
+}) => (
+  <div className={gridClass(category)}>
+    {components.map((component, index) => (
+      <ComponentCard
+        key={component.slug}
+        component={component}
+        index={index}
+        isNew={recentSlugs.includes(component.slug)}
+        wide={category === "blocks"}
       />
-    </label>
+    ))}
   </div>
 );
 
 export const SpecimenDirectory = ({ recentSlugs }: { recentSlugs: string[] }) => {
-  const { query, setQuery, filter, setFilter, entries } = useDirectoryFilter(recentSlugs);
+  const { query, setQuery, components } = useDirectoryFilter();
+  const searching = query.trim().length > 0;
+  const groups = CATEGORIES.map(
+    (category) =>
+      [category.id, components.filter((component) => component.category === category.id)] as [
+        string,
+        ComponentDoc[],
+      ],
+  ).filter(([, items]) => items.length > 0);
 
   return (
-    <Tabs.Root value={filter} onValueChange={(value) => setFilter(value as DirectoryFilter)}>
-      <DirectoryToolbar query={query} onQueryChange={setQuery} />
-      <Tabs.Panel value={filter} className="pt-6 outline-none">
-        {entries.length === 0 ? (
+    <div className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_11rem]">
+      <div className="min-w-0">
+        <div className="flex flex-col gap-3 pb-7 sm:flex-row sm:items-center sm:justify-between">
+          <p className="m-0 font-mono text-[11px] font-medium text-muted-foreground">
+            {components.length} / {COMPONENTS.length} 个组件
+          </p>
+          <SearchBox query={query} onQueryChange={setQuery} />
+        </div>
+
+        {!searching && <CategoryJumpNav groups={groups} />}
+
+        {components.length === 0 ? (
           <div className="rounded-3xl bg-(--site-surface) py-20 text-center shadow-xs">
-            <p className="text-sm text-muted-foreground">没有匹配的示例</p>
+            <p className="text-sm text-muted-foreground">没有匹配的组件</p>
           </div>
+        ) : searching ? (
+          <ComponentGrid components={components} category="all" recentSlugs={recentSlugs} />
         ) : (
-          <div
-            className={
-              filter === "blocks"
-                ? "grid grid-cols-1 gap-6"
-                : "grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3"
-            }
-          >
-            {entries.map((entry, index) => (
-              <SpecimenCard
-                key={`${entry.component.slug}/${entry.specimen.slug}`}
-                entry={entry}
-                index={index}
-                isNew={recentSlugs.includes(entry.component.slug)}
-                wide={
-                  filter === "blocks" ||
-                  entry.component.category === "blocks" ||
-                  WIDE_SLUGS.has(entry.component.slug)
-                }
-              />
+          <div className="flex flex-col gap-12">
+            {groups.map(([id, items]) => (
+              <section key={id} id={id} aria-labelledby={`${id}-title`} className="scroll-mt-24">
+                <div className="mb-4 flex items-baseline justify-between gap-3">
+                  <h2 id={`${id}-title`} className="text-lg font-semibold tracking-tight">
+                    {CATEGORIES.find((category) => category.id === id)?.label}
+                  </h2>
+                  <span className="font-mono text-[11px] text-muted-foreground">
+                    {items.length}
+                  </span>
+                </div>
+                <ComponentGrid components={items} category={id} recentSlugs={recentSlugs} />
+              </section>
             ))}
           </div>
         )}
-      </Tabs.Panel>
-    </Tabs.Root>
+      </div>
+      {!searching && <CategoryIndex groups={groups} />}
+    </div>
   );
 };

@@ -1,8 +1,9 @@
-/** matt-data-table 的 Shadow DOM 单元格构造。 */
+/** matt-data-table 的原生 table 节点构造；仅用于旧声明式 markup 的客户端迁移。 */
 import type { DataColumn, DataRowData } from "./data-table-data.js";
 
 export const createSelectionHeaderCell = (): HTMLTableCellElement => {
   const th = document.createElement("th");
+  th.dataset.selectHeader = "";
   const input = document.createElement("input");
   input.type = "checkbox";
   input.dataset.selectAll = "true";
@@ -13,6 +14,7 @@ export const createSelectionHeaderCell = (): HTMLTableCellElement => {
 
 export const createSelectionCell = (row: DataRowData, selected: string[]): HTMLTableCellElement => {
   const td = document.createElement("td");
+  td.dataset.selectCell = "";
   const input = document.createElement("input");
   input.type = "checkbox";
   input.dataset.selectRow = row.id;
@@ -34,6 +36,7 @@ export const createHeaderCell = (
   if (column.sortable) {
     const button = document.createElement("button");
     button.type = "button";
+    button.dataset.sort = column.key;
     button.textContent = column.header;
     th.append(button);
   } else {
@@ -54,6 +57,7 @@ export const createRowElement = (
   if (selectable) tr.append(createSelectionCell(row, selected));
   columns.forEach((column) => {
     const td = document.createElement("td");
+    td.dataset.key = column.key;
     td.dataset.align = column.align;
     td.textContent = row.cells[column.key] ?? "";
     tr.append(td);

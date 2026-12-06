@@ -1,69 +1,18 @@
 /**
- * matt-radio：跨框架单选选项。
- * 它只表达选项语义并转发选择/导航意图，选中状态由 matt-radio-group 统一拥有。
+ * matt-radio：SSR-first 单选选项。
+ * 原生 button[role=radio] 可由服务端直接渲染；选中状态仍由 matt-radio-group 统一拥有。
  */
-const styles = `
-  :host {
-    display: block;
-  }
-  .radio {
-    align-items: center;
-    border-radius: 8px;
-    color: var(--matt-foreground, #171717);
-    cursor: pointer;
-    display: flex;
-    font-family: var(--matt-font-sans, system-ui, sans-serif);
-    font-size: 14px;
-    gap: 9px;
-    min-height: 30px;
-    outline: none;
-  }
-  .radio:focus-visible {
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--matt-ring, #4f46e5) 28%, transparent);
-  }
-  .indicator {
-    border: 1px solid var(--matt-border, #a3a3a3);
-    border-radius: 50%;
-    box-sizing: border-box;
-    display: inline-block;
-    height: 16px;
-    position: relative;
-    width: 16px;
-  }
-  .radio[aria-checked='true'] .indicator {
-    border-color: var(--matt-primary, #171717);
-  }
-  .radio[aria-checked='true'] .indicator::after {
-    background: var(--matt-primary, #171717);
-    border-radius: 50%;
-    content: '';
-    height: 8px;
-    left: 3px;
-    position: absolute;
-    top: 3px;
-    width: 8px;
-  }
-  .radio[aria-disabled='true'] {
-    cursor: not-allowed;
-    opacity: 0.5;
-  }
-`;
-
 const navigationKeys = new Set(["ArrowDown", "ArrowRight", "ArrowUp", "ArrowLeft", "Home", "End"]);
 
 export class MattRadio extends HTMLElement {
   static observedAttributes = ["checked", "disabled", "value"];
 
-  private control?: HTMLDivElement;
+  private control?: HTMLInputElement;
   private groupDisabled = false;
 
-  constructor() {
-    super();
-    this.attachShadow({ mode: "open" });
-  }
-
   connectedCallback(): void {
-    this.render();
+    this.adoptControl();
+    this.sync();
   }
 
   attributeChangedCallback(): void {
@@ -91,19 +40,32 @@ export class MattRadio extends HTMLElement {
     return this.hasAttribute("disabled") || this.groupDisabled;
   }
 
-  private render(): void {
-    if (!this.shadowRoot || this.control) return;
-    this.shadowRoot.innerHTML = `
-      <style>${styles}</style>
-      <div class="radio" role="radio" tabindex="-1">
-        <span class="indicator" aria-hidden="true"></span>
-        <slot></slot>
-      </div>
-    `;
-    this.control = this.shadowRoot.querySelector('[role="radio"]') ?? undefined;
-    this.control?.addEventListener("click", () => this.requestSelect());
-    this.control?.addEventListener("keydown", (event) => this.requestNavigation(event));
-    this.sync();
+  /** 优先接管 SSR input；旧裸文本写法在客户端补 label/input/text 结构 */
+  private adoptControl(): void {
+    const existing = this.querySelector(":scope > label input[type='radio']");
+    const input =
+      existing instanceof HTMLInputElement
+        ? existing
+        : (() => {
+            const label = document.createElement("label");
+            label.dataset.option = "";
+            const created = document.createElement("input");
+            created.type = "radio";
+            const text = document.createElement("span");
+            text.dataset.text = "";
+            while (this.firstChild) text.append(this.firstChild);
+            label.append(created, text);
+            this.append(label);
+            return created;
+          })();
+
+    if (this.control !== input) {
+      this.control = input;
+      input.type = "radio";
+      input.addEventListener("click", () => this.requestSelect());
+      input.addEventListener("change", (event) => event.stopPropagation());
+      input.addEventListener("keydown", (event) => this.requestNavigation(event));
+    }
   }
 
   private requestSelect(): void {
@@ -111,7 +73,6 @@ export class MattRadio extends HTMLElement {
     this.dispatchEvent(
       new CustomEvent("matt-radio-select", {
         bubbles: true,
-        composed: true,
         detail: { value: this.value },
       }),
     );
@@ -123,15 +84,20 @@ export class MattRadio extends HTMLElement {
     this.dispatchEvent(
       new CustomEvent("matt-radio-navigate", {
         bubbles: true,
-        composed: true,
         detail: { key: event.key, value: this.value },
       }),
     );
   }
 
+  setGroupName(name: string): void {
+    if (this.control) this.control.name = name;
+  }
+
   private sync(): void {
     if (!this.control) return;
-    this.control.setAttribute("aria-checked", this.hasAttribute("checked") ? "true" : "false");
+    this.control.checked = this.hasAttribute("checked");
+    this.control.value = this.value;
+    this.control.disabled = this.isDisabled();
     this.control.setAttribute("aria-disabled", this.isDisabled() ? "true" : "false");
   }
 }

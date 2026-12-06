@@ -5,5 +5,5 @@
     "jsx": "preserve",
     "jsxImportSource": "@solidjs/web"
   },
-  "include": ["type-fixtures/solid.tsx"]
+  "include": ["type-fixtures/solid.tsx", "type-fixtures/solid-overlays.tsx"]
 }

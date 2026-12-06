@@ -51,9 +51,7 @@ export class MattTabs extends HTMLElement {
     if (!tab || tab.hasAttribute("disabled") || this.value === value) return;
     this.value = value;
     this.sync();
-    this.dispatchEvent(
-      new CustomEvent("change", { bubbles: true, composed: true, detail: { value } }),
-    );
+    this.dispatchEvent(new CustomEvent("change", { bubbles: true, detail: { value } }));
   }
   private navigate(currentValue: string, key: string): void {
     const enabled = this.tabs().filter((tab) => !tab.hasAttribute("disabled"));
@@ -72,6 +70,16 @@ export class MattTabs extends HTMLElement {
     next.focusControl();
     this.select(next.value);
   }
+  private syncPanelRelationship(panel: MattTabPanel, tabs: MattTab[]): void {
+    const owner = tabs.find((tab) => tab.value === panel.value);
+    const control = owner?.control;
+    if (!control) return;
+    if (!control.id) control.id = `matt-tab-${panel.value || tabs.indexOf(owner)}-trigger`;
+    if (!panel.id) panel.id = `matt-tab-panel-${control.id}`;
+    control.setAttribute("aria-controls", panel.id);
+    panel.setAttribute("aria-labelledby", control.id);
+  }
+
   private sync(): void {
     const tabs = this.tabs();
     const selected = tabs.find((tab) => tab.value === this.value) ?? tabs[0];
@@ -82,6 +90,7 @@ export class MattTabs extends HTMLElement {
       tab.setControlTabIndex(active ? 0 : -1);
     }
     for (const panel of this.panels()) {
+      this.syncPanelRelationship(panel, tabs);
       if (panel.value === this.value) panel.removeAttribute("hidden");
       else panel.setAttribute("hidden", "");
     }

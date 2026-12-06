@@ -6,7 +6,7 @@
 import { cn } from "@matt-ui/utils";
 import { useId, type ReactNode } from "react";
 import { DrawCheckbox } from "../draw-checkbox/index.js";
-import { FormRadioGroup, FormRadioItem } from "../form/index.js";
+import { FormField, FormRadioGroup, FormRadioItem } from "../form/index.js";
 import { SpringSelect } from "../spring-select/index.js";
 import type { SurfaceControlNode } from "./ai-surface-0-nodes.js";
 import { scopeToField } from "./ai-surface-1-schema.js";
@@ -99,25 +99,32 @@ export const SurfaceRadioControl = (p: SurfaceRendererProps) => {
   const m = extractControlMeta(p.node, p);
   const options = resolveEnumList(p.propertySchema);
   return (
-    <FieldWrapper label={m.label} required={m.required} description={m.description} error={m.error}>
-      <FormRadioGroup
-        aria-label={m.label}
-        value={m.textValue}
-        disabled={m.locked}
-        onValueChange={(val) => p.onValueChange(m.field, val)}
+    <FormField name={m.field} invalid={Boolean(m.error)}>
+      <FieldWrapper
+        label={m.label}
+        required={m.required}
+        description={m.description}
+        error={m.error}
       >
-        {options.map((opt) => (
-          <FormRadioItem
-            key={opt.value}
-            value={opt.value}
-            label={opt.label}
-            description={opt.description}
-            badge={opt.badge}
-            variant="compact"
-          />
-        ))}
-      </FormRadioGroup>
-    </FieldWrapper>
+        <FormRadioGroup
+          aria-label={m.label}
+          value={m.textValue}
+          disabled={m.locked}
+          onValueChange={(val) => p.onValueChange(m.field, val)}
+        >
+          {options.map((opt) => (
+            <FormRadioItem
+              key={opt.value}
+              value={opt.value}
+              label={opt.label}
+              description={opt.description}
+              badge={opt.badge}
+              variant="compact"
+            />
+          ))}
+        </FormRadioGroup>
+      </FieldWrapper>
+    </FormField>
   );
 };
 

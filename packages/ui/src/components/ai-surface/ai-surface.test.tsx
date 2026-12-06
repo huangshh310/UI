@@ -143,4 +143,33 @@ describe("AiSurface 交互外壳", () => {
     const fallback = container.querySelector('[data-slot="ai-surface-fallback"]');
     expect(fallback?.textContent).toBe("x-telemetry (done)");
   });
+  it("默认枚举单选渲染器在 FormField 上下文内挂载且隐藏 input id 唯一", () => {
+    const { container } = render(
+      <AiSurface
+        schema={{
+          properties: {
+            priority: {
+              type: "string",
+              title: "响应等级",
+              oneOf: [
+                { value: "p1", label: "P1 核心降级" },
+                { value: "p2", label: "P2 常规巡检" },
+              ],
+              default: "p1",
+            },
+          },
+        }}
+        uischema={{
+          main: { kind: "control", scope: "#/properties/priority", controlType: "radio" },
+        }}
+      />,
+    );
+
+    expect(screen.getByRole("radiogroup", { name: "响应等级" })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "P1 核心降级" })).toBeTruthy();
+    const hiddenRadioIds = [...container.querySelectorAll('input[type="radio"]')].map((input) =>
+      input.getAttribute("id"),
+    );
+    expect(new Set(hiddenRadioIds).size).toBe(hiddenRadioIds.length);
+  });
 });

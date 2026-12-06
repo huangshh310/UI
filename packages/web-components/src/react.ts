@@ -5,6 +5,8 @@
 import { registerBrowserElements } from "./utils/register-browser.js";
 import type * as React from "react";
 import type {
+  MattAccordionAttributes,
+  MattAccordionItemAttributes,
   MattAvatarAttributes,
   MattButtonAttributes,
   MattCheckboxAttributes,
@@ -33,6 +35,8 @@ import type {
   MattTextareaAttributes,
   MattToggleAttributes,
 } from "./framework-types.js";
+import type { MattAccordion } from "./components/accordion.js";
+import type { MattAccordionItem } from "./components/accordion-item.js";
 import type { MattAvatar } from "./components/avatar.js";
 import type { MattButton } from "./components/button.js";
 import type { MattCheckbox } from "./components/checkbox.js";
@@ -68,6 +72,8 @@ type ReactCustomElement<Element extends HTMLElement, Attributes> = React.Detaile
 declare module "react" {
   namespace JSX {
     interface IntrinsicElements {
+      "matt-accordion": ReactCustomElement<MattAccordion, MattAccordionAttributes>;
+      "matt-accordion-item": ReactCustomElement<MattAccordionItem, MattAccordionItemAttributes>;
       "matt-avatar": ReactCustomElement<MattAvatar, MattAvatarAttributes>;
       "matt-button": ReactCustomElement<MattButton, MattButtonAttributes>;
       "matt-checkbox": ReactCustomElement<MattCheckbox, MattCheckboxAttributes>;

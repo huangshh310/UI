@@ -1,0 +1,110 @@
+/* matt-input 的 SSR 视觉契约：variant/size/radius 全部由 host attribute 静态选择。 */
+@layer matt-ui.components {
+  matt-input {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+
+  matt-input > input {
+    box-sizing: border-box;
+    display: block;
+    width: 100%;
+    min-width: 0;
+    height: 2.375rem;
+    margin: 0;
+    padding-inline: 0.875rem;
+    appearance: none;
+    border: 1px solid var(--ui-input);
+    border-radius: var(--ui-radius-lg);
+    background-color: var(--ui-card);
+    color: var(--ui-foreground);
+    box-shadow: var(--ui-shadow-xs);
+    font-family: var(--ui-font-sans);
+    font-size: var(--ui-text-sm);
+    line-height: 1.25rem;
+    outline: none;
+    transition:
+      border-color var(--ui-duration-fast) var(--ui-ease-out),
+      box-shadow var(--ui-duration-fast) var(--ui-ease-out),
+      background-color var(--ui-duration-fast) var(--ui-ease-out);
+  }
+
+  matt-input > input::placeholder {
+    color: color-mix(in oklab, var(--ui-muted-foreground) 70%, transparent);
+  }
+
+  matt-input > input:hover {
+    border-color: color-mix(in oklab, var(--ui-foreground) 22%, transparent);
+  }
+
+  matt-input > input:focus-visible {
+    border-color: var(--ui-ring);
+    box-shadow: inset 0 0 0 1px var(--ui-ring);
+  }
+
+  matt-input[variant="filled"] > input {
+    border-color: transparent;
+    background-color: color-mix(in oklab, var(--ui-secondary) 75%, transparent);
+    box-shadow: none;
+  }
+
+  matt-input[variant="filled"] > input:hover {
+    background-color: var(--ui-secondary);
+  }
+
+  matt-input[variant="filled"] > input:focus-visible {
+    background-color: var(--ui-card);
+  }
+
+  matt-input[variant="ghost"] > input {
+    border-color: transparent;
+    background-color: transparent;
+    box-shadow: none;
+  }
+
+  matt-input[variant="ghost"] > input:hover {
+    background-color: color-mix(in oklab, var(--ui-accent) 55%, transparent);
+  }
+
+  matt-input[variant="ghost"] > input:focus-visible {
+    background-color: var(--ui-card);
+  }
+
+  matt-input[size="sm"] > input {
+    height: 2.125rem;
+    padding-inline: 0.75rem;
+    font-size: var(--ui-text-xs);
+  }
+
+  matt-input[size="lg"] > input {
+    height: 2.75rem;
+    padding-inline: 1rem;
+  }
+
+  matt-input[radius="lg"] > input {
+    border-radius: var(--ui-radius-xl);
+  }
+
+  matt-input[radius="pill"] > input {
+    border-radius: var(--ui-radius-full);
+  }
+
+  matt-input > input:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+    pointer-events: none;
+  }
+
+  :where(.dark, [data-theme="dark"]) matt-input[variant="filled"] > input {
+    background-color: rgb(255 255 255 / 0.07);
+  }
+
+  :where(.dark, [data-theme="dark"]) matt-input[variant="filled"] > input:hover {
+    background-color: rgb(255 255 255 / 0.11);
+  }
+
+  :where(.dark, [data-theme="dark"]) matt-input[variant="filled"] > input:focus-visible {
+    background-color: var(--ui-card);
+  }
+}

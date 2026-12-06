@@ -8,7 +8,7 @@ export default function ResizablePanelsThreePaneDemo() {
       <ResizablePanels
         panels={[
           {
-            id: "nav",
+            id: "three-pane-nav",
             defaultSize: 24,
             minSize: 18,
             content: (
@@ -19,7 +19,7 @@ export default function ResizablePanelsThreePaneDemo() {
             ),
           },
           {
-            id: "canvas",
+            id: "three-pane-canvas",
             defaultSize: 50,
             minSize: 30,
             content: (
