@@ -46,13 +46,16 @@ const resolveShellConfig = (props: DashboardShellBlockProps) => ({
   defaultCollapsed: props.defaultCollapsed ?? false,
   compact: props.compact ?? false,
   primaryActionLabel: props.primaryActionLabel ?? "新建发布",
+  navItems: props.navItems ?? DASHBOARD_NAV_ITEMS,
   kpis: props.kpis ?? DASHBOARD_DEFAULT_KPIS,
 });
 
-const filterRowsByStatus = (status: string) =>
-  status === "全部"
-    ? DASHBOARD_DEFAULT_ROWS
-    : DASHBOARD_DEFAULT_ROWS.filter((row) => row.status === status);
+const filterRows = (activeNav: string, status: string) =>
+  DASHBOARD_DEFAULT_ROWS.filter(
+    (row) =>
+      (activeNav === "overview" || row.group === activeNav) &&
+      (status === "全部" || row.status === status),
+  );
 
 const ShellWorkspaceBody = ({
   kpis,
@@ -87,52 +90,76 @@ const ShellWorkspaceBody = ({
   </div>
 );
 
-export const DashboardShellBlock = (props: DashboardShellBlockProps) => {
-  const cfg = resolveShellConfig(props);
-  const uid = useId();
-  const [collapsed, setCollapsed] = useState(cfg.defaultCollapsed);
-  const [activeNav, setActiveNav] = useState("overview");
-  const [statusFilter, setStatusFilter] = useState("全部");
+const resolveNavLabel = (navItems: DashboardShellBlockProps["navItems"], activeNav: string) =>
+  (navItems ?? DASHBOARD_NAV_ITEMS).find((item) => item.id === activeNav)?.label ??
+  (navItems ?? DASHBOARD_NAV_ITEMS)[0]?.label ??
+  "运行概览";
 
-  const currentLabel =
-    DASHBOARD_NAV_ITEMS.find((item) => item.id === activeNav)?.label ?? "运行概览";
+const useShellState = (props: DashboardShellBlockProps) => {
+  const uid = useId();
+  const cfg = resolveShellConfig(props);
+  const [collapsed, setCollapsed] = useState(cfg.defaultCollapsed);
+  const [innerNav, setInnerNav] = useState(cfg.navItems[0]?.id ?? "overview");
+  const [statusFilter, setStatusFilter] = useState("全部");
+  const activeNav = props.activeNav ?? innerNav;
+  const currentLabel = resolveNavLabel(cfg.navItems, activeNav);
+  const selectNav = (id: string) => {
+    if (props.activeNav === undefined) setInnerNav(id);
+    props.onNavChange?.(id);
+  };
+  return {
+    uid,
+    cfg,
+    collapsed,
+    toggleCollapse: () => setCollapsed((c) => !c),
+    activeNav,
+    currentLabel,
+    statusFilter,
+    setStatusFilter,
+    selectNav,
+  };
+};
+
+export const DashboardShellBlock = (props: DashboardShellBlockProps) => {
+  const s = useShellState(props);
 
   return (
     <div
       data-slot="dashboard-shell-block"
-      data-variant={cfg.variant}
+      data-variant={s.cfg.variant}
       className={cn("@container w-full", props.className)}
     >
-      <div className={shellFrameVariants({ variant: cfg.variant })}>
+      <div className={shellFrameVariants({ variant: s.cfg.variant })}>
         <ShellSidebar
-          workspaceName={cfg.workspaceName}
-          workspaceTier={cfg.workspaceTier}
-          variant={cfg.variant}
-          collapsed={collapsed}
-          activeNav={activeNav}
-          onSelectNav={(id) => {
-            setActiveNav(id);
-            props.onNavChange?.(id);
-          }}
+          uid={s.uid}
+          workspaceName={s.cfg.workspaceName}
+          workspaceTier={s.cfg.workspaceTier}
+          variant={s.cfg.variant}
+          collapsed={s.collapsed}
+          navItems={s.cfg.navItems}
+          activeNav={s.activeNav}
+          onSelectNav={s.selectNav}
         />
-        <div className={shellCanvasVariants({ variant: cfg.variant })}>
+        <div className={shellCanvasVariants({ variant: s.cfg.variant })}>
           <ShellTopBar
-            uid={uid}
-            workspaceName={cfg.workspaceName}
-            currentLabel={currentLabel}
-            collapsed={collapsed}
-            primaryActionLabel={cfg.primaryActionLabel}
-            onToggleCollapse={() => setCollapsed((c) => !c)}
+            uid={s.uid}
+            workspaceName={s.cfg.workspaceName}
+            currentLabel={s.currentLabel}
+            collapsed={s.collapsed}
+            primaryActionLabel={s.cfg.primaryActionLabel}
+            onToggleCollapse={s.toggleCollapse}
             onPrimaryAction={props.onPrimaryAction}
           />
-          <ShellWorkspaceBody
-            kpis={cfg.kpis}
-            compact={cfg.compact}
-            currentLabel={currentLabel}
-            visibleRows={filterRowsByStatus(statusFilter)}
-            statusFilter={statusFilter}
-            onFilterChange={setStatusFilter}
-          />
+          {props.children ?? (
+            <ShellWorkspaceBody
+              kpis={s.cfg.kpis}
+              compact={s.cfg.compact}
+              currentLabel={s.currentLabel}
+              visibleRows={filterRows(s.activeNav, s.statusFilter)}
+              statusFilter={s.statusFilter}
+              onFilterChange={s.setStatusFilter}
+            />
+          )}
         </div>
       </div>
     </div>

@@ -12,6 +12,9 @@ import type { CheckboxProps } from "./checkbox.types.js";
 
 export { CheckboxControl };
 
+const joinDescribedBy = (custom: string | undefined, errorId: string, hasError: boolean) =>
+  [custom, hasError ? errorId : undefined].filter(Boolean).join(" ") || undefined;
+
 export const Checkbox = ({
   label,
   description,
@@ -26,6 +29,7 @@ export const Checkbox = ({
   const autoId = useId();
   const controlId = id ?? autoId;
   const errorId = `${controlId}-error`;
+  const hasError = Boolean(error);
   const control = (
     <CheckboxControl
       {...props}
@@ -34,8 +38,8 @@ export const Checkbox = ({
       shape={shape}
       tone={tone}
       slot="checkbox"
-      aria-invalid={Boolean(error) || undefined}
-      aria-describedby={error ? errorId : props["aria-describedby"]}
+      aria-invalid={hasError || undefined}
+      aria-describedby={joinDescribedBy(props["aria-describedby"], errorId, hasError)}
       className={cn(!label && className)}
     />
   );

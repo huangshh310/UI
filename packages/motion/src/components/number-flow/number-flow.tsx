@@ -58,53 +58,79 @@ const DigitSlot = ({ char, slotKey, direction, reduced }: DigitSlotProps) => {
 
 const useRollDirection = (value: number): number => {
   const [track, setTrack] = useState({ value, direction: 1 });
-  if (track.value !== value) {
+  if (!Object.is(track.value, value)) {
     setTrack({ value, direction: value >= track.value ? 1 : -1 });
   }
   return track.direction;
 };
 
-export const NumberFlow = (inputProps: NumberFlowProps) => {
-  const p = { ...NUMBER_FLOW_DEFAULTS, ...inputProps };
+const NumberFlowDigits = ({
+  chars,
+  prefix,
+  suffix,
+  direction,
+  reduced,
+}: {
+  chars: string[];
+  prefix?: string;
+  suffix?: string;
+  direction: number;
+  reduced: boolean;
+}) => (
+  <span aria-hidden="true" className="inline-flex items-baseline">
+    {prefix && <span className={NUMBER_FLOW_PREFIX_CLASS}>{prefix}</span>}
+    {chars.map((char, idx) => (
+      <DigitSlot
+        key={`${chars.length - idx}`}
+        slotKey={`${chars.length - idx}`}
+        char={char}
+        direction={direction}
+        reduced={reduced}
+      />
+    ))}
+    {suffix && <span className={NUMBER_FLOW_SUFFIX_CLASS}>{suffix}</span>}
+  </span>
+);
+
+export const NumberFlow = ({
+  value,
+  locales = NUMBER_FLOW_DEFAULTS.locales,
+  size = NUMBER_FLOW_DEFAULTS.size,
+  trend = NUMBER_FLOW_DEFAULTS.trend,
+  format,
+  prefix,
+  suffix,
+  className,
+}: NumberFlowProps) => {
+  const safeValue = Number.isFinite(value) ? value : 0;
   const reduced = Boolean(useReducedMotion());
-  const direction = useRollDirection(p.value);
+  const direction = useRollDirection(safeValue);
   const formatted = useMemo(
-    () => new Intl.NumberFormat(p.locales, p.format).format(p.value),
-    [p.locales, p.format, p.value],
+    () => new Intl.NumberFormat(locales, format).format(safeValue),
+    [locales, format, safeValue],
   );
-  const chars = [...formatted];
+  const rootClass = cn(
+    NUMBER_FLOW_ROOT_BASE,
+    NUMBER_FLOW_SIZE_CLASSES[size],
+    NUMBER_FLOW_TREND_CLASSES[trend],
+    className,
+  );
 
   return (
     <MotionConfig reducedMotion="user">
-      <span
-        data-slot="number-flow"
-        data-size={p.size}
-        data-trend={p.trend}
-        className={cn(
-          NUMBER_FLOW_ROOT_BASE,
-          NUMBER_FLOW_SIZE_CLASSES[p.size],
-          NUMBER_FLOW_TREND_CLASSES[p.trend],
-          p.className,
-        )}
-      >
+      <span data-slot="number-flow" data-size={size} data-trend={trend} className={rootClass}>
         <span className="sr-only">
-          {p.prefix}
+          {prefix}
           {formatted}
-          {p.suffix}
+          {suffix}
         </span>
-        <span aria-hidden="true" className="inline-flex items-baseline">
-          {p.prefix && <span className={NUMBER_FLOW_PREFIX_CLASS}>{p.prefix}</span>}
-          {chars.map((char, idx) => (
-            <DigitSlot
-              key={`${chars.length - idx}`}
-              slotKey={`${chars.length - idx}`}
-              char={char}
-              direction={direction}
-              reduced={reduced}
-            />
-          ))}
-          {p.suffix && <span className={NUMBER_FLOW_SUFFIX_CLASS}>{p.suffix}</span>}
-        </span>
+        <NumberFlowDigits
+          chars={[...formatted]}
+          prefix={prefix}
+          suffix={suffix}
+          direction={direction}
+          reduced={reduced}
+        />
       </span>
     </MotionConfig>
   );

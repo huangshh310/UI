@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 /**
@@ -89,7 +89,7 @@ export interface CheckboxControlProps extends CheckboxBehaviorProps {
 
 /** 高层 Checkbox：一个带可选标签、说明与错误提示的完整表单控制。 */
 export interface CheckboxProps extends CheckboxBehaviorProps {
-  label?: string;
+  label?: ReactNode;
   description?: string;
   error?: string;
   size?: CheckboxSize;
@@ -145,7 +145,7 @@ const CheckboxLabelBody = ({
   disabled?: boolean;
   className?: string;
   control: ReactNode;
-  label: string;
+  label: ReactNode;
   description?: string;
 }) => (
   <label
@@ -174,6 +174,9 @@ const CheckboxError = ({ id, error }: { id: string; error: string }) => (
 );
 export { CheckboxControl };
 
+const joinDescribedBy = (custom: string | undefined, errorId: string, hasError: boolean) =>
+  [custom, hasError ? errorId : undefined].filter(Boolean).join(" ") || undefined;
+
 export const Checkbox = ({
   label,
   description,
@@ -188,6 +191,7 @@ export const Checkbox = ({
   const autoId = useId();
   const controlId = id ?? autoId;
   const errorId = `${controlId}-error`;
+  const hasError = Boolean(error);
   const control = (
     <CheckboxControl
       {...props}
@@ -196,8 +200,8 @@ export const Checkbox = ({
       shape={shape}
       tone={tone}
       slot="checkbox"
-      aria-invalid={Boolean(error) || undefined}
-      aria-describedby={error ? errorId : props["aria-describedby"]}
+      aria-invalid={hasError || undefined}
+      aria-describedby={joinDescribedBy(props["aria-describedby"], errorId, hasError)}
       className={cn(!label && className)}
     />
   );

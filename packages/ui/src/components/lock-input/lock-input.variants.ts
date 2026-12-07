@@ -110,7 +110,7 @@ export const lockInputRingVariants = cva(RING_BASE, {
 
 export const lockInputActionVariants = cva(
   [
-    "inline-flex shrink-0 cursor-pointer items-center justify-center text-muted-foreground",
+    "inline-flex shrink-0 cursor-pointer appearance-none items-center justify-center border-0 bg-transparent p-0 font-sans text-muted-foreground",
     "transition-[background-color,color,transform] duration-(--ui-duration-fast)",
     "hover:bg-accent hover:text-foreground active:scale-95 motion-reduce:active:scale-100",
     "outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",

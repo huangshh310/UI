@@ -107,9 +107,6 @@ export const registerMattElements = (): void => {
   defineElement("matt-tabs", MattTabs);
   defineElement("matt-textarea", MattTextarea);
   defineElement("matt-toggle", MattToggle);
-  if (typeof customElements !== "undefined") {
-    void registerMattUxElements();
-  }
 };
 
 registerMattElements();

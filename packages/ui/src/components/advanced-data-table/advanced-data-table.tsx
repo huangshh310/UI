@@ -5,122 +5,21 @@
  * 行密度切换、斑马纹、多列骨架态、批量操作栏与 CSV 导出钩子的高级数据表格。
  */
 import { cn } from "@matt-ui/utils";
-import {
-  useTable,
-  type ColumnDef,
-  type RowSelectionState,
-  type SortingState,
-} from "@tanstack/react-table";
-import { useMemo, useState } from "react";
-import type {
-  AdvancedDataTableProps,
-  AdvancedTableColumn,
-  AdvancedTableFacet,
-  TableDensity,
-} from "./advanced-data-table.types.js";
+import type { AdvancedDataTableProps } from "./advanced-data-table.types.js";
 import {
   advancedTableShellVariants,
-  buildCsv,
   DENSITY_CELL_PADDING,
 } from "./advanced-data-table.variants.js";
-import {
-  ADV_TABLE_FEATURES,
-  AdvHead,
-  AdvRows,
-  type AdvTableFeatures,
-} from "./advanced-table-body.js";
+import { AdvHead, AdvRows } from "./advanced-table-body.js";
 import {
   AdvancedControlBar,
   AdvancedHeaderBar,
   BatchActionBar,
 } from "./advanced-table-controls.js";
+import { buildCsv } from "./advanced-table-csv.js";
 import { FacetFilterGroup } from "./advanced-table-facets.js";
 import { AdvFooter } from "./advanced-table-footer.js";
-
-const applyFacets = <TData extends object>(
-  data: TData[],
-  facets: AdvancedTableFacet<TData>[] | undefined,
-  active: Record<string, string[]>,
-) =>
-  facets?.length
-    ? data.filter((row) =>
-        facets.every((facet) => {
-          const picked = active[facet.id];
-          return !picked?.length || picked.includes(facet.getValue(row));
-        }),
-      )
-    : data;
-
-const toggleFacetOption = (
-  prev: Record<string, string[]>,
-  facetId: string,
-  val: string,
-): Record<string, string[]> => {
-  const current = prev[facetId] ?? [];
-  const next = current.includes(val) ? current.filter((item) => item !== val) : [...current, val];
-  return { ...prev, [facetId]: next };
-};
-
-const buildDefs = <TData extends object>(
-  columns: AdvancedTableColumn<TData>[],
-): ColumnDef<AdvTableFeatures, TData, unknown>[] =>
-  columns.map((col) => ({
-    id: col.id,
-    accessorFn: (row) => col.accessor?.(row) ?? "",
-    enableSorting: Boolean(col.sortable),
-    cell: ({ row }) =>
-      col.cell ? col.cell(row.original) : String(col.accessor?.(row.original) ?? ""),
-  }));
-
-const initHidden = <TData extends object>(columns: AdvancedTableColumn<TData>[]) =>
-  Object.fromEntries(columns.filter((c) => c.defaultHidden).map((c) => [c.id, true]));
-
-const useAdvancedTable = <TData extends object>(props: AdvancedDataTableProps<TData>) => {
-  const [query, setQuery] = useState("");
-  const [sorting, setSorting] = useState<SortingState>([]);
-  const [density, setDensity] = useState<TableDensity>(props.defaultDensity ?? "normal");
-  const [activeFacets, setActiveFacets] = useState<Record<string, string[]>>({});
-  const [hiddenIds, setHiddenIds] = useState<Record<string, boolean>>(() =>
-    initHidden(props.columns),
-  );
-  const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
-
-  const visibleCols = useMemo(
-    () => props.columns.filter((c) => !hiddenIds[c.id]),
-    [props.columns, hiddenIds],
-  );
-  const filteredData = useMemo(
-    () => applyFacets(props.data, props.facets, activeFacets),
-    [props.data, props.facets, activeFacets],
-  );
-  const defs = useMemo(() => buildDefs(visibleCols), [visibleCols]);
-
-  const table = useTable<AdvTableFeatures, TData>({
-    features: ADV_TABLE_FEATURES,
-    data: filteredData,
-    columns: defs,
-    getRowId: props.getRowId ? (row, idx) => props.getRowId!(row, idx) : undefined,
-    state: { sorting, globalFilter: query, rowSelection },
-    initialState: { pagination: { pageIndex: 0, pageSize: props.pageSize ?? 5 } },
-    onSortingChange: setSorting,
-    onGlobalFilterChange: setQuery,
-    onRowSelectionChange: setRowSelection,
-  });
-
-  return {
-    table,
-    query,
-    setQuery,
-    density,
-    setDensity,
-    activeFacets,
-    setActiveFacets,
-    hiddenIds,
-    setHiddenIds,
-    setRowSelection,
-    visibleCols,
-  };
-};
+import { toggleFacetOption, useAdvancedTable } from "./use-advanced-table.js";
 
 const AdvTableGrid = <TData extends object>({
   props,
@@ -141,8 +40,8 @@ const AdvTableGrid = <TData extends object>({
   >
     <table className="w-full border-collapse">
       <AdvHead
-        headers={state.table.getFlatHeaders()}
-        visibleCols={state.visibleCols}
+        headers={state.table.getHeaderGroups().flatMap((group) => group.headers)}
+        colMap={state.colMap}
         selectable={selectable}
         allSelected={state.table.getIsAllPageRowsSelected()}
         someSelected={state.table.getIsSomePageRowsSelected()}
@@ -152,6 +51,7 @@ const AdvTableGrid = <TData extends object>({
         <AdvRows
           rows={state.table.getRowModel().rows}
           visibleCols={state.visibleCols}
+          colMap={state.colMap}
           selectable={selectable}
           striped={Boolean(props.striped)}
           loading={Boolean(props.loading)}
@@ -175,7 +75,7 @@ const renderFacetControls = <TData extends object>(
 ) =>
   props.facets?.length ? (
     <FacetFilterGroup
-      data={props.data}
+      data={state.facetData}
       facets={props.facets}
       activeFacets={state.activeFacets}
       onToggle={(id, val) => state.setActiveFacets((prev) => toggleFacetOption(prev, id, val))}
@@ -220,7 +120,7 @@ const AdvHeaderStack = <TData extends object>({
         onDensityChange={state.setDensity}
         columns={props.columns}
         hiddenIds={state.hiddenIds}
-        onToggleColumn={(id, vis) => state.setHiddenIds((prev) => ({ ...prev, [id]: !vis }))}
+        onToggleColumn={state.toggleColumn}
         onExport={onExport}
       />
       <BatchActionBar

@@ -1,13 +1,14 @@
 /** matt-data-table 的声明式数据层与纯行操作。 */
+import { SafeHTMLElement } from "../utils/dom.js";
 
 /** 列定义元素：只承载数据，不自行渲染。 */
-export class MattDataColumn extends HTMLElement {}
+export class MattDataColumn extends SafeHTMLElement {}
 
 /** 行定义元素：只承载数据，不自行渲染。 */
-export class MattDataRow extends HTMLElement {}
+export class MattDataRow extends SafeHTMLElement {}
 
 /** 单元格定义元素：只承载数据，不自行渲染。 */
-export class MattDataCell extends HTMLElement {}
+export class MattDataCell extends SafeHTMLElement {}
 
 export interface DataColumn {
   align: string;

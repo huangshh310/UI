@@ -1,10 +1,17 @@
 /**
  * matt-combobox：SSR-first 跨框架可过滤单选组合框。
- * 焦点稳定留在输入框，列表高亮通过 aria-activedescendant 表达。
+ * 焦点稳定留在输入框，支持原生 FormData/reset、Top Layer 物理定位与动态选项同步。
  */
+import { emitChange, SafeHTMLElement, upgradeProperties } from "../utils/dom.js";
+import { bindFormReset, syncHiddenFormInput } from "../utils/form-control.js";
 import { ListNavigator } from "../utils/list-navigation.js";
 import { OverlayController } from "../utils/overlay-controller.js";
-import { PopupPositioner } from "../utils/popup-positioner.js";
+import {
+  closePopupLayer,
+  openPopupLayer,
+  PopupPositioner,
+  positionFixedPopup,
+} from "../utils/popup-positioner.js";
 import { readSelectOptions, type SelectOptionData } from "./select-options.js";
 
 let nextComboboxId = 0;
@@ -14,8 +21,16 @@ interface OptionRecord {
   option: SelectOptionData;
 }
 
-export class MattCombobox extends HTMLElement {
-  static observedAttributes = ["disabled", "label", "open", "placeholder", "value"];
+export class MattCombobox extends SafeHTMLElement {
+  static observedAttributes = [
+    "disabled",
+    "label",
+    "name",
+    "open",
+    "placeholder",
+    "required",
+    "value",
+  ];
   private input?: HTMLInputElement;
   private popup?: HTMLElement;
   private options: SelectOptionData[] = [];
@@ -23,17 +38,34 @@ export class MattCombobox extends HTMLElement {
   private inputEdited = false;
   private syncQueued = false;
   private observer?: MutationObserver;
+  private initialValue: string | null = null;
+  private unbindReset?: () => void;
   private readonly instanceId = `matt-combobox-${nextComboboxId++}`;
   private readonly navigator = new ListNavigator(
     () => this.visibleRecords().map((record) => record.option),
     (index) => this.syncActiveOption(index),
   );
-  private readonly overlay = new OverlayController(this, () => this.close(false));
+  private readonly overlay = new OverlayController(this, (reason) =>
+    this.close(reason === "escape"),
+  );
   private readonly positioner = new PopupPositioner(() => this.positionPopup());
 
   connectedCallback(): void {
+    upgradeProperties(this, ["value"]);
     this.migrateLegacyMarkup();
     this.adoptParts();
+    if (this.initialValue === null) this.initialValue = this.getAttribute("value") ?? "";
+    this.unbindReset?.();
+    this.unbindReset = bindFormReset(this, () => {
+      this.query = "";
+      this.inputEdited = false;
+      if (this.initialValue) this.setAttribute("value", this.initialValue);
+      else {
+        this.removeAttribute("value");
+        if (this.input) this.input.value = "";
+      }
+      this.sync();
+    });
     this.observer ??= new MutationObserver(() => this.scheduleSync());
     this.observer.observe(this, {
       attributes: true,
@@ -47,6 +79,9 @@ export class MattCombobox extends HTMLElement {
 
   disconnectedCallback(): void {
     this.observer?.disconnect();
+    this.unbindReset?.();
+    this.unbindReset = undefined;
+    if (this.popup) closePopupLayer(this.popup);
     this.overlay.stop();
     this.positioner.stop();
   }
@@ -61,7 +96,7 @@ export class MattCombobox extends HTMLElement {
   }
 
   set value(value: string) {
-    this.setAttribute("value", value);
+    this.setAttribute("value", String(value ?? ""));
   }
 
   /** 兼容 Shadow DOM 时代的裸 option 数据节点；新公开契约使用 data-input/data-popup。 */
@@ -107,10 +142,6 @@ export class MattCombobox extends HTMLElement {
     this.input.setAttribute("aria-autocomplete", "list");
     this.input.setAttribute("aria-controls", this.popup.id);
     this.popup.setAttribute("role", "listbox");
-    this.optionElements().forEach((option, index) => {
-      if (!option.id) option.id = `${this.instanceId}-option-${index}`;
-      option.setAttribute("role", "option");
-    });
     this.emptyElement()?.setAttribute("aria-live", "polite");
   }
 
@@ -156,12 +187,15 @@ export class MattCombobox extends HTMLElement {
     this.syncInputState();
     this.syncOptions();
     this.syncOpenState();
+    syncHiddenFormInput(this, this.value);
+    this.observer?.takeRecords();
   }
 
   private syncInputState(): void {
     if (!this.input) return;
     this.input.placeholder = this.getAttribute("placeholder") ?? "搜索…";
     this.input.disabled = this.hasAttribute("disabled");
+    this.input.required = this.hasAttribute("required");
     this.input.setAttribute("aria-label", this.getAttribute("label") ?? "组合框");
     const selected = this.options.find((option) => option.value === this.value);
     if (selected && !this.inputEdited && this.input.value !== selected.label) {
@@ -172,12 +206,14 @@ export class MattCombobox extends HTMLElement {
   private syncOptions(): void {
     const query = this.normalizedQuery();
     const visible = this.visibleRecords();
-    for (const { element, option } of this.records()) {
+    this.records().forEach(({ element, option }, index) => {
+      if (!element.id) element.id = `${this.instanceId}-option-${index}`;
+      if (element.getAttribute("role") !== "option") element.setAttribute("role", "option");
       const matches = !query || option.label.toLocaleLowerCase().includes(query);
       element.hidden = !matches;
       element.setAttribute("aria-selected", option.value === this.value ? "true" : "false");
       element.setAttribute("aria-disabled", option.disabled ? "true" : "false");
-    }
+    });
     const empty = this.emptyElement();
     if (empty) empty.hidden = visible.length > 0;
     if (!visible[this.navigator.activeIndex]) this.navigator.clear();
@@ -187,12 +223,13 @@ export class MattCombobox extends HTMLElement {
     if (!this.input || !this.popup) return;
     const open = this.hasAttribute("open");
     this.input.setAttribute("aria-expanded", open ? "true" : "false");
-    this.popup.hidden = !open;
     if (open) {
+      openPopupLayer(this.popup);
       this.overlay.start();
       this.positioner.start();
       this.positionPopup();
     } else {
+      closePopupLayer(this.popup);
       this.input.removeAttribute("aria-activedescendant");
       this.overlay.stop();
       this.positioner.stop();
@@ -221,13 +258,16 @@ export class MattCombobox extends HTMLElement {
   }
 
   private handleInputKeydown(event: KeyboardEvent): void {
-    if (!this.hasAttribute("open") && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
-      this.setOpen(true);
-      event.preventDefault();
+    const isOpen = this.hasAttribute("open");
+    if (!isOpen) {
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        this.setOpen(true);
+        event.preventDefault();
+      }
       return;
     }
     if (this.navigator.handleMovementKey(event)) return;
-    if (event.key === "Enter") {
+    if (event.key === "Enter" && !event.isComposing) {
       event.preventDefault();
       this.selectIndex(this.navigator.activeIndex);
     } else if (event.key === "Escape") {
@@ -245,14 +285,12 @@ export class MattCombobox extends HTMLElement {
   private selectIndex(index: number): void {
     const record = this.visibleRecords()[index];
     if (!record || record.option.disabled || !this.input) return;
-    this.query = record.option.label;
+    this.query = "";
     this.input.value = record.option.label;
     this.inputEdited = false;
     if (this.value !== record.option.value) {
       this.value = record.option.value;
-      this.dispatchEvent(
-        new CustomEvent("change", { bubbles: true, detail: { value: record.option.value } }),
-      );
+      emitChange(this, { value: record.option.value });
     }
     this.close(false);
   }
@@ -269,10 +307,7 @@ export class MattCombobox extends HTMLElement {
   }
 
   private positionPopup(): void {
-    if (!this.input || !this.popup || this.popup.hidden) return;
-    const rect = this.input.getBoundingClientRect();
-    this.popup.style.inlineSize = `${rect.width}px`;
-    this.popup.style.insetInlineStart = `${rect.left}px`;
-    this.popup.style.insetBlockStart = `${rect.bottom + 6}px`;
+    if (!this.input || !this.popup) return;
+    positionFixedPopup(this.input, this.popup, { useAnchorWidth: true });
   }
 }

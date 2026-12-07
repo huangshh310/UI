@@ -34,6 +34,43 @@ const TableCellValue = ({ col, raw }: { col: SurfaceTableColumn; raw: unknown })
   );
 };
 
+const SurfaceTableRow = ({
+  row,
+  columns,
+  onActivate,
+}: {
+  row: Record<string, unknown>;
+  columns: SurfaceTableColumn[];
+  onActivate?: () => void;
+}) => (
+  <tr
+    // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+    tabIndex={onActivate ? 0 : undefined}
+    onClick={onActivate}
+    onKeyDown={
+      onActivate
+        ? (e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              onActivate();
+            }
+          }
+        : undefined
+    }
+    className={cn(
+      "transition-colors",
+      onActivate &&
+        "cursor-pointer hover:bg-accent/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+    )}
+  >
+    {columns.map((col) => (
+      <td key={col.key} className={cn("px-3.5 py-2.5", COL_ALIGN_CLASS[col.align ?? "left"])}>
+        <TableCellValue col={col} raw={row[col.key]} />
+      </td>
+    ))}
+  </tr>
+);
+
 const SurfaceTableRows = ({
   node,
   nodeId,
@@ -59,21 +96,16 @@ const SurfaceTableRows = ({
   return (
     <>
       {node.rows.map((row, idx) => (
-        <tr
+        <SurfaceTableRow
           key={String(row[rowKey] ?? idx)}
-          onClick={
+          row={row}
+          columns={node.columns}
+          onActivate={
             clickable && actionId
               ? () => onTriggerAction(actionId, nodeId, undefined, row)
               : undefined
           }
-          className={cn("transition-colors", clickable && "cursor-pointer hover:bg-accent/60")}
-        >
-          {node.columns.map((col) => (
-            <td key={col.key} className={cn("px-3.5 py-2.5", COL_ALIGN_CLASS[col.align ?? "left"])}>
-              <TableCellValue col={col} raw={row[col.key]} />
-            </td>
-          ))}
-        </tr>
+        />
       ))}
     </>
   );

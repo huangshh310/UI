@@ -4,7 +4,7 @@
 import { cva } from "class-variance-authority";
 
 export const collapsibleTriggerVariants = cva(
-  "group flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm font-medium text-foreground outline-none transition-colors duration-(--ui-duration-fast) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50",
+  "group flex w-full cursor-pointer appearance-none items-center justify-between gap-3 rounded-lg border-0 bg-transparent px-3 py-2 text-left font-sans text-sm font-medium text-foreground outline-none transition-colors duration-(--ui-duration-fast) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50",
 );
 
 export const collapsiblePanelVariants = cva(

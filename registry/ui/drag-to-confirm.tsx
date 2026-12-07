@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 /**
@@ -28,6 +28,87 @@ import {
   useState,
 } from "react";
 
+export const TRACK_BASE_CLASSES =
+  "relative flex max-w-full items-center overflow-hidden rounded-full border border-solid p-1 font-sans font-medium tracking-[-0.01em] select-none transition-colors duration-(--ui-duration-normal)";
+
+export const TRACK_VARIANT_CLASSES: Record<DragToConfirmVariant, string> = {
+  subtle:
+    "border-border bg-secondary/75 shadow-[inset_0_1px_2px_rgba(0,0,0,0.06)] dark:bg-card dark:shadow-[inset_0_1px_3px_rgba(0,0,0,0.4)]",
+  glass: "border-border/90 bg-card/90 shadow-sm backdrop-blur-md dark:bg-card/85",
+};
+
+export const HANDLE_BASE_CLASSES =
+  "relative z-10 flex shrink-0 cursor-grab touch-none items-center justify-center rounded-full border-0 outline-none transition-colors duration-(--ui-duration-normal) active:cursor-grabbing focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid";
+
+export interface DragSizeTokens {
+  track: string;
+  handle: string;
+  handlePx: number;
+  hintPad: string;
+  confirmedPad: string;
+  icon: string;
+}
+
+export const DRAG_SIZE_CONFIG: Record<DragToConfirmSize, DragSizeTokens> = {
+  sm: {
+    track: "h-12 w-64 text-xs",
+    handle: "size-10",
+    handlePx: 40,
+    hintPad: "pl-10",
+    confirmedPad: "pr-10",
+    icon: "size-4",
+  },
+  md: {
+    track: "h-14 w-72 text-sm",
+    handle: "size-12",
+    handlePx: 48,
+    hintPad: "pl-12",
+    confirmedPad: "pr-12",
+    icon: "size-5",
+  },
+  lg: {
+    track: "h-16 w-80 text-[15px]",
+    handle: "size-14",
+    handlePx: 56,
+    hintPad: "pl-14",
+    confirmedPad: "pr-14",
+    icon: "size-5",
+  },
+};
+
+export interface DragToneTokens {
+  fill: string;
+  handleIdle: string;
+  handleConfirmed: string;
+  confirmedBorder: string;
+}
+
+export const DRAG_TONE_CONFIG: Record<DragToConfirmTone, DragToneTokens> = {
+  signal: {
+    fill: "bg-signal/16 dark:bg-signal/22",
+    handleIdle:
+      "bg-primary text-primary-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_8px_rgba(0,0,0,0.16)]",
+    handleConfirmed:
+      "bg-signal text-signal-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.24),0_2px_10px_color-mix(in_oklab,var(--ui-signal,var(--signal))_40%,transparent)]",
+    confirmedBorder: "border-signal/45",
+  },
+  destructive: {
+    fill: "bg-destructive/16 dark:bg-destructive/22",
+    handleIdle:
+      "bg-destructive text-destructive-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_2px_8px_rgba(220,38,38,0.28)]",
+    handleConfirmed:
+      "bg-destructive text-destructive-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_2px_10px_rgba(220,38,38,0.34)]",
+    confirmedBorder: "border-destructive/50",
+  },
+  emerald: {
+    fill: "bg-emerald-600/16 dark:bg-emerald-500/22",
+    handleIdle:
+      "bg-primary text-primary-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_8px_rgba(0,0,0,0.16)]",
+    handleConfirmed:
+      "bg-emerald-700 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_2px_10px_rgba(4,120,87,0.34)] dark:bg-emerald-500 dark:text-neutral-950",
+    confirmedBorder: "border-emerald-600/45 dark:border-emerald-500/50",
+  },
+};
 /** 语义色调 */
 export type DragToConfirmTone = "signal" | "destructive" | "emerald";
 
@@ -61,87 +142,6 @@ export interface DragToConfirmProps {
   disabled?: boolean;
   className?: string;
 }
-const TRACK_BASE_CLASSES =
-  "relative flex max-w-full items-center overflow-hidden rounded-full border border-solid p-1 font-sans font-medium tracking-[-0.01em] select-none transition-colors duration-(--ui-duration-normal)";
-
-const TRACK_VARIANT_CLASSES: Record<DragToConfirmVariant, string> = {
-  subtle:
-    "border-border bg-secondary/75 shadow-[inset_0_1px_2px_rgba(0,0,0,0.06)] dark:bg-card dark:shadow-[inset_0_1px_3px_rgba(0,0,0,0.4)]",
-  glass: "border-border/90 bg-card/90 shadow-sm backdrop-blur-md dark:bg-card/85",
-};
-
-const HANDLE_BASE_CLASSES =
-  "relative z-10 flex shrink-0 cursor-grab touch-none items-center justify-center rounded-full border-0 outline-none transition-colors duration-(--ui-duration-normal) active:cursor-grabbing focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid";
-
-interface DragSizeTokens {
-  track: string;
-  handle: string;
-  handlePx: number;
-  hintPad: string;
-  confirmedPad: string;
-  icon: string;
-}
-
-const DRAG_SIZE_CONFIG: Record<DragToConfirmSize, DragSizeTokens> = {
-  sm: {
-    track: "h-12 w-64 text-xs",
-    handle: "size-10",
-    handlePx: 40,
-    hintPad: "pl-10",
-    confirmedPad: "pr-10",
-    icon: "size-4",
-  },
-  md: {
-    track: "h-14 w-72 text-sm",
-    handle: "size-12",
-    handlePx: 48,
-    hintPad: "pl-12",
-    confirmedPad: "pr-12",
-    icon: "size-5",
-  },
-  lg: {
-    track: "h-16 w-80 text-[15px]",
-    handle: "size-14",
-    handlePx: 56,
-    hintPad: "pl-14",
-    confirmedPad: "pr-14",
-    icon: "size-5",
-  },
-};
-
-interface DragToneTokens {
-  fill: string;
-  handleIdle: string;
-  handleConfirmed: string;
-  confirmedBorder: string;
-}
-
-const DRAG_TONE_CONFIG: Record<DragToConfirmTone, DragToneTokens> = {
-  signal: {
-    fill: "bg-signal/16 dark:bg-signal/22",
-    handleIdle:
-      "bg-primary text-primary-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_8px_rgba(0,0,0,0.16)]",
-    handleConfirmed:
-      "bg-signal text-signal-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.24),0_2px_10px_color-mix(in_oklab,var(--ui-signal)_40%,transparent)]",
-    confirmedBorder: "border-signal/45",
-  },
-  destructive: {
-    fill: "bg-destructive/16 dark:bg-destructive/22",
-    handleIdle:
-      "bg-destructive text-destructive-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_2px_8px_rgba(220,38,38,0.28)]",
-    handleConfirmed:
-      "bg-destructive text-destructive-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_2px_10px_rgba(220,38,38,0.34)]",
-    confirmedBorder: "border-destructive/50",
-  },
-  emerald: {
-    fill: "bg-emerald-600/16 dark:bg-emerald-500/22",
-    handleIdle:
-      "bg-primary text-primary-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_8px_rgba(0,0,0,0.16)]",
-    handleConfirmed:
-      "bg-emerald-700 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_2px_10px_rgba(4,120,87,0.34)] dark:bg-emerald-500 dark:text-neutral-950",
-    confirmedBorder: "border-emerald-600/45 dark:border-emerald-500/50",
-  },
-};
 /** 拖过轨道可用长度的这个比例即视为确认 */
 const CONFIRM_RATIO = 0.9;
 
@@ -216,29 +216,39 @@ const useDragConfirm = ({
   const track = useRef<HTMLDivElement>(null);
   const handle = useRef<HTMLButtonElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const animRef = useRef<{ stop: () => void } | null>(null);
+  const callbacksRef = useRef({ onConfirm, onReset });
 
+  useEffect(() => {
+    callbacksRef.current = { onConfirm, onReset };
+  }, [onConfirm, onReset]);
   useThresholdHaptic(x, track, handle, haptics, confirmed);
-  useEffect(() => () => clearTimeout(timer.current), []);
+  useEffect(() => () => (clearTimeout(timer.current), animRef.current?.stop()), []);
 
-  const maxTravel = () => measureMaxTravel(track, handle);
-  const moveTo = (target: number) => (reduceMotion ? x.set(target) : animate(x, target, SPRING));
-
+  const maxTravel = () => Math.max(0, measureMaxTravel(track, handle));
+  const moveTo = (target: number) => {
+    animRef.current?.stop();
+    if (reduceMotion) x.set(target);
+    else animRef.current = animate(x, target, SPRING);
+  };
   const reset = () => {
     setConfirmed(false);
     moveTo(0);
-    onReset?.();
+    callbacksRef.current.onReset?.();
   };
-
   const confirm = () => {
     if (confirmed) return;
     setConfirmed(true);
     moveTo(maxTravel());
     if (haptics) triggerVibrate([12, 24, 18]);
-    onConfirm?.();
+    callbacksRef.current.onConfirm?.();
     if (autoResetDelay > 0) timer.current = setTimeout(reset, autoResetDelay);
   };
-
-  const release = () => (x.get() >= maxTravel() * CONFIRM_RATIO ? confirm() : moveTo(0));
+  const release = () => {
+    const limit = maxTravel();
+    if (limit > 0 && x.get() >= limit * CONFIRM_RATIO) confirm();
+    else moveTo(0);
+  };
 
   return { x, confirmed, track, handle, confirm, release, maxTravel };
 };
@@ -383,9 +393,20 @@ const buildTrackClasses = (
     p.className,
   );
 
+const resolveDragProps = (p: DragToConfirmProps) => ({
+  label: p.label ?? DEFAULTS.label,
+  confirmedLabel: p.confirmedLabel ?? DEFAULTS.confirmedLabel,
+  tone: p.tone ?? DEFAULTS.tone,
+  variant: p.variant ?? DEFAULTS.variant,
+  size: p.size ?? DEFAULTS.size,
+  disabled: p.disabled ?? DEFAULTS.disabled,
+  icon: p.icon,
+  className: p.className,
+});
+
 export const DragToConfirm = (inputProps: DragToConfirmProps) => {
-  const p = { ...DEFAULTS, ...inputProps };
-  const { x, confirmed, track, handle, confirm, release, maxTravel } = useDragConfirm(p);
+  const p = resolveDragProps(inputProps);
+  const { x, confirmed, track, handle, confirm, release, maxTravel } = useDragConfirm(inputProps);
   const sizeTokens = DRAG_SIZE_CONFIG[p.size];
   const toneTokens = DRAG_TONE_CONFIG[p.tone];
 

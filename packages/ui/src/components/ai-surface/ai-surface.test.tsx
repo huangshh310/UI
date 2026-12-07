@@ -172,4 +172,32 @@ describe("AiSurface 交互外壳", () => {
     );
     expect(new Set(hiddenRadioIds).size).toBe(hiddenRadioIds.length);
   });
+
+  it("非法正则与未知规则 effect 不会抛异常崩溃", () => {
+    expect(() =>
+      render(
+        <AiSurface
+          schema={{
+            type: "object",
+            properties: {
+              token: { type: "string", title: "令牌", pattern: "(?P<invalid>" },
+            },
+          }}
+          defaultData={{ token: "abc" }}
+          uischema={{
+            main: [
+              {
+                kind: "control",
+                scope: "#/properties/token",
+                rule: {
+                  effect: "toString" as "SHOW",
+                  condition: { scope: "#/properties/token", truthy: true },
+                },
+              },
+            ],
+          }}
+        />,
+      ),
+    ).not.toThrow();
+  });
 });

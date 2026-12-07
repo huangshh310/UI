@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 /**
@@ -8,11 +8,29 @@
  * 不实现浏览器私有或平台相关的搜索行为。
  */
 
-import { Input, type InputProps } from "@/components/ui/input";
+import { Input, InputFeedback, type InputProps } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { Search, X } from "lucide-react";
-import { type ChangeEvent, type ReactNode, useId, useState } from "react";
+import {
+  type ChangeEvent,
+  type ReactNode,
+  type Ref,
+  type RefCallback,
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
 
+export const SEARCH_FIELD_ROOT_CLASS = "flex w-full flex-col gap-1.5 font-sans";
+export const SEARCH_FIELD_LABEL_CLASS = "text-[13px] font-medium tracking-tight text-foreground";
+export const SEARCH_FIELD_ICON_CLASS =
+  "pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-muted-foreground/80";
+export const SEARCH_FIELD_INPUT_CLASS =
+  "pr-9 pl-8 [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-cancel-button]:appearance-none";
+export const SEARCH_FIELD_CLEAR_BTN_CLASS =
+  "absolute top-1/2 right-2 inline-flex size-6 -translate-y-1/2 cursor-pointer appearance-none items-center justify-center rounded-full border-0 bg-transparent p-0 text-muted-foreground transition-colors duration-(--ui-duration-fast) hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-solid";
 /** 带搜索图标与清空按钮的搜索输入框 Props。 */
 export interface SearchFieldProps extends Omit<InputProps, "type" | "value" | "defaultValue"> {
   value?: string;
@@ -30,17 +48,20 @@ const SearchClearButton = ({ onClear }: { onClear: () => void }) => (
     type="button"
     aria-label="清空搜索"
     onClick={onClear}
-    className="absolute top-1/2 right-2 inline-flex size-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-solid"
+    className={SEARCH_FIELD_CLEAR_BTN_CLASS}
   >
     <X aria-hidden="true" className="size-3" />
   </button>
 );
 
-const iconClass =
-  "pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-muted-foreground/80";
-
-interface SearchControlRowProps extends Omit<SearchFieldProps, "label" | "description" | "error"> {
+interface SearchControlRowProps extends Omit<
+  SearchFieldProps,
+  "label" | "description" | "error" | "clearable" | "onClear" | "onValueChange" | "ref"
+> {
   inputId: string;
+  inputRef: RefCallback<HTMLInputElement>;
+  describedBy?: string;
+  controlled: boolean;
   current: string;
   invalid: boolean;
   onInputChange: (event: ChangeEvent<HTMLInputElement>) => void;
@@ -49,45 +70,44 @@ interface SearchControlRowProps extends Omit<SearchFieldProps, "label" | "descri
 
 const SearchControlRow = ({
   inputId,
+  inputRef,
+  describedBy,
+  controlled,
   current,
   invalid,
   onInputChange,
   clearButton,
   disabled,
-  ...props
+  value: _value,
+  defaultValue,
+  className: _className,
+  onChange: _onChange,
+  ...restProps
 }: SearchControlRowProps) => (
   <div className="relative">
-    <Search aria-hidden="true" className={iconClass} />
+    <Search aria-hidden="true" className={SEARCH_FIELD_ICON_CLASS} />
     <Input
+      {...restProps}
+      ref={inputRef}
       id={inputId}
       type="search"
-      value={current}
+      value={controlled ? current : undefined}
+      defaultValue={controlled ? undefined : defaultValue}
       disabled={disabled}
       aria-invalid={invalid || undefined}
-      className="pr-9 pl-8 [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-cancel-button]:appearance-none"
-      {...props}
+      aria-describedby={describedBy}
+      className={SEARCH_FIELD_INPUT_CLASS}
       onChange={onInputChange}
     />
     {clearButton}
   </div>
 );
 
-const SearchFieldFeedback = ({ description, error }: { description?: string; error?: string }) => {
-  if (error) {
-    return (
-      <p role="alert" className="m-0 text-xs text-destructive">
-        {error}
-      </p>
-    );
-  }
-  if (description) return <p className="m-0 text-xs text-muted-foreground">{description}</p>;
-  return null;
-};
-
 interface SearchFieldViewProps extends Omit<SearchControlRowProps, "clearButton" | "invalid"> {
   label?: string;
   description?: string;
   error?: string;
+  messageId: string;
   className?: string;
   clearButton?: ReactNode;
 }
@@ -96,37 +116,76 @@ const SearchFieldView = ({
   label,
   description,
   error,
+  messageId,
   className,
   inputId,
+  "aria-describedby": ariaDescribedBy,
   ...controlProps
-}: SearchFieldViewProps) => (
-  <div data-slot="search-field" className={cn("flex w-full flex-col gap-1.5 font-sans", className)}>
-    {label && (
-      <label htmlFor={inputId} className="text-[13px] font-medium tracking-tight text-foreground">
-        {label}
-      </label>
-    )}
-    <SearchControlRow {...controlProps} inputId={inputId} invalid={Boolean(error)} />
-    <SearchFieldFeedback description={description} error={error} />
-  </div>
-);
+}: SearchFieldViewProps) => {
+  const describedBy =
+    [ariaDescribedBy, error || description ? messageId : undefined].filter(Boolean).join(" ") ||
+    undefined;
+  return (
+    <div data-slot="search-field" className={cn(SEARCH_FIELD_ROOT_CLASS, className)}>
+      {label && (
+        <label htmlFor={inputId} className={SEARCH_FIELD_LABEL_CLASS}>
+          {label}
+        </label>
+      )}
+      <SearchControlRow
+        {...controlProps}
+        inputId={inputId}
+        describedBy={describedBy}
+        invalid={Boolean(error)}
+      />
+      <InputFeedback id={messageId} description={description} error={error} />
+    </div>
+  );
+};
+const assignInputRef = (target: Ref<HTMLInputElement> | undefined, el: HTMLInputElement | null) => {
+  if (typeof target === "function") target(el);
+  else if (target && typeof target === "object") target.current = el;
+};
+
 const useSearchFieldController = (props: SearchFieldProps) => {
   const autoId = useId();
   const inputId = props.id ?? autoId;
+  const messageId = `${inputId}-message`;
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const controlled = props.value !== undefined;
   const { current, update } = useSearchValue({
     value: props.value,
     defaultValue: props.defaultValue,
     onValueChange: props.onValueChange,
   });
+
+  const bindRef = useCallback(
+    (node: HTMLInputElement | null) => {
+      inputRef.current = node;
+      assignInputRef(props.ref, node);
+    },
+    [props.ref],
+  );
+
+  useEffect(() => {
+    const form = inputRef.current?.form;
+    if (!form || controlled) return;
+    const onReset = () => update(String(props.defaultValue ?? ""));
+    form.addEventListener("reset", onReset);
+    return () => form.removeEventListener("reset", onReset);
+  }, [controlled, props.defaultValue, update]);
+
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
     update(event.currentTarget.value);
     props.onChange?.(event);
   };
   const clear = () => {
     update("");
+    if (!controlled && inputRef.current) inputRef.current.value = "";
     props.onClear?.();
+    inputRef.current?.focus();
   };
-  return { inputId, current, handleChange, clear };
+  return { inputId, messageId, controlled, current, bindRef, handleChange, clear };
 };
 const useSearchValue = ({
   value,
@@ -148,17 +207,22 @@ const useSearchValue = ({
 };
 export const SearchField = (props: SearchFieldProps) => {
   const controller = useSearchFieldController(props);
-  const showClear = (props.clearable ?? true) && !props.disabled && controller.current.length > 0;
+  const {
+    clearable = true,
+    onClear: _onClear,
+    onValueChange: _onValueChange,
+    ref: _ref,
+    ...rest
+  } = props;
+  const showClear = clearable && !props.disabled && controller.current.length > 0;
   return (
     <SearchFieldView
-      {...props}
-      label={props.label}
-      description={props.description}
-      error={props.error}
-      className={props.className}
+      {...rest}
       inputId={controller.inputId}
+      messageId={controller.messageId}
+      inputRef={controller.bindRef}
+      controlled={controller.controlled}
       current={controller.current}
-      disabled={props.disabled}
       onInputChange={controller.handleChange}
       clearButton={showClear ? <SearchClearButton onClear={controller.clear} /> : undefined}
     />

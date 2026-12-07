@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 /**
@@ -213,9 +213,20 @@ const CitationSourceStrip = ({
   </div>
 );
 
+const toSafeExternalUrl = (raw?: string): string | undefined => {
+  if (!raw) return undefined;
+  try {
+    const parsed = new URL(raw);
+    return parsed.protocol === "http:" || parsed.protocol === "https:" ? parsed.href : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
 const CitationPreviewHeader = ({ source }: { source: AiCitationSource }) => {
   const relevance = formatRelevanceLabel(source.score);
-  const SourceIcon = source.url ? Globe : FileText;
+  const safeUrl = toSafeExternalUrl(source.url);
+  const SourceIcon = safeUrl ? Globe : FileText;
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
       <div className="flex min-w-0 flex-1 items-center gap-2">
@@ -231,18 +242,18 @@ const CitationPreviewHeader = ({ source }: { source: AiCitationSource }) => {
       </div>
       <div className="flex shrink-0 items-center gap-1.5">
         {relevance && (
-          <span className="inline-flex items-center rounded-md border border-solid border-emerald-600/20 bg-emerald-500/12 px-1.5 py-0.5 font-mono text-[11px] font-medium text-emerald-800 tabular-nums dark:border-emerald-400/25 dark:bg-emerald-500/15 dark:text-emerald-200">
+          <span className="inline-flex items-center rounded-md border border-solid border-success/25 bg-success/12 px-1.5 py-0.5 font-mono text-[11px] font-medium text-success tabular-nums">
             {relevance}
           </span>
         )}
-        {source.url ? (
+        {safeUrl ? (
           <a
-            href={source.url}
+            href={safeUrl}
             target="_blank"
-            rel="noreferrer"
+            rel="noopener noreferrer"
             aria-label={`打开原文 ${source.domain}`}
             className={cn(
-              "inline-flex size-6 items-center justify-center rounded-md border border-solid border-border/75 bg-card text-foreground transition-colors hover:border-foreground/30 hover:bg-accent dark:border-white/10 dark:bg-white/[0.05]",
+              "inline-flex size-6 items-center justify-center rounded-md border border-solid border-border/75 bg-card text-foreground transition-colors duration-(--ui-duration-fast) hover:border-foreground/30 hover:bg-accent dark:border-white/10 dark:bg-white/[0.05]",
               CITATION_FOCUS_RING,
             )}
           >

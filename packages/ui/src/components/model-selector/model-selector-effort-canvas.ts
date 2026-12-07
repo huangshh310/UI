@@ -173,6 +173,24 @@ export const paintEffortVisual = (
   thumb.style.transform = `translate3d(${tx.toFixed(2)}px, 0, 0) scale(${s.dragging ? 0.94 : 1})`;
 };
 
+const isEffortActive = (
+  active: boolean,
+  reduced: boolean,
+  s: EffortSpringState,
+  settled: boolean,
+) =>
+  active &&
+  !reduced &&
+  (typeof document === "undefined" || !document.hidden) &&
+  (s.dragging || !settled || s.violet > 0.05);
+
+const observeTrackResize = (track: HTMLDivElement, onResize: () => void) => {
+  if (typeof ResizeObserver !== "function") return null;
+  const ro = new ResizeObserver(onResize);
+  ro.observe(track);
+  return ro;
+};
+
 export const startEffortVisualLoop = (
   track: HTMLDivElement,
   canvas: HTMLCanvasElement,
@@ -182,29 +200,40 @@ export const startEffortVisualLoop = (
   stops: number,
 ) => {
   const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+  let active = true;
   let raf = 0;
   let last = performance.now();
   const renderNow = (now: number) =>
     paintEffortVisual(track, canvas, ctx, thumbRef.current, springRef.current, stops, now);
-
+  const stopRaf = () => {
+    if (raf) window.cancelAnimationFrame(raf);
+    raf = 0;
+  };
   const tick = (now: number) => {
-    const dt = Math.min(0.05, (now - last) / 1000);
+    raf = 0;
+    if (!active) return;
+    const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
     last = now;
     const settled = stepEffortSpring(springRef.current, dt, reduced);
     renderNow(now);
-    if (!reduced && (springRef.current.dragging || !settled || springRef.current.violet > 0.05)) {
-      raf = window.requestAnimationFrame(tick);
+    if (isEffortActive(active, reduced, springRef.current, settled))
+      raf = requestAnimationFrame(tick);
+  };
+  const onVisibility = () => {
+    if (document.hidden) return stopRaf();
+    if (!raf && isEffortActive(active, reduced, springRef.current, false)) {
+      last = performance.now();
+      raf = requestAnimationFrame(tick);
     }
   };
   renderNow(last);
-  raf = window.requestAnimationFrame(tick);
-  const ro =
-    typeof ResizeObserver === "function"
-      ? new ResizeObserver(() => renderNow(performance.now()))
-      : null;
-  ro?.observe(track);
+  if (isEffortActive(active, reduced, springRef.current, false)) raf = requestAnimationFrame(tick);
+  document.addEventListener("visibilitychange", onVisibility);
+  const ro = observeTrackResize(track, () => renderNow(performance.now()));
   return () => {
-    window.cancelAnimationFrame(raf);
+    active = false;
+    stopRaf();
+    document.removeEventListener("visibilitychange", onVisibility);
     ro?.disconnect();
   };
 };

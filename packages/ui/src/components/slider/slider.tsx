@@ -58,14 +58,36 @@ const SliderHeader = ({
   );
 };
 
-const SliderMarksRow = ({ marks }: { marks?: SliderMark[] }) =>
-  marks && marks.length > 0 ? (
-    <div className="flex items-center justify-between font-mono text-[11px] text-muted-foreground tabular-nums">
-      {marks.map((mark) => (
-        <span key={mark.value}>{mark.label}</span>
-      ))}
+const SliderMarksRow = ({
+  marks,
+  min,
+  max,
+}: {
+  marks?: SliderMark[];
+  min: number;
+  max: number;
+}) => {
+  if (!marks || marks.length === 0) return null;
+  const span = max - min;
+  return (
+    <div className="relative h-4 font-mono text-[11px] text-muted-foreground tabular-nums">
+      {marks.map((mark) => {
+        const pct = span > 0 ? Math.min(100, Math.max(0, ((mark.value - min) / span) * 100)) : 0;
+        const alignClass =
+          pct <= 2 ? "translate-x-0" : pct >= 98 ? "-translate-x-full" : "-translate-x-1/2";
+        return (
+          <span
+            key={mark.value}
+            style={{ left: `${pct}%` }}
+            className={cn("absolute top-0 whitespace-nowrap", alignClass)}
+          >
+            {mark.label}
+          </span>
+        );
+      })}
     </div>
-  ) : null;
+  );
+};
 
 interface SliderTrackBarProps {
   isRange: boolean;
@@ -94,7 +116,11 @@ const SliderTrackBar = ({
           data-slot="slider-indicator"
           className={sliderIndicatorVariants({ tone })}
         />
-        <BaseSlider.Thumb index={0} aria-label={label ?? "滑块"} className={thumbClass}>
+        <BaseSlider.Thumb
+          index={0}
+          aria-label={isRange ? (label ? `${label}下限` : "区间下限") : (label ?? "滑块")}
+          className={thumbClass}
+        >
           {showTooltip && (
             <span aria-hidden="true" className={SLIDER_TOOLTIP_CLASS}>
               {formatSingle(values[0] ?? 0, formatValue)}
@@ -144,6 +170,7 @@ export const Slider = (props: SliderProps) => {
 
   return (
     <BaseSlider.Root
+      name={props.name}
       value={props.value}
       defaultValue={props.value === undefined ? cfg.defaultValue : undefined}
       onValueChange={handleChange}
@@ -169,7 +196,7 @@ export const Slider = (props: SliderProps) => {
         values={toTuple(currentValue)}
         formatValue={props.formatValue}
       />
-      <SliderMarksRow marks={props.marks} />
+      <SliderMarksRow marks={props.marks} min={cfg.min} max={cfg.max} />
     </BaseSlider.Root>
   );
 };

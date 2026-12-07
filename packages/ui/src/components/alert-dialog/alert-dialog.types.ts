@@ -17,6 +17,8 @@ export interface AlertDialogProps {
   description?: ReactNode;
   cancelText?: string;
   confirmText?: string;
+  /** 确认动作执行中状态：禁用确认按钮并保持弹层打开，供异步确认配合受控 open 使用 */
+  confirmLoading?: boolean;
   onCancel?: () => void;
   onConfirm?: () => void;
   tone?: AlertDialogTone;

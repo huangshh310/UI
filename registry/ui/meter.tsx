@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 /** Meter：表示已知范围内静态测量值的仪表，例如存储、电量或配额用量。 */
@@ -13,8 +13,8 @@ export const meterIndicatorVariants = cva(
     variants: {
       tone: {
         default: "bg-primary",
-        success: "bg-emerald-600 dark:bg-emerald-400",
-        warning: "bg-amber-500 dark:bg-amber-400",
+        success: "bg-success",
+        warning: "bg-warning",
         destructive: "bg-destructive",
       },
     },

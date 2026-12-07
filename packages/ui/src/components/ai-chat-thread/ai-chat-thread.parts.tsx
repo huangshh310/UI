@@ -149,7 +149,7 @@ export interface MessageActionsProps {
 export const MessageActions = (p: MessageActionsProps) => {
   const { copied, handleCopy } = useCopyTimer(p.text, p.onCopy);
   return (
-    <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 opacity-80 transition-opacity hover:opacity-100">
+    <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
       <div className="flex items-center gap-0.5">
         <button
           type="button"

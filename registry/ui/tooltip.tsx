@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 /**
@@ -11,12 +11,12 @@ import { cva } from "class-variance-authority";
 import { type ReactElement, type ReactNode } from "react";
 
 export const tooltipPopupVariants = cva(
-  "z-(--ui-z-tooltip) max-w-64 rounded-lg border border-solid border-border/70 bg-popover px-2.5 py-1.5 text-xs leading-relaxed text-popover-foreground shadow-lg outline-none backdrop-blur-md",
+  "max-w-64 rounded-lg border border-solid border-border/70 bg-popover px-2.5 py-1.5 text-xs leading-relaxed text-popover-foreground shadow-lg outline-none backdrop-blur-md",
 );
 
 export const tooltipArrowVariants = cva("fill-popover stroke-border/70");
 export interface TooltipProps {
-  trigger: ReactElement;
+  trigger?: ReactElement;
   content: ReactNode;
   open?: boolean;
   defaultOpen?: boolean;
@@ -52,9 +52,14 @@ export const Tooltip = ({
     defaultOpen={defaultOpen}
     onOpenChange={(next) => onOpenChange?.(next)}
   >
-    <BaseTooltip.Trigger delay={delay} render={trigger} />
+    {trigger && <BaseTooltip.Trigger delay={delay} render={trigger} />}
     <BaseTooltip.Portal>
-      <BaseTooltip.Positioner side={side} align={align} sideOffset={sideOffset} className="z-50">
+      <BaseTooltip.Positioner
+        side={side}
+        align={align}
+        sideOffset={sideOffset}
+        className="z-(--ui-z-tooltip)"
+      >
         <BaseTooltip.Popup
           data-slot="tooltip"
           {...popupDataAttributes}

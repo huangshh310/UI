@@ -5,6 +5,14 @@ import type { NextConfig } from "next";
 
 const config: NextConfig = {
   reactStrictMode: true,
+  experimental: {
+    optimizePackageImports: [
+      "@matt-ui/ui",
+      "@matt-ui/ui/catalog",
+      "@matt-ui/motion",
+      "lucide-react",
+    ],
+  },
 };
 
 export default config;

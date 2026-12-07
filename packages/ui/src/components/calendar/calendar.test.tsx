@@ -61,7 +61,7 @@ describe("Calendar", () => {
       />,
     );
 
-    expect(screen.getAllByRole("table")).toHaveLength(2);
+    expect(screen.getAllByRole("grid")).toHaveLength(2);
     await user.click(screen.getByRole("button", { name: "下个月" }));
 
     expect(onMonthChange).toHaveBeenCalledTimes(1);

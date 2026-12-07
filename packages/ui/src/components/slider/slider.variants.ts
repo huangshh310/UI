@@ -26,7 +26,7 @@ export const sliderIndicatorVariants = cva(
       tone: {
         default: "bg-primary",
         signal: "bg-signal",
-        emerald: "bg-emerald-500",
+        emerald: "bg-success",
       },
     },
     defaultVariants: {
@@ -47,7 +47,7 @@ export const sliderThumbVariants = cva(
       tone: {
         default: "border-primary focus-visible:ring-ring/25",
         signal: "border-signal focus-visible:ring-signal/25",
-        emerald: "border-emerald-500 focus-visible:ring-emerald-500/25",
+        emerald: "border-success focus-visible:ring-success/25",
       },
     },
     defaultVariants: {

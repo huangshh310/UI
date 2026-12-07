@@ -12,6 +12,7 @@ interface AlertDialogSurfaceProps {
   description?: ReactNode;
   cancelText: string;
   confirmText: string;
+  confirmLoading?: boolean;
   onCancel?: () => void;
   onConfirm?: () => void;
   tone: AlertDialogTone;
@@ -23,6 +24,7 @@ export const AlertDialogSurface = ({
   description,
   cancelText,
   confirmText,
+  confirmLoading = false,
   onCancel,
   onConfirm,
   tone,
@@ -44,12 +46,15 @@ export const AlertDialogSurface = ({
     </div>
     <div className="flex items-center justify-end gap-2 border-t border-solid border-border/75 bg-secondary/30 px-5 py-3 dark:border-white/8">
       <BaseAlertDialog.Close
+        disabled={confirmLoading}
         onClick={onCancel}
         className={alertDialogActionVariants({ tone: "cancel" })}
       >
         {cancelText}
       </BaseAlertDialog.Close>
       <BaseAlertDialog.Close
+        disabled={confirmLoading}
+        aria-busy={confirmLoading || undefined}
         onClick={onConfirm}
         className={alertDialogActionVariants({
           tone: tone === "destructive" ? "destructive" : "confirm",

@@ -12,7 +12,7 @@
     font-family: var(--ui-font-sans);
   }
 
-  matt-data-table [data-toolbar] {
+  matt-data-table > [data-toolbar] {
     display: flex;
     align-items: center;
     justify-content: flex-end;
@@ -21,12 +21,12 @@
     padding: 0.625rem 1rem;
   }
 
-  matt-data-table [data-toolbar]:empty,
-  matt-data-table [data-toolbar]:has([data-search][hidden]) {
+  matt-data-table > [data-toolbar]:empty,
+  matt-data-table > [data-toolbar]:has(> [data-search][hidden]) {
     display: none;
   }
 
-  matt-data-table [data-search] {
+  matt-data-table > [data-toolbar] > [data-search] {
     width: min(15rem, 100%);
     min-height: 2.125rem;
     border: 1px solid var(--ui-input);
@@ -39,22 +39,22 @@
     padding: 0 0.625rem;
   }
 
-  matt-data-table [data-search]::placeholder {
+  matt-data-table > [data-toolbar] > [data-search]::placeholder {
     color: var(--ui-muted-foreground);
   }
 
-  matt-data-table [data-search]:focus-visible {
+  matt-data-table > [data-toolbar] > [data-search]:focus-visible {
     border-color: var(--ui-ring);
     box-shadow: 0 0 0 3px color-mix(in oklab, var(--ui-ring) 22%, transparent);
   }
 
-  matt-data-table [data-table-container] {
+  matt-data-table > [data-table-container] {
     width: 100%;
     overflow-x: auto;
     outline: none;
   }
 
-  matt-data-table table[data-table] {
+  matt-data-table > [data-table-container] > table[data-table] {
     width: 100%;
     border-collapse: collapse;
     color: var(--ui-foreground);
@@ -62,11 +62,11 @@
     line-height: 1.25rem;
   }
 
-  matt-data-table thead {
+  matt-data-table > [data-table-container] > table[data-table] > thead {
     background-color: color-mix(in oklab, var(--ui-muted) 55%, transparent);
   }
 
-  matt-data-table th {
+  matt-data-table > [data-table-container] > table[data-table] > thead > tr > th {
     height: 2.5rem;
     color: var(--ui-muted-foreground);
     font-size: var(--ui-text-xs);
@@ -76,22 +76,22 @@
     white-space: nowrap;
   }
 
-  matt-data-table th:first-child,
-  matt-data-table td:first-child {
+  matt-data-table > [data-table-container] > table[data-table] > thead > tr > th:first-child,
+  matt-data-table > [data-table-container] > table[data-table] > tbody > tr > td:first-child {
     padding-left: 1.25rem;
   }
 
-  matt-data-table th:last-child,
-  matt-data-table td:last-child {
+  matt-data-table > [data-table-container] > table[data-table] > thead > tr > th:last-child,
+  matt-data-table > [data-table-container] > table[data-table] > tbody > tr > td:last-child {
     padding-right: 1.25rem;
   }
 
-  matt-data-table th[data-column],
-  matt-data-table td {
+  matt-data-table > [data-table-container] > table[data-table] > thead > tr > th[data-column],
+  matt-data-table > [data-table-container] > table[data-table] > tbody > tr > td {
     padding-inline: 1rem;
   }
 
-  matt-data-table th button {
+  matt-data-table > [data-table-container] > table[data-table] > thead > tr > th > button {
     display: inline-flex;
     align-items: center;
     gap: 0.25rem;
@@ -107,53 +107,77 @@
     text-align: inherit;
   }
 
-  matt-data-table th button:hover {
+  matt-data-table > [data-table-container] > table[data-table] > thead > tr > th > button:hover {
     color: var(--ui-foreground);
   }
 
-  matt-data-table th button:focus-visible {
+  matt-data-table
+    > [data-table-container]
+    > table[data-table]
+    > thead
+    > tr
+    > th
+    > button:focus-visible {
     outline: 2px solid var(--ui-ring);
     outline-offset: -2px;
   }
 
-  matt-data-table th[aria-sort="ascending"] button::after {
+  matt-data-table
+    > [data-table-container]
+    > table[data-table]
+    > thead
+    > tr
+    > th[aria-sort="ascending"]
+    > button::after {
     content: "↑";
     font-size: 0.6875rem;
   }
 
-  matt-data-table th[aria-sort="descending"] button::after {
+  matt-data-table
+    > [data-table-container]
+    > table[data-table]
+    > thead
+    > tr
+    > th[aria-sort="descending"]
+    > button::after {
     content: "↓";
     font-size: 0.6875rem;
   }
 
-  matt-data-table td {
+  matt-data-table > [data-table-container] > table[data-table] > tbody > tr > td {
     height: 2.875rem;
     border-top: 1px solid color-mix(in oklab, var(--ui-border) 70%, transparent);
     color: var(--ui-foreground);
     padding-block: 0.75rem;
   }
 
-  matt-data-table [data-align="right"],
-  matt-data-table [data-align="right"] button {
+  matt-data-table > [data-table-container] > table[data-table] [data-align="right"],
+  matt-data-table > [data-table-container] > table[data-table] [data-align="right"] > button {
     text-align: end;
     justify-content: flex-end;
   }
 
-  matt-data-table [data-align="center"],
-  matt-data-table [data-align="center"] button {
+  matt-data-table > [data-table-container] > table[data-table] [data-align="center"],
+  matt-data-table > [data-table-container] > table[data-table] [data-align="center"] > button {
     text-align: center;
     justify-content: center;
   }
 
-  matt-data-table tr[hidden] {
+  matt-data-table > [data-table-container] > table[data-table] > tbody > tr[hidden] {
     display: none !important;
   }
 
-  matt-data-table tr[aria-selected="true"] td {
+  matt-data-table
+    > [data-table-container]
+    > table[data-table]
+    > tbody
+    > tr[aria-selected="true"]
+    > td {
     background-color: color-mix(in oklab, var(--ui-accent) 48%, transparent);
   }
 
-  matt-data-table input[type="checkbox"] {
+  matt-data-table input[data-select-all],
+  matt-data-table input[data-select-row] {
     width: 1rem;
     height: 1rem;
     margin: 0;
@@ -161,7 +185,7 @@
     vertical-align: middle;
   }
 
-  matt-data-table [data-pagination] {
+  matt-data-table > [data-pagination] {
     display: flex;
     align-items: center;
     justify-content: flex-end;
@@ -173,7 +197,7 @@
     padding: 0.625rem 1rem;
   }
 
-  matt-data-table [data-pagination] button {
+  matt-data-table > [data-pagination] > button {
     min-height: 1.875rem;
     border: 1px solid var(--ui-input);
     border-radius: 0.4375rem;
@@ -185,11 +209,11 @@
     padding: 0 0.625rem;
   }
 
-  matt-data-table [data-pagination] button:hover:not(:disabled) {
+  matt-data-table > [data-pagination] > button:hover:not(:disabled) {
     background-color: var(--ui-accent);
   }
 
-  matt-data-table [data-pagination] button:disabled {
+  matt-data-table > [data-pagination] > button:disabled {
     cursor: not-allowed;
     opacity: 0.45;
   }

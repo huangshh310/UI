@@ -12,17 +12,22 @@ import { useSearchFieldController } from "./use-search-field-controller.js";
 
 export const SearchField = (props: SearchFieldProps) => {
   const controller = useSearchFieldController(props);
-  const showClear = (props.clearable ?? true) && !props.disabled && controller.current.length > 0;
+  const {
+    clearable = true,
+    onClear: _onClear,
+    onValueChange: _onValueChange,
+    ref: _ref,
+    ...rest
+  } = props;
+  const showClear = clearable && !props.disabled && controller.current.length > 0;
   return (
     <SearchFieldView
-      {...props}
-      label={props.label}
-      description={props.description}
-      error={props.error}
-      className={props.className}
+      {...rest}
       inputId={controller.inputId}
+      messageId={controller.messageId}
+      inputRef={controller.bindRef}
+      controlled={controller.controlled}
       current={controller.current}
-      disabled={props.disabled}
       onInputChange={controller.handleChange}
       clearButton={showClear ? <SearchClearButton onClear={controller.clear} /> : undefined}
     />

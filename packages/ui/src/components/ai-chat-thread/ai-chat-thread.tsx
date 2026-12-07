@@ -36,6 +36,7 @@ interface AssistantBubbleProps {
   vote: "up" | "down" | null;
   showTimestamps: boolean;
   onSetVariant: (next: number) => void;
+  onRegenerate?: () => void;
   onCopy: (text: string) => void;
   onVote: (v: "up" | "down") => void;
 }
@@ -85,7 +86,10 @@ const AssistantBubble = (p: AssistantBubbleProps) => {
           vote={p.vote}
           onPrevVariant={() => p.onSetVariant(idx - 1)}
           onNextVariant={() => p.onSetVariant(idx + 1)}
-          onRegenerate={() => p.onSetVariant(idx + 1)}
+          onRegenerate={() => {
+            if (p.onRegenerate) p.onRegenerate();
+            else p.onSetVariant(idx + 1);
+          }}
           onCopy={() => p.onCopy(activeText)}
           onVote={p.onVote}
         />
@@ -117,6 +121,7 @@ const ThreadMessageItem = ({
   vote,
   showTimestamps,
   onSetVariant,
+  onRegenerate,
   onCopy,
   onVote,
 }: {
@@ -125,6 +130,7 @@ const ThreadMessageItem = ({
   vote: "up" | "down" | null;
   showTimestamps: boolean;
   onSetVariant: (next: number) => void;
+  onRegenerate?: () => void;
   onCopy: (text: string) => void;
   onVote: (v: "up" | "down") => void;
 }) => (
@@ -139,6 +145,7 @@ const ThreadMessageItem = ({
         vote={vote}
         showTimestamps={showTimestamps}
         onSetVariant={onSetVariant}
+        onRegenerate={onRegenerate}
         onCopy={onCopy}
         onVote={onVote}
       />
@@ -162,10 +169,11 @@ const ThreadMessageList = (p: {
   votes: Record<string, "up" | "down">;
   showTimestamps: boolean;
   onSetVariant: (id: string, next: number) => void;
+  onRegenerate?: (id: string) => void;
   onCopy: (text: string) => void;
   onVote: (id: string, v: "up" | "down") => void;
 }) => (
-  <div aria-live="polite" className="flex flex-col gap-5">
+  <div className="flex flex-col gap-5">
     {p.messages.map((msg) => (
       <ThreadMessageItem
         key={msg.id}
@@ -174,6 +182,7 @@ const ThreadMessageList = (p: {
         vote={p.votes[msg.id] ?? null}
         showTimestamps={p.showTimestamps}
         onSetVariant={(next) => p.onSetVariant(msg.id, next)}
+        onRegenerate={p.onRegenerate ? () => p.onRegenerate!(msg.id) : undefined}
         onCopy={p.onCopy}
         onVote={(v) => p.onVote(msg.id, v)}
       />
@@ -181,23 +190,34 @@ const ThreadMessageList = (p: {
   </div>
 );
 
-export const AiChatThread = (props: AiChatThreadProps) => {
-  const cfg = { ...DEFAULT_THREAD_CONFIG, ...props };
-  const [messages, setMessages] = useState<AiChatMessage[]>(cfg.initialMessages);
+const useChatThreadState = (props: AiChatThreadProps, initialMessages: AiChatMessage[]) => {
+  const [innerMessages, setInnerMessages] = useState<AiChatMessage[]>(initialMessages);
+  const messages = props.messages ?? innerMessages;
   const [variants, setVariants] = useState<Record<string, number>>({});
   const [votes, setVotes] = useState<Record<string, "up" | "down">>({});
   const seqRef = useRef(0);
 
   const askFollowUp = (prompt: string) => {
-    seqRef.current += 1;
-    setMessages((prev) => [...prev, ...createFollowUpTurn(prompt, seqRef.current)]);
+    if (props.messages === undefined) {
+      seqRef.current += 1;
+      setInnerMessages((prev) => [...prev, ...createFollowUpTurn(prompt, seqRef.current)]);
+    }
+    props.onSend?.(prompt);
     props.onFollowUp?.(prompt);
   };
   const handleVote = (id: string, vote: "up" | "down") => {
     setVotes((prev) => ({ ...prev, [id]: vote }));
     props.onFeedback?.(id, vote);
   };
-  const userTurns = messages.filter((m) => m.role === "user").length;
+  const setVariant = (id: string, next: number) => setVariants((prev) => ({ ...prev, [id]: next }));
+
+  return { messages, variants, votes, askFollowUp, handleVote, setVariant };
+};
+
+export const AiChatThread = (props: AiChatThreadProps) => {
+  const cfg = { ...DEFAULT_THREAD_CONFIG, ...props };
+  const s = useChatThreadState(props, cfg.initialMessages);
+  const userTurns = s.messages.filter((m) => m.role === "user").length;
 
   return (
     <div
@@ -207,23 +227,24 @@ export const AiChatThread = (props: AiChatThreadProps) => {
     >
       {cfg.showCheckpoints && <ChatCheckpointsRail count={userTurns} activeIndex={userTurns - 1} />}
       <ThreadMessageList
-        messages={messages}
-        variants={variants}
-        votes={votes}
+        messages={s.messages}
+        variants={s.variants}
+        votes={s.votes}
         showTimestamps={cfg.showTimestamps}
-        onSetVariant={(id, next) => setVariants((prev) => ({ ...prev, [id]: next }))}
+        onSetVariant={s.setVariant}
+        onRegenerate={props.onRegenerate}
         onCopy={(text) => props.onCopy?.(text)}
-        onVote={handleVote}
+        onVote={s.handleVote}
       />
-      <FollowUpBar items={cfg.followUps} onPick={askFollowUp} />
+      <FollowUpBar items={cfg.followUps} onPick={s.askFollowUp} />
       {cfg.showComposer && (
         <ChatFollowUpComposer
           placeholder={cfg.composerPlaceholder}
-          streaming={messages.some((m) => m.streaming)}
+          streaming={s.messages.some((m) => m.streaming)}
           modelName={props.modelName}
           effortLabel={props.effortLabel}
           footerNote={props.footerNote}
-          onSubmit={askFollowUp}
+          onSubmit={s.askFollowUp}
           onStop={props.onStop}
         />
       )}

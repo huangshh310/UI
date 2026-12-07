@@ -85,7 +85,7 @@ const ShimmerVerb = ({ text, paused }: { text: string; paused: boolean }) => {
         paused
           ? undefined
           : {
-              backgroundColor: "var(--ui-muted-foreground)",
+              backgroundColor: "var(--ui-muted-foreground, var(--muted-foreground))",
               backgroundImage: AI_LOADING_SHIMMER_GRADIENT,
               backgroundSize: "240% 100%",
               backgroundRepeat: "no-repeat",
@@ -119,7 +119,7 @@ const PixelMatrixIcon = ({
         <span
           key={idx}
           data-slot="ai-loading-cell"
-          className="rounded-[1.5px] bg-foreground transition-[opacity,transform] duration-200 ease-out"
+          className="rounded-[1.5px] bg-foreground transition-[opacity,transform] duration-(--ui-duration-normal) ease-out"
           style={{ opacity, transform: `scale(${(0.74 + opacity * 0.26).toFixed(2)})` }}
         />
       ))}
@@ -131,6 +131,7 @@ const ElapsedReadout = ({ seconds }: { seconds: number }) => (
   <>
     <span aria-hidden="true" className="h-3 w-px shrink-0 bg-border/80 dark:bg-white/12" />
     <span
+      aria-hidden="true"
       data-slot="ai-loading-elapsed"
       className="font-mono text-[0.88em] text-muted-foreground tabular-nums"
     >

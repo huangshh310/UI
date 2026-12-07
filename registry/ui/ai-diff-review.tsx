@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 /**
@@ -83,6 +83,8 @@ export interface AiDiffReviewProps {
   theme?: AiDiffReviewTheme;
   /** 紧凑行距模式 */
   compact?: boolean;
+  /** 禁用交互（流式传输中或应用提交中） */
+  disabled?: boolean;
   /** Diff 行列表 */
   lines?: AiDiffLine[];
   /** 应用选中变更回调 */
@@ -191,6 +193,7 @@ interface DiffFooterProps {
   selectedCount: number;
   totalCount: number;
   hasReject: boolean;
+  disabled?: boolean;
   obsidian: boolean;
   onReset: () => void;
   onRejectAll: () => void;
@@ -204,6 +207,7 @@ const DiffFooterActions = (p: Omit<DiffFooterProps, "totalCount">) => {
         size="sm"
         variant="ghost"
         className={cn("h-8 rounded-lg", p.obsidian && "text-zinc-200 hover:bg-zinc-800")}
+        disabled={p.disabled}
         onClick={p.onReset}
       >
         <RotateCcw className="size-3.5" />
@@ -221,6 +225,7 @@ const DiffFooterActions = (p: Omit<DiffFooterProps, "totalCount">) => {
             "h-8 rounded-lg",
             p.obsidian && "border-zinc-700 bg-zinc-900 text-zinc-100 hover:bg-zinc-800",
           )}
+          disabled={p.disabled}
           onClick={p.onRejectAll}
         >
           <X className="size-3.5" />
@@ -236,7 +241,7 @@ const DiffFooterActions = (p: Omit<DiffFooterProps, "totalCount">) => {
             ? "bg-zinc-100 text-zinc-950 hover:bg-zinc-200"
             : "bg-foreground text-background hover:bg-foreground/90",
         )}
-        disabled={p.selectedCount === 0}
+        disabled={p.disabled || p.selectedCount === 0}
         onClick={p.onApply}
       >
         <Check className="size-3.5" />
@@ -403,22 +408,30 @@ const DiffViewport = ({
 
 const useDiffSelection = (
   lines: AiDiffLine[],
+  disabled: boolean,
   onApply?: (ids: string[]) => void,
   onRejectAll?: () => void,
 ) => {
   const changeIds = lines.filter((l) => l.type !== "context").map((l) => l.id);
-  const [selected, setSelected] = useState<string[]>(changeIds);
+  const [deselected, setDeselected] = useState<string[]>([]);
   const [applied, setApplied] = useState(false);
+  const selected = changeIds.filter((id) => !deselected.includes(id));
 
-  const toggleLine = (id: string) =>
-    setSelected((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
-  const toggleAll = () =>
-    setSelected((prev) => (prev.length === changeIds.length ? [] : changeIds));
+  const toggleLine = (id: string) => {
+    if (disabled) return;
+    setDeselected((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  };
+  const toggleAll = () => {
+    if (disabled) return;
+    setDeselected(selected.length === changeIds.length ? changeIds : []);
+  };
   const rejectAll = () => {
-    setSelected([]);
+    if (disabled) return;
+    setDeselected(changeIds);
     onRejectAll?.();
   };
   const apply = () => {
+    if (disabled || selected.length === 0) return;
     setApplied(true);
     onApply?.(selected);
   };
@@ -430,8 +443,9 @@ export const AiDiffReview = (props: AiDiffReviewProps) => {
   const theme = props.theme ?? "adaptive";
   const obsidian = theme === "obsidian";
   const compact = props.compact ?? false;
+  const disabled = Boolean(props.disabled);
   const lines = props.lines ?? DIFF_DEFAULT_LINES;
-  const s = useDiffSelection(lines, props.onApply, props.onRejectAll);
+  const s = useDiffSelection(lines, disabled, props.onApply, props.onRejectAll);
 
   return (
     <div
@@ -461,6 +475,7 @@ export const AiDiffReview = (props: AiDiffReviewProps) => {
         selectedCount={s.selected.length}
         totalCount={s.changeIds.length}
         hasReject={Boolean(props.onRejectAll)}
+        disabled={disabled}
         obsidian={obsidian}
         onReset={() => s.setApplied(false)}
         onRejectAll={s.rejectAll}

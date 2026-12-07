@@ -60,16 +60,28 @@ const stripVisualProps = (props: DrawCheckboxProps) => {
 const CheckboxControl = ({
   props,
   controlId,
+  labelId,
+  descriptionId,
   errorId,
   alignStart,
 }: {
   props: DrawCheckboxProps;
   controlId: string;
+  labelId: string;
+  descriptionId: string;
   errorId: string;
   alignStart: boolean;
 }) => {
   const { shape, size, tone, indeterminate } = resolveConfig(props);
   const invalid = Boolean(props.error);
+  const describedBy =
+    [
+      props["aria-describedby"],
+      props.description ? descriptionId : undefined,
+      invalid ? errorId : undefined,
+    ]
+      .filter(Boolean)
+      .join(" ") || undefined;
 
   return (
     <StandardCheckboxControl
@@ -77,8 +89,9 @@ const CheckboxControl = ({
       id={controlId}
       indeterminate={indeterminate}
       aria-label={props.label ? undefined : props["aria-label"]}
+      aria-labelledby={props.label ? labelId : props["aria-labelledby"]}
       aria-invalid={invalid || undefined}
-      aria-describedby={invalid ? errorId : undefined}
+      aria-describedby={describedBy}
       onCheckedChange={props.onCheckedChange}
       slot="draw-checkbox"
       size={size}
@@ -95,11 +108,15 @@ const CheckboxControl = ({
 const LabeledCheckbox = ({
   props,
   controlId,
+  labelId,
+  descriptionId,
   align,
   control,
 }: {
   props: DrawCheckboxProps;
   controlId: string;
+  labelId: string;
+  descriptionId: string;
   align: "start" | "center";
   control: ReactNode;
 }) => {
@@ -118,6 +135,8 @@ const LabeledCheckbox = ({
       {controlPosition === "left" && control}
       <LeadingIcon icon={props.icon} variant={variant} />
       <LabelContent
+        labelId={labelId}
+        descriptionId={descriptionId}
         label={props.label ?? ""}
         description={props.description}
         badge={props.badge}
@@ -132,6 +151,8 @@ const LabeledCheckbox = ({
 export const DrawCheckbox = (props: DrawCheckboxProps) => {
   const autoId = useId();
   const controlId = props.id ?? autoId;
+  const labelId = `${controlId}-label`;
+  const descriptionId = `${controlId}-description`;
   const errorId = `${controlId}-error`;
   const { variant } = resolveConfig(props);
   const align = variant === "pill" || !props.description ? "center" : "start";
@@ -139,13 +160,22 @@ export const DrawCheckbox = (props: DrawCheckboxProps) => {
     <CheckboxControl
       props={props}
       controlId={controlId}
+      labelId={labelId}
+      descriptionId={descriptionId}
       errorId={errorId}
       alignStart={Boolean(props.description) && align === "start"}
     />
   );
 
   const body = props.label ? (
-    <LabeledCheckbox props={props} controlId={controlId} align={align} control={control} />
+    <LabeledCheckbox
+      props={props}
+      controlId={controlId}
+      labelId={labelId}
+      descriptionId={descriptionId}
+      align={align}
+      control={control}
+    />
   ) : (
     control
   );

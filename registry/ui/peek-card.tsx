@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 /**
@@ -12,7 +12,7 @@ import { type ReactElement, type ReactNode } from "react";
 
 export const peekCardPopupVariants = cva(
   [
-    "z-50 origin-(--transform-origin) rounded-2xl border border-solid border-border/80 bg-popover/96 p-4 text-popover-foreground backdrop-blur-xl outline-none",
+    "origin-(--transform-origin) rounded-2xl border border-solid border-border/80 bg-popover/96 p-4 text-popover-foreground backdrop-blur-xl outline-none",
     "shadow-[0_18px_46px_-10px_rgba(0,0,0,0.16),0_3px_10px_-2px_rgba(0,0,0,0.05)]",
     "dark:border-white/10 dark:bg-popover/95 dark:shadow-[0_24px_60px_-12px_rgba(0,0,0,0.75)]",
     "transition-[opacity,transform] duration-(--ui-duration-fast) ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
@@ -36,8 +36,8 @@ export const peekCardStatusDotVariants = cva("size-1.5 shrink-0 rounded-full", {
   variants: {
     tone: {
       signal: "bg-signal",
-      success: "bg-emerald-500",
-      warning: "bg-amber-500",
+      success: "bg-success",
+      warning: "bg-warning",
       destructive: "bg-destructive",
       muted: "bg-muted-foreground/60",
     },
@@ -204,11 +204,37 @@ const PeekCardBody = (p: PeekCardBodyProps) => (
   </div>
 );
 
+const resolvePeekTrigger = (
+  trigger: PeekCardProps["trigger"],
+  href: string | undefined,
+  label: string,
+) => {
+  if (trigger) return trigger;
+  if (href) {
+    return (
+      <a href={href} className={TRIGGER_LINK_CLASS}>
+        {label}
+      </a>
+    );
+  }
+  return (
+    <button
+      type="button"
+      className={cn(
+        "cursor-pointer appearance-none border-0 bg-transparent p-0 font-sans",
+        TRIGGER_LINK_CLASS,
+      )}
+    >
+      {label}
+    </button>
+  );
+};
+
 export const PeekCard = (props: PeekCardProps) => {
   const {
     trigger,
     triggerLabel = "查看预览",
-    href = "#peek-card",
+    href,
     statusTone = "signal",
     size = "md",
     side = "top",
@@ -218,15 +244,9 @@ export const PeekCard = (props: PeekCardProps) => {
     onOpenChange,
   } = props;
 
-  const triggerElement = trigger ?? (
-    <a href={href} className={TRIGGER_LINK_CLASS}>
-      {triggerLabel}
-    </a>
-  );
-
   return (
     <PreviewCard
-      trigger={triggerElement}
+      trigger={resolvePeekTrigger(trigger, href, triggerLabel)}
       open={open}
       onOpenChange={onOpenChange}
       side={side}

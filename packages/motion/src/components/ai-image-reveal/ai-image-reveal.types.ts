@@ -1,4 +1,4 @@
-import type { HTMLAttributes, ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 export type AiImageRevealPhase = "idle" | "gather" | "refine" | "done" | "error";
 
@@ -11,7 +11,7 @@ export interface AiImageRevealHandle {
   replay: () => void;
 }
 
-export interface AiImageRevealProps extends Omit<HTMLAttributes<HTMLElement>, "children"> {
+export interface AiImageRevealProps extends Omit<ComponentProps<"figure">, "children"> {
   /** 生成完成的目标图片地址；留空时保持粒子云等待态 */
   src?: string | null;
   /** 图片替代描述文本 */

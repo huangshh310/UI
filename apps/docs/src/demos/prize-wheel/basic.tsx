@@ -1,6 +1,6 @@
 /**
  * 示例：PrizeWheel 的基本用法。
  */
-import { PrizeWheel } from "@matt-ui/ui";
+import { PrizeWheel } from "@matt-ui/ui/catalog";
 
 export const PrizeWheelBasic = () => <PrizeWheel fit />;

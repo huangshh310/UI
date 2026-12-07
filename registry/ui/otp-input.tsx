@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 /**
@@ -95,6 +95,18 @@ const groupedEdgeClass = (index: number, length: number, separatorAt?: number) =
   );
 };
 
+interface OtpSlotProps {
+  index: number;
+  length: number;
+  separatorAt?: number;
+  char: string;
+  variant: OtpInputVariant;
+  size: OtpInputSize;
+  status: OtpInputStatus;
+  describedBy?: string;
+  reduceMotion: boolean;
+}
+
 const OtpSlot = ({
   index,
   length,
@@ -103,17 +115,9 @@ const OtpSlot = ({
   variant,
   size,
   status,
+  describedBy,
   reduceMotion,
-}: {
-  index: number;
-  length: number;
-  separatorAt?: number;
-  char: string;
-  variant: OtpInputVariant;
-  size: OtpInputSize;
-  status: OtpInputStatus;
-  reduceMotion: boolean;
-}) => {
+}: OtpSlotProps) => {
   const wrapperRef = useRef<HTMLSpanElement>(null);
   const previousRef = useRef(char);
 
@@ -133,6 +137,7 @@ const OtpSlot = ({
       <OTPField.Input
         aria-label={index === 0 ? undefined : `第 ${index + 1} 位`}
         aria-invalid={status === "error" ? true : undefined}
+        aria-describedby={describedBy}
         data-slot="otp-input-slot"
         className={cn(
           OTP_SLOT_BASE,
@@ -154,6 +159,7 @@ const OtpSlots = ({
   variant,
   size,
   status,
+  describedBy,
   reduceMotion,
 }: {
   length: number;
@@ -163,6 +169,7 @@ const OtpSlots = ({
   variant: OtpInputVariant;
   size: OtpInputSize;
   status: OtpInputStatus;
+  describedBy?: string;
   reduceMotion: boolean;
 }) => (
   <>
@@ -184,6 +191,7 @@ const OtpSlots = ({
           variant={variant}
           size={size}
           status={status}
+          describedBy={describedBy}
           reduceMotion={reduceMotion}
         />
       </Fragment>
@@ -208,16 +216,20 @@ const useOtpState = (
   };
 };
 
-const OtpFeedback = ({ hint, error }: { hint?: string; error?: string }) => {
+const OtpFeedback = ({ id, hint, error }: { id: string; hint?: string; error?: string }) => {
   if (error) {
     return (
-      <p role="alert" className="m-0 text-xs text-destructive">
+      <p id={id} role="alert" className="m-0 text-xs text-destructive">
         {error}
       </p>
     );
   }
   if (hint) {
-    return <p className="m-0 text-xs text-muted-foreground">{hint}</p>;
+    return (
+      <p id={id} className="m-0 text-xs text-muted-foreground">
+        {hint}
+      </p>
+    );
   }
   return null;
 };
@@ -231,9 +243,28 @@ const normalizeOtpConfig = (props: OtpInputProps) => ({
   labelText: props.label ?? props["aria-label"] ?? "一次性验证码",
 });
 
+const OtpLabel = ({
+  htmlFor,
+  label,
+  fallback,
+}: {
+  htmlFor: string;
+  label?: string;
+  fallback: string;
+}) => (
+  <label
+    htmlFor={htmlFor}
+    className={label ? "text-[13px] font-medium tracking-tight text-foreground" : "sr-only"}
+  >
+    {fallback}
+  </label>
+);
+
 export const OtpInput = (props: OtpInputProps) => {
   const autoId = useId();
   const rootId = props.id ?? autoId;
+  const feedbackId = `${rootId}-feedback`;
+  const describedBy = props.error || props.hint ? feedbackId : undefined;
   const config = normalizeOtpConfig(props);
   const reduceMotion = Boolean(useReducedMotion());
   const state = useOtpState(props.value, config.defaultValue, props.onValueChange);
@@ -245,14 +276,7 @@ export const OtpInput = (props: OtpInputProps) => {
       data-invalid={config.status === "error" ? "" : undefined}
       className={cn("inline-flex flex-col gap-2 font-sans", props.className)}
     >
-      <label
-        htmlFor={rootId}
-        className={
-          props.label ? "text-[13px] font-medium tracking-tight text-foreground" : "sr-only"
-        }
-      >
-        {config.labelText}
-      </label>
+      <OtpLabel htmlFor={rootId} label={props.label} fallback={config.labelText} />
       <OTPField.Root
         id={rootId}
         name={props.name}
@@ -275,10 +299,11 @@ export const OtpInput = (props: OtpInputProps) => {
           variant={config.variant}
           size={config.size}
           status={config.status}
+          describedBy={describedBy}
           reduceMotion={reduceMotion}
         />
       </OTPField.Root>
-      <OtpFeedback hint={props.hint} error={props.error} />
+      <OtpFeedback id={feedbackId} hint={props.hint} error={props.error} />
     </div>
   );
 };

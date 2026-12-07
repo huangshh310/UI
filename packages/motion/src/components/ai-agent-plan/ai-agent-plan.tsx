@@ -94,7 +94,15 @@ const PlanHeader = (p: HeaderProps) => (
         {p.done} / {p.total} 步 · {p.pct}%
       </span>
     </div>
-    <div className="h-0.5 w-full overflow-hidden rounded-full bg-muted dark:bg-white/10">
+    <div
+      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
+      role="progressbar"
+      aria-label={p.title}
+      aria-valuenow={p.pct}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      className="h-0.5 w-full overflow-hidden rounded-full bg-muted dark:bg-white/10"
+    >
       <motion.div
         initial={false}
         animate={{ width: `${p.pct}%` }}
@@ -256,15 +264,21 @@ export const AiAgentPlan = (props: AiAgentPlanProps) => {
   const variant = props.variant ?? "card";
   const initialSteps = props.initialSteps ?? PLAN_DEFAULT_STEPS;
   const reduced = useReducedMotion();
-  const [steps, setSteps] = useState<AiPlanStep[]>(initialSteps);
+  const [innerSteps, setInnerSteps] = useState<AiPlanStep[]>(initialSteps);
+  const steps = props.steps ?? innerSteps;
   const done = steps.filter((s) => s.status === "completed").length;
   const pct = Math.round((done / Math.max(1, steps.length)) * 100);
   const finished = done === steps.length;
 
   const handleAdvance = () => {
     const next = advancePlan(steps);
-    setSteps(next);
+    if (props.steps === undefined) setInnerSteps(next);
     props.onStepAdvance?.(next.filter((s) => s.status === "completed").length, next.length);
+  };
+
+  const handleReset = () => {
+    if (props.steps === undefined) setInnerSteps(initialSteps);
+    props.onReset?.();
   };
 
   return (
@@ -292,7 +306,7 @@ export const AiAgentPlan = (props: AiAgentPlanProps) => {
         <PlanFooter
           variant={variant}
           finished={finished}
-          onReset={() => setSteps(initialSteps)}
+          onReset={handleReset}
           onAdvance={handleAdvance}
         />
       )}

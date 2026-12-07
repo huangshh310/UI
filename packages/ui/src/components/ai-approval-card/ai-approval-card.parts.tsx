@@ -81,34 +81,39 @@ export const ApprovalCommandTerminal = ({
   command,
   workingDir,
 }: {
-  command: string;
+  command?: string;
   workingDir?: string;
 }) => {
-  const { copied, copy } = useCopyCommand(command);
+  const { copied, copy } = useCopyCommand(command ?? "");
+  if (!command && !workingDir) return null;
   return (
     <div className="overflow-hidden rounded-xl border border-solid border-border/80 bg-secondary/55 text-foreground dark:border-white/10 dark:bg-zinc-950">
-      <div className="flex items-center justify-between gap-2 border-b border-solid border-border/60 px-3.5 py-2 dark:border-white/8">
+      <div
+        className={cn(
+          "flex items-center justify-between gap-2 px-3.5 py-2",
+          command && "border-b border-solid border-border/60 dark:border-white/8",
+        )}
+      >
         <div className="flex min-w-0 items-center gap-2 font-mono text-[11px] text-muted-foreground">
           <Terminal aria-hidden="true" className="size-3 shrink-0 text-foreground/70" />
           <span className="truncate">{workingDir ?? "shell"}</span>
         </div>
-        <TerminalCopyButton copied={copied} onCopy={copy} />
+        {command && <TerminalCopyButton copied={copied} onCopy={copy} />}
       </div>
-      <div
-        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-        tabIndex={0}
-        className="overflow-x-auto px-3.5 py-2.5 outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset"
-      >
-        <div className="flex min-w-max items-center gap-2 font-mono text-xs leading-relaxed">
-          <span aria-hidden="true" className="select-none font-semibold text-muted-foreground">
-            $
-          </span>
-          <code className="whitespace-pre text-foreground">
-            <span className="sr-only select-none">{command}</span>
-            <span aria-hidden="true">{renderCommandTokens(command)}</span>
-          </code>
+      {command && (
+        <div
+          // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+          tabIndex={0}
+          className="overflow-x-auto px-3.5 py-2.5 outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset"
+        >
+          <div className="flex min-w-max items-center gap-2 font-mono text-xs leading-relaxed">
+            <span aria-hidden="true" className="select-none font-semibold text-muted-foreground">
+              $
+            </span>
+            <code className="whitespace-pre text-foreground">{renderCommandTokens(command)}</code>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 };
@@ -116,10 +121,12 @@ export const ApprovalCommandTerminal = ({
 export const ApprovalOptionList = ({
   options,
   selectedId,
+  disabled,
   onSelect,
 }: {
   options: AiApprovalOption[];
   selectedId: string;
+  disabled?: boolean;
   onSelect: (id: string) => void;
 }) => (
   <div className="flex flex-col gap-2">
@@ -130,9 +137,10 @@ export const ApprovalOptionList = ({
           key={opt.id}
           type="button"
           aria-pressed={active}
+          disabled={disabled}
           onClick={() => onSelect(opt.id)}
           className={cn(
-            "flex w-full cursor-pointer items-start gap-2.5 rounded-xl px-3.5 py-2.5 text-left transition-colors",
+            "flex w-full cursor-pointer items-start gap-2.5 rounded-xl border-0 px-3.5 py-2.5 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50",
             APPROVAL_FOCUS_RING,
             active ? "bg-accent text-foreground" : "bg-muted/45 text-foreground hover:bg-muted/80",
           )}
@@ -183,6 +191,8 @@ const DecisionBadge = ({ approved }: { approved: boolean }) => (
 interface ApprovalDecisionCardProps {
   decision: "approved" | "rejected";
   optionLabel: string;
+  allowReset?: boolean;
+  disabled?: boolean;
   className?: string;
   onReset: () => void;
 }
@@ -215,10 +225,18 @@ export const ApprovalDecisionCard = (p: ApprovalDecisionCardProps) => {
           <span className="truncate text-muted-foreground">{p.optionLabel}</span>
         </div>
       </div>
-      <Button size="sm" variant="ghost" className="h-8 shrink-0 rounded-lg" onClick={p.onReset}>
-        <RotateCcw aria-hidden="true" className="size-3.5" />
-        <span>重审</span>
-      </Button>
+      {p.allowReset !== false && (
+        <Button
+          size="sm"
+          variant="ghost"
+          className="h-8 shrink-0 rounded-lg"
+          disabled={p.disabled}
+          onClick={p.onReset}
+        >
+          <RotateCcw aria-hidden="true" className="size-3.5" />
+          <span>重审</span>
+        </Button>
+      )}
     </div>
   );
 };

@@ -3,11 +3,11 @@
 /**
  * UxElement：承载自包含交互式 UI 元素的 React 宿主组件。
  *
- * 自动桥接 matt-ui 的浅色/深色 Design Token、去重注入作用域 CSS、
- * 支持流式宽度与等比缩放适配，并在 React 严格模式与卸载时完整回收所有资源。
+ * 自动桥接 matt-ui 与消费方的浅色/深色 Design Token、引用计数管理作用域 CSS、
+ * 支持 SSR 首屏语义输出与等比缩放适配，并在 React 严格模式与卸载时完整回收所有资源。
  */
 import { cn } from "@matt-ui/utils";
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import type { UxElementProps } from "./ux-element.types.js";
 import { mountUxElement } from "./ux-runtime.js";
 import { ensureUxStyles } from "./ux-tokens.js";
@@ -55,7 +55,10 @@ const useFitScale = (
       const stage = stageRef.current;
       if (!host || !stage) return;
       const next = computeFitMetrics(host, stage);
-      if (next) setMetrics(next);
+      if (!next) return;
+      setMetrics((prev) =>
+        prev.scale === next.scale && prev.height === next.height ? prev : next,
+      );
     };
 
     const rafId = window.requestAnimationFrame(measure);
@@ -72,6 +75,24 @@ const useFitScale = (
   }, [enabled, hostRef, stageRef]);
 
   return enabled ? metrics : { scale: 1, height: undefined };
+};
+
+const useUxMount = (
+  stageRef: RefObject<HTMLDivElement | null>,
+  spec: UxElementProps["spec"],
+  reducedMotion?: boolean,
+) => {
+  const { id, css, html, script } = spec;
+  useEffect(() => {
+    const releaseStyles = ensureUxStyles(id, css);
+    const stage = stageRef.current;
+    if (!stage) return releaseStyles;
+    const unmount = mountUxElement(stage, html, script, reducedMotion);
+    return () => {
+      unmount();
+      releaseStyles();
+    };
+  }, [stageRef, id, css, html, script, reducedMotion]);
 };
 
 const mergeHostStyle = (
@@ -95,15 +116,10 @@ export const UxElement = ({
   const hostRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    ensureUxStyles(spec.id, spec.css);
-    const stage = stageRef.current;
-    if (!stage) return;
-    return mountUxElement(stage, spec.html, spec.script, reducedMotion);
-  }, [spec, reducedMotion]);
-
+  useUxMount(stageRef, spec, reducedMotion);
   const { scale, height } = useFitScale(hostRef, stageRef, fit);
   const scaled = fit && scale < 0.999;
+  const initialHtml = useMemo(() => ({ __html: spec.html }), [spec.html]);
 
   return (
     <div
@@ -115,8 +131,7 @@ export const UxElement = ({
       data-reduced-motion={reducedMotion ? "true" : undefined}
       className={cn(
         "relative flex max-w-full items-center justify-center",
-        fit && "w-full",
-        scaled && "overflow-hidden",
+        fit && "w-full min-w-0 overflow-hidden",
         className,
       )}
       style={mergeHostStyle(scaled, height, style)}
@@ -127,6 +142,8 @@ export const UxElement = ({
         data-ux-stage={spec.fluid ? "fluid" : "fixed"}
         className="flex shrink-0 items-center justify-center"
         style={computeStageStyle(scaled, scale)}
+        dangerouslySetInnerHTML={initialHtml}
+        suppressHydrationWarning
       />
     </div>
   );

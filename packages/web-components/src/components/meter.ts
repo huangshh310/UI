@@ -2,11 +2,12 @@
  * matt-meter：SSR-first 的跨框架计量元素。
  * meter role 与 aria 值在 light DOM 中可直接被服务端渲染；填充比例通过 CSS 变量同步。
  */
+import { SafeHTMLElement } from "../utils/dom.js";
 import { numberAttribute, percentInRange } from "../utils/light-dom.js";
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
-export class MattMeter extends HTMLElement {
+export class MattMeter extends SafeHTMLElement {
   static observedAttributes = ["label", "max", "min", "value"];
 
   private meter?: HTMLDivElement;

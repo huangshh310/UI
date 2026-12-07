@@ -59,7 +59,7 @@ const startPreview = async () => {
 const installAllComponents = () => {
   const items = JSON.parse(readFileSync(join(ROOT, "registry.json"), "utf8")).items;
   const names = items.map(({ name }) => name).join(" ");
-  const cli = join(ROOT, "packages/cli/dist/index.js");
+  const cli = join(ROOT, "packages/cli/dist/bin.js");
   run(
     `node "${cli}" add ${names} --registry "${join(ROOT, "registry.json")}" --cwd "${APP}"`,
     ROOT,

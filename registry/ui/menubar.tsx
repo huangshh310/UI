@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 /** Menubar：横向组织多个动作菜单的应用菜单条。 */
@@ -44,7 +44,7 @@ export interface MenubarProps {
   className?: string;
 }
 const triggerClass =
-  "inline-flex h-8 items-center justify-center rounded-lg px-2.5 text-sm font-medium text-foreground outline-none transition-colors duration-(--ui-duration-fast) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/50";
+  "inline-flex h-8 cursor-pointer appearance-none items-center justify-center rounded-lg border-0 bg-transparent px-2.5 font-sans text-sm font-medium text-foreground outline-none transition-colors duration-(--ui-duration-fast) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/50";
 
 export const Menubar = ({
   menus,

@@ -42,7 +42,7 @@ export const HOLD_TONE_CONFIG: Record<HoldToConfirmTone, HoldToneTokens> = {
     fill: "bg-signal/22 dark:bg-signal/28",
     activeBorder: "border-signal/60",
     confirmed:
-      "border-transparent bg-signal text-signal-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.24),0_2px_10px_-2px_color-mix(in_oklab,var(--ui-signal)_40%,transparent)]",
+      "border-transparent bg-signal text-signal-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.24),0_2px_10px_-2px_color-mix(in_oklab,var(--ui-signal,var(--signal))_40%,transparent)]",
   },
   destructive: {
     fill: "bg-destructive/22 dark:bg-destructive/28",

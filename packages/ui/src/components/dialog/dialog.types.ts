@@ -38,4 +38,6 @@ export interface DialogProps {
   className?: string;
   /** 内部动效模式：standard 为平稳落位，settle 供 SettleModal 使用 */
   motion?: "standard" | "settle";
+  /** 内部 data-slot 标识，默认 dialog，供视觉变体包装覆写 */
+  popupSlot?: string;
 }

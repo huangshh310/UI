@@ -41,6 +41,7 @@ const NavigationEntry = ({ item }: { item: NavigationMenuEntry }) => {
           <BaseNavigationMenu.Link
             key={link.id}
             href={link.href}
+            active={link.active}
             closeOnClick
             className={panelLinkClass}
           >
@@ -73,7 +74,12 @@ export const NavigationMenu = ({
       ))}
     </BaseNavigationMenu.List>
     <BaseNavigationMenu.Portal>
-      <BaseNavigationMenu.Positioner side="bottom" align="start" sideOffset={8} className="z-50">
+      <BaseNavigationMenu.Positioner
+        side="bottom"
+        align="start"
+        sideOffset={8}
+        className="z-(--ui-z-popover)"
+      >
         <BaseNavigationMenu.Popup className={panelClass}>
           <BaseNavigationMenu.Viewport />
         </BaseNavigationMenu.Popup>

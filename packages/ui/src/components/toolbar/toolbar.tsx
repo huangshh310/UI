@@ -25,7 +25,9 @@ export const Toolbar = ({
         {groupIndex > 0 && (
           <BaseToolbar.Separator className="bg-border data-[orientation=vertical]:mx-1 data-[orientation=vertical]:w-px data-[orientation=horizontal]:my-1 data-[orientation=horizontal]:h-px" />
         )}
-        <BaseToolbar.Group className="flex gap-1">
+        <BaseToolbar.Group
+          className={cn("flex gap-1", orientation === "vertical" && "flex-col items-stretch")}
+        >
           {items.map((item) => (
             <BaseToolbar.Button
               key={item.id}

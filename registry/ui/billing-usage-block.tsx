@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 /**
@@ -120,7 +120,7 @@ const BILLING_DEFAULTS = {
   renewalDate: "2026-12-01",
   paymentMethod: "Visa •••• 4242",
   upgradeLabel: "升级企业版",
-  variant: "default" as const,
+  variant: "default" as BillingUsageVariant,
   compact: false,
   showInvoices: true,
   quotas: BILLING_DEFAULT_QUOTAS,
@@ -174,7 +174,7 @@ const BillingHeader = ({
 
 const QuotaCard = ({ quota, compact }: { quota: UsageQuota; compact: boolean }) => {
   const highUsage = quota.value >= 80;
-  const remaining = Math.max(0, 100 - quota.value);
+  const remaining = Math.max(0, Number((100 - quota.value).toFixed(1)));
   return (
     <div
       data-slot="billing-quota-card"
@@ -219,15 +219,23 @@ const InvoiceSection = ({ invoices }: { invoices: InvoiceRecord[] }) => (
   </>
 );
 
+const mergeDefined = <T extends Record<string, unknown>>(defaults: T, source: Partial<T>): T => {
+  const out = { ...defaults };
+  for (const key of Object.keys(defaults) as (keyof T)[]) {
+    if (source[key] !== undefined) out[key] = source[key] as T[keyof T];
+  }
+  return out;
+};
+
 export const BillingUsageBlock = (props: BillingUsageBlockProps) => {
-  const cfg = { ...BILLING_DEFAULTS, ...props };
+  const cfg = mergeDefined(BILLING_DEFAULTS, props);
   const warningQuota = cfg.quotas.find((item) => item.value >= 80);
 
   return (
     <Card
       variant={cfg.variant}
       data-slot="billing-usage-block"
-      className={cn("@container w-full border-border/80 dark:border-white/10", cfg.className)}
+      className={cn("@container w-full border-border/80 dark:border-white/10", props.className)}
     >
       <BillingHeader
         planName={cfg.planName}
@@ -235,8 +243,8 @@ export const BillingUsageBlock = (props: BillingUsageBlockProps) => {
         renewalDate={cfg.renewalDate}
         paymentMethod={cfg.paymentMethod}
         upgradeLabel={cfg.upgradeLabel}
-        onManagePayment={cfg.onManagePayment}
-        onUpgrade={cfg.onUpgrade}
+        onManagePayment={props.onManagePayment}
+        onUpgrade={props.onUpgrade}
       />
       <CardContent className={cn("flex flex-col pt-5 pb-6", cfg.compact ? "gap-4" : "gap-5")}>
         {warningQuota && (

@@ -41,6 +41,8 @@
 
   matt-popover > [data-popup] {
     position: fixed;
+    inset: auto;
+    margin: 0;
     z-index: var(--ui-z-dropdown, 1000);
     width: 18rem;
     max-width: calc(100vw - 1rem);

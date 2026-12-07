@@ -13,7 +13,7 @@ export const commandMenuTriggerVariants = cva([
 
 export const commandMenuDialogVariants = cva(
   [
-    "fixed top-[15vh] left-1/2 z-50 m-0 w-[calc(100vw-2rem)] -translate-x-1/2 overflow-hidden",
+    "fixed top-[15vh] left-1/2 z-(--ui-z-modal) m-0 w-[calc(100vw-2rem)] -translate-x-1/2 overflow-hidden",
     "rounded-2xl border border-solid border-border/80 bg-popover/96 p-0 text-popover-foreground backdrop-blur-xl outline-none",
     "shadow-[0_24px_64px_-12px_rgba(0,0,0,0.18),0_4px_16px_-4px_rgba(0,0,0,0.06)]",
     "dark:border-white/10 dark:bg-popover/95 dark:shadow-[0_28px_72px_-12px_rgba(0,0,0,0.78)]",

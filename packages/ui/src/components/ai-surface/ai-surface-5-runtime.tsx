@@ -57,7 +57,9 @@ export const useLayerEscape = (hasLayer: boolean, onResolve: AiSurfaceProps["onR
   useEffect(() => {
     if (!hasLayer || !onResolve) return undefined;
     const onKeyDown = (e: globalThis.KeyboardEvent) => {
-      if (e.key === "Escape") onResolve({ status: "cancelled", reason: "escape" });
+      if (e.key === "Escape" && !e.defaultPrevented) {
+        onResolve({ status: "cancelled", reason: "escape" });
+      }
     };
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
@@ -75,7 +77,7 @@ export const useSurfaceController = (p: AiSurfaceProps) => {
   );
   const [internalErrors, setInternalErrors] = useState<Record<string, string>>({});
   const activeData = p.data ?? internalData;
-  const activeErrors = p.errors ?? internalErrors;
+  const activeErrors = p.errors ? { ...internalErrors, ...p.errors } : internalErrors;
 
   const onValueChange = (field: string, value: unknown) => {
     const next = { ...activeData, [field]: value };

@@ -82,8 +82,11 @@ const SegmentButton = ({
   <button
     ref={registerButton}
     type="button"
+    // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
+    role="radio"
     disabled={item.disabled}
-    aria-pressed={active}
+    aria-checked={active}
+    tabIndex={active ? 0 : -1}
     data-slot="segmented-item"
     data-state={active ? "active" : "inactive"}
     onClick={onSelect}
@@ -176,7 +179,8 @@ export const SegmentedControl = (props: SegmentedControlProps) => {
   const { setButtonRef, handleKeyDown } = useSegmentedFocus(items, current, select);
 
   return (
-    <fieldset
+    <div
+      role="radiogroup"
       aria-label={props.ariaLabel ?? "分段切换器"}
       data-slot="segmented-control"
       data-variant={variant}
@@ -203,6 +207,6 @@ export const SegmentedControl = (props: SegmentedControlProps) => {
           onKeyDown={handleKeyDown}
         />
       ))}
-    </fieldset>
+    </div>
   );
 };

@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 /**
@@ -9,7 +9,15 @@ import { cn } from "@/lib/utils";
 import { Dialog } from "@base-ui/react/dialog";
 import { Clock, CornerDownLeft, Search, X } from "lucide-react";
 import { MotionConfig, motion } from "motion/react";
-import { type KeyboardEvent, type ReactNode, useEffect, useMemo, useState } from "react";
+import {
+  type KeyboardEvent,
+  type ReactNode,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
 export const SPOTLIGHT_SIZE_MAP: Record<SpotlightSearchSize, string> = {
   md: "max-w-xl",
@@ -20,7 +28,7 @@ export const SPOTLIGHT_TRIGGER_CLASS =
   "inline-flex h-9 cursor-pointer items-center gap-2.5 rounded-xl border border-solid border-border/85 bg-background px-3 font-sans text-sm font-medium text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.04)] outline-none transition-[border-color,background-color,box-shadow] duration-(--ui-duration-fast) hover:border-foreground/22 hover:bg-card focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset dark:border-white/12 dark:bg-card/90 dark:hover:border-white/22 dark:hover:bg-card";
 
 export const SPOTLIGHT_PANEL_CLASS =
-  "fixed top-[13vh] left-1/2 z-50 w-[calc(100vw-2rem)] -translate-x-1/2 overflow-hidden rounded-2xl border border-solid border-border/80 bg-popover/96 text-popover-foreground backdrop-blur-xl outline-none shadow-[0_24px_64px_-12px_rgba(0,0,0,0.2),0_4px_16px_-4px_rgba(0,0,0,0.06)] dark:border-white/10 dark:bg-popover/95 dark:shadow-[0_30px_80px_-14px_rgba(0,0,0,0.8)]";
+  "fixed top-[13vh] left-1/2 z-(--ui-z-modal) w-[calc(100vw-2rem)] -translate-x-1/2 overflow-hidden rounded-2xl border border-solid border-border/80 bg-popover/96 text-popover-foreground backdrop-blur-xl outline-none shadow-[0_24px_64px_-12px_rgba(0,0,0,0.2),0_4px_16px_-4px_rgba(0,0,0,0.06)] dark:border-white/10 dark:bg-popover/95 dark:shadow-[0_30px_80px_-14px_rgba(0,0,0,0.8)]";
 
 export const SPOTLIGHT_KBD_CLASS =
   "inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-md border border-solid border-border/85 bg-secondary/75 px-1.5 font-mono text-[10px] font-medium leading-none text-muted-foreground shadow-[0_1px_0_rgba(0,0,0,0.05)] dark:border-white/12 dark:bg-white/7 dark:shadow-[0_1px_0_rgba(0,0,0,0.35)]";
@@ -128,11 +136,15 @@ const RecentRow = ({
 const SpotlightInputBar = ({
   query,
   placeholder,
+  listId,
+  activeOptionId,
   onChange,
   onKeyDown,
 }: {
   query: string;
   placeholder: string;
+  listId: string;
+  activeOptionId?: string;
   onChange: (next: string) => void;
   onKeyDown: (event: KeyboardEvent<HTMLInputElement>) => void;
 }) => (
@@ -141,6 +153,8 @@ const SpotlightInputBar = ({
     <input
       type="search"
       aria-label="聚焦搜索输入框"
+      aria-controls={listId}
+      aria-activedescendant={activeOptionId}
       value={query}
       onChange={(event) => onChange(event.target.value)}
       onKeyDown={onKeyDown}
@@ -194,73 +208,87 @@ const PreviewPane = ({ active }: { active?: SpotlightSearchItem }) =>
     </div>
   ) : null;
 
-const ResultItemRow = ({
-  item,
-  selected,
-  onHover,
-  onChoose,
-}: {
+interface ResultItemRowProps {
+  id: string;
   item: SpotlightSearchItem;
   selected: boolean;
   onHover: () => void;
   onChoose: () => void;
-}) => (
-  <button
-    type="button"
-    onMouseEnter={onHover}
-    onClick={onChoose}
-    className={cn(
-      "flex w-full cursor-pointer items-center gap-2.5 rounded-xl border border-solid px-2.5 py-2 text-left outline-none transition-colors duration-(--ui-duration-instant) focus-visible:ring-2 focus-visible:ring-ring",
-      selected
-        ? "border-border/85 bg-accent/85 text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.03)] dark:border-white/10 dark:bg-white/10"
-        : "border-transparent bg-transparent text-foreground hover:bg-accent/55 dark:hover:bg-white/6",
-    )}
-  >
-    {item.icon && (
-      <span
-        aria-hidden="true"
-        className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg border border-solid border-border/75 bg-background text-muted-foreground dark:border-white/10 dark:bg-card"
-      >
-        {item.icon}
-      </span>
-    )}
-    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-      <span className="flex items-center justify-between gap-2">
-        <span className="truncate text-sm font-medium">{item.title}</span>
-        <span className="shrink-0 rounded-full bg-secondary/85 px-2 py-0.5 text-[10px] font-medium text-muted-foreground dark:bg-white/8">
-          {item.category}
-        </span>
-      </span>
-      {item.description && (
-        <span className="truncate text-xs text-muted-foreground">{item.description}</span>
+}
+
+const ResultItemRow = ({ id, item, selected, onHover, onChoose }: ResultItemRowProps) => {
+  const rowRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (selected) rowRef.current?.scrollIntoView?.({ block: "nearest" });
+  }, [selected]);
+  return (
+    <button
+      ref={rowRef}
+      id={id}
+      type="button"
+      aria-current={selected ? "true" : undefined}
+      onMouseEnter={onHover}
+      onClick={onChoose}
+      className={cn(
+        "flex w-full cursor-pointer items-center gap-2.5 rounded-xl border border-solid px-2.5 py-2 text-left outline-none transition-colors duration-(--ui-duration-instant) focus-visible:ring-2 focus-visible:ring-ring",
+        selected
+          ? "border-border/85 bg-accent/85 text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.03)] dark:border-white/10 dark:bg-white/10"
+          : "border-transparent bg-transparent text-foreground hover:bg-accent/55 dark:hover:bg-white/6",
       )}
-    </span>
-    {selected && (
-      <CornerDownLeft aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
-    )}
-  </button>
-);
+    >
+      {item.icon && (
+        <span
+          aria-hidden="true"
+          className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg border border-solid border-border/75 bg-background text-muted-foreground dark:border-white/10 dark:bg-card"
+        >
+          {item.icon}
+        </span>
+      )}
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="flex items-center justify-between gap-2">
+          <span className="truncate text-sm font-medium">{item.title}</span>
+          <span className="shrink-0 rounded-full bg-secondary/85 px-2 py-0.5 text-[10px] font-medium text-muted-foreground dark:bg-white/8">
+            {item.category}
+          </span>
+        </span>
+        {item.description && (
+          <span className="truncate text-xs text-muted-foreground">{item.description}</span>
+        )}
+      </span>
+      {selected && (
+        <CornerDownLeft aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
+      )}
+    </button>
+  );
+};
 
 const ResultSplitPane = ({
+  listId,
   items,
   activeIndex,
   onHover,
   onChoose,
 }: {
+  listId: string;
   items: SpotlightSearchItem[];
   activeIndex: number;
   onHover: (index: number) => void;
   onChoose: (item: SpotlightSearchItem) => void;
 }) => {
   if (items.length === 0) {
-    return <p className="m-0 py-10 text-center text-xs text-muted-foreground">未找到匹配结果</p>;
+    return (
+      <p id={listId} className="m-0 py-10 text-center text-xs text-muted-foreground">
+        未找到匹配结果
+      </p>
+    );
   }
   return (
     <div className="grid grid-cols-1 divide-border/75 dark:divide-white/8 sm:grid-cols-5 sm:divide-x">
-      <div className="max-h-72 overflow-y-auto p-1.5 sm:col-span-3">
+      <div id={listId} className="max-h-72 overflow-y-auto p-1.5 sm:col-span-3">
         {items.map((item, idx) => (
           <ResultItemRow
             key={item.id}
+            id={`${listId}-opt-${item.id}`}
             item={item}
             selected={idx === activeIndex}
             onHover={() => onHover(idx)}
@@ -291,17 +319,21 @@ const SpotlightFooterBar = ({ count }: { count: number }) => (
 const SPRING = { type: "spring" as const, stiffness: 390, damping: 32 };
 
 const useGlobalSpotlightShortcut = (enabled: boolean, key: string, toggle: () => void) => {
+  const toggleRef = useRef(toggle);
+  useEffect(() => {
+    toggleRef.current = toggle;
+  }, [toggle]);
   useEffect(() => {
     if (!enabled) return;
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === key.toLowerCase()) {
         event.preventDefault();
-        toggle();
+        toggleRef.current();
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  });
+  }, [enabled, key]);
 };
 
 interface SpotlightPopupContentProps {
@@ -323,7 +355,10 @@ interface SpotlightPopupContentProps {
 }
 
 const SpotlightPopupContent = (p: SpotlightPopupContentProps) => {
+  const listId = useId();
   const safeIndex = Math.min(p.activeIndex, Math.max(0, p.filtered.length - 1));
+  const activeItem = p.filtered[safeIndex];
+  const activeOptionId = activeItem ? `${listId}-opt-${activeItem.id}` : undefined;
   return (
     <Dialog.Popup
       render={
@@ -341,6 +376,8 @@ const SpotlightPopupContent = (p: SpotlightPopupContentProps) => {
       <SpotlightInputBar
         query={p.query}
         placeholder={p.placeholder}
+        listId={listId}
+        activeOptionId={activeOptionId}
         onChange={p.onQueryChange}
         onKeyDown={p.onKeyDown}
       />
@@ -349,6 +386,7 @@ const SpotlightPopupContent = (p: SpotlightPopupContentProps) => {
         <RecentRow recentQueries={p.recentQueries} onPick={p.onQueryChange} />
       )}
       <ResultSplitPane
+        listId={listId}
         items={p.filtered}
         activeIndex={safeIndex}
         onHover={p.onHover}
@@ -419,7 +457,7 @@ const handleInputNavigation = (
   } else if (event.key === "ArrowUp") {
     event.preventDefault();
     setActiveIndex((activeIndex - 1 + filtered.length) % filtered.length);
-  } else if (event.key === "Enter") {
+  } else if (event.key === "Enter" && !event.nativeEvent.isComposing) {
     event.preventDefault();
     const target = filtered[Math.min(activeIndex, filtered.length - 1)];
     if (target) onChoose(target);
@@ -470,7 +508,7 @@ export const SpotlightSearch = (props: SpotlightSearchProps) => {
       <Dialog.Root open={s.isOpen} onOpenChange={s.setOpen}>
         <SpotlightTriggerButton triggerLabel={triggerLabel} shortcutHint={shortcutHint} />
         <Dialog.Portal>
-          <Dialog.Backdrop className="fixed inset-0 z-50 bg-black/25 backdrop-blur-[6px] dark:bg-black/65" />
+          <Dialog.Backdrop className="fixed inset-0 z-(--ui-z-overlay) bg-black/25 backdrop-blur-[6px] dark:bg-black/65" />
           <SpotlightPopupContent
             query={s.query}
             placeholder={placeholder}

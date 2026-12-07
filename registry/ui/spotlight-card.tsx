@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 /**
@@ -8,10 +8,16 @@
 
 import { cn } from "@/lib/utils";
 import { cva } from "class-variance-authority";
-import { type CSSProperties, type HTMLAttributes, type PointerEvent } from "react";
+import {
+  type CSSProperties,
+  type ComponentProps,
+  type PointerEvent,
+  useEffect,
+  useRef,
+} from "react";
 
 export const spotlightCardVariants = cva(
-  "group relative overflow-hidden rounded-[22px] border border-solid transition-[border-color,box-shadow] duration-(--ui-duration-normal) [&>*:not([data-slot=spotlight-glow]):not([data-slot=spotlight-border])]:relative [&>*:not([data-slot=spotlight-glow]):not([data-slot=spotlight-border])]:z-10",
+  "group relative isolate overflow-hidden rounded-[22px] border border-solid transition-[border-color,box-shadow] duration-(--ui-duration-normal)",
   {
     variants: {
       variant: {
@@ -49,31 +55,31 @@ export const spotlightCardVariants = cva(
 );
 
 export const SPOTLIGHT_SURFACE_COLORS: Record<SpotlightTone, string> = {
-  neutral: "color-mix(in srgb, var(--ui-foreground) 7%, transparent)",
-  signal: "color-mix(in srgb, var(--ui-signal) 13%, transparent)",
-  emerald: "rgba(16, 185, 129, 0.13)",
-  violet: "rgba(139, 92, 246, 0.14)",
+  neutral: "color-mix(in srgb, var(--ui-foreground, var(--foreground)) 7%, transparent)",
+  signal: "color-mix(in srgb, var(--ui-signal, var(--signal)) 13%, transparent)",
+  emerald: "color-mix(in srgb, var(--ui-success, var(--success)) 14%, transparent)",
+  violet: "color-mix(in srgb, var(--ui-primary, var(--primary)) 14%, transparent)",
 };
 
 export const SPOTLIGHT_DARK_SURFACE_COLORS: Record<SpotlightTone, string> = {
   neutral: "rgba(255, 255, 255, 0.11)",
-  signal: "rgba(59, 130, 246, 0.22)",
-  emerald: "rgba(16, 185, 129, 0.2)",
-  violet: "rgba(167, 139, 250, 0.22)",
+  signal: "color-mix(in srgb, var(--ui-signal, var(--signal)) 22%, transparent)",
+  emerald: "color-mix(in srgb, var(--ui-success, var(--success)) 20%, transparent)",
+  violet: "color-mix(in srgb, var(--ui-primary, var(--primary)) 22%, transparent)",
 };
 
 export const SPOTLIGHT_BORDER_COLORS: Record<SpotlightTone, string> = {
-  neutral: "color-mix(in srgb, var(--ui-foreground) 32%, transparent)",
-  signal: "color-mix(in srgb, var(--ui-signal) 55%, transparent)",
-  emerald: "rgba(16, 185, 129, 0.52)",
-  violet: "rgba(139, 92, 246, 0.55)",
+  neutral: "color-mix(in srgb, var(--ui-foreground, var(--foreground)) 32%, transparent)",
+  signal: "color-mix(in srgb, var(--ui-signal, var(--signal)) 55%, transparent)",
+  emerald: "color-mix(in srgb, var(--ui-success, var(--success)) 52%, transparent)",
+  violet: "color-mix(in srgb, var(--ui-primary, var(--primary)) 55%, transparent)",
 };
 
 export const SPOTLIGHT_DARK_BORDER_COLORS: Record<SpotlightTone, string> = {
   neutral: "rgba(255, 255, 255, 0.36)",
-  signal: "rgba(96, 165, 250, 0.62)",
-  emerald: "rgba(52, 211, 153, 0.58)",
-  violet: "rgba(196, 181, 253, 0.6)",
+  signal: "color-mix(in srgb, var(--ui-signal, var(--signal)) 62%, transparent)",
+  emerald: "color-mix(in srgb, var(--ui-success, var(--success)) 58%, transparent)",
+  violet: "color-mix(in srgb, var(--ui-primary, var(--primary)) 60%, transparent)",
 };
 
 export const resolveSpotlightColors = (tone: SpotlightTone, variant: SpotlightCardVariant) => ({
@@ -97,7 +103,7 @@ export type SpotlightCardVariant = "default" | "elevated" | "glass" | "dark";
 /** 卡片内边距档位 */
 export type SpotlightCardPadding = "none" | "sm" | "md" | "lg";
 
-export interface SpotlightCardProps extends HTMLAttributes<HTMLDivElement> {
+export interface SpotlightCardProps extends ComponentProps<"div"> {
   /** 卡片表面材质：默认发丝边框 / 抬升阴影 / 磨砂玻璃 / 深邃黑曜石 */
   variant?: SpotlightCardVariant;
   /** 高光色调：中性光晕 / 钴蓝信号 / 翡翠绿 / 紫罗兰 */
@@ -109,13 +115,8 @@ export interface SpotlightCardProps extends HTMLAttributes<HTMLDivElement> {
   /** 径向高光扩散半径（px），默认 260 */
   spotlightSize?: number;
 }
-const SPOTLIGHT_CARD_DEFAULTS = {
-  variant: "default" as SpotlightCardVariant,
-  tone: "neutral" as SpotlightTone,
-  padding: "md" as const,
-  glowBorder: true,
-  spotlightSize: 260,
-};
+const prefersReducedMotion = () =>
+  typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const SpotlightOverlays = ({
   tone,
@@ -139,7 +140,7 @@ const SpotlightOverlays = ({
         style={{
           background: `radial-gradient(${spotlightSize}px circle at var(--spot-x) var(--spot-y), ${colors.surface}, transparent 72%)`,
         }}
-        className="pointer-events-none absolute inset-0 z-0 opacity-0 transition-opacity duration-(--ui-duration-normal) group-hover:opacity-100 motion-reduce:hidden"
+        className="pointer-events-none absolute inset-0 -z-10 opacity-0 transition-opacity duration-(--ui-duration-normal) group-hover:opacity-100 motion-reduce:hidden"
       />
       {glowBorder && (
         <div
@@ -149,33 +150,64 @@ const SpotlightOverlays = ({
             ...SPOTLIGHT_BORDER_MASK_STYLE,
             background: `radial-gradient(${borderSize}px circle at var(--spot-x) var(--spot-y), ${colors.border}, transparent 70%)`,
           }}
-          className="pointer-events-none absolute inset-0 z-0 rounded-[inherit] p-px opacity-0 transition-opacity duration-(--ui-duration-normal) group-hover:opacity-100 motion-reduce:hidden"
+          className="pointer-events-none absolute inset-0 -z-10 rounded-[inherit] p-px opacity-0 transition-opacity duration-(--ui-duration-normal) group-hover:opacity-100 motion-reduce:hidden"
         />
       )}
     </>
   );
 };
 
-export const SpotlightCard = (inputProps: SpotlightCardProps) => {
-  const {
-    variant,
-    tone,
-    padding,
-    glowBorder,
-    spotlightSize,
-    children,
-    className,
-    onPointerMove,
-    style,
-    ...props
-  } = { ...SPOTLIGHT_CARD_DEFAULTS, ...inputProps };
+const applySpotCoords = (target: HTMLDivElement, clientX: number, clientY: number) => {
+  const rect = target.getBoundingClientRect();
+  target.style.setProperty("--spot-x", `${Math.round(clientX - rect.left)}px`);
+  target.style.setProperty("--spot-y", `${Math.round(clientY - rect.top)}px`);
+};
 
-  const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
-    const rect = event.currentTarget.getBoundingClientRect();
-    event.currentTarget.style.setProperty("--spot-x", `${Math.round(event.clientX - rect.left)}px`);
-    event.currentTarget.style.setProperty("--spot-y", `${Math.round(event.clientY - rect.top)}px`);
+const useSpotlightPointer = (onPointerMove?: SpotlightCardProps["onPointerMove"]) => {
+  const rafRef = useRef<number | null>(null);
+  const pendingRef = useRef<{ target: HTMLDivElement; clientX: number; clientY: number } | null>(
+    null,
+  );
+  useEffect(
+    () => () => {
+      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+      pendingRef.current = null;
+    },
+    [],
+  );
+
+  return (event: PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType !== "touch" && !prefersReducedMotion()) {
+      const next = { target: event.currentTarget, clientX: event.clientX, clientY: event.clientY };
+      if (rafRef.current === null) {
+        applySpotCoords(next.target, next.clientX, next.clientY);
+        rafRef.current = requestAnimationFrame(() => {
+          rafRef.current = null;
+          const queued = pendingRef.current;
+          pendingRef.current = null;
+          if (queued) applySpotCoords(queued.target, queued.clientX, queued.clientY);
+        });
+      } else {
+        pendingRef.current = next;
+      }
+    }
     onPointerMove?.(event);
   };
+};
+
+export const SpotlightCard = ({
+  variant = "default",
+  tone = "neutral",
+  padding = "md",
+  glowBorder = true,
+  spotlightSize = 260,
+  children,
+  className,
+  onPointerMove,
+  style,
+  ...props
+}: SpotlightCardProps) => {
+  const handlePointerMove = useSpotlightPointer(onPointerMove);
 
   return (
     <div

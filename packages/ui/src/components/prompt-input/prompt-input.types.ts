@@ -1,12 +1,7 @@
 /**
  * PromptInput 的类型定义：器物级多模态对话输入器，兼顾开箱即用 Props 与复合子部件拼装。
  */
-import type {
-  ButtonHTMLAttributes,
-  HTMLAttributes,
-  ReactNode,
-  TextareaHTMLAttributes,
-} from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 export interface PromptAttachment {
   id: string;
@@ -107,11 +102,11 @@ export interface PromptInputProps {
   "aria-label"?: string;
 }
 
-export interface PromptInputHeaderProps extends HTMLAttributes<HTMLDivElement> {}
-export interface PromptInputFooterProps extends HTMLAttributes<HTMLDivElement> {}
-export interface PromptInputToolsProps extends HTMLAttributes<HTMLDivElement> {}
+export interface PromptInputHeaderProps extends ComponentProps<"div"> {}
+export interface PromptInputFooterProps extends ComponentProps<"div"> {}
+export interface PromptInputToolsProps extends ComponentProps<"div"> {}
 export interface PromptInputTextareaProps extends Omit<
-  TextareaHTMLAttributes<HTMLTextAreaElement>,
+  ComponentProps<"textarea">,
   "value" | "onChange"
 > {}
-export interface PromptInputSubmitProps extends ButtonHTMLAttributes<HTMLButtonElement> {}
+export interface PromptInputSubmitProps extends ComponentProps<"button"> {}

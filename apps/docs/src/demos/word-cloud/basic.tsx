@@ -1,6 +1,6 @@
 /**
  * 示例：WordCloud 的基本用法。
  */
-import { WordCloud } from "@matt-ui/ui";
+import { WordCloud } from "@matt-ui/ui/catalog";
 
 export const WordCloudBasic = () => <WordCloud fit />;

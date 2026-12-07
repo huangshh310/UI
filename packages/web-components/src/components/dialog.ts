@@ -1,8 +1,12 @@
 /**
  * matt-dialog：SSR-first 跨框架模态对话框。
- * trigger 与原生 dialog 可由服务端直接渲染；升级后只接管 showModal/close 与状态同步。
+ * trigger 与原生 dialog 可由服务端直接渲染；升级后接管 showModal/close 与事件委托关闭。
  */
-export class MattDialog extends HTMLElement {
+import { emitChange, SafeHTMLElement } from "../utils/dom.js";
+
+let nextDialogId = 0;
+
+export class MattDialog extends SafeHTMLElement {
   static observedAttributes = ["label", "open"];
   private dialog?: HTMLDialogElement;
   private logicalOpen = false;
@@ -12,6 +16,10 @@ export class MattDialog extends HTMLElement {
     this.migrateLegacyMarkup();
     this.adoptParts();
     this.sync();
+  }
+
+  disconnectedCallback(): void {
+    this.logicalOpen = false;
   }
 
   attributeChangedCallback(): void {
@@ -73,14 +81,17 @@ export class MattDialog extends HTMLElement {
     if (this.dialog !== dialog) {
       this.dialog = dialog;
       dialog.addEventListener("close", () => this.finishClose());
-      dialog.querySelector("[data-close]")?.addEventListener("click", () => this.requestClose());
+      dialog.addEventListener("click", (event) => {
+        const target = event.target instanceof Element ? event.target : null;
+        if (target?.closest("[data-close]")) this.requestClose();
+      });
     }
     this.ensureRelationships();
   }
 
   private ensureRelationships(): void {
     if (!this.trigger || !this.dialog) return;
-    if (!this.dialog.id) this.dialog.id = `matt-dialog-${Math.random().toString(36).slice(2)}`;
+    if (!this.dialog.id) this.dialog.id = `matt-dialog-${++nextDialogId}`;
     this.trigger.setAttribute("aria-haspopup", "dialog");
     this.trigger.setAttribute("aria-controls", this.dialog.id);
   }
@@ -101,7 +112,7 @@ export class MattDialog extends HTMLElement {
   private openDialog(): void {
     if (this.logicalOpen) return;
     this.setAttribute("open", "");
-    this.dispatchEvent(new CustomEvent("change", { bubbles: true, detail: { open: true } }));
+    emitChange(this, { open: true });
   }
 
   private requestClose(): void {
@@ -114,12 +125,16 @@ export class MattDialog extends HTMLElement {
     this.logicalOpen = false;
     if (this.hasAttribute("open")) this.removeAttribute("open");
     this.dialog?.removeAttribute("open");
-    this.dispatchEvent(new CustomEvent("change", { bubbles: true, detail: { open: false } }));
+    emitChange(this, { open: false });
   }
 
   private showNative(): void {
     if (!this.dialog) return;
     try {
+      const isModal = typeof this.dialog.matches === "function" && this.dialog.matches(":modal");
+      if (this.dialog.open && !isModal) {
+        this.dialog.removeAttribute("open");
+      }
       if (!this.dialog.open) this.dialog.showModal();
     } catch {
       this.dialog.setAttribute("open", "");

@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 /**
@@ -12,7 +12,7 @@ import { X } from "lucide-react";
 import { type ReactElement, type ReactNode } from "react";
 
 export const sheetBackdropVariants = cva(
-  "fixed inset-0 z-50 transition-opacity duration-(--ui-duration-normal) data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none",
+  "fixed inset-0 z-(--ui-z-overlay) transition-opacity duration-(--ui-duration-normal) data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none",
   {
     variants: {
       backdrop: {
@@ -29,7 +29,7 @@ export const sheetBackdropVariants = cva(
 
 export const sheetPanelVariants = cva(
   [
-    "fixed z-50 flex flex-col overflow-hidden border-solid border-border/80 bg-popover/96 text-popover-foreground backdrop-blur-xl outline-none",
+    "fixed z-(--ui-z-modal) flex flex-col overflow-hidden border-solid border-border/80 bg-popover/96 text-popover-foreground backdrop-blur-xl outline-none",
     "dark:border-white/10 dark:bg-popover/95",
     "transition-[opacity,transform] duration-(--ui-duration-normal) ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
     "data-starting-style:opacity-0 data-ending-style:opacity-0",

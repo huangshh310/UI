@@ -1,7 +1,7 @@
 /**
- * 全量校验扩展交互组件集合：
- * - 验证全部 480 个组件均从 @matt-ui/ui 公开入口导出；
- * - 逐一在 React 环境中真实挂载与卸载，确保零运行时异常、正确渲染 .ux 根节点并注入作用域样式；
+ * 全量校验扩展交互画廊组件集合（@matt-ui/ui/catalog）：
+ * - 验证全部 480 个组件均从 ./ux-exports/index.js 公开子入口导出，且不再污染 @matt-ui/ui 主入口；
+ * - 逐一在 React 环境中真实挂载与卸载，确保零运行时异常、正确渲染 .ux 根节点并注入/回收作用域样式；
  * - 抽样验证跨分类代表组件的真实交互行为。
  */
 import { cleanup, fireEvent, render } from "@testing-library/react";
@@ -13,11 +13,11 @@ import * as UX_EXPORTS from "./ux-exports/index.js";
 type UxComponent = ComponentType<{ theme?: "light" | "dark"; reducedMotion?: boolean }>;
 
 const UX_NAMES = Object.entries(UX_EXPORTS)
-  .filter(([, value]) => typeof value === "function")
+  .filter(([name, value]) => name !== "UxElement" && typeof value === "function")
   .map(([name]) => name);
 
-const PUBLIC_UX_ENTRIES = UX_NAMES.map(
-  (name) => [name, (UI as Record<string, unknown>)[name] as UxComponent] as const,
+const CATALOG_UX_ENTRIES = UX_NAMES.map(
+  (name) => [name, (UX_EXPORTS as Record<string, unknown>)[name] as UxComponent] as const,
 );
 
 const NOOP = () => {};
@@ -58,6 +58,7 @@ const createCanvasContextStub = (): CanvasRenderingContext2D => {
 
 let originalScrollTo: typeof Element.prototype.scrollTo | undefined;
 let originalGetTotalLength: (() => number) | undefined;
+let originalGetPointAtLength: ((distance: number) => { x: number; y: number }) | undefined;
 
 beforeAll(() => {
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
@@ -73,6 +74,7 @@ beforeAll(() => {
     getPointAtLength?: (distance: number) => { x: number; y: number };
   };
   originalGetTotalLength = svgProto.getTotalLength;
+  originalGetPointAtLength = svgProto.getPointAtLength;
   if (typeof svgProto.getTotalLength !== "function") {
     svgProto.getTotalLength = () => 100;
   }
@@ -84,18 +86,22 @@ beforeAll(() => {
 afterAll(() => {
   vi.restoreAllMocks();
   if (originalScrollTo) Element.prototype.scrollTo = originalScrollTo;
-  const svgProto = SVGElement.prototype as SVGElement & { getTotalLength?: () => number };
+  else Reflect.deleteProperty(Element.prototype, "scrollTo");
+  const svgProto = SVGElement.prototype as SVGElement & {
+    getTotalLength?: () => number;
+    getPointAtLength?: (distance: number) => { x: number; y: number };
+  };
   if (originalGetTotalLength) svgProto.getTotalLength = originalGetTotalLength;
+  else Reflect.deleteProperty(svgProto, "getTotalLength");
+  if (originalGetPointAtLength) svgProto.getPointAtLength = originalGetPointAtLength;
+  else Reflect.deleteProperty(svgProto, "getPointAtLength");
 });
 
 afterEach(() => {
   cleanup();
 });
 
-const checkSingleComponent = (
-  name: string,
-  Component: ComponentType<{ theme?: "light" | "dark"; reducedMotion?: boolean }>,
-): string | null => {
+const checkSingleComponent = (name: string, Component: UxComponent): string | null => {
   try {
     const { container, unmount } = render(<Component reducedMotion />);
     const host = container.querySelector<HTMLElement>("[data-ux-id]");
@@ -109,22 +115,28 @@ const checkSingleComponent = (
     unmount();
     if (!root) return `${name}: 缺少 .ux.u${uxId} 根节点`;
     if (!styleTag) return `${name}: 缺少 style[data-matt-ux="u${uxId}"]`;
+    if (document.querySelector(`style[data-matt-ux="u${uxId}"]`)) {
+      return `${name}: 卸载后未回收 style[data-matt-ux="u${uxId}"]`;
+    }
     return null;
   } catch (error) {
     return `${name}: ${error instanceof Error ? error.message : String(error)}`;
   }
 };
 
-describe("扩展交互组件全量校验", () => {
-  it("从 @matt-ui/ui 公开入口完整导出全部 480 个组件", () => {
+describe("扩展交互画廊组件全量校验", () => {
+  it("从 @matt-ui/ui/catalog 子入口完整导出全部 480 个画廊组件且不污染主入口", () => {
     expect(UX_NAMES).toHaveLength(480);
-    for (const [name, Component] of PUBLIC_UX_ENTRIES) {
-      expect(typeof Component, `${name} 应从公开入口导出`).toBe("function");
+    for (const [name, Component] of CATALOG_UX_ENTRIES) {
+      expect(typeof Component, `${name} 应从 catalog 入口导出`).toBe("function");
     }
+    expect("FileUpload" in UI).toBe(false);
+    expect("LiquidGlassButton" in UI).toBe(false);
+    expect("UxElement" in UI).toBe(false);
   });
 
-  it("全部 480 个组件均可无错挂载、渲染语义根节点、注入样式并干净卸载", () => {
-    const failures = PUBLIC_UX_ENTRIES.map(([name, Component]) =>
+  it("全部 480 个组件均可无错挂载、渲染语义根节点、注入并在卸载后回收样式", () => {
+    const failures = CATALOG_UX_ENTRIES.map(([name, Component]) =>
       checkSingleComponent(name, Component),
     ).filter((item): item is string => item !== null);
 
@@ -132,7 +144,7 @@ describe("扩展交互组件全量校验", () => {
   }, 30_000);
 
   it("LiquidGlassButton 点击后进入 load 状态并设置 aria-busy", () => {
-    const { container } = render(<UI.LiquidGlassButton reducedMotion />);
+    const { container } = render(<UX_EXPORTS.LiquidGlassButton reducedMotion />);
     const root = container.querySelector<HTMLElement>(".u001");
     const button = container.querySelector<HTMLButtonElement>(".u001-btn");
 
@@ -143,7 +155,7 @@ describe("扩展交互组件全量校验", () => {
   });
 
   it("MagnifyDock 点击应用图标后点亮运行状态并触发弹跳类", () => {
-    const { container } = render(<UI.MagnifyDock reducedMotion />);
+    const { container } = render(<UX_EXPORTS.MagnifyDock reducedMotion />);
     const iconButton = container.querySelector<HTMLButtonElement>(".u208-a");
 
     expect(iconButton).not.toBeNull();
@@ -153,7 +165,7 @@ describe("扩展交互组件全量校验", () => {
   });
 
   it("ThemeModeToggle 点击后切换 aria-checked 状态", () => {
-    const { container } = render(<UI.ThemeModeToggle reducedMotion />);
+    const { container } = render(<UX_EXPORTS.ThemeModeToggle reducedMotion />);
     const toggle = container.querySelector<HTMLButtonElement>('[role="switch"]');
 
     expect(toggle?.getAttribute("aria-checked")).toBe("false");
@@ -162,7 +174,7 @@ describe("扩展交互组件全量校验", () => {
   });
 
   it("GooeyFabMenu 点击主按钮后展开操作菜单并更新 aria-expanded", () => {
-    const { container } = render(<UI.GooeyFabMenu reducedMotion />);
+    const { container } = render(<UX_EXPORTS.GooeyFabMenu reducedMotion />);
     const trigger = container.querySelector<HTMLButtonElement>("button[aria-expanded]");
 
     expect(trigger?.getAttribute("aria-expanded")).toBe("false");
@@ -171,7 +183,7 @@ describe("扩展交互组件全量校验", () => {
   });
 
   it("StarRating 点击星级后更新评分与 aria-valuenow", () => {
-    const { container } = render(<UI.StarRating reducedMotion />);
+    const { container } = render(<UX_EXPORTS.StarRating reducedMotion />);
     const slider = container.querySelector<HTMLElement>('[role="slider"]');
     const stars = container.querySelectorAll<HTMLElement>(".u016-s");
 

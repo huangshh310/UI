@@ -1,7 +1,7 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 import { cn } from "@/lib/utils";
 import { cva } from "class-variance-authority";
-import { type HTMLAttributes, type ReactNode } from "react";
+import { type ComponentProps, type ReactNode } from "react";
 
 export const badgeVariants = cva(
   "inline-flex items-center gap-1.5 border border-solid font-sans font-medium leading-none tracking-[-0.005em] whitespace-nowrap transition-colors duration-(--ui-duration-fast) [&_svg]:size-3 [&_svg]:shrink-0",
@@ -14,12 +14,9 @@ export const badgeVariants = cva(
         outline: "border-input bg-card text-foreground",
         signal:
           "border-transparent bg-signal text-signal-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.22)]",
-        success:
-          "border-transparent bg-emerald-500/12 text-emerald-800 dark:bg-emerald-500/16 dark:text-emerald-300",
-        warning:
-          "border-transparent bg-amber-500/14 text-amber-900 dark:bg-amber-500/16 dark:text-amber-200",
-        destructive:
-          "border-transparent bg-rose-500/12 text-rose-800 dark:bg-rose-500/16 dark:text-rose-300",
+        success: "border-transparent bg-success/12 text-success dark:bg-success/18",
+        warning: "border-transparent bg-warning/14 text-warning dark:bg-warning/18",
+        destructive: "border-transparent bg-destructive/12 text-destructive dark:bg-destructive/18",
       },
       shape: {
         pill: "rounded-full",
@@ -43,7 +40,7 @@ export type BadgeVariant =
 export type BadgeShape = "pill" | "tag";
 export type BadgeSize = "sm" | "md";
 
-export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
+export interface BadgeProps extends ComponentProps<"span"> {
   /** 语义色调变体 */
   variant?: BadgeVariant;
   /** 圆角形态：胶囊（pill）或轻量标签（tag） */

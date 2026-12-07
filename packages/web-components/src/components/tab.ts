@@ -1,11 +1,14 @@
 /** matt-tab：SSR-first 单个页签，仅转发选择与导航意图。 */
+import { SafeHTMLElement, upgradeProperties } from "../utils/dom.js";
+
 const keys = new Set(["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp", "Home", "End"]);
 
-export class MattTab extends HTMLElement {
+export class MattTab extends SafeHTMLElement {
   static observedAttributes = ["disabled", "selected", "value"];
   private button?: HTMLButtonElement;
 
   connectedCallback(): void {
+    upgradeProperties(this, ["value"]);
     this.adoptButton();
     this.sync();
   }
@@ -16,6 +19,10 @@ export class MattTab extends HTMLElement {
 
   get value(): string {
     return this.getAttribute("value") ?? "";
+  }
+
+  set value(next: string) {
+    this.setAttribute("value", String(next ?? ""));
   }
 
   get control(): HTMLButtonElement | undefined {

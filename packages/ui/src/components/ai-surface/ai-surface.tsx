@@ -5,7 +5,7 @@
  * 提供多区域语义布局、优先级渲染器动态分发、流式增量更新与人机协同状态闭环。
  */
 import { cn } from "@matt-ui/utils";
-import type { ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 import type {
   SurfaceActionsNode,
   SurfaceAlertNode,
@@ -114,10 +114,11 @@ const SurfaceRegions = ({
 export const AiSurface = (props: AiSurfaceProps) => {
   const controller = useSurfaceController(props);
   const rawView = resolveSurfaceRawView(props);
-  useLayerEscape(Boolean(rawView?.layer), props.onResolve);
+  const derivedView = useMemo(() => (rawView ? deriveSurfaceIds(rawView) : null), [rawView]);
+  const layerNodes = normalizeSurfaceNodes(derivedView?.layer);
+  useLayerEscape(layerNodes.length > 0, props.onResolve);
 
-  if (!rawView) return null;
-  const derivedView = deriveSurfaceIds(rawView);
+  if (!derivedView) return null;
   const streaming = Boolean(props.streaming);
   const renderNode = createNodeDispatcher({
     registry: [FALLBACK_RENDERER_ENTRY, ...defaultSurfaceRenderers, ...(props.renderers ?? [])],
@@ -139,7 +140,7 @@ export const AiSurface = (props: AiSurfaceProps) => {
         <SurfaceRegions
           mainNodes={normalizeSurfaceNodes(derivedView.main)}
           dockNodes={dockNodes}
-          layerNodes={normalizeSurfaceNodes(derivedView.layer)}
+          layerNodes={layerNodes}
           renderNode={renderNode}
         />
       </div>

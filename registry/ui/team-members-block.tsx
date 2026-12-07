@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 /**
@@ -57,6 +57,8 @@ export interface TeamMember {
 }
 
 export interface TeamMembersBlockProps {
+  /** 受控成员列表 */
+  members?: TeamMember[];
   /** 初始成员列表 */
   initialMembers?: TeamMember[];
   /** 区块标题 */
@@ -121,57 +123,100 @@ const InviteActions = ({ onCancel }: { onCancel: () => void }) => (
   </div>
 );
 
+const useInviteFormState = (
+  existingEmails: Set<string>,
+  onOpenChange: (next: boolean) => void,
+  onSubmit: (payload: { name: string; email: string; role: TeamRole }) => void,
+) => {
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [role, setRole] = useState<TeamRole>("开发");
+  const [formError, setFormError] = useState<string | null>(null);
+
+  const resetAndClose = (next: boolean) => {
+    if (!next) {
+      setName("");
+      setEmail("");
+      setRole("开发");
+      setFormError(null);
+    }
+    onOpenChange(next);
+  };
+
+  const handleSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    const trimmedName = name.trim();
+    const trimmedEmail = email.trim();
+    if (!trimmedName || !trimmedEmail) return;
+    if (existingEmails.has(trimmedEmail.toLowerCase())) {
+      setFormError("该邮箱已在团队成员列表中");
+      return;
+    }
+    onSubmit({ name: trimmedName, email: trimmedEmail, role });
+    resetAndClose(false);
+  };
+
+  return {
+    name,
+    setName,
+    email,
+    setEmail,
+    role,
+    setRole,
+    formError,
+    setFormError,
+    resetAndClose,
+    handleSubmit,
+  };
+};
+
 const InviteDialog = ({
   open,
+  existingEmails,
   onOpenChange,
   onSubmit,
 }: {
   open: boolean;
+  existingEmails: Set<string>;
   onOpenChange: (next: boolean) => void;
   onSubmit: (payload: { name: string; email: string; role: TeamRole }) => void;
 }) => {
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [role, setRole] = useState<TeamRole>("开发");
-
-  const handleSubmit = (event: FormEvent) => {
-    event.preventDefault();
-    if (!name.trim() || !email.trim()) return;
-    onSubmit({ name: name.trim(), email: email.trim(), role });
-    setName("");
-    setEmail("");
-    setRole("开发");
-    onOpenChange(false);
-  };
-
+  const f = useInviteFormState(existingEmails, onOpenChange, onSubmit);
   return (
     <SettleModal
       open={open}
-      onOpenChange={onOpenChange}
+      onOpenChange={f.resetAndClose}
       title="邀请新成员"
       description="邀请后将通过邮件发送工作区加入链接。"
     >
-      <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
-        <TextField label="成员姓名" value={name} placeholder="例如：沈清" onChange={setName} />
+      <form onSubmit={f.handleSubmit} className="flex flex-col gap-3.5">
+        <TextField label="成员姓名" value={f.name} placeholder="例如：沈清" onChange={f.setName} />
         <TextField
           label="成员邮箱"
           type="email"
-          value={email}
+          value={f.email}
           placeholder="member@company.com"
-          onChange={setEmail}
+          onChange={(next) => {
+            f.setEmail(next);
+            f.setFormError(null);
+          }}
         />
+        {f.formError && (
+          <p role="alert" className="m-0 text-xs text-destructive">
+            {f.formError}
+          </p>
+        )}
         <SpringSelect
           label="默认角色"
           options={TEAM_ROLE_OPTIONS}
-          value={role}
-          onValueChange={(n) => n && setRole(n as TeamRole)}
+          value={f.role}
+          onValueChange={(n) => n && f.setRole(n as TeamRole)}
         />
-        <InviteActions onCancel={() => onOpenChange(false)} />
+        <InviteActions onCancel={() => f.resetAndClose(false)} />
       </form>
     </SettleModal>
   );
 };
-
 const MemberIdentity = ({
   member,
   status,
@@ -311,17 +356,27 @@ const Toolbar = ({
 
 const MemberListSection = ({
   members,
+  totalCount,
   compact,
   onReset,
   onRoleChange,
   onRemove,
 }: {
   members: TeamMember[];
+  totalCount: number;
   compact: boolean;
   onReset: () => void;
   onRoleChange: (id: string, role: TeamRole) => void;
   onRemove: (id: string) => void;
 }) => {
+  if (totalCount === 0) {
+    return (
+      <EmptyState
+        title="暂无团队成员"
+        description="点击右上角「邀请成员」添加协作者进入当前工作区。"
+      />
+    );
+  }
   if (members.length === 0) {
     return (
       <EmptyState
@@ -400,54 +455,70 @@ const TeamHeader = ({
   members: TeamMember[];
   maxSeats?: number;
   onInviteClick: () => void;
-}) => (
-  <CardHeader className="flex flex-col gap-4 border-b border-solid border-border/75 pb-5 sm:flex-row sm:items-center sm:justify-between dark:border-white/10">
-    <div>
-      <div className="flex flex-wrap items-center gap-2">
-        <CardTitle>{title}</CardTitle>
-        <Badge variant="secondary" size="sm" className="font-mono tabular-nums">
-          {maxSeats ? `${members.length} / ${maxSeats} 席` : `${members.length} 人`}
-        </Badge>
+}) => {
+  const seatLimitReached = maxSeats !== undefined && members.length >= maxSeats;
+  return (
+    <CardHeader className="flex flex-col gap-4 border-b border-solid border-border/75 pb-5 sm:flex-row sm:items-center sm:justify-between dark:border-white/10">
+      <div>
+        <div className="flex flex-wrap items-center gap-2">
+          <CardTitle>{title}</CardTitle>
+          <Badge variant="secondary" size="sm" className="font-mono tabular-nums">
+            {maxSeats ? `${members.length} / ${maxSeats} 席` : `${members.length} 人`}
+          </Badge>
+        </div>
+        <CardDescription className="mt-1">{description}</CardDescription>
       </div>
-      <CardDescription className="mt-1">{description}</CardDescription>
-    </div>
-    <div className="flex flex-wrap items-center gap-3">
-      <AvatarStack items={members} max={4} size="sm" />
-      <Button size="sm" variant="primary" radius="pill" onClick={onInviteClick}>
-        <UserPlus className="size-3.5" />
-        <span>邀请成员</span>
-      </Button>
-    </div>
-  </CardHeader>
-);
+      <div className="flex flex-wrap items-center gap-3">
+        <AvatarStack items={members} max={4} size="sm" />
+        <Button
+          size="sm"
+          variant="primary"
+          radius="pill"
+          disabled={seatLimitReached}
+          onClick={onInviteClick}
+        >
+          <UserPlus className="size-3.5" />
+          <span>{seatLimitReached ? "席位已满" : "邀请成员"}</span>
+        </Button>
+      </div>
+    </CardHeader>
+  );
+};
 
 const useTeamState = (props: TeamMembersBlockProps) => {
-  const [members, setMembers] = useState(props.initialMembers ?? DEFAULT_MEMBERS);
+  const [innerMembers, setInnerMembers] = useState(props.initialMembers ?? DEFAULT_MEMBERS);
   const [query, setQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState<"全部" | TeamRole>("全部");
   const [inviteOpen, setInviteOpen] = useState(false);
+  const members = props.members ?? innerMembers;
 
   const handleInvite = (payload: { name: string; email: string; role: TeamRole }) => {
+    if (props.maxSeats !== undefined && members.length >= props.maxSeats) return;
     const next: TeamMember = {
       id: `m-${Date.now()}`,
       ...payload,
-      initials: payload.name.slice(0, 1),
+      initials: Array.from(payload.name)[0] ?? "?",
       status: "online",
     };
-    setMembers((prev) => [next, ...prev]);
+    if (props.members === undefined) setInnerMembers((prev) => [next, ...prev]);
     props.onInvite?.(payload);
   };
   const handleRoleChange = (id: string, role: TeamRole) => {
-    setMembers((prev) => prev.map((m) => (m.id === id ? { ...m, role } : m)));
+    if (props.members === undefined) {
+      setInnerMembers((prev) => prev.map((m) => (m.id === id ? { ...m, role } : m)));
+    }
     props.onRoleChange?.(id, role);
   };
   const handleRemove = (id: string) => {
-    setMembers((prev) => prev.filter((m) => m.id !== id));
+    if (props.members === undefined) {
+      setInnerMembers((prev) => prev.filter((m) => m.id !== id));
+    }
     props.onRemove?.(id);
   };
   return {
     members,
     visible: filterMembers(members, query, roleFilter),
+    existingEmails: new Set(members.map((m) => m.email.toLowerCase())),
     query,
     setQuery,
     roleFilter,
@@ -485,6 +556,7 @@ export const TeamMembersBlock = (props: TeamMembersBlockProps) => {
         />
         <MemberListSection
           members={state.visible}
+          totalCount={state.members.length}
           compact={props.compact ?? false}
           onReset={() => (state.setQuery(""), state.setRoleFilter("全部"))}
           onRoleChange={state.handleRoleChange}
@@ -493,6 +565,7 @@ export const TeamMembersBlock = (props: TeamMembersBlockProps) => {
       </CardContent>
       <InviteDialog
         open={state.inviteOpen}
+        existingEmails={state.existingEmails}
         onOpenChange={state.setInviteOpen}
         onSubmit={state.handleInvite}
       />

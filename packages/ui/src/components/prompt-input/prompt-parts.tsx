@@ -14,6 +14,7 @@ import type {
   PromptInputSubmitProps,
   PromptInputToolsProps,
   PromptModelOption,
+  PromptSlashCommand,
 } from "./prompt-input.types.js";
 import { PROMPT_FOCUS_RING } from "./prompt-input.variants.js";
 
@@ -23,6 +24,8 @@ export interface PromptContextValue {
   size: PromptInputSize;
   canSubmit: boolean;
   canQueue: boolean;
+  invalid: boolean;
+  describedBy?: string;
   maxLength?: number;
   placeholder: string;
   ariaLabel: string;
@@ -39,6 +42,7 @@ export const PromptCtx = createContext<PromptContextValue>({
   size: "md",
   canSubmit: false,
   canQueue: false,
+  invalid: false,
   placeholder: "输入你的问题…",
   ariaLabel: "指令输入框",
   registerTextarea: () => {},
@@ -229,3 +233,43 @@ export const DefaultToolbar = (p: {
     </div>
   </PromptInputFooter>
 );
+
+export const matchSlashCommands = (text: string, commands: PromptSlashCommand[]) => {
+  if (!text.startsWith("/") || text.includes(" ") || text.includes("\n") || commands.length === 0) {
+    return [];
+  }
+  const keyword = text.slice(1).toLowerCase();
+  return commands.filter(
+    (c) =>
+      c.command.toLowerCase().includes(keyword) || c.description.toLowerCase().includes(keyword),
+  );
+};
+
+export const handleSlashKey = (
+  event: React.KeyboardEvent<HTMLTextAreaElement>,
+  matched: PromptSlashCommand[],
+  safeIdx: number,
+  setSlashIdx: React.Dispatch<React.SetStateAction<number>>,
+  applySlash: (cmd: PromptSlashCommand) => void,
+  dismissSlash: () => void,
+): boolean => {
+  if (matched.length === 0) return false;
+  if (event.key === "Escape") {
+    event.preventDefault();
+    dismissSlash();
+    return true;
+  }
+  if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+    event.preventDefault();
+    const delta = event.key === "ArrowDown" ? 1 : -1;
+    setSlashIdx((i) => (i + delta + matched.length) % matched.length);
+    return true;
+  }
+  if (event.key === "Tab" || (event.key === "Enter" && !event.shiftKey)) {
+    event.preventDefault();
+    const picked = matched[safeIdx];
+    if (picked) applySlash(picked);
+    return true;
+  }
+  return false;
+};

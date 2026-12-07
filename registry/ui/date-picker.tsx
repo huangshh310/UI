@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 /**
@@ -161,15 +161,14 @@ export interface DatePickerProps {
   isDateDisabled?: (date: Date) => boolean;
   /** 有值时是否显示一键清空按钮 */
   clearable?: boolean;
+  /** 表单提交字段名；提供后渲染隐藏输入同步 ISO 日期值 */
+  name?: string;
+  required?: boolean;
+  readOnly?: boolean;
   disabled?: boolean;
   className?: string;
   "aria-label"?: string;
 }
-const EMPTY_RANGE: DateRange = { start: null, end: null };
-
-const CLEAR_BTN_CLASSES =
-  "absolute top-1/2 right-8 inline-flex size-5.5 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md border border-solid border-transparent bg-transparent text-muted-foreground outline-none transition-colors duration-(--ui-duration-fast) hover:bg-accent hover:text-foreground focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset";
-
 const PresetRail = ({
   presets,
   mode,
@@ -204,6 +203,37 @@ const PresetRail = ({
     })}
   </div>
 );
+
+const DatePickerMessage = ({ id, error, hint }: { id: string; error?: string; hint?: string }) => {
+  if (error) {
+    return (
+      <p id={id} role="alert" className="m-0 text-xs font-medium text-destructive">
+        {error}
+      </p>
+    );
+  }
+  return hint ? (
+    <p id={id} className="m-0 text-xs text-muted-foreground">
+      {hint}
+    </p>
+  ) : null;
+};
+
+const formatHiddenDate = (d: Date | null) =>
+  d
+    ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
+    : "";
+
+const serializeHiddenValue = (mode: "single" | "range", value: Date | null, range: DateRange) =>
+  mode === "range"
+    ? range.start || range.end
+      ? `${formatHiddenDate(range.start)}/${formatHiddenDate(range.end)}`
+      : ""
+    : formatHiddenDate(value);
+const EMPTY_RANGE: DateRange = { start: null, end: null };
+
+const CLEAR_BTN_CLASSES =
+  "absolute top-1/2 right-8 inline-flex size-5.5 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md border border-solid border-transparent bg-transparent text-muted-foreground outline-none transition-colors duration-(--ui-duration-fast) hover:bg-accent hover:text-foreground focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset";
 
 const useDatePickerState = (props: DatePickerProps) => {
   const mode = props.mode ?? "single";
@@ -250,6 +280,7 @@ const useDatePickerState = (props: DatePickerProps) => {
 };
 
 interface TriggerFieldProps {
+  triggerId: string;
   label?: string;
   labelId: string;
   valueId: string;
@@ -259,6 +290,8 @@ interface TriggerFieldProps {
   placeholder: string;
   canClear: boolean;
   disabled: boolean;
+  readOnly: boolean;
+  required: boolean;
   invalid: boolean;
   variant: DatePickerVariant;
   size: DatePickerSize;
@@ -266,47 +299,61 @@ interface TriggerFieldProps {
   onClear: () => void;
 }
 
-const TriggerField = ({
-  label,
-  labelId,
-  valueId,
-  messageId,
+const TriggerValue = ({
+  showSrLabel,
   ariaLabel,
+  valueId,
   display,
   placeholder,
   canClear,
-  disabled,
-  invalid,
-  variant,
-  size,
-  radius,
-  onClear,
-}: TriggerFieldProps) => (
+}: {
+  showSrLabel: boolean;
+  ariaLabel?: string;
+  valueId: string;
+  display: string | null;
+  placeholder: string;
+  canClear: boolean;
+}) => (
+  <span className={cn("inline-flex min-w-0 items-center gap-2", canClear && "pr-7")}>
+    <CalendarIcon aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
+    {showSrLabel && <span className="sr-only">{ariaLabel} </span>}
+    <span id={valueId} className={cn("truncate tabular-nums", !display && "text-muted-foreground")}>
+      {display ?? placeholder}
+    </span>
+  </span>
+);
+
+const TriggerField = (p: TriggerFieldProps) => (
   <div className="relative">
     <Popover.Trigger
-      disabled={disabled}
-      aria-labelledby={label ? `${labelId} ${valueId}` : undefined}
-      aria-describedby={messageId}
-      aria-invalid={invalid || undefined}
-      className={datePickerTriggerVariants({ variant, size, radius, invalid })}
+      id={p.triggerId}
+      disabled={p.disabled || p.readOnly}
+      aria-labelledby={p.label ? `${p.labelId} ${p.valueId}` : undefined}
+      aria-describedby={p.messageId}
+      aria-required={p.required || undefined}
+      aria-invalid={p.invalid || undefined}
+      className={datePickerTriggerVariants({
+        variant: p.variant,
+        size: p.size,
+        radius: p.radius,
+        invalid: p.invalid,
+      })}
     >
-      <span className={cn("inline-flex min-w-0 items-center gap-2", canClear && "pr-7")}>
-        <CalendarIcon aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
-        {!label && ariaLabel && <span className="sr-only">{ariaLabel} </span>}
-        <span
-          id={valueId}
-          className={cn("truncate tabular-nums", !display && "text-muted-foreground")}
-        >
-          {display ?? placeholder}
-        </span>
-      </span>
+      <TriggerValue
+        showSrLabel={Boolean(!p.label && p.ariaLabel)}
+        ariaLabel={p.ariaLabel}
+        valueId={p.valueId}
+        display={p.display}
+        placeholder={p.placeholder}
+        canClear={p.canClear}
+      />
       <ChevronDown
         aria-hidden="true"
         className="size-3.5 shrink-0 text-muted-foreground transition-transform duration-(--ui-duration-normal) group-data-popup-open:rotate-180"
       />
     </Popover.Trigger>
-    {canClear && (
-      <button type="button" aria-label="清除日期" onClick={onClear} className={CLEAR_BTN_CLASSES}>
+    {p.canClear && (
+      <button type="button" aria-label="清除日期" onClick={p.onClear} className={CLEAR_BTN_CLASSES}>
         <X aria-hidden="true" className="size-3.5" />
       </button>
     )}
@@ -362,52 +409,102 @@ const PopoverBody = ({ props, state, locale, months, radius }: PopoverBodyProps)
   </Popover.Portal>
 );
 
-const DatePickerMessage = ({ id, error, hint }: { id: string; error?: string; hint?: string }) => {
-  if (error) {
-    return (
-      <p id={id} className="m-0 text-xs font-medium text-destructive">
-        {error}
-      </p>
-    );
-  }
-  return hint ? (
-    <p id={id} className="m-0 text-xs text-muted-foreground">
-      {hint}
-    </p>
-  ) : null;
-};
-
-interface PickerOptions {
-  locale: string;
-  variant: DatePickerVariant;
-  size: DatePickerSize;
-  radius: DatePickerRadius;
-  placeholder: string;
-  months: 1 | 2;
-}
-
-const resolvePickerOptions = (props: DatePickerProps, mode: "single" | "range"): PickerOptions => ({
+const resolvePickerOptions = (props: DatePickerProps, mode: "single" | "range") => ({
   locale: props.locale ?? "zh-CN",
-  variant: props.variant ?? "default",
-  size: props.size ?? "md",
-  radius: props.radius ?? "md",
+  variant: (props.variant ?? "default") as DatePickerVariant,
+  size: (props.size ?? "md") as DatePickerSize,
+  radius: (props.radius ?? "md") as DatePickerRadius,
   placeholder: props.placeholder ?? (mode === "range" ? "选择日期区间" : "选择日期"),
-  months: props.numberOfMonths ?? (mode === "range" ? 2 : 1),
+  months: (props.numberOfMonths ?? (mode === "range" ? 2 : 1)) as 1 | 2,
 });
 
-export const DatePicker = (props: DatePickerProps) => {
-  const labelId = useId();
-  const valueId = useId();
-  const messageId = useId();
-  const state = useDatePickerState(props);
-  const opts = resolvePickerOptions(props, state.mode);
+const DatePickerHiddenInput = ({
+  name,
+  state,
+}: {
+  name?: string;
+  state: ReturnType<typeof useDatePickerState>;
+}) =>
+  name ? (
+    <input
+      type="hidden"
+      name={name}
+      value={serializeHiddenValue(state.mode, state.currentValue, state.currentRange)}
+    />
+  ) : null;
+
+const DatePickerLabel = ({
+  label,
+  id,
+  htmlFor,
+}: {
+  label?: string;
+  id: string;
+  htmlFor: string;
+}) =>
+  label ? (
+    <label
+      id={id}
+      htmlFor={htmlFor}
+      className="text-[13px] font-medium tracking-tight text-foreground"
+    >
+      {label}
+    </label>
+  ) : null;
+
+const DatePickerPopover = ({
+  props,
+  state,
+  opts,
+  ids,
+}: {
+  props: DatePickerProps;
+  state: ReturnType<typeof useDatePickerState>;
+  opts: ReturnType<typeof resolvePickerOptions>;
+  ids: { triggerId: string; labelId: string; valueId: string; messageId: string };
+}) => {
   const display = formatDisplayText(
     state.mode,
     state.currentValue,
     state.currentRange,
     opts.locale,
   );
-  const canClear = Boolean((props.clearable ?? true) && display && !props.disabled);
+  const canClear = Boolean(
+    (props.clearable ?? true) && display && !props.disabled && !props.readOnly,
+  );
+  return (
+    <Popover.Root open={state.open} onOpenChange={(next) => !props.readOnly && state.setOpen(next)}>
+      <TriggerField
+        {...opts}
+        triggerId={ids.triggerId}
+        label={props.label}
+        labelId={ids.labelId}
+        valueId={ids.valueId}
+        messageId={props.error || props.hint ? ids.messageId : undefined}
+        ariaLabel={props["aria-label"]}
+        display={display}
+        canClear={canClear}
+        disabled={Boolean(props.disabled)}
+        readOnly={Boolean(props.readOnly)}
+        required={Boolean(props.required)}
+        invalid={Boolean(props.error)}
+        onClear={state.clear}
+      />
+      <PopoverBody props={props} state={state} {...opts} />
+    </Popover.Root>
+  );
+};
+
+export const DatePicker = (props: DatePickerProps) => {
+  const baseId = useId();
+  const ids = {
+    triggerId: `${baseId}-trigger`,
+    labelId: `${baseId}-label`,
+    valueId: `${baseId}-value`,
+    messageId: `${baseId}-message`,
+  };
+  const state = useDatePickerState(props);
+  const opts = resolvePickerOptions(props, state.mode);
 
   return (
     <div
@@ -416,28 +513,10 @@ export const DatePicker = (props: DatePickerProps) => {
       data-size={opts.size}
       className={cn("flex w-full max-w-xs flex-col gap-1.5 font-sans", props.className)}
     >
-      {props.label && (
-        <span id={labelId} className="text-[13px] font-medium tracking-tight text-foreground">
-          {props.label}
-        </span>
-      )}
-      <Popover.Root open={state.open} onOpenChange={state.setOpen}>
-        <TriggerField
-          {...opts}
-          label={props.label}
-          labelId={labelId}
-          valueId={valueId}
-          messageId={props.error || props.hint ? messageId : undefined}
-          ariaLabel={props["aria-label"]}
-          display={display}
-          canClear={canClear}
-          disabled={Boolean(props.disabled)}
-          invalid={Boolean(props.error)}
-          onClear={state.clear}
-        />
-        <PopoverBody props={props} state={state} {...opts} />
-      </Popover.Root>
-      <DatePickerMessage id={messageId} error={props.error} hint={props.hint} />
+      <DatePickerLabel label={props.label} id={ids.labelId} htmlFor={ids.triggerId} />
+      <DatePickerHiddenInput name={props.name} state={state} />
+      <DatePickerPopover props={props} state={state} opts={opts} ids={ids} />
+      <DatePickerMessage id={ids.messageId} error={props.error} hint={props.hint} />
     </div>
   );
 };

@@ -17,6 +17,7 @@ export const CheckboxGroup = ({
   onValueChange,
   showParent = false,
   parentLabel = "全部",
+  name,
   disabled,
   orientation = "vertical",
   size = "md",
@@ -29,7 +30,7 @@ export const CheckboxGroup = ({
   <BaseCheckboxGroup
     value={value}
     defaultValue={defaultValue}
-    allValues={showParent ? options.map((option) => option.value) : undefined}
+    allValues={showParent ? options.filter((o) => !o.disabled).map((o) => o.value) : undefined}
     disabled={disabled}
     aria-label={ariaLabel}
     aria-labelledby={ariaLabelledBy}
@@ -42,6 +43,7 @@ export const CheckboxGroup = ({
       <CheckboxGroupOptionItem
         key={option.value}
         option={option}
+        name={name}
         groupDisabled={disabled}
         size={size}
         shape={shape}

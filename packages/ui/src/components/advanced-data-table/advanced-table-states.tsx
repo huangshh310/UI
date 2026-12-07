@@ -57,7 +57,7 @@ export const AdvEmptyRow = ({
   onClearAllFilters: () => void;
 }) => (
   <tr>
-    <td colSpan={colSpan} aria-label={emptyMessage} className="px-5 py-12 text-center">
+    <td colSpan={Math.max(1, colSpan)} className="px-5 py-12 text-center">
       <div className="mx-auto flex max-w-xs flex-col items-center gap-2">
         <span className="inline-flex size-9 items-center justify-center rounded-full border border-solid border-border bg-muted/60 text-muted-foreground">
           <Inbox aria-hidden="true" className="size-4" />

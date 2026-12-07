@@ -14,7 +14,7 @@ import {
   MAGNETIC_RADIUS_CLASSES,
   MAGNETIC_SIZE_CLASSES,
   MAGNETIC_VARIANT_CLASSES,
-} from "./magnetic-button.styles.js";
+} from "./magnetic-button.variants.js";
 import type { MagneticButtonProps } from "./magnetic-button.types.js";
 
 /** 弹簧参数：略欠阻尼，松开时会轻微回摆 */
@@ -27,10 +27,10 @@ const useMagneticPull = (strength: number, disabled: boolean) => {
   const y = useSpring(useMotionValue(0), SPRING);
   const innerX = useTransform(x, (v) => v * 0.25);
   const innerY = useTransform(y, (v) => v * 0.25);
-  const pull = Math.min(1, Math.max(0, strength));
+  const pull = Number.isFinite(strength) ? Math.min(1, Math.max(0, strength)) : 0.35;
 
   const follow = (event: PointerEvent<HTMLSpanElement>) => {
-    if (reduceMotion || disabled) return;
+    if (reduceMotion || disabled || event.pointerType === "touch") return;
     const rect = event.currentTarget.getBoundingClientRect();
     x.set((event.clientX - rect.left - rect.width / 2) * pull);
     y.set((event.clientY - rect.top - rect.height / 2) * pull);
@@ -44,52 +44,51 @@ const useMagneticPull = (strength: number, disabled: boolean) => {
   return { x, y, innerX, innerY, reduceMotion, follow, release };
 };
 
-export const MagneticButton = ({
-  variant = "primary",
-  size = "md",
-  radius = "pill",
-  strength = 0.35,
-  disabled = false,
-  className,
-  children,
-  type = "button",
-  ...props
-}: MagneticButtonProps) => {
-  const { x, y, innerX, innerY, reduceMotion, follow, release } = useMagneticPull(
-    strength,
-    disabled,
+export const MagneticButton = (inputProps: MagneticButtonProps) => {
+  const {
+    variant = "primary",
+    size = "md",
+    radius = "pill",
+    strength = 0.35,
+    disabled = false,
+    className,
+    children,
+    type = "button",
+    ...props
+  } = inputProps;
+  const pull = useMagneticPull(strength, disabled);
+  const buttonClass = cn(
+    MAGNETIC_BASE_CLASSES,
+    MAGNETIC_VARIANT_CLASSES[variant],
+    MAGNETIC_SIZE_CLASSES[size],
+    MAGNETIC_RADIUS_CLASSES[radius],
+    className,
   );
 
   return (
-    <motion.span
-      data-slot="magnetic-button"
-      data-variant={variant}
-      data-size={size}
-      data-radius={radius}
-      style={{ x, y }}
+    <span
       className="inline-block"
-      onPointerMove={follow}
-      onPointerLeave={release}
+      onPointerMove={pull.follow}
+      onPointerLeave={pull.release}
+      onPointerCancel={pull.release}
     >
-      <button
-        type={type}
-        disabled={disabled}
-        className={cn(
-          MAGNETIC_BASE_CLASSES,
-          MAGNETIC_VARIANT_CLASSES[variant],
-          MAGNETIC_SIZE_CLASSES[size],
-          MAGNETIC_RADIUS_CLASSES[radius],
-          className,
-        )}
-        {...props}
+      <motion.span
+        data-slot="magnetic-button"
+        data-variant={variant}
+        data-size={size}
+        data-radius={radius}
+        style={{ x: pull.x, y: pull.y }}
+        className="inline-block"
       >
-        <motion.span
-          style={reduceMotion ? undefined : { x: innerX, y: innerY }}
-          className="inline-flex items-center justify-center gap-2"
-        >
-          {children}
-        </motion.span>
-      </button>
-    </motion.span>
+        <button type={type} disabled={disabled} className={buttonClass} {...props}>
+          <motion.span
+            style={pull.reduceMotion ? undefined : { x: pull.innerX, y: pull.innerY }}
+            className="inline-flex items-center justify-center gap-2"
+          >
+            {children}
+          </motion.span>
+        </button>
+      </motion.span>
+    </span>
   );
 };

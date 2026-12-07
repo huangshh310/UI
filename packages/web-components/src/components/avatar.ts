@@ -3,6 +3,8 @@
  * fallback 文本可由服务端直接渲染；图片加载成功后才隐藏 fallback，失败时保留身份可识别性。
  */
 
+import { SafeHTMLElement } from "../utils/dom.js";
+
 const initialsOf = (name: string): string =>
   name
     .trim()
@@ -12,7 +14,7 @@ const initialsOf = (name: string): string =>
     .slice(0, 2)
     .toUpperCase() || "?";
 
-export class MattAvatar extends HTMLElement {
+export class MattAvatar extends SafeHTMLElement {
   static observedAttributes = ["name", "src"];
 
   private image?: HTMLImageElement;
@@ -63,6 +65,11 @@ export class MattAvatar extends HTMLElement {
     this.setAttribute("aria-label", name);
     this.fallback.textContent = initialsOf(name);
     const src = this.getAttribute("src");
+    if (!this.image && src) {
+      const created = document.createElement("img");
+      this.attachImage(created);
+      this.append(created);
+    }
     if (!this.image) return;
     this.image.alt = name;
     if (!src) {

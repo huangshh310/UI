@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 /**
@@ -177,6 +177,7 @@ const AccordionRow = ({
         <AccordionIcon indicator={indicator} />
       </BaseAccordion.Trigger>
     </BaseAccordion.Header>
+    {/* 遵循 WAI-ARIA APG：避免多面板或同页多实例导致 region 地标泛滥与重复名称 */}
     <BaseAccordion.Panel
       role="presentation"
       data-slot="accordion-panel"

@@ -10,8 +10,11 @@ export interface CodeSegment {
 
 const PLACEHOLDER = /\{\{(\w+)\}\}/g;
 
+const lookupValue = (values: Record<string, string>, name: string, fallback: string): string =>
+  Object.hasOwn(values, name) ? (values[name] ?? fallback) : fallback;
+
 export const fillTemplate = (code: string, values: Record<string, string>): string =>
-  code.replace(PLACEHOLDER, (placeholder, name: string) => values[name] ?? placeholder);
+  code.replace(PLACEHOLDER, (placeholder, name: string) => lookupValue(values, name, placeholder));
 
 export const tokenizeTemplate = (code: string, values: Record<string, string>): CodeSegment[] => {
   const segments: CodeSegment[] = [];
@@ -26,7 +29,7 @@ export const tokenizeTemplate = (code: string, values: Record<string, string>): 
     segments.push({
       type: "param",
       name,
-      text: values[name] ?? match[0],
+      text: lookupValue(values, name, match[0]),
     });
     cursor = start + match[0].length;
   }

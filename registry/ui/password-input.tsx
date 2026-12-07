@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 /**
@@ -13,6 +13,8 @@ import { cn } from "@/lib/utils";
 import { Eye, EyeOff } from "lucide-react";
 import { useId, useState } from "react";
 
+export const PASSWORD_INPUT_ROOT_CLASS = "flex w-full flex-col gap-1.5 font-sans";
+export const PASSWORD_INPUT_LABEL_CLASS = "text-[13px] font-medium tracking-tight text-foreground";
 /** 带显隐切换的密码输入框 Props。 */
 export interface PasswordInputProps extends Omit<InputProps, "type"> {
   /** 输入框上方的可见标签，同时作为可访问名称 */
@@ -40,7 +42,6 @@ const PasswordVisibilityButton = ({
   <button
     type="button"
     aria-label={shown ? "隐藏密码" : "显示密码"}
-    aria-pressed={shown}
     onClick={onToggle}
     className={buttonClass}
   >
@@ -69,6 +70,13 @@ const usePasswordReveal = ({
   };
   return { shown, toggle };
 };
+const joinDescribedBy = (
+  custom: string | undefined,
+  messageId: string,
+  error?: string,
+  desc?: string,
+) => [custom, error || desc ? messageId : undefined].filter(Boolean).join(" ") || undefined;
+
 export const PasswordInput = ({
   label,
   description,
@@ -80,19 +88,20 @@ export const PasswordInput = ({
   className,
   id,
   disabled,
+  "aria-describedby": ariaDescribedBy,
   ...props
 }: PasswordInputProps) => {
   const autoId = useId();
   const inputId = id ?? autoId;
+  const messageId = `${inputId}-message`;
+  const describedBy = joinDescribedBy(ariaDescribedBy, messageId, error, description);
   const { shown, toggle } = usePasswordReveal({ revealed, defaultRevealed, onRevealedChange });
+  const showToggle = revealable && !disabled;
 
   return (
-    <div
-      data-slot="password-input"
-      className={cn("flex w-full flex-col gap-1.5 font-sans", className)}
-    >
+    <div data-slot="password-input" className={cn(PASSWORD_INPUT_ROOT_CLASS, className)}>
       {label && (
-        <label htmlFor={inputId} className="text-[13px] font-medium tracking-tight text-foreground">
+        <label htmlFor={inputId} className={PASSWORD_INPUT_LABEL_CLASS}>
           {label}
         </label>
       )}
@@ -101,13 +110,14 @@ export const PasswordInput = ({
           id={inputId}
           type={shown ? "text" : "password"}
           disabled={disabled}
-          aria-invalid={error ? true : undefined}
+          aria-invalid={Boolean(error) || undefined}
+          aria-describedby={describedBy}
           className={revealable ? "pr-9" : undefined}
           {...props}
         />
-        {revealable && !disabled && <PasswordVisibilityButton shown={shown} onToggle={toggle} />}
+        {showToggle && <PasswordVisibilityButton shown={shown} onToggle={toggle} />}
       </div>
-      <InputFeedback description={description} error={error} />
+      <InputFeedback id={messageId} description={description} error={error} />
     </div>
   );
 };

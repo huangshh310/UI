@@ -2,11 +2,17 @@
  * 从 Design Token 的 CSS 中取出需要随组件分发的变量。
  *
  * 通过 Registry 安装的组件运行在使用者自己的主题里，但有两类变量标准消费方主题没有：
- * 本项目独有的语义色，以及组件过渡用到的时长与缓动。这里把它们读出来写进 Registry 条目。
+ * 本项目独有的语义色，以及组件过渡/层级/圆角用到的 --ui-* 刻度变量（含 prefers-reduced-motion 覆盖）。
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { EXTRA_COLOR_TOKENS, MOTION_CSS, THEMES_DIR } from "./constants.mjs";
+import {
+  EXTRA_COLOR_TOKENS,
+  MOTION_CSS,
+  RADIUS_CSS,
+  THEMES_DIR,
+  Z_INDEX_CSS,
+} from "./constants.mjs";
 
 /** 读取一个 CSS 文件中所有的 --ui-* 声明 */
 const declarations = (file) =>
@@ -16,6 +22,28 @@ const declarations = (file) =>
       match[2].trim(),
     ]),
   );
+
+/** 读取指定刻度文件中首次出现的 --ui-* 根声明 */
+const rootScaleVars = (file) => {
+  const source = readFileSync(file, "utf8");
+  const vars = {};
+  for (const [, name, value] of source.matchAll(/(--ui-[\w-]+):\s*([^;]+);/g)) {
+    vars[name] ??= value.trim();
+  }
+  return vars;
+};
+
+/** 提取 motion.css 中 @media (prefers-reduced-motion: reduce) 内的覆盖变量 */
+const reducedMotionVars = (file) => {
+  const source = readFileSync(file, "utf8");
+  const block = source.match(/@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{([\s\S]*)\}\s*$/);
+  if (!block) return {};
+  const vars = {};
+  for (const [, name, value] of block[1].matchAll(/(--ui-[\w-]+):\s*([^;]+);/g)) {
+    vars[name] = value.trim();
+  }
+  return vars;
+};
 
 /** 某个主题下需要额外分发的语义色 */
 const extraColors = (theme) => {
@@ -27,14 +55,17 @@ const extraColors = (theme) => {
 export const themeCssVars = () => ({ light: extraColors("light"), dark: extraColors("dark") });
 
 /**
- * Registry 条目的 css：时长与缓动变量。
- * 只取 :root 上的默认值；motion.css 中「减少动态效果」的覆盖值排在后面，这里取第一次出现的值。
+ * Registry 条目的 css：动效（含 prefers-reduced-motion 降级）、层级与圆角刻度变量。
  */
-export const motionCss = () => {
-  const source = readFileSync(MOTION_CSS, "utf8");
-  const vars = {};
-  for (const [, name, value] of source.matchAll(/(--ui-[\w-]+):\s*([^;]+);/g)) {
-    vars[name] ??= value.trim();
-  }
-  return { "@layer base": { ":root": vars } };
-};
+export const motionCss = () => ({
+  "@layer base": {
+    ":root": {
+      ...rootScaleVars(MOTION_CSS),
+      ...rootScaleVars(Z_INDEX_CSS),
+      ...rootScaleVars(RADIUS_CSS),
+    },
+  },
+  "@media (prefers-reduced-motion: reduce)": {
+    ":root": reducedMotionVars(MOTION_CSS),
+  },
+});

@@ -1,7 +1,9 @@
 /**
  * matt-reasoning-effort：SSR-first 跨框架推理深度选择器行为内核。
- * 优先接管服务端已渲染的 light DOM 结构；空宿主按 variant 生成 11 种形态并驱动 60fps 阻尼弹簧动效。
+ * 优先接管服务端已渲染的 light DOM 结构；空宿主按 variant 生成 11 种形态并支持表单提交与 60fps 动效。
  */
+import { emitChange, SafeHTMLElement, upgradeProperties } from "../utils/dom.js";
+import { bindFormReset, syncHiddenFormInput } from "../utils/form-control.js";
 import { OverlayController } from "../utils/overlay-controller.js";
 import {
   DEFAULT_REASONING_OPTIONS,
@@ -15,22 +17,7 @@ import {
   type ReasoningEffortVariant,
 } from "./reasoning-effort-data.js";
 import { EffortMotionController } from "./reasoning-effort-motion.js";
-import {
-  renderBudget,
-  renderCards,
-  renderIcon,
-  renderPopover,
-  renderSegmented,
-  renderStepped,
-  type EffortRenderContext,
-} from "./reasoning-effort-render-core.js";
-import {
-  renderDial,
-  renderMatrix,
-  renderOrbit,
-  renderRack,
-  renderSpectrum,
-} from "./reasoning-effort-render-creative.js";
+import { renderReasoningEffortMarkup } from "./reasoning-effort-render-creative.js";
 import {
   syncAccentChrome,
   syncEffortControls,
@@ -38,23 +25,9 @@ import {
   syncSignalBars,
 } from "./reasoning-effort-sync.js";
 
-const RENDERERS: Record<ReasoningEffortVariant, (c: EffortRenderContext) => string> = {
-  stepped: renderStepped,
-  segmented: renderSegmented,
-  popover: renderPopover,
-  icon: renderIcon,
-  budget: renderBudget,
-  cards: renderCards,
-  dial: renderDial,
-  spectrum: renderSpectrum,
-  orbit: renderOrbit,
-  rack: renderRack,
-  matrix: renderMatrix,
-};
-
 const REBUILD_ATTRS = new Set(["variant", "show-meta", "model-label", "budget-label"]);
 
-export class MattReasoningEffort extends HTMLElement {
+export class MattReasoningEffort extends SafeHTMLElement {
   static observedAttributes = [
     "value",
     "variant",
@@ -63,6 +36,7 @@ export class MattReasoningEffort extends HTMLElement {
     "show-meta",
     "disabled",
     "label",
+    "name",
   ];
 
   private optionList: ReasoningEffortOption[] = DEFAULT_REASONING_OPTIONS;
@@ -71,6 +45,8 @@ export class MattReasoningEffort extends HTMLElement {
   private renderedVariant: ReasoningEffortVariant | null = null;
   private popoverOpen = false;
   private dragMode: "dial" | "scrub" | null = null;
+  private initialValue: ReasoningEffortLevel | null = null;
+  private unbindReset?: () => void;
   private readonly overlay = new OverlayController(this, () => this.setPopoverOpen(false));
   private readonly motion = new EffortMotionController(this);
 
@@ -104,6 +80,7 @@ export class MattReasoningEffort extends HTMLElement {
   }
 
   connectedCallback(): void {
+    upgradeProperties(this, ["value", "variant", "disabled", "options"]);
     if (!this.initialized) {
       this.addEventListener("click", this.handleClick);
       this.addEventListener("input", this.handleRangeInput);
@@ -113,6 +90,12 @@ export class MattReasoningEffort extends HTMLElement {
       this.addEventListener("pointercancel", this.stopPointerDrag);
       this.initialized = true;
     }
+    if (this.initialValue === null) this.initialValue = this.value;
+    this.unbindReset?.();
+    this.unbindReset = bindFormReset(this, () => {
+      if (this.initialValue) this.setAttribute("value", this.initialValue);
+      this.sync(true);
+    });
     this.adoptOrBuild();
     this.sync(true);
   }
@@ -120,6 +103,8 @@ export class MattReasoningEffort extends HTMLElement {
   disconnectedCallback(): void {
     this.dragMode = null;
     this.popoverOpen = false;
+    this.unbindReset?.();
+    this.unbindReset = undefined;
     this.overlay.stop();
     this.motion.stop();
   }
@@ -131,12 +116,13 @@ export class MattReasoningEffort extends HTMLElement {
   }
 
   private adoptOrBuild(): void {
-    if (this.querySelector(":scope > fieldset")) {
+    const existing = this.querySelector(":scope > fieldset");
+    if (existing && !existing.hasAttribute("data-client-generated")) {
       this.adoptedSsr = true;
       return;
     }
     this.adoptedSsr = false;
-    this.renderClientMarkup();
+    if (!existing) this.renderClientMarkup();
   }
 
   private rebuildIfGenerated(): void {
@@ -150,7 +136,7 @@ export class MattReasoningEffort extends HTMLElement {
       0,
       this.optionList.findIndex((o) => o.value === current),
     );
-    const ctx: EffortRenderContext = {
+    const ctx = {
       current,
       activeIdx,
       options: this.optionList,
@@ -161,14 +147,14 @@ export class MattReasoningEffort extends HTMLElement {
     };
     this.renderedVariant = variant;
     const label = escapeHtml(this.getAttribute("label") ?? "推理深度");
-    this.innerHTML = `<fieldset data-slot="reasoning-effort" data-variant="${variant}" data-value="${current}" aria-label="${label}">${RENDERERS[variant](ctx)}</fieldset>`;
+    this.innerHTML = `<fieldset data-slot="reasoning-effort" data-client-generated data-variant="${variant}" data-value="${current}" aria-label="${label}">${renderReasoningEffortMarkup(variant, ctx)}</fieldset>`;
   }
 
   private select(next: ReasoningEffortLevel): void {
     if (this.disabled) return;
     if (next !== this.value) {
       this.setAttribute("value", next);
-      this.dispatchEvent(new CustomEvent("change", { bubbles: true, detail: { value: next } }));
+      emitChange(this, { value: next });
     }
     this.sync(false);
   }
@@ -245,13 +231,11 @@ export class MattReasoningEffort extends HTMLElement {
 
   private readonly handlePointerMove = (event: PointerEvent): void => {
     if (!this.dragMode || this.disabled) return;
-    if (this.dragMode === "dial") {
-      const wheel = this.querySelector<HTMLElement>("[data-dial-wheel]");
-      if (wheel) this.pickDial(wheel, event);
-      return;
-    }
-    const scrub = this.querySelector<HTMLElement>("[data-scrub-strip]");
-    if (scrub) this.pickScrub(scrub, event);
+    const sel = this.dragMode === "dial" ? "[data-dial-wheel]" : "[data-scrub-strip]";
+    const node = this.querySelector<HTMLElement>(sel);
+    if (!node) return;
+    if (this.dragMode === "dial") this.pickDial(node, event);
+    else this.pickScrub(node, event);
   };
 
   private readonly stopPointerDrag = (): void => {
@@ -299,7 +283,6 @@ export class MattReasoningEffort extends HTMLElement {
     this.style.setProperty("--matt-effort-ratio", String(ratio));
     this.dataset.value = current;
     this.dataset.variant = variant;
-
     const fieldset = this.querySelector("fieldset");
     if (fieldset) {
       fieldset.dataset.value = current;
@@ -310,6 +293,7 @@ export class MattReasoningEffort extends HTMLElement {
     syncSignalBars(this, opt.bars);
     syncAccentChrome(this, activeIdx, this.optionList.length);
     syncReadouts(this, opt, activeIdx, this.optionList.length, variant);
+    syncHiddenFormInput(this, current);
     this.motion.update(variant, activeIdx, this.optionList.length, immediate);
   }
 }

@@ -5,13 +5,12 @@
  * 支持自适应多行、中文 IME 组合防误触、斜杠快捷指令、@ 上下文标签、流式待发入队与复合子部件自由拼装。
  */
 import { cn } from "@matt-ui/utils";
-import { useCallback, useContext, useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useCallback, useContext, useEffect, useId, useRef } from "react";
 import { HeaderChips, SlashMenu, SuggestionChips } from "./prompt-chips.js";
 import type {
   PromptInputProps,
   PromptInputSize,
   PromptInputTextareaProps,
-  PromptSlashCommand,
 } from "./prompt-input.types.js";
 import { promptShellVariants, promptTextareaVariants } from "./prompt-input.variants.js";
 import {
@@ -22,6 +21,7 @@ import {
   PromptInputSubmit,
   PromptInputTools,
 } from "./prompt-parts.js";
+import { usePromptContextValue, usePromptController } from "./use-prompt-controller.js";
 
 const MIN_HEIGHT_BY_SIZE: Record<PromptInputSize, number> = {
   sm: 36,
@@ -46,7 +46,10 @@ export const PromptInputTextarea = ({
   maxLength,
   disabled,
   className,
+  onKeyDown,
   "aria-label": ariaLabel,
+  "aria-describedby": ariaDescribedBy,
+  "aria-invalid": ariaInvalid,
   ...props
 }: PromptInputTextareaProps) => {
   const ctx = useContext(PromptCtx);
@@ -64,6 +67,8 @@ export const PromptInputTextarea = ({
     [ctx],
   );
 
+  const describedBy = [ariaDescribedBy, ctx.describedBy].filter(Boolean).join(" ") || undefined;
+
   return (
     <textarea
       ref={setRefs}
@@ -73,131 +78,18 @@ export const PromptInputTextarea = ({
       disabled={disabled ?? ctx.status === "disabled"}
       placeholder={placeholder ?? ctx.placeholder}
       aria-label={ariaLabel ?? ctx.ariaLabel}
+      aria-invalid={ariaInvalid ?? (ctx.invalid || undefined)}
+      aria-describedby={describedBy}
       data-slot="prompt-input-textarea"
       onChange={(event) => ctx.updateText(event.target.value)}
-      onKeyDown={ctx.onKeyDown}
+      onKeyDown={(event) => {
+        onKeyDown?.(event);
+        if (!event.defaultPrevented) ctx.onKeyDown(event);
+      }}
       className={cn(promptTextareaVariants({ size: ctx.size }), className)}
       {...props}
     />
   );
-};
-
-const matchSlashCommands = (text: string, commands: PromptSlashCommand[]) => {
-  if (!text.startsWith("/") || text.includes(" ") || text.includes("\n") || commands.length === 0) {
-    return [];
-  }
-  const keyword = text.slice(1).toLowerCase();
-  return commands.filter(
-    (c) =>
-      c.command.toLowerCase().includes(keyword) || c.description.toLowerCase().includes(keyword),
-  );
-};
-
-const handleSlashKey = (
-  event: KeyboardEvent<HTMLTextAreaElement>,
-  matched: PromptSlashCommand[],
-  safeIdx: number,
-  setSlashIdx: React.Dispatch<React.SetStateAction<number>>,
-  applySlash: (cmd: PromptSlashCommand) => void,
-): boolean => {
-  if (matched.length === 0) return false;
-  if (event.key === "ArrowDown") {
-    event.preventDefault();
-    setSlashIdx((i) => (i + 1) % matched.length);
-    return true;
-  }
-  if (event.key === "ArrowUp") {
-    event.preventDefault();
-    setSlashIdx((i) => (i - 1 + matched.length) % matched.length);
-    return true;
-  }
-  if (event.key === "Tab" || (event.key === "Enter" && !event.shiftKey)) {
-    event.preventDefault();
-    const picked = matched[safeIdx];
-    if (picked) applySlash(picked);
-    return true;
-  }
-  return false;
-};
-
-const isExternalMenuHandlingKey = (event: KeyboardEvent<HTMLTextAreaElement>): boolean =>
-  event.nativeEvent.isComposing ||
-  event.defaultPrevented ||
-  event.nativeEvent.defaultPrevented ||
-  event.currentTarget.getAttribute("aria-expanded") === "true";
-
-const dispatchPromptAction = (
-  props: PromptInputProps,
-  trimmed: string,
-  canQueue: boolean,
-  canSubmit: boolean,
-  clearInner: () => void,
-) => {
-  if (canQueue) {
-    props.onQueue?.(trimmed);
-    if (props.value === undefined) clearInner();
-    return;
-  }
-  if (!canSubmit) return;
-  props.onSubmit?.(trimmed);
-  if (props.value === undefined) clearInner();
-};
-
-const usePromptController = (props: PromptInputProps) => {
-  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
-  const [inner, setInner] = useState(props.defaultValue ?? "");
-  const [slashIdx, setSlashIdx] = useState(0);
-
-  const text = props.value ?? inner;
-  const status = props.status ?? "idle";
-  const trimmed = text.trim();
-  const canSubmit = trimmed.length > 0 && status === "idle";
-  const canQueue = trimmed.length > 0 && status === "streaming" && Boolean(props.onQueue);
-  const matchedSlash = matchSlashCommands(text, props.slashCommands ?? []);
-  const safeSlashIdx = matchedSlash.length > 0 ? slashIdx % matchedSlash.length : 0;
-
-  const updateText = (next: string) => {
-    if (props.value === undefined) setInner(next);
-    setSlashIdx(0);
-    props.onValueChange?.(next);
-  };
-
-  const applySlash = (cmd: PromptSlashCommand) => {
-    updateText(cmd.template ?? `/${cmd.command} `);
-    props.onSelectSlashCommand?.(cmd);
-    textareaRef.current?.focus();
-  };
-
-  const submitOrQueue = () =>
-    dispatchPromptAction(props, trimmed, canQueue, canSubmit, () => setInner(""));
-
-  const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (isExternalMenuHandlingKey(event)) return;
-    if (handleSlashKey(event, matchedSlash, safeSlashIdx, setSlashIdx, applySlash)) return;
-    if (event.key === "Enter" && !event.shiftKey) {
-      event.preventDefault();
-      submitOrQueue();
-    }
-  };
-
-  const registerTextarea = useCallback((node: HTMLTextAreaElement | null) => {
-    textareaRef.current = node;
-  }, []);
-
-  return {
-    text,
-    status,
-    canSubmit,
-    canQueue,
-    matchedSlash,
-    safeSlashIdx,
-    registerTextarea,
-    focusInput: () => textareaRef.current?.focus(),
-    updateText,
-    applySlash,
-    submitOrQueue,
-    onKeyDown,
-  };
 };
 
 const DefaultComposerBody = ({
@@ -238,36 +130,20 @@ const DefaultComposerBody = ({
   );
 };
 
-const PromptFeedback = ({ error, hint }: { error?: string; hint?: string }) => {
+const PromptFeedback = ({ id, error, hint }: { id: string; error?: string; hint?: string }) => {
   if (error) {
     return (
-      <p role="alert" className="m-0 px-1.5 text-xs font-medium text-destructive">
+      <p id={id} role="alert" className="m-0 px-1.5 text-xs font-medium text-destructive">
         {error}
       </p>
     );
   }
-  return hint ? <p className="m-0 px-1.5 text-[11px] text-muted-foreground">{hint}</p> : null;
+  return hint ? (
+    <p id={id} className="m-0 px-1.5 text-[11px] text-muted-foreground">
+      {hint}
+    </p>
+  ) : null;
 };
-
-const buildPromptContext = (
-  props: PromptInputProps,
-  c: ReturnType<typeof usePromptController>,
-  size: PromptInputSize,
-) => ({
-  text: c.text,
-  status: c.status,
-  size,
-  canSubmit: c.canSubmit,
-  canQueue: c.canQueue,
-  maxLength: props.maxLength,
-  placeholder: props.placeholder ?? "输入你的问题，或键入 / 呼出快捷指令…",
-  ariaLabel: props["aria-label"] ?? "指令输入框",
-  registerTextarea: c.registerTextarea,
-  updateText: c.updateText,
-  submitOrQueue: c.submitOrQueue,
-  onStop: props.onStop,
-  onKeyDown: c.onKeyDown,
-});
 
 const resolvePromptOptions = (props: PromptInputProps) => ({
   suggestions: props.suggestions ?? [],
@@ -278,8 +154,12 @@ const resolvePromptOptions = (props: PromptInputProps) => ({
 });
 
 export const PromptInput = (props: PromptInputProps) => {
+  const feedbackId = useId();
   const c = usePromptController(props);
   const opts = resolvePromptOptions(props);
+  const invalid = Boolean(props.error);
+  const describedBy = props.error || props.hint ? feedbackId : undefined;
+  const ctxValue = usePromptContextValue(props, c, opts.size, invalid, describedBy);
   const pickSuggestion = (item: string) => {
     c.updateText(item);
     props.onSelectSuggestion?.(item);
@@ -287,7 +167,7 @@ export const PromptInput = (props: PromptInputProps) => {
   };
 
   return (
-    <PromptCtx.Provider value={buildPromptContext(props, c, opts.size)}>
+    <PromptCtx.Provider value={ctxValue}>
       <div
         data-slot="prompt-input"
         data-status={c.status}
@@ -305,7 +185,7 @@ export const PromptInput = (props: PromptInputProps) => {
             variant: opts.variant,
             size: opts.size,
             radius: opts.radius,
-            invalid: Boolean(props.error),
+            invalid,
           })}
         >
           {props.children ?? (
@@ -319,7 +199,7 @@ export const PromptInput = (props: PromptInputProps) => {
         {opts.suggestions.length > 0 && opts.suggestionsPos === "bottom" && (
           <SuggestionChips suggestions={opts.suggestions} onPick={pickSuggestion} />
         )}
-        <PromptFeedback error={props.error} hint={props.hint} />
+        <PromptFeedback id={feedbackId} error={props.error} hint={props.hint} />
       </div>
     </PromptCtx.Provider>
   );

@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 /**
@@ -8,7 +8,7 @@
 import { cn } from "@/lib/utils";
 import { cva } from "class-variance-authority";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
-import { type ButtonHTMLAttributes, type HTMLAttributes, type ReactNode, useState } from "react";
+import { type ComponentProps, type ReactNode, useState } from "react";
 
 export const SUGGESTION_FOCUS_RING =
   "outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset";
@@ -106,7 +106,7 @@ export interface SuggestionItem {
   icon?: ReactNode;
 }
 
-export interface SuggestionsProps extends Omit<HTMLAttributes<HTMLDivElement>, "onSelect"> {
+export interface SuggestionsProps extends Omit<ComponentProps<"div">, "onSelect"> {
   /** 结构化建议项列表（也可直接传 Suggestion 子元素进行复合拼装） */
   items?: SuggestionItem[];
   /** 视觉形态：pills 紧凑追问胶囊条，cards 空态灵感卡片网格，list 简洁追问列表 */
@@ -125,7 +125,7 @@ export interface SuggestionsProps extends Omit<HTMLAttributes<HTMLDivElement>, "
   showCategoryFilter?: boolean;
 }
 
-export interface SuggestionProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "onSelect"> {
+export interface SuggestionProps extends Omit<ComponentProps<"button">, "onSelect"> {
   /** 该建议对应的提示词文本 */
   suggestion: string;
   /** 点击选中回调 */
@@ -302,8 +302,9 @@ const SuggestionsCardsPanel = ({
     new Set(items.map((i) => i.category).filter((c): c is string => Boolean(c))),
   );
   const categories = rawCats.length > 1 ? ["全部", ...rawCats] : [];
+  const effectiveCat = categories.includes(activeCat) ? activeCat : "全部";
   const visible =
-    activeCat === "全部" ? items : items.filter((item) => item.category === activeCat);
+    effectiveCat === "全部" ? items : items.filter((item) => item.category === effectiveCat);
 
   return (
     <div
@@ -313,7 +314,11 @@ const SuggestionsCardsPanel = ({
       {...props}
     >
       {showCategoryFilter && categories.length > 0 && (
-        <SuggestionCategoryRow categories={categories} active={activeCat} onSelect={setActiveCat} />
+        <SuggestionCategoryRow
+          categories={categories}
+          active={effectiveCat}
+          onSelect={setActiveCat}
+        />
       )}
       <SuggestionStarterGrid
         items={visible}

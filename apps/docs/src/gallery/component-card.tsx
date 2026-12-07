@@ -5,7 +5,7 @@ import { ArrowUpRightIcon } from "@phosphor-icons/react/dist/ssr";
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { CopyButton } from "@/detail/copy-button";
-import { cliCommand } from "@/registry/registry";
+import { cliCommand } from "@/registry/helpers";
 import { frameworkSupportLabel } from "@/registry/framework-support";
 import type { ComponentDoc } from "@/registry/registry.types";
 import { NewBadge } from "./new-badge";

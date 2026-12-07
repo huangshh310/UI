@@ -142,6 +142,12 @@ const patchChildrenOf = (node: SurfaceNode, patch: SurfacePatch): SurfaceNode =>
       tabs: node.tabs.map((t) => ({ ...t, children: patchArray(t.children, patch) })),
     };
   }
+  if (node.kind === "actions") {
+    return {
+      ...node,
+      items: patchArray(node.items, patch) as SurfaceButtonNode[],
+    };
+  }
   return node;
 };
 
@@ -161,7 +167,7 @@ const patchRegion = (
 ): SurfaceRegionInput | undefined => {
   if (!region) return undefined;
   if (Array.isArray(region)) return patchArray(region, patch);
-  if (patch.op === "remove" && region.id === patch.targetId) return [];
+  if (patch.op === "remove" && region.id === patch.targetId) return undefined;
   return patchSingleNode(region, patch);
 };
 
@@ -169,7 +175,7 @@ const applyOnePatch = (view: SurfaceView, patch: SurfacePatch): SurfaceView => {
   const withIds = deriveSurfaceIds(view);
   return deriveSurfaceIds({
     ...withIds,
-    main: patchRegion(withIds.main, patch) as SurfaceRegionInput,
+    main: patchRegion(withIds.main, patch) ?? [],
     dock: patchRegion(withIds.dock, patch),
     layer: patchRegion(withIds.layer, patch),
   });

@@ -19,6 +19,8 @@ export interface AiDiffReviewProps {
   theme?: AiDiffReviewTheme;
   /** 紧凑行距模式 */
   compact?: boolean;
+  /** 禁用交互（流式传输中或应用提交中） */
+  disabled?: boolean;
   /** Diff 行列表 */
   lines?: AiDiffLine[];
   /** 应用选中变更回调 */

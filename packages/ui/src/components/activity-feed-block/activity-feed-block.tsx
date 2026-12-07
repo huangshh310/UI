@@ -5,7 +5,7 @@
  */
 import { cn } from "@matt-ui/utils";
 import { CheckCheck } from "lucide-react";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Badge } from "../badge/index.js";
 import { Button } from "../button/index.js";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../card/index.js";
@@ -48,15 +48,23 @@ const FeedAvatar = ({ item, isTimeline }: { item: ActivityEntry; isTimeline: boo
 
 const FeedRowMeta = ({
   item,
+  titleId,
   onMarkRead,
 }: {
   item: ActivityEntry;
+  titleId: string;
   onMarkRead: (id: string) => void;
 }) => (
   <div className="flex shrink-0 items-center gap-2">
     <span className="font-mono text-[11px] text-muted-foreground tabular-nums">{item.time}</span>
     {item.unread && (
-      <Button size="sm" variant="ghost" radius="pill" onClick={() => onMarkRead(item.id)}>
+      <Button
+        size="sm"
+        variant="ghost"
+        radius="pill"
+        aria-describedby={titleId}
+        onClick={() => onMarkRead(item.id)}
+      >
         标为已读
       </Button>
     )}
@@ -74,6 +82,7 @@ const FeedItemRow = ({
   compact: boolean;
   onMarkRead: (id: string) => void;
 }) => {
+  const titleId = useId();
   const meta = ACTIVITY_CATEGORY_META[item.category];
   return (
     <div
@@ -97,11 +106,13 @@ const FeedItemRow = ({
               </Badge>
             )}
           </div>
-          <p className="m-0 mt-1 text-sm font-medium text-foreground">{item.title}</p>
+          <p id={titleId} className="m-0 mt-1 text-sm font-medium text-foreground">
+            {item.title}
+          </p>
           <p className="m-0 mt-0.5 text-xs leading-relaxed text-muted-foreground">{item.detail}</p>
         </div>
       </div>
-      <FeedRowMeta item={item} onMarkRead={onMarkRead} />
+      <FeedRowMeta item={item} titleId={titleId} onMarkRead={onMarkRead} />
     </div>
   );
 };
@@ -142,14 +153,9 @@ const FeedList = ({
   );
 };
 
-const buildFeedTabs = (
-  items: ActivityEntry[],
-  variant: ActivityFeedVariant,
-  compact: boolean,
-  onMarkRead: (id: string) => void,
-) => {
+const buildTabGroups = (items: ActivityEntry[]) => {
   const unread = items.filter((item) => item.unread);
-  const defs = [
+  return [
     {
       value: "all",
       label: "全部",
@@ -176,8 +182,22 @@ const buildFeedTabs = (
       list: items.filter((i) => i.category === "security"),
       empty: "暂无安全事件",
     },
+    {
+      value: "team",
+      label: "团队",
+      list: items.filter((i) => i.category === "team"),
+      empty: "暂无团队动态",
+    },
   ];
-  return defs.map(({ value, label, badge, list, empty }) => ({
+};
+
+const buildFeedTabs = (
+  items: ActivityEntry[],
+  variant: ActivityFeedVariant,
+  compact: boolean,
+  onMarkRead: (id: string) => void,
+) =>
+  buildTabGroups(items).map(({ value, label, badge, list, empty }) => ({
     value,
     label,
     badge,
@@ -191,7 +211,6 @@ const buildFeedTabs = (
       />
     ),
   }));
-};
 
 const FeedHeader = ({
   title,
@@ -228,15 +247,22 @@ const FeedHeader = ({
 );
 
 export const ActivityFeedBlock = (props: ActivityFeedBlockProps) => {
-  const [items, setItems] = useState(props.initialItems ?? ACTIVITY_DEFAULT_ITEMS);
+  const [innerItems, setInnerItems] = useState(props.initialItems ?? ACTIVITY_DEFAULT_ITEMS);
+  const items = props.items ?? innerItems;
   const variant = props.variant ?? "timeline";
   const unreadCount = items.filter((item) => item.unread).length;
   const handleMarkRead = (id: string) => {
-    setItems((prev) => prev.map((item) => (item.id === id ? { ...item, unread: false } : item)));
+    if (props.items === undefined) {
+      setInnerItems((prev) =>
+        prev.map((item) => (item.id === id ? { ...item, unread: false } : item)),
+      );
+    }
     props.onMarkRead?.(id);
   };
   const handleMarkAll = () => {
-    setItems((prev) => prev.map((item) => ({ ...item, unread: false })));
+    if (props.items === undefined) {
+      setInnerItems((prev) => prev.map((item) => ({ ...item, unread: false })));
+    }
     props.onMarkAllRead?.();
   };
 

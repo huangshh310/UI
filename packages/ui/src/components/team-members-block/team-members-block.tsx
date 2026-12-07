@@ -64,54 +64,70 @@ const TeamHeader = ({
   members: TeamMember[];
   maxSeats?: number;
   onInviteClick: () => void;
-}) => (
-  <CardHeader className="flex flex-col gap-4 border-b border-solid border-border/75 pb-5 sm:flex-row sm:items-center sm:justify-between dark:border-white/10">
-    <div>
-      <div className="flex flex-wrap items-center gap-2">
-        <CardTitle>{title}</CardTitle>
-        <Badge variant="secondary" size="sm" className="font-mono tabular-nums">
-          {maxSeats ? `${members.length} / ${maxSeats} 席` : `${members.length} 人`}
-        </Badge>
+}) => {
+  const seatLimitReached = maxSeats !== undefined && members.length >= maxSeats;
+  return (
+    <CardHeader className="flex flex-col gap-4 border-b border-solid border-border/75 pb-5 sm:flex-row sm:items-center sm:justify-between dark:border-white/10">
+      <div>
+        <div className="flex flex-wrap items-center gap-2">
+          <CardTitle>{title}</CardTitle>
+          <Badge variant="secondary" size="sm" className="font-mono tabular-nums">
+            {maxSeats ? `${members.length} / ${maxSeats} 席` : `${members.length} 人`}
+          </Badge>
+        </div>
+        <CardDescription className="mt-1">{description}</CardDescription>
       </div>
-      <CardDescription className="mt-1">{description}</CardDescription>
-    </div>
-    <div className="flex flex-wrap items-center gap-3">
-      <AvatarStack items={members} max={4} size="sm" />
-      <Button size="sm" variant="primary" radius="pill" onClick={onInviteClick}>
-        <UserPlus className="size-3.5" />
-        <span>邀请成员</span>
-      </Button>
-    </div>
-  </CardHeader>
-);
+      <div className="flex flex-wrap items-center gap-3">
+        <AvatarStack items={members} max={4} size="sm" />
+        <Button
+          size="sm"
+          variant="primary"
+          radius="pill"
+          disabled={seatLimitReached}
+          onClick={onInviteClick}
+        >
+          <UserPlus className="size-3.5" />
+          <span>{seatLimitReached ? "席位已满" : "邀请成员"}</span>
+        </Button>
+      </div>
+    </CardHeader>
+  );
+};
 
 const useTeamState = (props: TeamMembersBlockProps) => {
-  const [members, setMembers] = useState(props.initialMembers ?? DEFAULT_MEMBERS);
+  const [innerMembers, setInnerMembers] = useState(props.initialMembers ?? DEFAULT_MEMBERS);
   const [query, setQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState<"全部" | TeamRole>("全部");
   const [inviteOpen, setInviteOpen] = useState(false);
+  const members = props.members ?? innerMembers;
 
   const handleInvite = (payload: { name: string; email: string; role: TeamRole }) => {
+    if (props.maxSeats !== undefined && members.length >= props.maxSeats) return;
     const next: TeamMember = {
       id: `m-${Date.now()}`,
       ...payload,
-      initials: payload.name.slice(0, 1),
+      initials: Array.from(payload.name)[0] ?? "?",
       status: "online",
     };
-    setMembers((prev) => [next, ...prev]);
+    if (props.members === undefined) setInnerMembers((prev) => [next, ...prev]);
     props.onInvite?.(payload);
   };
   const handleRoleChange = (id: string, role: TeamRole) => {
-    setMembers((prev) => prev.map((m) => (m.id === id ? { ...m, role } : m)));
+    if (props.members === undefined) {
+      setInnerMembers((prev) => prev.map((m) => (m.id === id ? { ...m, role } : m)));
+    }
     props.onRoleChange?.(id, role);
   };
   const handleRemove = (id: string) => {
-    setMembers((prev) => prev.filter((m) => m.id !== id));
+    if (props.members === undefined) {
+      setInnerMembers((prev) => prev.filter((m) => m.id !== id));
+    }
     props.onRemove?.(id);
   };
   return {
     members,
     visible: filterMembers(members, query, roleFilter),
+    existingEmails: new Set(members.map((m) => m.email.toLowerCase())),
     query,
     setQuery,
     roleFilter,
@@ -149,6 +165,7 @@ export const TeamMembersBlock = (props: TeamMembersBlockProps) => {
         />
         <MemberListSection
           members={state.visible}
+          totalCount={state.members.length}
           compact={props.compact ?? false}
           onReset={() => (state.setQuery(""), state.setRoleFilter("全部"))}
           onRoleChange={state.handleRoleChange}
@@ -157,6 +174,7 @@ export const TeamMembersBlock = (props: TeamMembersBlockProps) => {
       </CardContent>
       <InviteDialog
         open={state.inviteOpen}
+        existingEmails={state.existingEmails}
         onOpenChange={state.setInviteOpen}
         onSubmit={state.handleInvite}
       />

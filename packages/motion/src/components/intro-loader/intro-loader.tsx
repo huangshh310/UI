@@ -6,7 +6,7 @@
  */
 import { cn } from "@matt-ui/utils";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type {
   IntroGreeting,
   IntroLoaderProps,
@@ -35,11 +35,15 @@ const useIntroTimer = (
 ) => {
   const prefersReduced = useReducedMotion();
   const [step, setStep] = useState(0);
+  const onCompleteRef = useRef(onComplete);
+  useEffect(() => {
+    onCompleteRef.current = onComplete;
+  }, [onComplete]);
 
   useEffect(() => {
     if (!active) return;
     if (prefersReduced) {
-      onComplete?.();
+      onCompleteRef.current?.();
       return;
     }
     const intervalMs = Math.max(240, Math.floor(durationMs / Math.max(1, count)));
@@ -48,13 +52,13 @@ const useIntroTimer = (
     }, intervalMs);
     const done = window.setTimeout(() => {
       setStep(0);
-      onComplete?.();
+      onCompleteRef.current?.();
     }, durationMs);
     return () => {
       window.clearInterval(tick);
       window.clearTimeout(done);
     };
-  }, [active, durationMs, count, onComplete, prefersReduced]);
+  }, [active, durationMs, count, prefersReduced]);
 
   return active ? Math.min(step, Math.max(0, count - 1)) : 0;
 };
@@ -77,7 +81,7 @@ const SegmentedProgress = ({
       >
         <span
           className={cn(
-            "block h-full w-full origin-left rounded-full transition-transform duration-300 ease-out",
+            "block h-full w-full origin-left rounded-full transition-transform duration-(--ui-duration-normal) ease-out",
             INTRO_PROGRESS_FILL[tone],
             index <= step ? "scale-x-100" : "scale-x-0",
           )}
@@ -181,8 +185,7 @@ const LoaderCurtain = ({
   onSkip,
   className,
 }: LoaderCurtainProps) => (
-  <motion.output
-    aria-label="页面加载中"
+  <motion.div
     data-slot="intro-loader"
     data-variant={variant}
     initial={{ opacity: 1 }}
@@ -192,10 +195,13 @@ const LoaderCurtain = ({
     className={cn(
       "relative flex flex-col items-center justify-center overflow-hidden",
       INTRO_SURFACE_VARIANT[variant],
-      fullscreen ? "fixed inset-0 z-50" : INTRO_INLINE_CLASS,
+      fullscreen ? "fixed inset-0 z-(--ui-z-modal)" : INTRO_INLINE_CLASS,
       className,
     )}
   >
+    <output aria-label="页面加载中" data-variant={variant} className="sr-only">
+      {`正在加载（${step + 1}/${total}）`}
+    </output>
     {variant === "spotlight" && <SpotlightBeam />}
     <LoaderContent current={current} step={step} total={total} tone={tone} subtitle={subtitle} />
     {skippable && (
@@ -203,18 +209,22 @@ const LoaderCurtain = ({
         {skipLabel}
       </button>
     )}
-  </motion.output>
+  </motion.div>
 );
 
 const useIntroEscape = (active: boolean, skippable: boolean, onComplete?: () => void) => {
+  const onCompleteRef = useRef(onComplete);
+  useEffect(() => {
+    onCompleteRef.current = onComplete;
+  }, [onComplete]);
   useEffect(() => {
     if (!active || !skippable) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onComplete?.();
+      if (event.key === "Escape") onCompleteRef.current?.();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [active, skippable, onComplete]);
+  }, [active, skippable]);
 };
 
 const resolveIntroCore = (props: IntroLoaderProps) => ({

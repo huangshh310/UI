@@ -11,7 +11,7 @@ import { AlertDialogSurface } from "./alert-dialog-parts.js";
 import type { AlertDialogProps } from "./alert-dialog.types.js";
 
 const backdropClass =
-  "fixed inset-0 z-50 bg-black/35 backdrop-blur-[4px] transition-opacity duration-(--ui-duration-normal) data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none dark:bg-black/70";
+  "fixed inset-0 z-(--ui-z-overlay) bg-black/35 backdrop-blur-[4px] transition-opacity duration-(--ui-duration-normal) data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none dark:bg-black/70";
 
 export const AlertDialog = ({
   trigger,
@@ -19,6 +19,7 @@ export const AlertDialog = ({
   description,
   cancelText = "取消",
   confirmText = "确认",
+  confirmLoading = false,
   onCancel,
   onConfirm,
   tone = "default",
@@ -40,6 +41,7 @@ export const AlertDialog = ({
         description={description}
         cancelText={cancelText}
         confirmText={confirmText}
+        confirmLoading={confirmLoading}
         onCancel={onCancel}
         onConfirm={onConfirm}
         tone={tone}

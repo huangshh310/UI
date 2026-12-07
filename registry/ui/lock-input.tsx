@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 /**
@@ -129,7 +129,7 @@ export const lockInputRingVariants = cva(RING_BASE, {
 
 export const lockInputActionVariants = cva(
   [
-    "inline-flex shrink-0 cursor-pointer items-center justify-center text-muted-foreground",
+    "inline-flex shrink-0 cursor-pointer appearance-none items-center justify-center border-0 bg-transparent p-0 font-sans text-muted-foreground",
     "transition-[background-color,color,transform] duration-(--ui-duration-fast)",
     "hover:bg-accent hover:text-foreground active:scale-95 motion-reduce:active:scale-100",
     "outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
@@ -193,6 +193,8 @@ export interface LockInputProps extends Omit<
   onLockedChange?: (locked: boolean) => void;
   /** 可编辑且存在内容时显示一键清空按钮 */
   clearable?: boolean;
+  /** 输入值变化时的简化回调（包含点击一键清空触发的空串更新） */
+  onValueChange?: (value: string) => void;
   /** 点击清空按钮后的回调 */
   onClear?: () => void;
   /** 显示一键复制按钮（尤其适用于锁定态密钥或项目标识） */
@@ -213,7 +215,7 @@ export interface LockInputProps extends Omit<
   containerClassName?: string;
 }
 const SHORTCUT_CLASSES =
-  "pointer-events-none inline-flex shrink-0 items-center rounded-md border border-border bg-muted/85 px-1.5 py-0.5 font-mono text-[10px] leading-none font-medium text-muted-foreground";
+  "pointer-events-none inline-flex shrink-0 items-center rounded-md border border-solid border-border bg-muted/85 px-1.5 py-0.5 font-mono text-[10px] leading-none font-medium text-muted-foreground";
 
 const FieldHeading = ({
   htmlFor,
@@ -480,15 +482,38 @@ const useCopyFeedback = (onCopy?: (value: string) => void) => {
     [],
   );
 
-  const triggerCopy = (text: string) => {
-    void navigator.clipboard?.writeText(text);
-    onCopy?.(text);
-    setCopied(true);
-    if (timerRef.current) clearTimeout(timerRef.current);
-    timerRef.current = setTimeout(() => setCopied(false), 1600);
+  const triggerCopy = async (text: string) => {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+      }
+      onCopy?.(text);
+      setCopied(true);
+      if (timerRef.current) clearTimeout(timerRef.current);
+      timerRef.current = setTimeout(() => setCopied(false), 1600);
+    } catch {
+      // 剪贴板权限被拒或不可用时不误报“已复制”
+    }
   };
 
   return { copied, triggerCopy };
+};
+
+const useScheduledFocus = (inputRef: RefObject<HTMLInputElement | null>) => {
+  const rafRef = useRef<number | null>(null);
+  useEffect(
+    () => () => {
+      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+    },
+    [],
+  );
+  return () => {
+    if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+    rafRef.current = requestAnimationFrame(() => {
+      rafRef.current = null;
+      inputRef.current?.focus();
+    });
+  };
 };
 
 const useLockInputState = (props: LockInputProps, inputRef: RefObject<HTMLInputElement | null>) => {
@@ -497,6 +522,7 @@ const useLockInputState = (props: LockInputProps, inputRef: RefObject<HTMLInputE
   );
   const [internalLocked, setInternalLocked] = useState(props.defaultLocked ?? false);
   const [revealed, setRevealed] = useState(false);
+  const scheduleFocus = useScheduledFocus(inputRef);
 
   const isLocked = props.locked ?? internalLocked;
   const currentValue = props.value !== undefined ? String(props.value) : uncontrolledValue;
@@ -507,32 +533,30 @@ const useLockInputState = (props: LockInputProps, inputRef: RefObject<HTMLInputE
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
     if (props.value === undefined) setUncontrolledValue(event.target.value);
     props.onChange?.(event);
+    props.onValueChange?.(event.target.value);
   };
-
   const handleClear = () => {
     if (props.value === undefined) {
       setUncontrolledValue("");
       if (inputRef.current) inputRef.current.value = "";
     }
+    props.onValueChange?.("");
     props.onClear?.();
     inputRef.current?.focus();
   };
-
   const handleToggleLock = () => {
     const next = !isLocked;
     if (props.locked === undefined) setInternalLocked(next);
     props.onLockedChange?.(next);
-    if (!next) requestAnimationFrame(() => inputRef.current?.focus());
+    if (!next) scheduleFocus();
   };
-
-  const toggleReveal = () => setRevealed((prev) => !prev);
 
   return {
     isLocked,
     currentValue,
     revealed,
     resolvedType,
-    toggleReveal,
+    toggleReveal: () => setRevealed((prev) => !prev),
     handleChange,
     handleClear,
     handleToggleLock,
@@ -573,6 +597,7 @@ const stripCustomProps = (props: LockInputProps) => {
     lockable: _lockable,
     onLockedChange: _onLockedChange,
     clearable: _clearable,
+    onValueChange: _onValueChange,
     onClear: _onClear,
     copyable: _copyable,
     onCopy: _onCopy,

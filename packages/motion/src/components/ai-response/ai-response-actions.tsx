@@ -5,7 +5,7 @@
  */
 import { cn } from "@matt-ui/utils";
 import { Check, Copy, RotateCcw, ThumbsDown, ThumbsUp } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { copyTextToClipboard } from "./ai-response-safe.js";
 import { AI_RESPONSE_ACTION_BTN } from "./ai-response.variants.js";
 
@@ -46,28 +46,49 @@ const FeedbackButtons = ({
   </>
 );
 
+const useCopyFeedbackTimer = () => {
+  const [copied, setCopied] = useState(false);
+  const timerRef = useRef<number | null>(null);
+  useEffect(
+    () => () => {
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    },
+    [],
+  );
+  const flashCopied = () => {
+    setCopied(true);
+    if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    timerRef.current = window.setTimeout(() => {
+      timerRef.current = null;
+      setCopied(false);
+    }, 1600);
+  };
+  return { copied, flashCopied };
+};
+
+interface ResponseActionBarProps {
+  content: string;
+  onRegenerate?: () => void;
+  onFeedback?: (type: "up" | "down") => void;
+  onCopy?: (content: string) => void;
+  className?: string;
+}
+
 export const ResponseActionBar = ({
   content,
   onRegenerate,
   onFeedback,
   onCopy,
   className,
-}: {
-  content: string;
-  onRegenerate?: () => void;
-  onFeedback?: (type: "up" | "down") => void;
-  onCopy?: (content: string) => void;
-  className?: string;
-}) => {
-  const [copied, setCopied] = useState(false);
+}: ResponseActionBarProps) => {
+  const { copied, flashCopied } = useCopyFeedbackTimer();
   const [vote, setVote] = useState<"up" | "down" | null>(null);
 
   const handleCopy = async () => {
     const ok = await copyTextToClipboard(content);
     if (!ok) return;
-    setCopied(true);
+    flashCopied();
     onCopy?.(content);
-    window.setTimeout(() => setCopied(false), 1600);
   };
 
   const handleVote = (next: "up" | "down") => {

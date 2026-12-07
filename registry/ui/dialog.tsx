@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 /**
@@ -12,7 +12,7 @@ import { X } from "lucide-react";
 import { type ReactElement, type ReactNode } from "react";
 
 export const dialogBackdropVariants = cva(
-  "fixed inset-0 z-50 transition-opacity duration-(--ui-duration-normal) data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none",
+  "fixed inset-0 z-(--ui-z-overlay) transition-opacity duration-(--ui-duration-normal) data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none",
   {
     variants: {
       backdrop: {
@@ -29,7 +29,7 @@ export const dialogBackdropVariants = cva(
 
 export const dialogPopupVariants = cva(
   [
-    "fixed left-1/2 z-50 flex w-[calc(100vw-2rem)] -translate-x-1/2 flex-col overflow-hidden",
+    "fixed left-1/2 z-(--ui-z-modal) flex w-[calc(100vw-2rem)] -translate-x-1/2 flex-col overflow-hidden",
     "rounded-2xl border border-solid border-border/80 bg-popover/96 text-popover-foreground backdrop-blur-xl outline-none",
     "shadow-[0_20px_54px_-12px_rgba(0,0,0,0.16),0_4px_14px_-2px_rgba(0,0,0,0.06)]",
     "dark:border-white/10 dark:bg-popover/95 dark:shadow-[0_26px_68px_-14px_rgba(0,0,0,0.75)]",
@@ -124,6 +124,8 @@ export interface DialogProps {
   className?: string;
   /** 内部动效模式：standard 为平稳落位，settle 供 SettleModal 使用 */
   motion?: "standard" | "settle";
+  /** 内部 data-slot 标识，默认 dialog，供视觉变体包装覆写 */
+  popupSlot?: string;
 }
 const CLOSE_BUTTON_CLASS = cn(
   "inline-flex size-7.5 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-solid border-transparent bg-transparent text-muted-foreground outline-none",
@@ -175,7 +177,7 @@ const DialogPopup = (props: DialogProps) => {
   const motion = props.motion ?? "standard";
   return (
     <BaseDialog.Popup
-      data-slot="dialog"
+      data-slot={props.popupSlot ?? "dialog"}
       data-tone={tone}
       data-align={align}
       className={cn(dialogPopupVariants({ size, align, tone, motion }), props.className)}

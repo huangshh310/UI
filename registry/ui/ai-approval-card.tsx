@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 /**
@@ -61,6 +61,7 @@ export const APPROVAL_RISK_META: Record<
 };
 export type AiApprovalRisk = "low" | "medium" | "high";
 export type AiApprovalCardVariant = "card" | "compact";
+export type AiApprovalDecision = "pending" | "approved" | "rejected";
 
 export interface AiApprovalOption {
   id: string;
@@ -85,12 +86,20 @@ export interface AiApprovalCardProps {
   riskLevel?: AiApprovalRisk;
   /** 密度与布局变体 */
   variant?: AiApprovalCardVariant;
+  /** 受控审批状态（传入时交由外部决定是否进入已批准/已拒绝态） */
+  decision?: AiApprovalDecision;
+  /** 是否禁用操作（例如流式生成中或审批提交中） */
+  disabled?: boolean;
+  /** 已决定状态下是否显示“重审”按钮，默认 true */
+  allowReset?: boolean;
   /** 授权策略可选项 */
   options?: AiApprovalOption[];
   /** 批准回调 */
   onApprove?: (selectedOptionId: string) => void;
   /** 拒绝回调 */
   onReject?: () => void;
+  /** 重审回调 */
+  onReset?: () => void;
   /** 自定义类名 */
   className?: string;
 }
@@ -166,34 +175,39 @@ const ApprovalCommandTerminal = ({
   command,
   workingDir,
 }: {
-  command: string;
+  command?: string;
   workingDir?: string;
 }) => {
-  const { copied, copy } = useCopyCommand(command);
+  const { copied, copy } = useCopyCommand(command ?? "");
+  if (!command && !workingDir) return null;
   return (
     <div className="overflow-hidden rounded-xl border border-solid border-border/80 bg-secondary/55 text-foreground dark:border-white/10 dark:bg-zinc-950">
-      <div className="flex items-center justify-between gap-2 border-b border-solid border-border/60 px-3.5 py-2 dark:border-white/8">
+      <div
+        className={cn(
+          "flex items-center justify-between gap-2 px-3.5 py-2",
+          command && "border-b border-solid border-border/60 dark:border-white/8",
+        )}
+      >
         <div className="flex min-w-0 items-center gap-2 font-mono text-[11px] text-muted-foreground">
           <Terminal aria-hidden="true" className="size-3 shrink-0 text-foreground/70" />
           <span className="truncate">{workingDir ?? "shell"}</span>
         </div>
-        <TerminalCopyButton copied={copied} onCopy={copy} />
+        {command && <TerminalCopyButton copied={copied} onCopy={copy} />}
       </div>
-      <div
-        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-        tabIndex={0}
-        className="overflow-x-auto px-3.5 py-2.5 outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset"
-      >
-        <div className="flex min-w-max items-center gap-2 font-mono text-xs leading-relaxed">
-          <span aria-hidden="true" className="select-none font-semibold text-muted-foreground">
-            $
-          </span>
-          <code className="whitespace-pre text-foreground">
-            <span className="sr-only select-none">{command}</span>
-            <span aria-hidden="true">{renderCommandTokens(command)}</span>
-          </code>
+      {command && (
+        <div
+          // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+          tabIndex={0}
+          className="overflow-x-auto px-3.5 py-2.5 outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset"
+        >
+          <div className="flex min-w-max items-center gap-2 font-mono text-xs leading-relaxed">
+            <span aria-hidden="true" className="select-none font-semibold text-muted-foreground">
+              $
+            </span>
+            <code className="whitespace-pre text-foreground">{renderCommandTokens(command)}</code>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 };
@@ -201,10 +215,12 @@ const ApprovalCommandTerminal = ({
 const ApprovalOptionList = ({
   options,
   selectedId,
+  disabled,
   onSelect,
 }: {
   options: AiApprovalOption[];
   selectedId: string;
+  disabled?: boolean;
   onSelect: (id: string) => void;
 }) => (
   <div className="flex flex-col gap-2">
@@ -215,9 +231,10 @@ const ApprovalOptionList = ({
           key={opt.id}
           type="button"
           aria-pressed={active}
+          disabled={disabled}
           onClick={() => onSelect(opt.id)}
           className={cn(
-            "flex w-full cursor-pointer items-start gap-2.5 rounded-xl px-3.5 py-2.5 text-left transition-colors",
+            "flex w-full cursor-pointer items-start gap-2.5 rounded-xl border-0 px-3.5 py-2.5 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50",
             APPROVAL_FOCUS_RING,
             active ? "bg-accent text-foreground" : "bg-muted/45 text-foreground hover:bg-muted/80",
           )}
@@ -268,6 +285,8 @@ const DecisionBadge = ({ approved }: { approved: boolean }) => (
 interface ApprovalDecisionCardProps {
   decision: "approved" | "rejected";
   optionLabel: string;
+  allowReset?: boolean;
+  disabled?: boolean;
   className?: string;
   onReset: () => void;
 }
@@ -300,10 +319,18 @@ const ApprovalDecisionCard = (p: ApprovalDecisionCardProps) => {
           <span className="truncate text-muted-foreground">{p.optionLabel}</span>
         </div>
       </div>
-      <Button size="sm" variant="ghost" className="h-8 shrink-0 rounded-lg" onClick={p.onReset}>
-        <RotateCcw aria-hidden="true" className="size-3.5" />
-        <span>重审</span>
-      </Button>
+      {p.allowReset !== false && (
+        <Button
+          size="sm"
+          variant="ghost"
+          className="h-8 shrink-0 rounded-lg"
+          disabled={p.disabled}
+          onClick={p.onReset}
+        >
+          <RotateCcw aria-hidden="true" className="size-3.5" />
+          <span>重审</span>
+        </Button>
+      )}
     </div>
   );
 };
@@ -374,6 +401,7 @@ interface ApprovalFooterProps {
   impact?: string;
   riskLevel: AiApprovalRisk;
   compact: boolean;
+  disabled?: boolean;
   onReject: () => void;
   onApprove: () => void;
 }
@@ -393,15 +421,15 @@ const ApprovalFooter = (p: ApprovalFooterProps) => (
       </div>
     )}
     <div className="flex items-center gap-2">
-      <Button size="sm" variant="outline" className="h-8 rounded-lg gap-1.5" onClick={p.onReject}>
+      <Button
+        size="sm"
+        variant="outline"
+        className="h-8 rounded-lg gap-1.5"
+        disabled={p.disabled}
+        onClick={p.onReject}
+      >
         <X aria-hidden="true" className="size-3.5" />
         <span>拒绝</span>
-        <kbd
-          aria-hidden="true"
-          className="hidden font-mono text-[10px] text-muted-foreground sm:inline"
-        >
-          ⌘⌫
-        </kbd>
       </Button>
       <Button
         size="sm"
@@ -410,13 +438,11 @@ const ApprovalFooter = (p: ApprovalFooterProps) => (
           "h-8 rounded-lg gap-1.5",
           p.riskLevel !== "high" && "bg-foreground text-background hover:bg-foreground/90",
         )}
+        disabled={p.disabled}
         onClick={p.onApprove}
       >
         <Check aria-hidden="true" className="size-3.5" />
         <span>批准执行</span>
-        <kbd aria-hidden="true" className="hidden font-mono text-[10px] opacity-70 sm:inline">
-          ⌘⏎
-        </kbd>
       </Button>
     </div>
   </div>
@@ -424,51 +450,49 @@ const ApprovalFooter = (p: ApprovalFooterProps) => (
 
 const resolveApprovalDefaults = (props: AiApprovalCardProps) => ({
   description: props.description ?? "Agent 请求执行受保护指令，请确认授权范围。",
-  command: props.command ?? "pnpm registry:generate && pnpm test:registry",
+  command: props.command,
   riskLevel: props.riskLevel ?? ("medium" as AiApprovalRisk),
   variant: props.variant ?? ("card" as AiApprovalCardVariant),
   impact: props.impact,
+  disabled: Boolean(props.disabled),
+  allowReset: props.allowReset ?? true,
   options: props.options ?? APPROVAL_DEFAULT_OPTIONS,
 });
 
 const useApprovalDecision = (props: AiApprovalCardProps, initialId: string) => {
   const [selectedId, setSelectedId] = useState(initialId);
-  const [decision, setDecision] = useState<"pending" | "approved" | "rejected">("pending");
+  const [internalDecision, setInternalDecision] = useState<"pending" | "approved" | "rejected">(
+    "pending",
+  );
+  const decision = props.decision ?? internalDecision;
   const reject = () => {
-    setDecision("rejected");
+    if (props.disabled) return;
+    if (props.decision === undefined) setInternalDecision("rejected");
     props.onReject?.();
   };
   const approve = () => {
-    setDecision("approved");
+    if (props.disabled) return;
+    if (props.decision === undefined) setInternalDecision("approved");
     props.onApprove?.(selectedId);
   };
-  return {
-    selectedId,
-    setSelectedId,
-    decision,
-    reset: () => setDecision("pending"),
-    reject,
-    approve,
+  const reset = () => {
+    if (props.disabled) return;
+    if (props.decision === undefined) setInternalDecision("pending");
+    props.onReset?.();
   };
+  return { selectedId, setSelectedId, decision, reset, reject, approve };
 };
 
-export const AiApprovalCard = (props: AiApprovalCardProps) => {
-  const cfg = resolveApprovalDefaults(props);
+const ApprovalPendingCard = ({
+  props,
+  cfg,
+  state,
+}: {
+  props: AiApprovalCardProps;
+  cfg: ReturnType<typeof resolveApprovalDefaults>;
+  state: ReturnType<typeof useApprovalDecision>;
+}) => {
   const compact = cfg.variant === "compact";
-  const state = useApprovalDecision(props, cfg.options[0]?.id ?? "once");
-  const selectedLabel = cfg.options.find((o) => o.id === state.selectedId)?.label ?? "";
-
-  if (state.decision !== "pending") {
-    return (
-      <ApprovalDecisionCard
-        decision={state.decision}
-        optionLabel={selectedLabel}
-        className={props.className}
-        onReset={state.reset}
-      />
-    );
-  }
-
   return (
     <div
       data-slot="ai-approval-card"
@@ -488,6 +512,7 @@ export const AiApprovalCard = (props: AiApprovalCardProps) => {
         <ApprovalOptionList
           options={cfg.options}
           selectedId={state.selectedId}
+          disabled={cfg.disabled}
           onSelect={state.setSelectedId}
         />
       </div>
@@ -495,9 +520,29 @@ export const AiApprovalCard = (props: AiApprovalCardProps) => {
         impact={cfg.impact}
         riskLevel={cfg.riskLevel}
         compact={compact}
+        disabled={cfg.disabled}
         onReject={state.reject}
         onApprove={state.approve}
       />
     </div>
   );
+};
+
+export const AiApprovalCard = (props: AiApprovalCardProps) => {
+  const cfg = resolveApprovalDefaults(props);
+  const state = useApprovalDecision(props, cfg.options[0]?.id ?? "once");
+  const selectedLabel = cfg.options.find((o) => o.id === state.selectedId)?.label ?? "";
+  if (state.decision !== "pending") {
+    return (
+      <ApprovalDecisionCard
+        decision={state.decision}
+        optionLabel={selectedLabel}
+        allowReset={cfg.allowReset}
+        disabled={cfg.disabled}
+        className={props.className}
+        onReset={state.reset}
+      />
+    );
+  }
+  return <ApprovalPendingCard props={props} cfg={cfg} state={state} />;
 };

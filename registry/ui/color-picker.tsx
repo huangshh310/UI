@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 /**
@@ -41,7 +41,7 @@ export const COLOR_SLIDER_THUMB_CLASS =
   "top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-solid border-white bg-background shadow-[0_0_0_1px_rgba(0,0,0,0.3),0_1px_3px_rgba(0,0,0,0.2)] outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 export const COLOR_SWATCH_PREVIEW_CLASS =
-  "size-8 shrink-0 rounded-lg shadow-[inset_0_0_0_1px_var(--ui-border)] [background:var(--color-picker-color)]";
+  "size-8 shrink-0 rounded-lg shadow-[inset_0_0_0_1px_var(--ui-border,var(--border))] [background:var(--color-picker-color)]";
 
 export const COLOR_HEX_INPUT_CLASS =
   "h-8 min-w-0 flex-1 rounded-lg border border-solid border-input bg-background px-2.5 font-mono text-xs text-foreground outline-none transition-[border-color,box-shadow] duration-(--ui-duration-fast) focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset disabled:cursor-not-allowed";
@@ -50,12 +50,12 @@ export const COLOR_CHANNEL_INPUT_CLASS =
   "h-7 w-full min-w-0 rounded-md border border-solid border-input bg-background px-1.5 text-center font-mono text-[11px] text-foreground outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset disabled:cursor-not-allowed";
 
 export const COLOR_EYEDROPPER_BTN_CLASS =
-  "inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-secondary text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-40 data-[unsupported]:hidden";
+  "inline-flex size-8 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-lg border-0 bg-secondary p-0 font-sans text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-40 data-[unsupported]:hidden";
 
 export const COLOR_PRESET_LIST_CLASS = "flex flex-wrap items-center gap-1.5 outline-none";
 
 export const COLOR_PRESET_ITEM_CLASS =
-  "size-6 cursor-pointer rounded-md shadow-[inset_0_0_0_1px_rgba(0,0,0,0.08)] transition-transform duration-(--ui-duration-fast) outline-none [background:var(--color-picker-color)] hover:scale-105 focus-visible:ring-2 focus-visible:ring-ring data-[selected]:ring-2 data-[selected]:ring-foreground data-[selected]:ring-offset-1 data-[selected]:ring-offset-card disabled:cursor-not-allowed";
+  "size-6 cursor-pointer appearance-none rounded-md border-0 p-0 shadow-[inset_0_0_0_1px_rgba(0,0,0,0.08)] transition-transform duration-(--ui-duration-fast) outline-none [background:var(--color-picker-color)] hover:scale-105 focus-visible:ring-2 focus-visible:ring-ring data-[selected]:ring-2 data-[selected]:ring-foreground data-[selected]:ring-offset-1 data-[selected]:ring-offset-card disabled:cursor-not-allowed";
 export type ColorSpaceMode = "hsv" | "hsl" | "srgb" | "oklch";
 
 export type ColorOutputFormat = "hex" | "hsl" | "srgb" | "oklch";

@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 /**
@@ -18,7 +18,7 @@ import {
 } from "motion/react";
 import {
   forwardRef,
-  type HTMLAttributes,
+  type ComponentProps,
   type ReactNode,
   useCallback,
   useEffect,
@@ -66,7 +66,7 @@ export interface AiImageRevealHandle {
   replay: () => void;
 }
 
-export interface AiImageRevealProps extends Omit<HTMLAttributes<HTMLElement>, "children"> {
+export interface AiImageRevealProps extends Omit<ComponentProps<"figure">, "children"> {
   /** 生成完成的目标图片地址；留空时保持粒子云等待态 */
   src?: string | null;
   /** 图片替代描述文本 */
@@ -99,17 +99,20 @@ export interface AiImageRevealProps extends Omit<HTMLAttributes<HTMLElement>, "c
   onReveal?: () => void;
   onImageError?: () => void;
 }
+const useIsoLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
+
 interface RevealEngineState {
   mode: "idle" | "gather" | "hold";
   gatherStart: number;
   refined: boolean;
   latentImg: HTMLCanvasElement | null;
   kick: () => void;
+  halt?: () => void;
 }
 
 const useRevealBoxSize = (ref: React.RefObject<HTMLDivElement | null>) => {
   const [size, setSize] = useState({ w: 0, h: 0 });
-  useLayoutEffect(() => {
+  useIsoLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
     const sync = () => {
@@ -194,10 +197,12 @@ const runCanvasLoop = (
     raf = window.requestAnimationFrame(frame);
   };
   eng.kick = start;
+  eng.halt = stop;
   start();
   return () => {
     stop();
     eng.kick = () => {};
+    eng.halt = undefined;
   };
 };
 
@@ -226,7 +231,7 @@ const useImageLoaderEffect = (
     eng.refined = false;
     eng.latentImg = null;
     eng.kick();
-    if (runId < 0 || !src || waiting || !w) return;
+    if (runId < 0 || !src || waiting || (!reduce && !w)) return;
 
     let alive = true;
     const img = new Image();
@@ -234,6 +239,8 @@ const useImageLoaderEffect = (
     img.decoding = "async";
     const handleError = () => {
       if (!alive) return;
+      eng.mode = "hold";
+      eng.halt?.();
       onPhase("error", null);
       onError();
     };
@@ -260,11 +267,18 @@ const useImageLoaderEffect = (
 const LIGHT_MIST_COLORS = ["#f6f4ef", "#e9e6de", "#dce2ea", "#fdfcf9"];
 const DARK_MIST_COLORS = ["#161619", "#23252b", "#2e323c", "#3c404b"];
 
-const isDarkDocument = () => {
+const readElementPolarity = (el: Element): boolean | null => {
+  const theme = el.getAttribute("data-theme");
+  if (theme === "dark" || el.classList.contains("dark")) return true;
+  if (theme === "light" || el.classList.contains("light")) return false;
+  return null;
+};
+
+const isDarkScope = (target?: Element | null) => {
   if (typeof document === "undefined") return false;
-  const el = document.documentElement;
-  if (el.getAttribute("data-theme") === "dark" || el.classList.contains("dark")) return true;
-  if (el.getAttribute("data-theme") === "light" || el.classList.contains("light")) return false;
+  const el = target?.closest?.("[data-theme], .dark, .light") ?? document.documentElement;
+  const polarity = readElementPolarity(el);
+  if (polarity !== null) return polarity;
   return window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? false;
 };
 
@@ -397,7 +411,7 @@ const drawDiffusionFrame = (
   opts: { w: number; h: number; t: number; progress: number; colors?: string[] },
 ) => {
   const { w, h, t, progress, colors } = opts;
-  const dark = isDarkDocument();
+  const dark = isDarkScope(ctx.canvas);
   const palette = colors?.length ? colors : dark ? DARK_MIST_COLORS : LIGHT_MIST_COLORS;
   drawMistField(ctx, w, h, t, palette, dark);
 
@@ -427,9 +441,7 @@ const RevealAuroraBackdrop = ({ visible, reduce }: { visible: boolean; reduce: b
         exit={{ opacity: 0, transition: { duration: 0.45, ease: REVEAL_EASE_OUT } }}
         className="pointer-events-none absolute inset-0 bg-[#f4f3ef] dark:bg-[#141417]"
       >
-        {reduce && (
-          <div className="absolute inset-0 animate-pulse bg-foreground/[0.04] dark:bg-white/[0.04]" />
-        )}
+        {reduce && <div className="absolute inset-0 bg-foreground/[0.04] dark:bg-white/[0.04]" />}
       </motion.div>
     )}
   </AnimatePresence>
@@ -476,9 +488,9 @@ const RevealShimmerHeading = ({ label, reduce }: { label: string; reduce: boolea
       <motion.span
         className="inline-block bg-clip-text text-transparent"
         style={{
-          backgroundColor: "var(--ui-muted-foreground)",
+          backgroundColor: "var(--ui-muted-foreground, var(--muted-foreground))",
           backgroundImage:
-            "linear-gradient(105deg, var(--ui-muted-foreground) 34%, var(--ui-foreground) 50%, var(--ui-muted-foreground) 66%)",
+            "linear-gradient(105deg, var(--ui-muted-foreground, var(--muted-foreground)) 34%, var(--ui-foreground, var(--foreground)) 50%, var(--ui-muted-foreground, var(--muted-foreground)) 66%)",
           backgroundSize: "240% 100%",
           backgroundRepeat: "no-repeat",
         }}
@@ -563,12 +575,12 @@ const RevealDoneControls = ({
   >
     <div
       aria-hidden="true"
-      className="absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-black/22 to-transparent opacity-80 transition-opacity duration-300 group-hover:opacity-100"
+      className="absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-black/22 to-transparent opacity-80 transition-opacity duration-(--ui-duration-normal) group-hover:opacity-100"
     />
     {actions && (
       <div
         aria-hidden="true"
-        className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/26 to-transparent opacity-80 transition-opacity duration-300 group-hover:opacity-100"
+        className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/26 to-transparent opacity-80 transition-opacity duration-(--ui-duration-normal) group-hover:opacity-100"
       />
     )}
     {showReplayButton && (
@@ -611,7 +623,7 @@ const RevealOverlays = (p: RevealOverlaysProps) => {
       {p.badge && (
         <span
           className={cn(
-            "pointer-events-none absolute top-2.5 left-2.5 z-10 inline-flex h-6 items-center rounded-full px-2.5 font-mono text-[10.5px] font-medium tracking-tight tabular-nums transition-colors duration-300",
+            "pointer-events-none absolute top-2.5 left-2.5 z-10 inline-flex h-6 items-center rounded-full px-2.5 font-mono text-[10.5px] font-medium tracking-tight tabular-nums transition-colors duration-(--ui-duration-normal)",
             pending ? REVEAL_WAIT_CHIP : REVEAL_MEDIA_CHIP,
           )}
         >
@@ -658,7 +670,11 @@ const RevealCaption = ({
       </figcaption>
     )}
     <output className="sr-only" aria-live="polite">
-      {phase === "done" ? `图像已生成：${alt}` : generatingLabel}
+      {phase === "error"
+        ? "图像加载失败"
+        : phase === "done"
+          ? `图像已生成：${alt}`
+          : generatingLabel}
     </output>
   </>
 );

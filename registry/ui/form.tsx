@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 /**
@@ -16,7 +16,14 @@ import { Field } from "@base-ui/react/field";
 import { Form as BaseForm } from "@base-ui/react/form";
 import { RadioGroup } from "@base-ui/react/radio-group";
 import { cva } from "class-variance-authority";
-import { createContext, type ComponentProps, type ReactNode, useContext, useId } from "react";
+import {
+  createContext,
+  type ComponentProps,
+  type ReactNode,
+  useContext,
+  useId,
+  useMemo,
+} from "react";
 
 export const formVariants = cva("flex w-full max-w-md flex-col font-sans", {
   variants: {
@@ -48,50 +55,6 @@ export const formFieldVariants = cva("w-full", {
   },
   defaultVariants: {
     layout: "vertical",
-  },
-});
-
-export const formControlVariants = cva(
-  "w-full min-w-0 appearance-none border border-solid font-sans text-foreground placeholder:text-muted-foreground/70 transition-[border-color,box-shadow,background-color] duration-(--ui-duration-fast) outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset data-invalid:border-destructive data-invalid:hover:border-destructive data-invalid:focus-visible:border-destructive data-invalid:focus-visible:ring-destructive dark:data-invalid:border-destructive dark:data-invalid:hover:border-destructive data-disabled:pointer-events-none data-disabled:opacity-50",
-  {
-    variants: {
-      variant: {
-        default:
-          "border-input bg-card shadow-2xs hover:border-foreground/22 dark:hover:border-white/22",
-        filled:
-          "border-transparent bg-secondary/75 hover:bg-secondary focus-visible:bg-card dark:bg-white/7 dark:hover:bg-white/11",
-        ghost:
-          "border-transparent bg-transparent shadow-none hover:bg-accent/55 focus-visible:bg-card",
-      },
-      size: {
-        sm: "h-8.5 px-3 text-xs",
-        md: "h-9.5 px-3.5 text-sm",
-        lg: "h-11 px-4 text-sm",
-      },
-      radius: {
-        md: "rounded-lg",
-        lg: "rounded-xl",
-        pill: "rounded-full",
-      },
-    },
-    defaultVariants: {
-      variant: "default",
-      size: "md",
-      radius: "md",
-    },
-  },
-);
-
-export const formTextareaSizeVariants = cva("h-auto resize-y leading-relaxed", {
-  variants: {
-    size: {
-      sm: "min-h-14 px-3 py-1.5 text-xs",
-      md: "min-h-18 px-3.5 py-2 text-sm",
-      lg: "min-h-24 px-4 py-2.5 text-sm",
-    },
-  },
-  defaultVariants: {
-    size: "md",
   },
 });
 
@@ -380,21 +343,27 @@ export const Form = ({
   className,
   children,
   ...props
-}: FormProps) => (
-  <FormStyleContext.Provider value={{ controlVariant, controlSize, controlRadius }}>
-    <BaseForm
-      data-slot="form"
-      data-variant={variant}
-      validationMode={validationMode}
-      errors={errors}
-      onFormSubmit={onFormSubmit ? (values) => onFormSubmit(values) : undefined}
-      className={cn(formVariants({ variant, density }), className)}
-      {...props}
-    >
-      {children}
-    </BaseForm>
-  </FormStyleContext.Provider>
-);
+}: FormProps) => {
+  const styleValue = useMemo(
+    () => ({ controlVariant, controlSize, controlRadius }),
+    [controlVariant, controlSize, controlRadius],
+  );
+  return (
+    <FormStyleContext.Provider value={styleValue}>
+      <BaseForm
+        data-slot="form"
+        data-variant={variant}
+        validationMode={validationMode}
+        errors={errors}
+        onFormSubmit={onFormSubmit ? (values) => onFormSubmit(values) : undefined}
+        className={cn(formVariants({ variant, density }), className)}
+        {...props}
+      >
+        {children}
+      </BaseForm>
+    </FormStyleContext.Provider>
+  );
+};
 
 export const FormField = ({
   name,

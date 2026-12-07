@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 /**
@@ -9,7 +9,15 @@
 import { cn } from "@/lib/utils";
 import { cva } from "class-variance-authority";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { type KeyboardEvent, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import {
+  type KeyboardEvent,
+  type ReactNode,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 
 export const calendarRootVariants = cva("w-fit font-sans text-card-foreground select-none", {
   variants: {
@@ -237,6 +245,40 @@ const isBetweenRange = (date: Date, range: DateRange) => {
   const time = startOfDay(date).getTime();
   return time > startOfDay(range.start).getTime() && time < startOfDay(range.end).getTime();
 };
+
+/** 寻找某个月份中首个未禁用的日期，供翻月时同步 roving tabindex 防止焦点死锁 */
+const findFirstEnabledDayOfMonth = (
+  month: Date,
+  minDate?: Date,
+  maxDate?: Date,
+  isDateDisabled?: (d: Date) => boolean,
+): Date => {
+  const first = startOfMonth(month);
+  for (let offset = 0; offset < 31; offset += 1) {
+    const candidate = addDays(first, offset);
+    if (!isSameMonth(candidate, first)) break;
+    if (!isDateBlocked(candidate, minDate, maxDate, isDateDisabled)) return candidate;
+  }
+  return first;
+};
+
+/** 在方向键导航遇到禁用日期时沿方向跳过最多 31 步 */
+const resolveNavigableDate = (
+  origin: Date,
+  target: Date,
+  minDate?: Date,
+  maxDate?: Date,
+  isDateDisabled?: (d: Date) => boolean,
+): Date | null => {
+  if (!isDateBlocked(target, minDate, maxDate, isDateDisabled)) return startOfDay(target);
+  const delta = target.getTime() >= origin.getTime() ? 1 : -1;
+  let cursor = startOfDay(target);
+  for (let i = 0; i < 31; i += 1) {
+    cursor = addDays(cursor, delta);
+    if (!isDateBlocked(cursor, minDate, maxDate, isDateDisabled)) return cursor;
+  }
+  return null;
+};
 const SELECTED_CLASSES = "bg-primary font-medium text-primary-foreground hover:bg-primary/90";
 
 interface CalendarGridProps {
@@ -251,7 +293,7 @@ interface CalendarGridProps {
   selectedRange: DateRange;
   previewRange: DateRange;
   focusedDate: Date;
-  today: Date;
+  today: Date | null;
   highlightKeys: Set<string>;
   minDate?: Date;
   maxDate?: Date;
@@ -461,14 +503,26 @@ const CalendarGrid = (props: CalendarGridProps) => {
   );
 
   const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>, date: Date) => {
-    const next = resolveKeyMove(date, event.key, props.weekStartsOn);
-    if (!next) return;
+    const rawNext = resolveKeyMove(date, event.key, props.weekStartsOn);
+    if (!rawNext) return;
     event.preventDefault();
-    props.onFocusDate(startOfDay(next));
+    const next = resolveNavigableDate(
+      date,
+      rawNext,
+      props.minDate,
+      props.maxDate,
+      props.isDateDisabled,
+    );
+    if (next) props.onFocusDate(next);
   };
 
   return (
-    <table aria-label={props.gridLabel} className={calendarTableVariants({ size: props.size })}>
+    <table
+      // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-to-interactive-role
+      role="grid"
+      aria-label={props.gridLabel}
+      className={calendarTableVariants({ size: props.size })}
+    >
       <WeekdayHeader weekdays={props.weekdays} size={props.size} />
       <tbody>
         {weeks.map((week, rowIndex) => (
@@ -496,6 +550,93 @@ const initialDate = (props: CalendarProps, today: Date) =>
   props.defaultMonth ??
   today;
 
+const subscribeNoop = () => () => {};
+const getClientTodayMs = () => startOfDay(new Date()).getTime();
+const getServerTodayMs = () => null;
+
+const useClientToday = () => {
+  const ms = useSyncExternalStore(subscribeNoop, getClientTodayMs, getServerTodayMs);
+  return useMemo(() => (ms === null ? null : new Date(ms)), [ms]);
+};
+
+const useCalendarDates = (props: CalendarProps) => {
+  const today = useClientToday();
+  const [innerValue, setInnerValue] = useState<Date | null>(props.defaultValue ?? null);
+  const [innerRange, setInnerRange] = useState<DateRange>(props.defaultRange ?? EMPTY_RANGE);
+  const [innerMonth, setInnerMonth] = useState<Date>(() =>
+    startOfMonth(props.month ?? props.defaultMonth ?? initialDate(props, startOfDay(new Date()))),
+  );
+  const [focusedDate, setFocusedDate] = useState<Date>(() =>
+    initialDate(props, startOfDay(new Date())),
+  );
+  const [hoveredDate, setHoveredDate] = useState<Date | null>(null);
+  const [focusRequest, setFocusRequest] = useState<{ key: string; seq: number } | null>(null);
+  return {
+    today,
+    innerValue,
+    setInnerValue,
+    innerRange,
+    setInnerRange,
+    innerMonth,
+    setInnerMonth,
+    focusedDate,
+    setFocusedDate,
+    hoveredDate,
+    setHoveredDate,
+    focusRequest,
+    setFocusRequest,
+  };
+};
+
+const useCalendarState = (props: CalendarProps) => {
+  const d = useCalendarDates(props);
+  const selectedDate = props.value !== undefined ? props.value : d.innerValue;
+  const selectedRange = props.range !== undefined ? props.range : d.innerRange;
+  const viewMonth = props.month ? startOfMonth(props.month) : d.innerMonth;
+
+  const setMonth = (next: Date, syncFocus = true) => {
+    const normalized = startOfMonth(next);
+    if (!props.month) d.setInnerMonth(normalized);
+    if (syncFocus) {
+      d.setFocusedDate(
+        findFirstEnabledDayOfMonth(normalized, props.minDate, props.maxDate, props.isDateDisabled),
+      );
+    }
+    props.onMonthChange?.(normalized);
+  };
+  const selectDate = (date: Date) => {
+    const day = startOfDay(date);
+    d.setFocusedDate(day);
+    d.setHoveredDate(null);
+    if (props.mode === "range") {
+      const nextRange = applyRangePick(selectedRange, day);
+      if (props.range === undefined) d.setInnerRange(nextRange);
+      props.onRangeChange?.(nextRange);
+      return;
+    }
+    if (props.value === undefined) d.setInnerValue(day);
+    props.onValueChange?.(day);
+  };
+  const focusDate = (next: Date, visibleMonths: Date[]) => {
+    d.setFocusedDate(next);
+    d.setFocusRequest((prev) => ({ key: dateKey(next), seq: (prev?.seq ?? 0) + 1 }));
+    if (!visibleMonths.some((m) => isSameMonth(m, next))) setMonth(next, false);
+  };
+
+  return {
+    today: d.today,
+    selectedDate,
+    selectedRange,
+    viewMonth,
+    focusedDate: d.focusedDate,
+    hoveredDate: d.hoveredDate,
+    setHoveredDate: d.setHoveredDate,
+    focusRequest: d.focusRequest,
+    setMonth,
+    selectDate,
+    focusDate,
+  };
+};
 const computePreviewRange = (
   mode: "single" | "range",
   selectedRange: DateRange,
@@ -509,62 +650,6 @@ const computePreviewRange = (
   return hoverTime < startTime
     ? { start: startOfDay(hoveredDate), end: startOfDay(selectedRange.start) }
     : { start: startOfDay(selectedRange.start), end: startOfDay(hoveredDate) };
-};
-
-const useCalendarState = (props: CalendarProps) => {
-  const [today] = useState(() => startOfDay(new Date()));
-  const [innerValue, setInnerValue] = useState<Date | null>(props.defaultValue ?? null);
-  const [innerRange, setInnerRange] = useState<DateRange>(props.defaultRange ?? EMPTY_RANGE);
-  const [innerMonth, setInnerMonth] = useState<Date>(() =>
-    startOfMonth(props.month ?? props.defaultMonth ?? initialDate(props, today)),
-  );
-  const [focusedDate, setFocusedDate] = useState<Date>(() => initialDate(props, today));
-  const [hoveredDate, setHoveredDate] = useState<Date | null>(null);
-  const [focusRequest, setFocusRequest] = useState<{ key: string; seq: number } | null>(null);
-
-  const selectedDate = props.value !== undefined ? props.value : innerValue;
-  const selectedRange = props.range !== undefined ? props.range : innerRange;
-  const viewMonth = props.month ? startOfMonth(props.month) : innerMonth;
-
-  const setMonth = (next: Date) => {
-    const normalized = startOfMonth(next);
-    if (!props.month) setInnerMonth(normalized);
-    props.onMonthChange?.(normalized);
-  };
-
-  const selectDate = (date: Date) => {
-    const day = startOfDay(date);
-    setFocusedDate(day);
-    setHoveredDate(null);
-    if (props.mode === "range") {
-      const nextRange = applyRangePick(selectedRange, day);
-      if (props.range === undefined) setInnerRange(nextRange);
-      props.onRangeChange?.(nextRange);
-      return;
-    }
-    if (props.value === undefined) setInnerValue(day);
-    props.onValueChange?.(day);
-  };
-
-  const focusDate = (next: Date, visibleMonths: Date[]) => {
-    setFocusedDate(next);
-    setFocusRequest((prev) => ({ key: dateKey(next), seq: (prev?.seq ?? 0) + 1 }));
-    if (!visibleMonths.some((m) => isSameMonth(m, next))) setMonth(next);
-  };
-
-  return {
-    today,
-    selectedDate,
-    selectedRange,
-    viewMonth,
-    focusedDate,
-    hoveredDate,
-    setHoveredDate,
-    focusRequest,
-    setMonth,
-    selectDate,
-    focusDate,
-  };
 };
 
 const CalendarHeader = ({
@@ -685,12 +770,13 @@ const CalendarMonths = ({
 };
 
 const jumpToToday = (props: CalendarProps, state: ReturnType<typeof useCalendarState>) => {
-  state.setMonth(state.today);
+  const now = state.today ?? startOfDay(new Date());
+  state.setMonth(now);
   if (
     props.mode !== "range" &&
-    !isDateBlocked(state.today, props.minDate, props.maxDate, props.isDateDisabled)
+    !isDateBlocked(now, props.minDate, props.maxDate, props.isDateDisabled)
   ) {
-    state.selectDate(state.today);
+    state.selectDate(now);
   }
 };
 

@@ -1,6 +1,6 @@
 /**
  * 示例：ApiPlayground 的基本用法。
  */
-import { ApiPlayground } from "@matt-ui/ui";
+import { ApiPlayground } from "@matt-ui/ui/catalog";
 
 export const ApiPlaygroundBasic = () => <ApiPlayground fit />;

@@ -16,6 +16,10 @@ export interface AlertProps {
   icon?: ReactNode;
   /** 右侧操作按钮槽 */
   action?: ReactNode;
+  /** 受控显隐状态 */
+  open?: boolean;
+  /** 显隐状态变化回调 */
+  onOpenChange?: (open: boolean) => void;
   /** 是否允许关闭（传入 onDismiss 时默认自动开启） */
   dismissible?: boolean;
   /** 关闭回调 */

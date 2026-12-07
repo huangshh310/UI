@@ -10,7 +10,7 @@ import type { LockInputRadius, LockInputSize } from "./lock-input.types.js";
 import { lockInputActionVariants } from "./lock-input.variants.js";
 
 const SHORTCUT_CLASSES =
-  "pointer-events-none inline-flex shrink-0 items-center rounded-md border border-border bg-muted/85 px-1.5 py-0.5 font-mono text-[10px] leading-none font-medium text-muted-foreground";
+  "pointer-events-none inline-flex shrink-0 items-center rounded-md border border-solid border-border bg-muted/85 px-1.5 py-0.5 font-mono text-[10px] leading-none font-medium text-muted-foreground";
 
 export const FieldHeading = ({
   htmlFor,

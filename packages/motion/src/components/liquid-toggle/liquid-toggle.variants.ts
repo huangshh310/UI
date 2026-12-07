@@ -13,7 +13,7 @@ export const TOGGLE_TRACK_BASE =
 export const TOGGLE_VARIANT_CLASSES: Record<LiquidToggleVariant, string> = {
   filled: "bg-input shadow-[inset_0_1px_2px_rgba(0,0,0,0.16)]",
   subtle:
-    "bg-secondary shadow-[inset_0_0_0_1px_var(--ui-input)] data-[state=on]:shadow-[inset_0_1px_2px_rgba(0,0,0,0.14)]",
+    "bg-secondary shadow-[inset_0_0_0_1px_var(--ui-input,var(--input))] data-[state=on]:shadow-[inset_0_1px_2px_rgba(0,0,0,0.14)]",
 };
 
 export interface LiquidToggleSizeTokens {

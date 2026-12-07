@@ -5,7 +5,7 @@
  */
 import { cn } from "@matt-ui/utils";
 import { AlertCircle, KeyRound, Lock, Mail } from "lucide-react";
-import type { FormEvent } from "react";
+import { useId, type FormEvent } from "react";
 import { Button } from "../button/index.js";
 import { CardFooter } from "../card/index.js";
 import { LockInput } from "../lock-input/index.js";
@@ -36,50 +36,112 @@ const ForgotPasswordButton = ({ onClick }: { onClick?: () => void }) => (
   </button>
 );
 
-const AuthErrorBanner = ({ message }: { message: string }) => (
+const AuthErrorBanner = ({ id, message }: { id: string; message: string }) => (
   <div
+    id={id}
     role="alert"
-    className="flex items-start gap-2 rounded-xl border border-solid border-destructive/40 bg-destructive/8 px-3 py-2.5 text-xs leading-relaxed text-rose-800 dark:border-destructive dark:bg-destructive/15 dark:text-rose-200"
+    className="flex items-start gap-2 rounded-xl border border-solid border-destructive/40 bg-destructive/8 px-3 py-2.5 text-xs leading-relaxed text-destructive dark:border-destructive dark:bg-destructive/15"
   >
     <AlertCircle aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
     <span>{message}</span>
   </div>
 );
 
+const EmailCredentialField = ({
+  size,
+  value,
+  errorId,
+  invalid,
+  onChange,
+}: {
+  size: "sm" | "md";
+  value: string;
+  errorId?: string;
+  invalid: boolean;
+  onChange: (next: string) => void;
+}) => (
+  <LockInput
+    label="工作邮箱"
+    type="email"
+    autoComplete="email"
+    required
+    size={size}
+    value={value}
+    onChange={(event) => onChange(event.target.value)}
+    placeholder="name@company.com"
+    prefix={<Mail aria-hidden="true" className="size-4" />}
+    aria-invalid={invalid || undefined}
+    aria-describedby={errorId}
+    containerClassName="max-w-none"
+  />
+);
+
+const PasswordCredentialField = ({
+  isLogin,
+  size,
+  value,
+  errorId,
+  invalid,
+  showForgotPassword,
+  onForgotPassword,
+  onChange,
+}: {
+  isLogin: boolean;
+  size: "sm" | "md";
+  value: string;
+  errorId?: string;
+  invalid: boolean;
+  showForgotPassword?: boolean;
+  onForgotPassword?: () => void;
+  onChange: (next: string) => void;
+}) => (
+  <LockInput
+    label="密码"
+    type="password"
+    autoComplete={isLogin ? "current-password" : "new-password"}
+    required
+    revealable
+    size={size}
+    value={value}
+    onChange={(event) => onChange(event.target.value)}
+    placeholder="输入访问密码"
+    prefix={<Lock aria-hidden="true" className="size-4" />}
+    aria-invalid={invalid || undefined}
+    aria-describedby={errorId}
+    labelExtra={
+      isLogin && showForgotPassword ? (
+        <ForgotPasswordButton onClick={onForgotPassword} />
+      ) : undefined
+    }
+    containerClassName="max-w-none"
+  />
+);
+
 export const CredentialsForm = (p: CredentialsFormProps) => {
+  const errorId = useId();
   const fieldSize = p.compact ? "sm" : "md";
-  const passwordExtra =
-    p.isLogin && p.showForgotPassword ? (
-      <ForgotPasswordButton onClick={p.onForgotPassword} />
-    ) : undefined;
+  const hasError = Boolean(p.error);
+  const describedBy = hasError ? errorId : undefined;
 
   return (
     <form onSubmit={p.onSubmit} className={cn("flex flex-col", p.compact ? "gap-3" : "gap-3.5")}>
-      {p.error && <AuthErrorBanner message={p.error} />}
-      <LockInput
-        label="工作邮箱"
-        type="email"
-        required
+      {p.error && <AuthErrorBanner id={errorId} message={p.error} />}
+      <EmailCredentialField
         size={fieldSize}
         value={p.email}
-        onChange={(event) => p.onEmailChange(event.target.value)}
-        placeholder="name@company.com"
-        prefix={<Mail aria-hidden="true" className="size-4" />}
-        aria-invalid={Boolean(p.error) || undefined}
-        containerClassName="max-w-none"
+        errorId={describedBy}
+        invalid={hasError}
+        onChange={p.onEmailChange}
       />
-      <LockInput
-        label="密码"
-        type="password"
-        revealable
+      <PasswordCredentialField
+        isLogin={p.isLogin}
         size={fieldSize}
         value={p.password}
-        onChange={(event) => p.onPasswordChange(event.target.value)}
-        placeholder="输入访问密码"
-        prefix={<Lock aria-hidden="true" className="size-4" />}
-        aria-invalid={Boolean(p.error) || undefined}
-        labelExtra={passwordExtra}
-        containerClassName="max-w-none"
+        errorId={describedBy}
+        invalid={hasError}
+        showForgotPassword={p.showForgotPassword}
+        onForgotPassword={p.onForgotPassword}
+        onChange={p.onPasswordChange}
       />
       <Button
         type="submit"
@@ -103,8 +165,9 @@ export const SsoActionGroup = ({
   compact: boolean;
   onSsoClick?: (providerId?: string) => void;
 }) => {
+  if (providers && providers.length === 0) return null;
   const size = compact ? "md" : "lg";
-  if (!providers || providers.length === 0) {
+  if (!providers) {
     return (
       <Button
         type="button"
@@ -146,10 +209,12 @@ export const SsoActionGroup = ({
 export const BrandShowcase = ({
   brandName,
   tagline,
+  complianceNote,
   compact,
 }: {
   brandName: string;
   tagline?: string;
+  complianceNote?: string;
   compact: boolean;
 }) => (
   <div className={authShowcaseVariants({ compact })}>
@@ -179,9 +244,9 @@ export const BrandShowcase = ({
           </div>
         ))}
       </div>
-      <p className="m-0 font-mono text-[11px] text-muted-foreground">
-        SOC 2 Type II · SAML 2.0 & Passkey 就绪
-      </p>
+      {complianceNote && (
+        <p className="m-0 font-mono text-[11px] text-muted-foreground">{complianceNote}</p>
+      )}
     </div>
   </div>
 );

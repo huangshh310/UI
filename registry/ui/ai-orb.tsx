@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 /**
@@ -69,18 +69,20 @@ export const ORB_LATTICE_PADDING: Record<AiOrbSize, string> = {
   xl: "p-3 gap-2.5",
 };
 
-/** 澄澈液态蓝银光学球：ChatGPT Advanced Voice 风格云雾丝绸质感 */
+/** 信号光学球：优先跟随当前主题的 --ui-signal 变量 */
 const AURORA_SIGNAL: AuroraPalette = {
-  base: "radial-gradient(circle at 34% 26%, #ffffff 0%, #dbeafe 24%, #60a5fa 56%, #2563eb 82%, #1e3a8a 100%)",
+  base: "radial-gradient(circle at 34% 26%, #ffffff 0%, color-mix(in oklab, var(--ui-signal, #6547d4) 18%, white) 24%, color-mix(in oklab, var(--ui-signal, #6547d4) 68%, white) 56%, var(--ui-signal, #6547d4) 82%, color-mix(in oklab, var(--ui-signal, #6547d4) 52%, black) 100%)",
   cloudA:
-    "radial-gradient(circle at 44% 52%, rgba(29,78,216,0.82) 0%, rgba(30,58,138,0.45) 54%, transparent 74%)",
+    "radial-gradient(circle at 44% 52%, color-mix(in oklab, var(--ui-signal, #6547d4) 82%, transparent) 0%, color-mix(in oklab, var(--ui-signal, #6547d4) 45%, black) 54%, transparent 74%)",
   cloudB:
-    "radial-gradient(circle at 58% 36%, rgba(191,219,254,0.92) 0%, rgba(147,197,253,0.42) 48%, transparent 72%)",
+    "radial-gradient(circle at 58% 36%, color-mix(in oklab, var(--ui-signal, #6547d4) 32%, white) 0%, color-mix(in oklab, var(--ui-signal, #6547d4) 22%, transparent) 48%, transparent 72%)",
   cloudC:
-    "radial-gradient(circle at 50% 48%, rgba(255,255,255,0.96) 0%, rgba(224,242,254,0.48) 44%, transparent 68%)",
-  bounce: "radial-gradient(ellipse 74% 38% at 54% 92%, rgba(147,197,253,0.62) 0%, transparent 70%)",
-  shadow: "0 14px 32px -10px rgba(37,99,235,0.42), 0 4px 12px -4px rgba(30,64,175,0.24)",
-  shadowSm: "0 3px 9px -2px rgba(37,99,235,0.34)",
+    "radial-gradient(circle at 50% 48%, rgba(255,255,255,0.96) 0%, color-mix(in oklab, var(--ui-signal, #6547d4) 16%, white) 44%, transparent 68%)",
+  bounce:
+    "radial-gradient(ellipse 74% 38% at 54% 92%, color-mix(in oklab, var(--ui-signal, #6547d4) 46%, white) 0%, transparent 70%)",
+  shadow:
+    "0 14px 32px -10px color-mix(in oklab, var(--ui-signal, #6547d4) 42%, transparent), 0 4px 12px -4px color-mix(in oklab, var(--ui-signal, #6547d4) 24%, transparent)",
+  shadowSm: "0 3px 9px -2px color-mix(in oklab, var(--ui-signal, #6547d4) 34%, transparent)",
 };
 
 const AURORA_LISTENING: AuroraPalette = {
@@ -270,8 +272,8 @@ export const ORB_RING_BY_TONE: Record<Exclude<AiOrbTone, "auto">, RingPalette> =
 export const ORB_STATUS_DOT_CLASS: Record<AiOrbState, string> = {
   idle: "bg-muted-foreground/50",
   thinking: "bg-foreground/80",
-  listening: "bg-sky-500 dark:bg-sky-400",
-  speaking: "bg-emerald-600 dark:bg-emerald-400",
+  listening: "bg-info",
+  speaking: "bg-success",
 };
 
 export const ORB_AURORA_MOTION: Record<
@@ -285,6 +287,25 @@ export const ORB_AURORA_MOTION: Record<
 };
 
 export const ORB_LATTICE_CELLS = [0, 1, 2, 3, 4, 5, 6, 7, 8] as const;
+
+export const ORB_CLOUD_MOTION = {
+  aActive: {
+    x: ["-14%", "16%", "-14%"],
+    y: ["-10%", "14%", "-10%"],
+    rotate: [0, 360],
+    scale: [1, 1.15, 1],
+  },
+  aIdle: { x: "-10%", y: "8%", rotate: 0, scale: 1.04 },
+  bActive: {
+    x: ["16%", "-15%", "16%"],
+    y: ["14%", "-14%", "14%"],
+    rotate: [360, 0],
+    scale: [1.08, 0.94, 1.08],
+  },
+  bIdle: { x: "12%", y: "-10%", rotate: 0, scale: 1.02 },
+  cActive: { x: ["-10%", "12%", "-10%"], y: ["-12%", "10%", "-12%"], scale: [0.96, 1.1, 0.96] },
+  cIdle: { x: "-12%", y: "-14%", scale: 1 },
+};
 
 export const resolveAuroraPalette = (state: AiOrbState, tone: AiOrbTone): AuroraPalette =>
   tone === "auto" ? ORB_AURORA_BY_STATE[state] : ORB_AURORA_BY_TONE[tone];
@@ -382,12 +403,16 @@ const LatticeOrb = ({ state, size, tone, reduced }: OrbCoreProps) => {
                 ? { opacity: [...LATTICE_PULSE_OPACITY[tier]], scale: [0.88, 1.1, 0.88] }
                 : { opacity: LATTICE_STATIC_OPACITY[tier], scale: 1 }
             }
-            transition={{
-              duration: LATTICE_SPEED[state],
-              repeat: Number.POSITIVE_INFINITY,
-              delay: latticeDelay(state, idx),
-              ease: "easeInOut",
-            }}
+            transition={
+              active
+                ? {
+                    duration: LATTICE_SPEED[state],
+                    repeat: Number.POSITIVE_INFINITY,
+                    delay: latticeDelay(state, idx),
+                    ease: "easeInOut",
+                  }
+                : { duration: 0 }
+            }
             style={{ boxShadow: latticeGlow(tier, palette) }}
             className={cn("relative rounded-full", palette.dotClass, ORB_LATTICE_DOT_SIZE[size])}
           />
@@ -438,7 +463,11 @@ const RingOuterArc = ({ uid, palette, spin, active }: RingArcProps) => (
     viewBox="0 0 48 48"
     fill="none"
     animate={active ? { rotate: 360 } : { rotate: -30 }}
-    transition={{ duration: spin, repeat: Number.POSITIVE_INFINITY, ease: "linear" }}
+    transition={
+      active
+        ? { duration: spin, repeat: Number.POSITIVE_INFINITY, ease: "linear" }
+        : { duration: 0 }
+    }
     className="absolute inset-0 size-full"
   >
     <defs>
@@ -466,7 +495,11 @@ const RingInnerArc = ({ uid, palette, spin, active }: RingArcProps) => (
     viewBox="0 0 48 48"
     fill="none"
     animate={active ? { rotate: -360 } : { rotate: 24 }}
-    transition={{ duration: spin * 1.65, repeat: Number.POSITIVE_INFINITY, ease: "linear" }}
+    transition={
+      active
+        ? { duration: spin * 1.65, repeat: Number.POSITIVE_INFINITY, ease: "linear" }
+        : { duration: 0 }
+    }
     className="absolute inset-0 size-full"
   >
     <defs>
@@ -510,7 +543,11 @@ const RingOrb = ({ state, size, tone, reduced }: OrbCoreProps) => {
             ? { scale: [0.92, 1.12, 0.92], opacity: [0.82, 1, 0.82] }
             : { scale: 1, opacity: 0.9 }
         }
-        transition={{ duration: cfg.beat, repeat: Number.POSITIVE_INFINITY, ease: "easeInOut" }}
+        transition={
+          active
+            ? { duration: cfg.beat, repeat: Number.POSITIVE_INFINITY, ease: "easeInOut" }
+            : { duration: 0 }
+        }
         style={{ background: palette.core, boxShadow: palette.coreShadow }}
         className="relative size-[27%] rounded-full ring-1 ring-inset ring-white/45"
       />
@@ -518,26 +555,20 @@ const RingOrb = ({ state, size, tone, reduced }: OrbCoreProps) => {
   );
 };
 
-const CLOUD_A_ACTIVE = {
-  x: ["-14%", "16%", "-14%"],
-  y: ["-10%", "14%", "-10%"],
-  rotate: [0, 360],
-  scale: [1, 1.15, 1],
-};
-const CLOUD_A_IDLE = { x: "-10%", y: "8%", rotate: 0, scale: 1.04 };
-const CLOUD_B_ACTIVE = {
-  x: ["16%", "-15%", "16%"],
-  y: ["14%", "-14%", "14%"],
-  rotate: [360, 0],
-  scale: [1.08, 0.94, 1.08],
-};
-const CLOUD_B_IDLE = { x: "12%", y: "-10%", rotate: 0, scale: 1.02 };
-const CLOUD_C_ACTIVE = {
-  x: ["-10%", "12%", "-10%"],
-  y: ["-12%", "10%", "-12%"],
-  scale: [0.96, 1.1, 0.96],
-};
-const CLOUD_C_IDLE = { x: "-12%", y: "-14%", scale: 1 };
+const repeatLoop = (
+  active: boolean,
+  duration: number,
+  ease: "linear" | "easeInOut" = "easeInOut",
+  delay?: number,
+) =>
+  active
+    ? {
+        duration,
+        repeat: Number.POSITIVE_INFINITY,
+        ease,
+        ...(delay !== undefined ? { delay } : {}),
+      }
+    : { duration: 0 };
 
 const AuroraClouds = ({
   palette,
@@ -550,20 +581,20 @@ const AuroraClouds = ({
 }) => (
   <>
     <motion.span
-      animate={active ? CLOUD_A_ACTIVE : CLOUD_A_IDLE}
-      transition={{ duration: drift * 1.4, repeat: Number.POSITIVE_INFINITY, ease: "easeInOut" }}
+      animate={active ? ORB_CLOUD_MOTION.aActive : ORB_CLOUD_MOTION.aIdle}
+      transition={repeatLoop(active, drift * 1.4)}
       style={{ background: palette.cloudA }}
       className="pointer-events-none absolute -inset-[30%] rounded-full blur-[7px]"
     />
     <motion.span
-      animate={active ? CLOUD_B_ACTIVE : CLOUD_B_IDLE}
-      transition={{ duration: drift * 1.15, repeat: Number.POSITIVE_INFINITY, ease: "easeInOut" }}
+      animate={active ? ORB_CLOUD_MOTION.bActive : ORB_CLOUD_MOTION.bIdle}
+      transition={repeatLoop(active, drift * 1.15)}
       style={{ background: palette.cloudB }}
       className="pointer-events-none absolute -inset-[28%] rounded-full blur-[6px] mix-blend-screen"
     />
     <motion.span
-      animate={active ? CLOUD_C_ACTIVE : CLOUD_C_IDLE}
-      transition={{ duration: drift * 0.95, repeat: Number.POSITIVE_INFINITY, ease: "easeInOut" }}
+      animate={active ? ORB_CLOUD_MOTION.cActive : ORB_CLOUD_MOTION.cIdle}
+      transition={repeatLoop(active, drift * 0.95)}
       style={{ background: palette.cloudC }}
       className="pointer-events-none absolute -inset-[20%] rounded-full opacity-85 blur-[5px]"
     />
@@ -579,8 +610,8 @@ const AuroraOrb = ({ state, size, tone, reduced }: OrbCoreProps) => {
   return (
     <motion.span
       aria-hidden="true"
-      animate={reduced ? { scale: 1 } : { scale: cfg.scale }}
-      transition={{ duration: cfg.beat, repeat: Number.POSITIVE_INFINITY, ease: "easeInOut" }}
+      animate={active ? { scale: cfg.scale } : { scale: 1 }}
+      transition={repeatLoop(active, cfg.beat)}
       style={{ background: palette.base, boxShadow: compact ? palette.shadowSm : palette.shadow }}
       className={cn(
         "relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full",
@@ -613,7 +644,37 @@ const OrbCore = ({
   return <AuroraOrb state={state} size={size} tone={tone} reduced={reduced} />;
 };
 
-const OrbPillButton = ({
+const PILL_SHELL_CLASS =
+  "inline-flex items-center gap-2.5 rounded-full border border-solid border-border/90 bg-card/95 py-1.5 pr-3.5 pl-1.5 font-sans text-xs font-medium text-foreground shadow-[0_2px_8px_-4px_rgba(15,23,42,0.16)] backdrop-blur-sm dark:border-white/12 dark:bg-neutral-900/90";
+
+const OrbPillContent = ({
+  state,
+  displayLabel,
+  badge,
+  core,
+}: {
+  state: AiOrbState;
+  displayLabel: string;
+  badge?: string;
+  core: ReactNode;
+}) => (
+  <>
+    {core}
+    <span className="tracking-tight">{displayLabel}</span>
+    {badge ? (
+      <span className="rounded-full border border-solid border-border/70 bg-muted/75 px-2 py-0.5 font-mono text-[10px] font-medium tracking-tight text-muted-foreground dark:border-white/10 dark:bg-white/[0.06]">
+        {badge}
+      </span>
+    ) : (
+      <span
+        aria-hidden="true"
+        className={cn("size-1.5 rounded-full", ORB_STATUS_DOT_CLASS[state])}
+      />
+    )}
+  </>
+);
+
+const OrbPillShell = ({
   state,
   variant,
   displayLabel,
@@ -629,33 +690,38 @@ const OrbPillButton = ({
   onClick?: () => void;
   className?: string;
   core: ReactNode;
-}) => (
-  <button
-    type="button"
-    data-slot="ai-orb"
-    data-state={state}
-    data-variant={variant}
-    onClick={onClick}
-    className={cn(
-      "inline-flex cursor-pointer items-center gap-2.5 rounded-full border border-solid border-border/90 bg-card/95 py-1.5 pr-3.5 pl-1.5 font-sans text-xs font-medium text-foreground shadow-[0_2px_8px_-4px_rgba(15,23,42,0.16)] backdrop-blur-sm transition-all hover:border-foreground/20 hover:bg-card active:scale-[0.985] dark:border-white/12 dark:bg-neutral-900/90 dark:hover:border-white/22",
-      ORB_FOCUS_RING,
-      className,
-    )}
-  >
-    {core}
-    <span className="tracking-tight">{displayLabel}</span>
-    {badge ? (
-      <span className="rounded-full border border-solid border-border/70 bg-muted/75 px-2 py-0.5 font-mono text-[10px] font-medium tracking-tight text-muted-foreground dark:border-white/10 dark:bg-white/[0.06]">
-        {badge}
-      </span>
-    ) : (
-      <span
-        aria-hidden="true"
-        className={cn("size-1.5 rounded-full", ORB_STATUS_DOT_CLASS[state])}
-      />
-    )}
-  </button>
-);
+}) => {
+  if (onClick) {
+    return (
+      <button
+        type="button"
+        data-slot="ai-orb"
+        data-state={state}
+        data-variant={variant}
+        onClick={onClick}
+        className={cn(
+          PILL_SHELL_CLASS,
+          "cursor-pointer transition-all hover:border-foreground/20 hover:bg-card active:scale-[0.985] dark:hover:border-white/22",
+          ORB_FOCUS_RING,
+          className,
+        )}
+      >
+        <OrbPillContent state={state} displayLabel={displayLabel} badge={badge} core={core} />
+      </button>
+    );
+  }
+  return (
+    <output
+      aria-label={displayLabel}
+      data-slot="ai-orb"
+      data-state={state}
+      data-variant={variant}
+      className={cn(PILL_SHELL_CLASS, className)}
+    >
+      <OrbPillContent state={state} displayLabel={displayLabel} badge={badge} core={core} />
+    </output>
+  );
+};
 
 const resolveOrbDefaults = (props: AiOrbProps) => ({
   state: props.state ?? "thinking",
@@ -673,7 +739,7 @@ export const AiOrb = (props: AiOrbProps) => {
     <OrbCore
       variant={cfg.variant}
       state={cfg.state}
-      size={cfg.pill ? "sm" : cfg.size}
+      size={cfg.pill || props.onClick ? "sm" : cfg.size}
       tone={cfg.tone}
       reduced={reduced}
     />
@@ -681,7 +747,7 @@ export const AiOrb = (props: AiOrbProps) => {
 
   if (cfg.pill || props.onClick) {
     return (
-      <OrbPillButton
+      <OrbPillShell
         state={cfg.state}
         variant={cfg.variant}
         displayLabel={displayLabel}

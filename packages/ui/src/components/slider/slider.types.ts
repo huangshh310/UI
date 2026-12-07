@@ -36,6 +36,8 @@ export interface SliderProps {
   formatValue?: (val: number) => string;
   /** 底部刻度标记 */
   marks?: SliderMark[];
+  /** 表单字段名 */
+  name?: string;
   /** 禁用态 */
   disabled?: boolean;
   /** 自定义类名 */

@@ -1,13 +1,17 @@
 /**
  * matt-checkbox：SSR-first 的跨框架复选框。
- * checked attribute 是跨框架状态事实源，内部原生 input 保留浏览器键盘与表单语义。
+ * checked attribute 是跨框架状态事实源，内部原生 input 保留浏览器键盘与原生表单语义。
  */
+import { SafeHTMLElement, upgradeProperties } from "../utils/dom.js";
+import { bindFormReset, syncNativeFormAttrs } from "../utils/form-control.js";
 import { adoptOrCreate } from "../utils/light-dom.js";
 
-export class MattCheckbox extends HTMLElement {
-  static observedAttributes = ["checked", "disabled", "label"];
+export class MattCheckbox extends SafeHTMLElement {
+  static observedAttributes = ["checked", "disabled", "label", "name", "required", "value"];
 
   private input?: HTMLInputElement;
+  private initialChecked: boolean | null = null;
+  private unbindReset?: () => void;
 
   private readonly handleInputChange = (): void => {
     this.checked = this.input?.checked ?? false;
@@ -20,6 +24,7 @@ export class MattCheckbox extends HTMLElement {
   };
 
   connectedCallback(): void {
+    upgradeProperties(this, ["checked"]);
     this.addEventListener("click", this.handleHostClick);
     const input = adoptOrCreate(this, ":scope > input", () => {
       const created = document.createElement("input");
@@ -31,15 +36,25 @@ export class MattCheckbox extends HTMLElement {
       input.type = "checkbox";
       input.addEventListener("change", this.handleInputChange);
     }
+    if (this.initialChecked === null) {
+      this.initialChecked = this.hasAttribute("checked") || input.defaultChecked;
+      input.defaultChecked = this.initialChecked;
+    }
+    this.unbindReset?.();
+    this.unbindReset = bindFormReset(this, () => {
+      this.checked = Boolean(this.initialChecked);
+    });
     this.sync();
   }
 
   disconnectedCallback(): void {
     this.removeEventListener("click", this.handleHostClick);
+    this.unbindReset?.();
+    this.unbindReset = undefined;
   }
 
-  attributeChangedCallback(): void {
-    this.sync();
+  attributeChangedCallback(name: string): void {
+    this.sync(name);
   }
 
   get checked(): boolean {
@@ -51,12 +66,18 @@ export class MattCheckbox extends HTMLElement {
     else this.removeAttribute("checked");
   }
 
-  private sync(): void {
+  private sync(changedAttr?: string): void {
     if (!this.input) return;
     this.input.checked = this.checked;
     this.input.disabled = this.hasAttribute("disabled");
-    if (!this.input.hasAttribute("aria-label") && this.hasAttribute("label")) {
-      this.input.setAttribute("aria-label", this.getAttribute("label") ?? "");
+    const hostVal = this.getAttribute("value");
+    if (hostVal !== null) this.input.value = hostVal;
+    syncNativeFormAttrs(this, this.input, changedAttr);
+    const label = this.getAttribute("label");
+    if (label !== null) {
+      this.input.setAttribute("aria-label", label);
+    } else if (changedAttr === "label") {
+      this.input.removeAttribute("aria-label");
     }
   }
 }

@@ -8,11 +8,21 @@
  */
 import { cn } from "@matt-ui/utils";
 import { useId } from "react";
-import { Input } from "../input/index.js";
-import { InputFeedback } from "../input/index.js";
+import { Input, InputFeedback } from "../input/index.js";
 import { PasswordVisibilityButton } from "./password-input-parts.js";
 import type { PasswordInputProps } from "./password-input.types.js";
+import {
+  PASSWORD_INPUT_LABEL_CLASS,
+  PASSWORD_INPUT_ROOT_CLASS,
+} from "./password-input.variants.js";
 import { usePasswordReveal } from "./use-password-reveal.js";
+
+const joinDescribedBy = (
+  custom: string | undefined,
+  messageId: string,
+  error?: string,
+  desc?: string,
+) => [custom, error || desc ? messageId : undefined].filter(Boolean).join(" ") || undefined;
 
 export const PasswordInput = ({
   label,
@@ -25,19 +35,20 @@ export const PasswordInput = ({
   className,
   id,
   disabled,
+  "aria-describedby": ariaDescribedBy,
   ...props
 }: PasswordInputProps) => {
   const autoId = useId();
   const inputId = id ?? autoId;
+  const messageId = `${inputId}-message`;
+  const describedBy = joinDescribedBy(ariaDescribedBy, messageId, error, description);
   const { shown, toggle } = usePasswordReveal({ revealed, defaultRevealed, onRevealedChange });
+  const showToggle = revealable && !disabled;
 
   return (
-    <div
-      data-slot="password-input"
-      className={cn("flex w-full flex-col gap-1.5 font-sans", className)}
-    >
+    <div data-slot="password-input" className={cn(PASSWORD_INPUT_ROOT_CLASS, className)}>
       {label && (
-        <label htmlFor={inputId} className="text-[13px] font-medium tracking-tight text-foreground">
+        <label htmlFor={inputId} className={PASSWORD_INPUT_LABEL_CLASS}>
           {label}
         </label>
       )}
@@ -46,13 +57,14 @@ export const PasswordInput = ({
           id={inputId}
           type={shown ? "text" : "password"}
           disabled={disabled}
-          aria-invalid={error ? true : undefined}
+          aria-invalid={Boolean(error) || undefined}
+          aria-describedby={describedBy}
           className={revealable ? "pr-9" : undefined}
           {...props}
         />
-        {revealable && !disabled && <PasswordVisibilityButton shown={shown} onToggle={toggle} />}
+        {showToggle && <PasswordVisibilityButton shown={shown} onToggle={toggle} />}
       </div>
-      <InputFeedback description={description} error={error} />
+      <InputFeedback id={messageId} description={description} error={error} />
     </div>
   );
 };

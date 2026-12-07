@@ -20,6 +20,7 @@ import {
 export interface HeroHeaderProps {
   announcement: string;
   headline: string;
+  headingAs: "h1" | "h2" | "h3";
   subheadline: string;
   variant: HeroBentoVariant;
   align: HeroBentoAlign;
@@ -30,42 +31,45 @@ export interface HeroHeaderProps {
   onSecondaryClick?: () => void;
 }
 
-export const HeroHeader = (p: HeroHeaderProps) => (
-  <div className={heroHeaderVariants({ align: p.align })}>
-    <Badge variant={p.variant === "spotlight" ? "soft" : "secondary"} dot>
-      {p.announcement}
-    </Badge>
-    <p
-      className={cn(
-        "m-0 max-w-2xl text-2xl leading-[1.14] font-semibold tracking-[-0.035em] text-foreground sm:text-[34px]",
-        p.align === "center" && "mx-auto",
-      )}
-    >
-      {p.headline}
-    </p>
-    <p
-      className={cn(
-        "m-0 max-w-xl text-sm leading-relaxed text-muted-foreground",
-        p.align === "center" && "mx-auto",
-      )}
-    >
-      {p.subheadline}
-    </p>
-    <div className={heroActionsVariants({ align: p.align })}>
-      <Button variant="primary" size="lg" radius="pill" onClick={p.onPrimaryClick}>
-        <span>{p.primaryLabel}</span>
-        <ArrowRight aria-hidden="true" className="size-4" />
-      </Button>
-      <Button variant="outline" size="lg" radius="pill" onClick={p.onSecondaryClick}>
-        {p.secondaryLabel}
-      </Button>
-      <div className="flex items-center gap-2.5 pl-1">
-        <AvatarStack items={HERO_TEAMS} max={4} size="sm" />
-        <span className="text-xs text-muted-foreground">{p.socialProof}</span>
+export const HeroHeader = (p: HeroHeaderProps) => {
+  const Heading = p.headingAs;
+  return (
+    <div className={heroHeaderVariants({ align: p.align })}>
+      <Badge variant={p.variant === "spotlight" ? "soft" : "secondary"} dot>
+        {p.announcement}
+      </Badge>
+      <Heading
+        className={cn(
+          "m-0 max-w-2xl text-2xl leading-[1.14] font-semibold tracking-[-0.035em] text-foreground sm:text-[34px]",
+          p.align === "center" && "mx-auto",
+        )}
+      >
+        {p.headline}
+      </Heading>
+      <p
+        className={cn(
+          "m-0 max-w-xl text-sm leading-relaxed text-muted-foreground",
+          p.align === "center" && "mx-auto",
+        )}
+      >
+        {p.subheadline}
+      </p>
+      <div className={heroActionsVariants({ align: p.align })}>
+        <Button variant="primary" size="lg" radius="pill" onClick={p.onPrimaryClick}>
+          <span>{p.primaryLabel}</span>
+          <ArrowRight aria-hidden="true" className="size-4" />
+        </Button>
+        <Button variant="outline" size="lg" radius="pill" onClick={p.onSecondaryClick}>
+          {p.secondaryLabel}
+        </Button>
+        <div className="flex items-center gap-2.5 pl-1">
+          <AvatarStack items={HERO_TEAMS} max={4} size="sm" />
+          <span className="text-xs text-muted-foreground">{p.socialProof}</span>
+        </div>
       </div>
     </div>
-  </div>
-);
+  );
+};
 
 const AccessibilityCard = ({ tone, compact }: { tone: "neutral" | "signal"; compact: boolean }) => (
   <SpotlightCard

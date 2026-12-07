@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 /**
@@ -158,12 +158,30 @@ const PayloadSection = ({ label, json, obsidian }: PayloadSectionProps) => {
 };
 
 interface PayloadDrawerProps {
-  inputJson: string;
-  outputJson: string;
+  inputJson?: string;
+  outputJson?: string;
   status: AiToolCallStatus;
   obsidian: boolean;
   onRetry?: () => void;
 }
+
+const PayloadGrid = ({
+  inputJson,
+  outputJson,
+  obsidian,
+}: {
+  inputJson?: string;
+  outputJson?: string;
+  obsidian: boolean;
+}) => {
+  if (!inputJson && !outputJson) return null;
+  return (
+    <div className={cn("grid grid-cols-1 gap-3", inputJson && outputJson && "sm:grid-cols-2")}>
+      {inputJson && <PayloadSection label="Parameters" json={inputJson} obsidian={obsidian} />}
+      {outputJson && <PayloadSection label="Result" json={outputJson} obsidian={obsidian} />}
+    </div>
+  );
+};
 
 const PayloadDrawer = ({
   inputJson,
@@ -171,37 +189,38 @@ const PayloadDrawer = ({
   status,
   obsidian,
   onRetry,
-}: PayloadDrawerProps) => (
-  <div
-    className={cn(
-      "flex flex-col gap-3 border-t border-solid px-4 py-3.5",
-      obsidian ? "border-zinc-800" : "border-border/75 dark:border-white/8",
-    )}
-  >
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-      <PayloadSection label="Parameters" json={inputJson} obsidian={obsidian} />
-      <PayloadSection label="Result" json={outputJson} obsidian={obsidian} />
+}: PayloadDrawerProps) => {
+  const showRetry = status === "error" && Boolean(onRetry);
+  if (!inputJson && !outputJson && !showRetry) return null;
+  return (
+    <div
+      className={cn(
+        "flex flex-col gap-3 border-t border-solid px-4 py-3.5",
+        obsidian ? "border-zinc-800" : "border-border/75 dark:border-white/8",
+      )}
+    >
+      <PayloadGrid inputJson={inputJson} outputJson={outputJson} obsidian={obsidian} />
+      {showRetry && (
+        <div className="flex justify-end">
+          <button
+            type="button"
+            onClick={onRetry}
+            className={cn(
+              "inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-lg border border-solid px-2.5 font-sans text-xs font-medium transition-colors",
+              DRAWER_FOCUS_RING,
+              obsidian
+                ? "border-zinc-700 bg-zinc-900 text-zinc-100 hover:bg-zinc-800"
+                : "border-border bg-card text-foreground hover:bg-accent dark:border-white/10",
+            )}
+          >
+            <RotateCcw aria-hidden="true" className="size-3" />
+            <span>重试工具调用</span>
+          </button>
+        </div>
+      )}
     </div>
-    {status === "error" && onRetry && (
-      <div className="flex justify-end">
-        <button
-          type="button"
-          onClick={onRetry}
-          className={cn(
-            "inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-lg border border-solid px-2.5 font-sans text-xs font-medium transition-colors",
-            DRAWER_FOCUS_RING,
-            obsidian
-              ? "border-zinc-700 bg-zinc-900 text-zinc-100 hover:bg-zinc-800"
-              : "border-border bg-card text-foreground hover:bg-accent dark:border-white/10",
-          )}
-        >
-          <RotateCcw aria-hidden="true" className="size-3" />
-          <span>重试工具调用</span>
-        </button>
-      </div>
-    )}
-  </div>
-);
+  );
+};
 const FOCUS_RING =
   "outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset";
 
@@ -249,7 +268,7 @@ const StatusIcon = ({ status, obsidian }: { status: AiToolCallStatus; obsidian: 
 
 interface MetaProps {
   status: AiToolCallStatus;
-  durationLabel: string;
+  durationLabel?: string;
   tokensLabel?: string;
   obsidian: boolean;
   expanded: boolean;
@@ -260,7 +279,9 @@ const ToolHeaderMeta = ({ status, durationLabel, tokensLabel, obsidian, expanded
   return (
     <div className="flex shrink-0 items-center gap-2">
       <span className="sr-only">{TOOL_STATUS_LABEL[status]}</span>
-      <span className={cn("font-mono text-[11px] tabular-nums", muted)}>{durationLabel}</span>
+      {durationLabel && (
+        <span className={cn("font-mono text-[11px] tabular-nums", muted)}>{durationLabel}</span>
+      )}
       {tokensLabel && (
         <span className={cn("hidden font-mono text-[11px] tabular-nums sm:inline", muted)}>
           {tokensLabel}
@@ -317,8 +338,8 @@ interface HeaderBtnProps {
   provider?: string;
   status: AiToolCallStatus;
   variant: AiToolCallVariant;
-  summary: string;
-  durationLabel: string;
+  summary?: string;
+  durationLabel?: string;
   tokensLabel?: string;
   expanded: boolean;
   onToggle: () => void;
@@ -354,7 +375,7 @@ const ToolHeaderButton = (p: HeaderBtnProps) => {
           expanded={p.expanded}
         />
       </div>
-      {!compact && (
+      {!compact && p.summary && (
         <span
           className={cn(
             "pl-5.5 text-xs leading-relaxed",
@@ -369,13 +390,13 @@ const ToolHeaderButton = (p: HeaderBtnProps) => {
 };
 
 const resolveToolDefaults = (props: AiToolCallProps) => ({
-  provider: props.provider ?? "MCP",
+  provider: props.provider,
   status: props.status ?? "completed",
   variant: props.variant ?? "card",
-  durationLabel: props.durationLabel ?? "142ms",
-  summary: props.summary ?? "已读取组件元数据并完成 Schema 校验",
-  inputJson: props.inputJson ?? '{"component":"sheet","inset":true}',
-  outputJson: props.outputJson ?? '{"status":"ok","tokens":384}',
+  durationLabel: props.durationLabel,
+  summary: props.summary,
+  inputJson: props.inputJson,
+  outputJson: props.outputJson,
 });
 
 export const AiToolCall = (props: AiToolCallProps) => {

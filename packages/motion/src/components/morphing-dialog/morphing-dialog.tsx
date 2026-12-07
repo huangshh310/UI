@@ -180,32 +180,34 @@ const MorphExpandedPanel = ({
   tagTone: MorphingDialogTagTone;
   size: MorphingDialogSize;
 }) => (
-  <Dialog.Popup
-    render={
-      <motion.div
-        layoutId={`morph-card-${layoutKey}`}
-        transition={SPRING}
-        data-slot="morphing-dialog"
-        data-size={size}
-        className={cn(MORPHING_PANEL_CLASS, MORPHING_SIZE_MAP[size], className)}
+  <div className="pointer-events-none fixed inset-0 z-(--ui-z-modal) flex items-center justify-center p-4">
+    <Dialog.Popup
+      render={
+        <motion.div
+          layoutId={`morph-card-${layoutKey}`}
+          transition={SPRING}
+          data-slot="morphing-dialog"
+          data-size={size}
+          className={cn(MORPHING_PANEL_CLASS, MORPHING_SIZE_MAP[size], className)}
+        />
+      }
+    >
+      <MorphHeader
+        layoutKey={layoutKey}
+        title={title}
+        subtitle={subtitle}
+        tag={tag}
+        tagTone={tagTone}
+        icon={icon}
       />
-    }
-  >
-    <MorphHeader
-      layoutKey={layoutKey}
-      title={title}
-      subtitle={subtitle}
-      tag={tag}
-      tagTone={tagTone}
-      icon={icon}
-    />
-    {children && (
-      <div className="mt-4 rounded-xl border border-solid border-border/75 bg-secondary/35 p-3.5 text-sm leading-relaxed text-foreground dark:border-white/8 dark:bg-white/[0.03]">
-        {children}
-      </div>
-    )}
-    {footer && <div className="mt-4 flex items-center justify-end gap-2">{footer}</div>}
-  </Dialog.Popup>
+      {children && (
+        <div className="mt-4 rounded-xl border border-solid border-border/75 bg-secondary/35 p-3.5 text-sm leading-relaxed text-foreground dark:border-white/8 dark:bg-white/[0.03]">
+          {children}
+        </div>
+      )}
+      {footer && <div className="mt-4 flex items-center justify-end gap-2">{footer}</div>}
+    </Dialog.Popup>
+  </div>
 );
 
 export const MorphingDialog = (props: MorphingDialogProps) => {
@@ -231,7 +233,7 @@ export const MorphingDialog = (props: MorphingDialogProps) => {
           triggerClassName={props.triggerClassName}
         />
         <Dialog.Portal>
-          <Dialog.Backdrop className="fixed inset-0 z-50 bg-black/25 backdrop-blur-[6px] transition-opacity duration-(--ui-duration-normal) data-ending-style:opacity-0 data-starting-style:opacity-0 dark:bg-black/65" />
+          <Dialog.Backdrop className="fixed inset-0 z-(--ui-z-overlay) bg-black/25 backdrop-blur-[6px] transition-opacity duration-(--ui-duration-normal) data-ending-style:opacity-0 data-starting-style:opacity-0 dark:bg-black/65" />
           <MorphExpandedPanel
             layoutKey={layoutKey}
             title={props.title}

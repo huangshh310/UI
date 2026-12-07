@@ -8,7 +8,8 @@
  */
 import { cn } from "@matt-ui/utils";
 import { Check } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
+import { handleRadioArrowKey } from "./reasoning-effort-core-spring.js";
 import { ReasoningEffortDial } from "./reasoning-effort-dial.js";
 import { ReasoningEffortOrbit, ReasoningEffortSpectrum } from "./reasoning-effort-expressive.js";
 import { ReasoningEffortPopover, ReasoningSignalBars } from "./reasoning-effort-popover.js";
@@ -77,25 +78,39 @@ const CardsGrid = ({
   current: ReasoningEffortLevel;
   disabled: boolean;
   onSelect: (value: ReasoningEffortLevel) => void;
-}) => (
-  <>
-    {options.map((opt) => {
-      const active = opt.value === current;
-      return (
-        <button
-          key={opt.value}
-          type="button"
-          aria-pressed={active}
-          disabled={disabled}
-          onClick={() => onSelect(opt.value)}
-          className={cn(reasoningEffortItemVariants({ active }), REASONING_EFFORT_FOCUS_RING)}
-        >
-          <CardOptionContent opt={opt} active={active} />
-        </button>
-      );
-    })}
-  </>
-);
+}) => {
+  const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  return (
+    <div
+      role="radiogroup"
+      aria-label="推理深度对比卡片"
+      className="grid w-full grid-cols-2 gap-2.5 sm:grid-cols-4"
+    >
+      {options.map((opt, idx) => {
+        const active = opt.value === current;
+        return (
+          <button
+            key={opt.value}
+            ref={(el) => {
+              refs.current[idx] = el;
+            }}
+            type="button"
+            // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
+            role="radio"
+            aria-checked={active}
+            tabIndex={active ? 0 : -1}
+            disabled={disabled}
+            onClick={() => onSelect(opt.value)}
+            onKeyDown={(e) => handleRadioArrowKey(e, idx, options, disabled, onSelect, refs)}
+            className={cn(reasoningEffortItemVariants({ active }), REASONING_EFFORT_FOCUS_RING)}
+          >
+            <CardOptionContent opt={opt} active={active} />
+          </button>
+        );
+      })}
+    </div>
+  );
+};
 
 const FIELDSET_LAYOUT: Record<ReasoningEffortVariant, string> = {
   stepped: "inline-flex",
@@ -103,7 +118,7 @@ const FIELDSET_LAYOUT: Record<ReasoningEffortVariant, string> = {
   popover: "inline-flex",
   icon: "inline-flex",
   budget: "flex w-full justify-center",
-  cards: "grid w-full grid-cols-2 gap-2.5 sm:grid-cols-4",
+  cards: "flex w-full",
   dial: "flex w-full justify-center",
   spectrum: "flex w-full justify-center",
   orbit: "flex w-full justify-center",

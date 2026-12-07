@@ -69,7 +69,7 @@ export const AgentScreenLoadingView = ({
 export const AgentScreenCursorOverlay = ({ cursor }: { cursor: AgentScreenCursor }) => (
   <div
     aria-hidden="true"
-    className="pointer-events-none absolute z-20 transition-[left,top] duration-500 ease-out"
+    className="pointer-events-none absolute z-20 transition-[left,top] duration-(--ui-duration-slow) ease-out"
     style={{ left: `${cursor.x}%`, top: `${cursor.y}%` }}
   >
     {cursor.clicking && (

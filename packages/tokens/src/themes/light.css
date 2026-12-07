@@ -41,26 +41,26 @@
   --ui-signal: #6547d4;
   --ui-signal-foreground: #ffffff;
 
-  /* 边线与焦点环：半透明细腻描边，焦点环对画布对比度 4.16:1 */
+  /* 边线与焦点环：input 对画布 3.04:1、对 card 3.13:1，焦点环对画布 4.16:1（满足 >= 3:1） */
   --ui-border: rgba(19, 20, 24, 0.065);
-  --ui-input: rgba(19, 20, 24, 0.12);
+  --ui-input: rgba(19, 20, 24, 0.46);
   --ui-ring: #7a5ee4;
 
-  /* 状态色（均满足 >= 4.8:1 前景/表面对比度，destructive 对冷灰画布 6.03:1） */
+  /* 状态色（前景与表面、浅色徽章/提示浮层柔和底色对比度均不低于 4.5:1） */
   --ui-destructive: #b91c1c;
   --ui-destructive-foreground: #ffffff;
-  --ui-success: #16a34a;
-  --ui-success-foreground: #131418;
-  --ui-warning: #d97706;
-  --ui-warning-foreground: #131418;
+  --ui-success: #166534;
+  --ui-success-foreground: #ffffff;
+  --ui-warning: #92400e;
+  --ui-warning-foreground: #ffffff;
   --ui-info: #6547d4;
   --ui-info-foreground: #ffffff;
 
   /* 图表序列色 */
   --ui-chart-1: #7a5ee4;
   --ui-chart-2: #6547d4;
-  --ui-chart-3: #16a34a;
-  --ui-chart-4: #d97706;
+  --ui-chart-3: #166534;
+  --ui-chart-4: #92400e;
   --ui-chart-5: #b91c1c;
 
   /* 侧栏语义色 */

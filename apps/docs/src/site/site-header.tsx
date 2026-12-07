@@ -4,6 +4,7 @@
  */
 import { GithubLogoIcon } from "@phosphor-icons/react/dist/ssr";
 import Link from "next/link";
+import { COMMAND_ITEMS } from "@/command/command-items";
 import { CommandPalette } from "@/command/command-palette";
 import { BrandLogo } from "./brand-logo";
 import { REPOSITORY_URL, SITE_NAME } from "./constants";
@@ -29,7 +30,7 @@ export const SiteHeader = () => (
       <div
         className={`flex h-11 items-center gap-0.5 justify-self-end rounded-full px-1.5 ${PILL_SURFACE}`}
       >
-        <CommandPalette />
+        <CommandPalette items={COMMAND_ITEMS} />
         <a
           href={REPOSITORY_URL}
           aria-label="GitHub 仓库"

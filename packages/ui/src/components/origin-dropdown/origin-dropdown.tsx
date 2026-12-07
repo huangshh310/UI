@@ -163,7 +163,12 @@ export const OriginDropdown = ({
       </Menu.Trigger>
     )}
     <Menu.Portal>
-      <Menu.Positioner side={side} align={align} sideOffset={sideOffset} className="z-50">
+      <Menu.Positioner
+        side={side}
+        align={align}
+        sideOffset={sideOffset}
+        className="z-(--ui-z-popover)"
+      >
         <Menu.Popup
           data-slot="origin-dropdown"
           data-size={size}

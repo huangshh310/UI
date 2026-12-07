@@ -1,7 +1,7 @@
 /**
  * Suggestion 的类型定义：空态场景灵感卡片组、垂直追问列表与回合末流式追问胶囊条。
  */
-import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 export type SuggestionsVariant = "pills" | "cards" | "list";
 export type SuggestionSize = "sm" | "md";
@@ -25,7 +25,7 @@ export interface SuggestionItem {
   icon?: ReactNode;
 }
 
-export interface SuggestionsProps extends Omit<HTMLAttributes<HTMLDivElement>, "onSelect"> {
+export interface SuggestionsProps extends Omit<ComponentProps<"div">, "onSelect"> {
   /** 结构化建议项列表（也可直接传 Suggestion 子元素进行复合拼装） */
   items?: SuggestionItem[];
   /** 视觉形态：pills 紧凑追问胶囊条，cards 空态灵感卡片网格，list 简洁追问列表 */
@@ -44,7 +44,7 @@ export interface SuggestionsProps extends Omit<HTMLAttributes<HTMLDivElement>, "
   showCategoryFilter?: boolean;
 }
 
-export interface SuggestionProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "onSelect"> {
+export interface SuggestionProps extends Omit<ComponentProps<"button">, "onSelect"> {
   /** 该建议对应的提示词文本 */
   suggestion: string;
   /** 点击选中回调 */

@@ -68,9 +68,9 @@ export const avatarStackItemVariants = cva(
 export const avatarStackStatusVariants = cva("absolute z-10 rounded-full", {
   variants: {
     status: {
-      online: "bg-emerald-500",
-      busy: "bg-rose-500",
-      away: "bg-amber-500",
+      online: "bg-success",
+      busy: "bg-destructive",
+      away: "bg-warning",
       offline: "bg-muted-foreground/60",
     },
     size: {

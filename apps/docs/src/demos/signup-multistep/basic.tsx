@@ -1,6 +1,6 @@
 /**
  * 示例：SignupMultistep 的基本用法。
  */
-import { SignupMultistep } from "@matt-ui/ui";
+import { SignupMultistep } from "@matt-ui/ui/catalog";
 
 export const SignupMultistepBasic = () => <SignupMultistep fit />;

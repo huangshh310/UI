@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 import { cn } from "@/lib/utils";
@@ -43,13 +43,13 @@ export const alertVariants = cva(
         appearance: ["soft", "banner"],
         variant: "success",
         class:
-          "border-transparent bg-emerald-500/10 text-foreground [&_[data-slot=alert-icon]]:text-emerald-700 dark:bg-emerald-500/14 dark:[&_[data-slot=alert-icon]]:text-emerald-400",
+          "border-transparent bg-success/10 text-foreground [&_[data-slot=alert-icon]]:text-success dark:bg-success/14",
       },
       {
         appearance: ["soft", "banner"],
         variant: "warning",
         class:
-          "border-transparent bg-amber-500/12 text-foreground [&_[data-slot=alert-icon]]:text-amber-700 dark:bg-amber-500/15 dark:[&_[data-slot=alert-icon]]:text-amber-400",
+          "border-transparent bg-warning/12 text-foreground [&_[data-slot=alert-icon]]:text-warning dark:bg-warning/15",
       },
       {
         appearance: ["soft", "banner"],
@@ -74,13 +74,13 @@ export const alertVariants = cva(
         appearance: "accent",
         variant: "success",
         class:
-          "[&_[data-slot=alert-icon]]:bg-emerald-500/10 dark:[&_[data-slot=alert-icon]]:bg-emerald-400/14 [&_[data-slot=alert-icon]]:text-emerald-700 dark:[&_[data-slot=alert-icon]]:text-emerald-400",
+          "[&_[data-slot=alert-icon]]:bg-success/10 dark:[&_[data-slot=alert-icon]]:bg-success/16 [&_[data-slot=alert-icon]]:text-success",
       },
       {
         appearance: "accent",
         variant: "warning",
         class:
-          "[&_[data-slot=alert-icon]]:bg-amber-500/12 dark:[&_[data-slot=alert-icon]]:bg-amber-400/14 [&_[data-slot=alert-icon]]:text-amber-700 dark:[&_[data-slot=alert-icon]]:text-amber-400",
+          "[&_[data-slot=alert-icon]]:bg-warning/12 dark:[&_[data-slot=alert-icon]]:bg-warning/16 [&_[data-slot=alert-icon]]:text-warning",
       },
       {
         appearance: "accent",
@@ -102,19 +102,17 @@ export const alertVariants = cva(
       {
         appearance: "solid",
         variant: "success",
-        class:
-          "border-emerald-700 bg-emerald-700 text-white dark:border-emerald-800 dark:bg-emerald-800 dark:text-emerald-50",
+        class: "border-success bg-success text-success-foreground",
       },
       {
         appearance: "solid",
         variant: "warning",
-        class: "border-amber-400 bg-amber-400 text-amber-950",
+        class: "border-warning bg-warning text-warning-foreground",
       },
       {
         appearance: "solid",
         variant: "destructive",
-        class:
-          "border-red-700 bg-red-700 text-white dark:border-red-800 dark:bg-red-800 dark:text-red-50",
+        class: "border-destructive bg-destructive text-destructive-foreground",
       },
     ],
     defaultVariants: {
@@ -139,6 +137,10 @@ export interface AlertProps {
   icon?: ReactNode;
   /** 右侧操作按钮槽 */
   action?: ReactNode;
+  /** 受控显隐状态 */
+  open?: boolean;
+  /** 显隐状态变化回调 */
+  onOpenChange?: (open: boolean) => void;
   /** 是否允许关闭（传入 onDismiss 时默认自动开启） */
   dismissible?: boolean;
   /** 关闭回调 */
@@ -202,23 +204,35 @@ const AlertDismissButton = ({ isSolid, onClick }: { isSolid: boolean; onClick: (
   </button>
 );
 
-export const Alert = (props: AlertProps) => {
-  const { variant = "info", appearance = "soft" } = props;
-  const [dismissed, setDismissed] = useState(false);
-  if (dismissed) return null;
+const resolveAlertMeta = (props: AlertProps) => {
+  const variant = props.variant ?? "info";
+  const appearance = props.appearance ?? "soft";
+  return {
+    variant,
+    appearance,
+    isUrgent: variant === "destructive" || variant === "warning",
+    isSolid: appearance === "solid",
+    showDismiss: props.dismissible ?? Boolean(props.onDismiss || props.onOpenChange),
+  };
+};
 
-  const Icon = DEFAULT_ICON[variant];
-  const isUrgent = variant === "destructive" || variant === "warning";
-  const isSolid = appearance === "solid";
-  const showDismiss = props.dismissible ?? Boolean(props.onDismiss);
+export const Alert = (props: AlertProps) => {
+  const meta = resolveAlertMeta(props);
+  const [dismissed, setDismissed] = useState(false);
+  if (props.open !== undefined ? !props.open : dismissed) return null;
+
+  const Icon = DEFAULT_ICON[meta.variant];
 
   return (
     <div
       data-slot="alert"
-      data-variant={variant}
-      data-appearance={appearance}
-      role={isUrgent ? "alert" : undefined}
-      className={cn(alertVariants({ appearance, variant }), props.className)}
+      data-variant={meta.variant}
+      data-appearance={meta.appearance}
+      role={meta.isUrgent ? "alert" : undefined}
+      className={cn(
+        alertVariants({ appearance: meta.appearance, variant: meta.variant }),
+        props.className,
+      )}
     >
       <span
         data-slot="alert-icon"
@@ -227,13 +241,14 @@ export const Alert = (props: AlertProps) => {
       >
         {props.icon ?? <Icon className="size-4" />}
       </span>
-      <AlertBody title={props.title} description={props.description} isSolid={isSolid} />
+      <AlertBody title={props.title} description={props.description} isSolid={meta.isSolid} />
       {props.action && <div className="shrink-0 self-center">{props.action}</div>}
-      {showDismiss && (
+      {meta.showDismiss && (
         <AlertDismissButton
-          isSolid={isSolid}
+          isSolid={meta.isSolid}
           onClick={() => {
-            setDismissed(true);
+            if (props.open === undefined) setDismissed(true);
+            props.onOpenChange?.(false);
             props.onDismiss?.();
           }}
         />

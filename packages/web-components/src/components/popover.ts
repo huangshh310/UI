@@ -1,17 +1,26 @@
 /**
  * matt-popover：SSR-first 跨框架非模态浮层。
- * trigger/popup 可由服务端直接渲染；升级后只接管定位、开关、外部点击与 Escape。
+ * trigger/popup 可由服务端直接渲染；升级后接管 Top Layer 物理定位、开关、外部点击与 Escape。
  */
+import { emitChange, SafeHTMLElement } from "../utils/dom.js";
 import { OverlayController } from "../utils/overlay-controller.js";
-import { PopupPositioner } from "../utils/popup-positioner.js";
+import {
+  closePopupLayer,
+  openPopupLayer,
+  PopupPositioner,
+  positionFixedPopup,
+} from "../utils/popup-positioner.js";
 
 let nextId = 0;
 
-export class MattPopover extends HTMLElement {
+export class MattPopover extends SafeHTMLElement {
   static observedAttributes = ["label", "open"];
   private trigger?: HTMLButtonElement;
   private popup?: HTMLElement;
-  private readonly overlay = new OverlayController(this, () => this.setOpen(false, true));
+  private readonly overlay = new OverlayController(this, (reason) => {
+    this.setOpen(false, true);
+    if (reason === "escape") this.trigger?.focus();
+  });
   private readonly positioner = new PopupPositioner(() => this.positionPopup());
 
   connectedCallback(): void {
@@ -21,6 +30,7 @@ export class MattPopover extends HTMLElement {
   }
 
   disconnectedCallback(): void {
+    if (this.popup) closePopupLayer(this.popup);
     this.overlay.stop();
     this.positioner.stop();
   }
@@ -81,33 +91,28 @@ export class MattPopover extends HTMLElement {
     if (open === this.hasAttribute("open")) return;
     if (open) this.setAttribute("open", "");
     else this.removeAttribute("open");
-    if (emit) {
-      this.dispatchEvent(new CustomEvent("change", { bubbles: true, detail: { open } }));
-    }
+    if (emit) emitChange(this, { open });
   }
 
   private sync(): void {
     if (!this.popup || !this.trigger) return;
     const open = this.hasAttribute("open");
     this.trigger.setAttribute("aria-expanded", open ? "true" : "false");
-    this.popup.hidden = !open;
     this.popup.setAttribute("aria-label", this.getAttribute("label") ?? "浮层");
     if (open) {
+      openPopupLayer(this.popup);
       this.overlay.start();
       this.positioner.start();
       this.positionPopup();
     } else {
+      closePopupLayer(this.popup);
       this.overlay.stop();
       this.positioner.stop();
     }
   }
 
   private positionPopup = (): void => {
-    if (!this.trigger || !this.popup || this.popup.hidden) return;
-    const rect = this.trigger.getBoundingClientRect();
-    const width = this.popup.offsetWidth;
-    const left = Math.max(8, Math.min(rect.left, window.innerWidth - width - 8));
-    this.popup.style.insetInlineStart = `${left}px`;
-    this.popup.style.insetBlockStart = `${rect.bottom + 6}px`;
+    if (!this.trigger || !this.popup) return;
+    positionFixedPopup(this.trigger, this.popup);
   };
 }

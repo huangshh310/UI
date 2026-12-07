@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 /** Menu：由按钮触发的动作菜单，支持键盘漫游、禁用与破坏性动作。 */
@@ -9,7 +9,7 @@ import { cva } from "class-variance-authority";
 import { type ReactElement, type ReactNode } from "react";
 
 export const menuPopupVariants = cva(
-  "z-(--ui-z-popover) min-w-44 rounded-xl border border-solid border-border/80 bg-popover p-1 text-popover-foreground shadow-[0_14px_36px_-12px_rgba(0,0,0,0.18)] outline-none backdrop-blur-xl transition-[opacity,transform] duration-(--ui-duration-fast) data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-starting-style:scale-[0.98] data-starting-style:opacity-0 motion-reduce:transition-none dark:border-white/10 dark:shadow-[0_20px_44px_-14px_rgba(0,0,0,0.72)]",
+  "min-w-44 rounded-xl border border-solid border-border/80 bg-popover p-1 text-popover-foreground shadow-[0_14px_36px_-12px_rgba(0,0,0,0.18)] outline-none backdrop-blur-xl transition-[opacity,transform] duration-(--ui-duration-fast) data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-starting-style:scale-[0.98] data-starting-style:opacity-0 motion-reduce:transition-none dark:border-white/10 dark:shadow-[0_20px_44px_-14px_rgba(0,0,0,0.72)]",
 );
 
 export const menuTriggerVariants = cva(
@@ -94,7 +94,12 @@ export const Menu = ({
     >
       <BaseMenu.Trigger render={triggerElement} />
       <BaseMenu.Portal>
-        <BaseMenu.Positioner side={side} align={align} sideOffset={6} className="z-50">
+        <BaseMenu.Positioner
+          side={side}
+          align={align}
+          sideOffset={6}
+          className="z-(--ui-z-popover)"
+        >
           <BaseMenu.Popup data-slot="menu" className={cn(menuPopupVariants(), className)}>
             <MenuActionItems items={items} />
           </BaseMenu.Popup>

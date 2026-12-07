@@ -51,32 +51,50 @@ const createBlankThread = (count: number): AiThread => ({
 
 const useWorkspaceState = (props: AiWorkspaceBlockProps) => {
   const initial = props.initialThreads ?? AI_WORKSPACE_DEFAULT_THREADS;
-  const [threads, setThreads] = useState(initial);
-  const [activeId, setActiveId] = useState(initial[0]?.id ?? "t1");
-  const [model, setModel] = useState(props.defaultModel ?? "matt-pro");
+  const [innerThreads, setInnerThreads] = useState(initial);
+  const [innerActiveId, setInnerActiveId] = useState(initial[0]?.id ?? "t1");
+  const [innerModel, setInnerModel] = useState(props.defaultModel ?? "matt-pro");
   const [draft, setDraft] = useState("");
+  const threads = props.threads ?? innerThreads;
+  const activeId = props.activeThreadId ?? innerActiveId;
+  const model = props.model ?? innerModel;
   const activeThread = threads.find((t) => t.id === activeId) ?? threads[0];
+
+  const selectThread = (id: string) => {
+    if (props.activeThreadId === undefined) setInnerActiveId(id);
+    props.onActiveThreadChange?.(id);
+  };
+
+  const selectModel = (next: string) => {
+    if (props.model === undefined) setInnerModel(next);
+    props.onModelChange?.(next);
+  };
 
   const handleSubmit = (text: string) => {
     const trimmed = text.trim();
     if (!trimmed || !activeThread) return;
-    setThreads((prev) => appendReply(prev, activeThread.id, trimmed, model));
+    if (props.threads === undefined) {
+      setInnerThreads((prev) => appendReply(prev, activeThread.id, trimmed, model));
+    }
     setDraft("");
     props.onSend?.(trimmed, model);
   };
 
   const handleNewThread = () => {
-    const created = createBlankThread(threads.length);
-    setThreads((prev) => [created, ...prev]);
-    setActiveId(created.id);
+    if (props.threads === undefined) {
+      const created = createBlankThread(threads.length);
+      setInnerThreads((prev) => [created, ...prev]);
+      selectThread(created.id);
+    }
+    props.onNewThread?.();
   };
 
   return {
     threads,
     activeThread,
-    setActiveId,
+    setActiveId: selectThread,
     model,
-    setModel,
+    setModel: selectModel,
     draft,
     setDraft,
     handleSubmit,

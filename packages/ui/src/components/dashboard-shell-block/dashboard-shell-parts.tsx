@@ -10,43 +10,70 @@ import { Breadcrumb } from "../breadcrumb/index.js";
 import { Button } from "../button/index.js";
 import { Card, CardContent } from "../card/index.js";
 import { CommandMenu } from "../command-menu/index.js";
-import type { DashboardKpiItem, DashboardShellVariant } from "./dashboard-shell-block.types.js";
+import type {
+  DashboardKpiItem,
+  DashboardNavItem,
+  DashboardShellVariant,
+} from "./dashboard-shell-block.types.js";
 import {
   DASHBOARD_STATUS_FILTERS,
   shellSidebarVariants,
 } from "./dashboard-shell-block.variants.js";
 
-export const DASHBOARD_NAV_ITEMS = [
-  { id: "overview", label: "运行概览", count: "24", Icon: Activity },
-  { id: "clusters", label: "边缘节点", count: "3", Icon: Server },
-  { id: "registry", label: "组件清单", count: "89", Icon: Layers },
-] as const;
+export const DASHBOARD_NAV_ITEMS: DashboardNavItem[] = [
+  {
+    id: "overview",
+    label: "运行概览",
+    count: "24",
+    icon: <Activity aria-hidden="true" className="size-3.5 shrink-0" />,
+  },
+  {
+    id: "clusters",
+    label: "边缘节点",
+    count: "3",
+    icon: <Server aria-hidden="true" className="size-3.5 shrink-0" />,
+  },
+  {
+    id: "registry",
+    label: "组件清单",
+    count: "89",
+    icon: <Layers aria-hidden="true" className="size-3.5 shrink-0" />,
+  },
+];
 
 export interface SidebarProps {
+  uid: string;
   workspaceName: string;
   workspaceTier: string;
   variant: DashboardShellVariant;
   collapsed: boolean;
+  navItems: DashboardNavItem[];
   activeNav: string;
   onSelectNav: (id: string) => void;
 }
 
 const SidebarNavList = ({
+  uid,
   collapsed,
+  navItems,
   activeNav,
   onSelectNav,
 }: {
+  uid: string;
   collapsed: boolean;
+  navItems: DashboardNavItem[];
   activeNav: string;
   onSelectNav: (id: string) => void;
 }) => (
-  <div className="flex flex-row flex-wrap gap-1 @2xl:flex-col">
-    {DASHBOARD_NAV_ITEMS.map(({ id, label, count, Icon }) => {
+  <nav aria-label={`控制台导航 ${uid}`} className="flex flex-row flex-wrap gap-1 @2xl:flex-col">
+    {navItems.map(({ id, label, count, icon }) => {
       const active = activeNav === id;
       return (
         <button
           key={id}
           type="button"
+          aria-label={collapsed ? label : undefined}
+          title={collapsed ? label : undefined}
           aria-current={active ? "page" : undefined}
           onClick={() => onSelectNav(id)}
           className={cn(
@@ -56,33 +83,37 @@ const SidebarNavList = ({
               : "border-transparent bg-transparent text-muted-foreground hover:bg-accent/70 hover:text-foreground",
           )}
         >
-          <Icon aria-hidden="true" className="size-3.5 shrink-0" />
+          {icon ?? <Activity aria-hidden="true" className="size-3.5 shrink-0" />}
           {!collapsed && (
             <>
               <span className="flex-1 truncate text-left">{label}</span>
-              <span className="font-mono text-[10px] text-muted-foreground tabular-nums">
-                {count}
-              </span>
+              {count !== undefined && (
+                <span className="font-mono text-[10px] text-muted-foreground tabular-nums">
+                  {count}
+                </span>
+              )}
             </>
           )}
         </button>
       );
     })}
-  </div>
+  </nav>
 );
 
 export const ShellSidebar = ({
+  uid,
   workspaceName,
   workspaceTier,
   variant,
   collapsed,
+  navItems,
   activeNav,
   onSelectNav,
 }: SidebarProps) => (
   <div data-slot="dashboard-sidebar" className={shellSidebarVariants({ variant, collapsed })}>
     <div className="flex items-center gap-2.5 px-1.5 py-1">
       <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg border border-solid border-border/80 bg-card shadow-xs dark:border-white/10 dark:bg-white/[0.06]">
-        <span aria-hidden="true" className="size-2 rounded-full bg-emerald-500" />
+        <span aria-hidden="true" className="size-2 rounded-full bg-success" />
       </span>
       {!collapsed && (
         <div className="min-w-0">
@@ -101,7 +132,7 @@ export const ShellSidebar = ({
         groups={[
           {
             heading: "控制台",
-            items: DASHBOARD_NAV_ITEMS.map(({ id, label }) => ({
+            items: navItems.map(({ id, label }) => ({
               id,
               label,
               onSelect: () => onSelectNav(id),
@@ -110,7 +141,13 @@ export const ShellSidebar = ({
         ]}
       />
     )}
-    <SidebarNavList collapsed={collapsed} activeNav={activeNav} onSelectNav={onSelectNav} />
+    <SidebarNavList
+      uid={uid}
+      collapsed={collapsed}
+      navItems={navItems}
+      activeNav={activeNav}
+      onSelectNav={onSelectNav}
+    />
   </div>
 );
 

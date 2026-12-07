@@ -7,9 +7,10 @@ import { Dialog } from "@base-ui/react/dialog";
 import { MagnifyingGlassIcon } from "@phosphor-icons/react/dist/ssr";
 import { useRouter } from "next/navigation";
 import { CommandSearch } from "./command-search";
+import type { CommandItem } from "./command-types";
 import { useCommandPalette } from "./use-command-palette";
 
-export const CommandPalette = () => {
+export const CommandPalette = ({ items }: { items: CommandItem[] }) => {
   const router = useRouter();
   const { open, setOpen } = useCommandPalette();
 
@@ -30,7 +31,7 @@ export const CommandPalette = () => {
         <Dialog.Backdrop className="fixed inset-0 z-(--ui-z-overlay) bg-background/75 backdrop-blur-sm" />
         <Dialog.Popup className="fixed top-[16vh] left-1/2 z-(--ui-z-modal) w-[min(36rem,calc(100vw-2rem))] -translate-x-1/2 overflow-hidden rounded-3xl bg-popover p-2.5 text-popover-foreground shadow-xl outline-none">
           <Dialog.Title className="sr-only">搜索</Dialog.Title>
-          <CommandSearch onSelect={select} />
+          <CommandSearch items={items} onSelect={select} />
         </Dialog.Popup>
       </Dialog.Portal>
     </Dialog.Root>

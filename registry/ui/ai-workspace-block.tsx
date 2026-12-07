@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 /**
@@ -79,14 +79,26 @@ export interface AiThread {
 }
 
 export interface AiWorkspaceBlockProps {
-  /** 初始会话列表 */
+  /** 受控会话列表（传入时由外部管理消息与线程，不插入演示假回复） */
+  threads?: AiThread[];
+  /** 初始会话列表（非受控模式） */
   initialThreads?: AiThread[];
+  /** 受控当前激活线程 ID */
+  activeThreadId?: string;
+  /** 切换激活线程回调 */
+  onActiveThreadChange?: (threadId: string) => void;
+  /** 新建会话回调 */
+  onNewThread?: () => void;
   /** 助手名称 */
   title?: string;
   /** 布局变体：分栏侧边栏或紧凑顶部会话条 */
   variant?: AiWorkspaceVariant;
+  /** 受控模型标识 */
+  model?: string;
   /** 默认选中的模型标识 */
   defaultModel?: string;
+  /** 模型变更回调 */
+  onModelChange?: (model: string) => void;
   /** 是否显示消息时间戳 */
   showTimestamps?: boolean;
   /** 发送消息回调 */
@@ -332,32 +344,50 @@ const createBlankThread = (count: number): AiThread => ({
 
 const useWorkspaceState = (props: AiWorkspaceBlockProps) => {
   const initial = props.initialThreads ?? AI_WORKSPACE_DEFAULT_THREADS;
-  const [threads, setThreads] = useState(initial);
-  const [activeId, setActiveId] = useState(initial[0]?.id ?? "t1");
-  const [model, setModel] = useState(props.defaultModel ?? "matt-pro");
+  const [innerThreads, setInnerThreads] = useState(initial);
+  const [innerActiveId, setInnerActiveId] = useState(initial[0]?.id ?? "t1");
+  const [innerModel, setInnerModel] = useState(props.defaultModel ?? "matt-pro");
   const [draft, setDraft] = useState("");
+  const threads = props.threads ?? innerThreads;
+  const activeId = props.activeThreadId ?? innerActiveId;
+  const model = props.model ?? innerModel;
   const activeThread = threads.find((t) => t.id === activeId) ?? threads[0];
+
+  const selectThread = (id: string) => {
+    if (props.activeThreadId === undefined) setInnerActiveId(id);
+    props.onActiveThreadChange?.(id);
+  };
+
+  const selectModel = (next: string) => {
+    if (props.model === undefined) setInnerModel(next);
+    props.onModelChange?.(next);
+  };
 
   const handleSubmit = (text: string) => {
     const trimmed = text.trim();
     if (!trimmed || !activeThread) return;
-    setThreads((prev) => appendReply(prev, activeThread.id, trimmed, model));
+    if (props.threads === undefined) {
+      setInnerThreads((prev) => appendReply(prev, activeThread.id, trimmed, model));
+    }
     setDraft("");
     props.onSend?.(trimmed, model);
   };
 
   const handleNewThread = () => {
-    const created = createBlankThread(threads.length);
-    setThreads((prev) => [created, ...prev]);
-    setActiveId(created.id);
+    if (props.threads === undefined) {
+      const created = createBlankThread(threads.length);
+      setInnerThreads((prev) => [created, ...prev]);
+      selectThread(created.id);
+    }
+    props.onNewThread?.();
   };
 
   return {
     threads,
     activeThread,
-    setActiveId,
+    setActiveId: selectThread,
     model,
-    setModel,
+    setModel: selectModel,
     draft,
     setDraft,
     handleSubmit,

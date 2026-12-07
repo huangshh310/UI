@@ -62,6 +62,10 @@ export interface DatePickerProps {
   isDateDisabled?: (date: Date) => boolean;
   /** 有值时是否显示一键清空按钮 */
   clearable?: boolean;
+  /** 表单提交字段名；提供后渲染隐藏输入同步 ISO 日期值 */
+  name?: string;
+  required?: boolean;
+  readOnly?: boolean;
   disabled?: boolean;
   className?: string;
   "aria-label"?: string;

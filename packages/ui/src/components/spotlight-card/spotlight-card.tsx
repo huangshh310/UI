@@ -5,7 +5,7 @@
  * 通过局部 CSS 变量 --spot-x / --spot-y 驱动高光跟随，并保持 children 直接挂载于根节点。
  */
 import { cn } from "@matt-ui/utils";
-import type { CSSProperties, PointerEvent } from "react";
+import { useEffect, useRef, type CSSProperties, type PointerEvent } from "react";
 import type {
   SpotlightCardProps,
   SpotlightCardVariant,
@@ -17,13 +17,8 @@ import {
   spotlightCardVariants,
 } from "./spotlight-card.variants.js";
 
-const SPOTLIGHT_CARD_DEFAULTS = {
-  variant: "default" as SpotlightCardVariant,
-  tone: "neutral" as SpotlightTone,
-  padding: "md" as const,
-  glowBorder: true,
-  spotlightSize: 260,
-};
+const prefersReducedMotion = () =>
+  typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const SpotlightOverlays = ({
   tone,
@@ -47,7 +42,7 @@ const SpotlightOverlays = ({
         style={{
           background: `radial-gradient(${spotlightSize}px circle at var(--spot-x) var(--spot-y), ${colors.surface}, transparent 72%)`,
         }}
-        className="pointer-events-none absolute inset-0 z-0 opacity-0 transition-opacity duration-(--ui-duration-normal) group-hover:opacity-100 motion-reduce:hidden"
+        className="pointer-events-none absolute inset-0 -z-10 opacity-0 transition-opacity duration-(--ui-duration-normal) group-hover:opacity-100 motion-reduce:hidden"
       />
       {glowBorder && (
         <div
@@ -57,33 +52,64 @@ const SpotlightOverlays = ({
             ...SPOTLIGHT_BORDER_MASK_STYLE,
             background: `radial-gradient(${borderSize}px circle at var(--spot-x) var(--spot-y), ${colors.border}, transparent 70%)`,
           }}
-          className="pointer-events-none absolute inset-0 z-0 rounded-[inherit] p-px opacity-0 transition-opacity duration-(--ui-duration-normal) group-hover:opacity-100 motion-reduce:hidden"
+          className="pointer-events-none absolute inset-0 -z-10 rounded-[inherit] p-px opacity-0 transition-opacity duration-(--ui-duration-normal) group-hover:opacity-100 motion-reduce:hidden"
         />
       )}
     </>
   );
 };
 
-export const SpotlightCard = (inputProps: SpotlightCardProps) => {
-  const {
-    variant,
-    tone,
-    padding,
-    glowBorder,
-    spotlightSize,
-    children,
-    className,
-    onPointerMove,
-    style,
-    ...props
-  } = { ...SPOTLIGHT_CARD_DEFAULTS, ...inputProps };
+const applySpotCoords = (target: HTMLDivElement, clientX: number, clientY: number) => {
+  const rect = target.getBoundingClientRect();
+  target.style.setProperty("--spot-x", `${Math.round(clientX - rect.left)}px`);
+  target.style.setProperty("--spot-y", `${Math.round(clientY - rect.top)}px`);
+};
 
-  const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
-    const rect = event.currentTarget.getBoundingClientRect();
-    event.currentTarget.style.setProperty("--spot-x", `${Math.round(event.clientX - rect.left)}px`);
-    event.currentTarget.style.setProperty("--spot-y", `${Math.round(event.clientY - rect.top)}px`);
+const useSpotlightPointer = (onPointerMove?: SpotlightCardProps["onPointerMove"]) => {
+  const rafRef = useRef<number | null>(null);
+  const pendingRef = useRef<{ target: HTMLDivElement; clientX: number; clientY: number } | null>(
+    null,
+  );
+  useEffect(
+    () => () => {
+      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+      pendingRef.current = null;
+    },
+    [],
+  );
+
+  return (event: PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType !== "touch" && !prefersReducedMotion()) {
+      const next = { target: event.currentTarget, clientX: event.clientX, clientY: event.clientY };
+      if (rafRef.current === null) {
+        applySpotCoords(next.target, next.clientX, next.clientY);
+        rafRef.current = requestAnimationFrame(() => {
+          rafRef.current = null;
+          const queued = pendingRef.current;
+          pendingRef.current = null;
+          if (queued) applySpotCoords(queued.target, queued.clientX, queued.clientY);
+        });
+      } else {
+        pendingRef.current = next;
+      }
+    }
     onPointerMove?.(event);
   };
+};
+
+export const SpotlightCard = ({
+  variant = "default",
+  tone = "neutral",
+  padding = "md",
+  glowBorder = true,
+  spotlightSize = 260,
+  children,
+  className,
+  onPointerMove,
+  style,
+  ...props
+}: SpotlightCardProps) => {
+  const handlePointerMove = useSpotlightPointer(onPointerMove);
 
   return (
     <div

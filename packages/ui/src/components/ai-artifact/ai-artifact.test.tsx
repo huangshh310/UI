@@ -10,7 +10,7 @@ describe("AiArtifact", () => {
     const user = userEvent.setup();
     const onCopy = vi.fn<(code: string) => void>();
 
-    render(
+    const { container } = render(
       <AiArtifact
         title="定价卡片产物"
         code="export const Price = () => <div>¥199</div>;"
@@ -22,7 +22,10 @@ describe("AiArtifact", () => {
     expect(screen.getByText("实时渲染的定价预览")).toBeTruthy();
 
     await user.click(screen.getByRole("button", { name: "源码" }));
-    expect(screen.getByText(/export const Price/)).toBeTruthy();
+    expect(container.querySelector("code")?.textContent).toContain("export const Price");
+    expect(container.querySelector("code")?.textContent?.match(/export const Price/g)).toHaveLength(
+      1,
+    );
 
     await user.click(screen.getByRole("button", { name: "复制源码" }));
     expect(onCopy).toHaveBeenCalledWith("export const Price = () => <div>¥199</div>;");
@@ -52,7 +55,10 @@ describe("AiArtifact", () => {
 
     expect(container.querySelector('[data-variant="split"]')).toBeTruthy();
     expect(screen.getByText("预览内容")).toBeTruthy();
-    expect(screen.getByText(/export const ReleaseCard/)).toBeTruthy();
+    expect(container.querySelector("code")?.textContent).toContain("export const ReleaseCard");
+    expect(
+      container.querySelector("code")?.textContent?.match(/export const ReleaseCard/g),
+    ).toHaveLength(1);
 
     const v2Btn = screen.getByRole("button", { name: "v2" });
     await user.click(v2Btn);

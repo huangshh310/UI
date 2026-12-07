@@ -109,11 +109,37 @@ const PeekCardBody = (p: PeekCardBodyProps) => (
   </div>
 );
 
+const resolvePeekTrigger = (
+  trigger: PeekCardProps["trigger"],
+  href: string | undefined,
+  label: string,
+) => {
+  if (trigger) return trigger;
+  if (href) {
+    return (
+      <a href={href} className={TRIGGER_LINK_CLASS}>
+        {label}
+      </a>
+    );
+  }
+  return (
+    <button
+      type="button"
+      className={cn(
+        "cursor-pointer appearance-none border-0 bg-transparent p-0 font-sans",
+        TRIGGER_LINK_CLASS,
+      )}
+    >
+      {label}
+    </button>
+  );
+};
+
 export const PeekCard = (props: PeekCardProps) => {
   const {
     trigger,
     triggerLabel = "查看预览",
-    href = "#peek-card",
+    href,
     statusTone = "signal",
     size = "md",
     side = "top",
@@ -123,15 +149,9 @@ export const PeekCard = (props: PeekCardProps) => {
     onOpenChange,
   } = props;
 
-  const triggerElement = trigger ?? (
-    <a href={href} className={TRIGGER_LINK_CLASS}>
-      {triggerLabel}
-    </a>
-  );
-
   return (
     <PreviewCard
-      trigger={triggerElement}
+      trigger={resolvePeekTrigger(trigger, href, triggerLabel)}
       open={open}
       onOpenChange={onOpenChange}
       side={side}

@@ -12,17 +12,20 @@ import {
 } from "./ai-image-reveal-draw.js";
 import type { AiImageRevealPhase } from "./ai-image-reveal.types.js";
 
+const useIsoLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
+
 export interface RevealEngineState {
   mode: "idle" | "gather" | "hold";
   gatherStart: number;
   refined: boolean;
   latentImg: HTMLCanvasElement | null;
   kick: () => void;
+  halt?: () => void;
 }
 
 export const useRevealBoxSize = (ref: React.RefObject<HTMLDivElement | null>) => {
   const [size, setSize] = useState({ w: 0, h: 0 });
-  useLayoutEffect(() => {
+  useIsoLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
     const sync = () => {
@@ -107,10 +110,12 @@ export const runCanvasLoop = (
     raf = window.requestAnimationFrame(frame);
   };
   eng.kick = start;
+  eng.halt = stop;
   start();
   return () => {
     stop();
     eng.kick = () => {};
+    eng.halt = undefined;
   };
 };
 
@@ -139,7 +144,7 @@ export const useImageLoaderEffect = (
     eng.refined = false;
     eng.latentImg = null;
     eng.kick();
-    if (runId < 0 || !src || waiting || !w) return;
+    if (runId < 0 || !src || waiting || (!reduce && !w)) return;
 
     let alive = true;
     const img = new Image();
@@ -147,6 +152,8 @@ export const useImageLoaderEffect = (
     img.decoding = "async";
     const handleError = () => {
       if (!alive) return;
+      eng.mode = "hold";
+      eng.halt?.();
       onPhase("error", null);
       onError();
     };

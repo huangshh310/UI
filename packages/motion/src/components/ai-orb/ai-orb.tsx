@@ -27,7 +27,37 @@ const OrbCore = ({
   return <AuroraOrb state={state} size={size} tone={tone} reduced={reduced} />;
 };
 
-const OrbPillButton = ({
+const PILL_SHELL_CLASS =
+  "inline-flex items-center gap-2.5 rounded-full border border-solid border-border/90 bg-card/95 py-1.5 pr-3.5 pl-1.5 font-sans text-xs font-medium text-foreground shadow-[0_2px_8px_-4px_rgba(15,23,42,0.16)] backdrop-blur-sm dark:border-white/12 dark:bg-neutral-900/90";
+
+const OrbPillContent = ({
+  state,
+  displayLabel,
+  badge,
+  core,
+}: {
+  state: AiOrbState;
+  displayLabel: string;
+  badge?: string;
+  core: ReactNode;
+}) => (
+  <>
+    {core}
+    <span className="tracking-tight">{displayLabel}</span>
+    {badge ? (
+      <span className="rounded-full border border-solid border-border/70 bg-muted/75 px-2 py-0.5 font-mono text-[10px] font-medium tracking-tight text-muted-foreground dark:border-white/10 dark:bg-white/[0.06]">
+        {badge}
+      </span>
+    ) : (
+      <span
+        aria-hidden="true"
+        className={cn("size-1.5 rounded-full", ORB_STATUS_DOT_CLASS[state])}
+      />
+    )}
+  </>
+);
+
+const OrbPillShell = ({
   state,
   variant,
   displayLabel,
@@ -43,33 +73,38 @@ const OrbPillButton = ({
   onClick?: () => void;
   className?: string;
   core: ReactNode;
-}) => (
-  <button
-    type="button"
-    data-slot="ai-orb"
-    data-state={state}
-    data-variant={variant}
-    onClick={onClick}
-    className={cn(
-      "inline-flex cursor-pointer items-center gap-2.5 rounded-full border border-solid border-border/90 bg-card/95 py-1.5 pr-3.5 pl-1.5 font-sans text-xs font-medium text-foreground shadow-[0_2px_8px_-4px_rgba(15,23,42,0.16)] backdrop-blur-sm transition-all hover:border-foreground/20 hover:bg-card active:scale-[0.985] dark:border-white/12 dark:bg-neutral-900/90 dark:hover:border-white/22",
-      ORB_FOCUS_RING,
-      className,
-    )}
-  >
-    {core}
-    <span className="tracking-tight">{displayLabel}</span>
-    {badge ? (
-      <span className="rounded-full border border-solid border-border/70 bg-muted/75 px-2 py-0.5 font-mono text-[10px] font-medium tracking-tight text-muted-foreground dark:border-white/10 dark:bg-white/[0.06]">
-        {badge}
-      </span>
-    ) : (
-      <span
-        aria-hidden="true"
-        className={cn("size-1.5 rounded-full", ORB_STATUS_DOT_CLASS[state])}
-      />
-    )}
-  </button>
-);
+}) => {
+  if (onClick) {
+    return (
+      <button
+        type="button"
+        data-slot="ai-orb"
+        data-state={state}
+        data-variant={variant}
+        onClick={onClick}
+        className={cn(
+          PILL_SHELL_CLASS,
+          "cursor-pointer transition-all hover:border-foreground/20 hover:bg-card active:scale-[0.985] dark:hover:border-white/22",
+          ORB_FOCUS_RING,
+          className,
+        )}
+      >
+        <OrbPillContent state={state} displayLabel={displayLabel} badge={badge} core={core} />
+      </button>
+    );
+  }
+  return (
+    <output
+      aria-label={displayLabel}
+      data-slot="ai-orb"
+      data-state={state}
+      data-variant={variant}
+      className={cn(PILL_SHELL_CLASS, className)}
+    >
+      <OrbPillContent state={state} displayLabel={displayLabel} badge={badge} core={core} />
+    </output>
+  );
+};
 
 const resolveOrbDefaults = (props: AiOrbProps) => ({
   state: props.state ?? "thinking",
@@ -87,7 +122,7 @@ export const AiOrb = (props: AiOrbProps) => {
     <OrbCore
       variant={cfg.variant}
       state={cfg.state}
-      size={cfg.pill ? "sm" : cfg.size}
+      size={cfg.pill || props.onClick ? "sm" : cfg.size}
       tone={cfg.tone}
       reduced={reduced}
     />
@@ -95,7 +130,7 @@ export const AiOrb = (props: AiOrbProps) => {
 
   if (cfg.pill || props.onClick) {
     return (
-      <OrbPillButton
+      <OrbPillShell
         state={cfg.state}
         variant={cfg.variant}
         displayLabel={displayLabel}

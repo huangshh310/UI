@@ -1,7 +1,7 @@
 /**
  * Conversation 的类型定义：流式对话滚动视口、智能贴底锚定、固定头尾插槽、空状态与回到底部悬浮触发器。
  */
-import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 export type ConversationVariant = "minimal" | "surface" | "glass";
 export type ConversationContentSize = "sm" | "md" | "lg";
@@ -17,7 +17,7 @@ export interface ConversationContextValue {
   scrollToBottom: (behavior?: ScrollBehavior) => void;
 }
 
-export interface ConversationProps extends HTMLAttributes<HTMLDivElement> {
+export interface ConversationProps extends ComponentProps<"div"> {
   /** 外观风格：minimal 无框容器、surface 抬升卡片画布、glass 毛玻璃容器，默认 minimal */
   variant?: ConversationVariant;
   /** 是否在视口存在溢出时按方向智能叠加边缘渐变遮罩，默认 false */
@@ -36,12 +36,12 @@ export interface ConversationProps extends HTMLAttributes<HTMLDivElement> {
   onAtBottomChange?: (atBottom: boolean) => void;
 }
 
-export interface ConversationContentProps extends HTMLAttributes<HTMLDivElement> {
+export interface ConversationContentProps extends ComponentProps<"div"> {
   /** 内容区阅读宽度与排版间距密度，默认 md */
   size?: ConversationContentSize;
 }
 
-export interface ConversationEmptyStateProps extends Omit<HTMLAttributes<HTMLDivElement>, "title"> {
+export interface ConversationEmptyStateProps extends Omit<ComponentProps<"div">, "title"> {
   /** 可选视觉标志（仅在传入时渲染，留空以保持极简排版焦点） */
   icon?: ReactNode;
   /** 可选顶部细小眉标（如当前模型或工作区分支） */
@@ -56,7 +56,7 @@ export interface ConversationEmptyStateProps extends Omit<HTMLAttributes<HTMLDiv
   align?: ConversationEmptyStateAlign;
 }
 
-export interface ConversationScrollButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+export interface ConversationScrollButtonProps extends ComponentProps<"button"> {
   /** 按钮外观：pill 胶囊文案按钮、icon 极简圆形悬浮按钮，默认 pill */
   variant?: ConversationScrollButtonVariant;
   /** 按钮文案，默认「回到底部」 */

@@ -54,4 +54,6 @@ export interface DrawCheckboxProps {
   onCheckedChange?: (checked: boolean) => void;
   className?: string;
   "aria-label"?: string;
+  "aria-labelledby"?: string;
+  "aria-describedby"?: string;
 }

@@ -67,7 +67,7 @@ function HeaderRightControls(p: {
   );
 }
 
-function SubagentsHeader(p: {
+interface SubagentsHeaderProps {
   running: number;
   done: number;
   total: number;
@@ -77,7 +77,9 @@ function SubagentsHeader(p: {
   cardMode: boolean;
   onToggleOpen: () => void;
   onStopAll: () => void;
-}) {
+}
+
+function SubagentsHeader(p: SubagentsHeaderProps) {
   const pct = p.total > 0 ? Math.round(((p.done + p.running * 0.35) / p.total) * 100) : 0;
   return (
     <div
@@ -93,6 +95,7 @@ function SubagentsHeader(p: {
             variant="minimal"
             state={p.running > 0 ? "working" : "breathing"}
             speed={p.running > 0 ? 1.15 : 0.35}
+            paused={p.running === 0}
           />
         </span>
         <span className="font-medium text-foreground">

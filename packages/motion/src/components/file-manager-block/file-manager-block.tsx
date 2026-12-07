@@ -49,24 +49,32 @@ const useFileManagerState = (props: FileManagerBlockProps) => {
   const [showUpload, setShowUpload] = useState(false);
 
   const visibleFiles = activeFolder ? files.filter((f) => f.folder === activeFolder) : files;
+  const visibleIdSet = new Set(visibleFiles.map((f) => f.id));
+  const visibleSelectedIds = selectedIds.filter((id) => visibleIdSet.has(id));
+  const selectFolder = (next: string | null) => {
+    setActiveFolder(next);
+    const nextVisible = next ? files.filter((f) => f.folder === next) : files;
+    const allowed = new Set(nextVisible.map((f) => f.id));
+    setSelectedIds((prev) => prev.filter((id) => allowed.has(id)));
+  };
   const toggle = (id: string) =>
     setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
   const handleDelete = () => {
-    const removed = [...selectedIds];
+    const removed = [...visibleSelectedIds];
     setFiles((prev) => prev.filter((f) => !removed.includes(f.id)));
-    setSelectedIds([]);
+    setSelectedIds((prev) => prev.filter((id) => !removed.includes(id)));
     props.onDeleteFiles?.(removed);
   };
 
   return {
     files,
     visibleFiles,
-    selectedIds,
+    selectedIds: visibleSelectedIds,
     activeFolder,
     showUpload,
     setFiles,
     setSelectedIds,
-    setActiveFolder,
+    setActiveFolder: selectFolder,
     setShowUpload,
     toggle,
     handleDelete,

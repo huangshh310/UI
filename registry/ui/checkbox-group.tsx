@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 /**
@@ -47,6 +47,8 @@ export interface CheckboxGroupProps {
   /** 是否显示父级全选控制 */
   showParent?: boolean;
   parentLabel?: string;
+  /** 表单字段名，透传至各子复选框供 FormData 提交 */
+  name?: string;
   disabled?: boolean;
   orientation?: CheckboxGroupOrientation;
   size?: CheckboxSize;
@@ -67,14 +69,31 @@ const ParentCheckbox = ({ label, size, shape, tone }: SharedControlProps & { lab
 
 const CheckboxGroupOptionItem = ({
   option,
+  name,
   groupDisabled,
   size,
   shape,
   tone,
-}: SharedControlProps & { option: CheckboxGroupOption; groupDisabled?: boolean }) => (
+}: SharedControlProps & {
+  option: CheckboxGroupOption;
+  name?: string;
+  groupDisabled?: boolean;
+}) => (
   <Checkbox
+    name={name}
     value={option.value}
-    label={option.label}
+    label={
+      option.icon ? (
+        <span className="inline-flex items-center gap-1.5">
+          <span aria-hidden="true" className="inline-flex shrink-0 text-muted-foreground">
+            {option.icon}
+          </span>
+          <span>{option.label}</span>
+        </span>
+      ) : (
+        option.label
+      )
+    }
     description={option.description}
     disabled={groupDisabled || option.disabled}
     size={size}
@@ -89,6 +108,7 @@ export const CheckboxGroup = ({
   onValueChange,
   showParent = false,
   parentLabel = "全部",
+  name,
   disabled,
   orientation = "vertical",
   size = "md",
@@ -101,7 +121,7 @@ export const CheckboxGroup = ({
   <BaseCheckboxGroup
     value={value}
     defaultValue={defaultValue}
-    allValues={showParent ? options.map((option) => option.value) : undefined}
+    allValues={showParent ? options.filter((o) => !o.disabled).map((o) => o.value) : undefined}
     disabled={disabled}
     aria-label={ariaLabel}
     aria-labelledby={ariaLabelledBy}
@@ -114,6 +134,7 @@ export const CheckboxGroup = ({
       <CheckboxGroupOptionItem
         key={option.value}
         option={option}
+        name={name}
         groupDisabled={disabled}
         size={size}
         shape={shape}

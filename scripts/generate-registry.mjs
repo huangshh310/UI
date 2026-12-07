@@ -38,7 +38,10 @@ const npmDependencies = (modules) => [
       .filter((name) => !["react", "react-dom"].includes(name))
       .map((name) => {
         const version = lockedDependencyVersion(name);
-        return version ? `${name}@${version}` : name;
+        if (!version) {
+          throw new Error(`依赖 ${name} 未在 pnpm-lock.yaml catalog 中找到精确锁定版本`);
+        }
+        return `${name}@${version}`;
       }),
   ),
 ];

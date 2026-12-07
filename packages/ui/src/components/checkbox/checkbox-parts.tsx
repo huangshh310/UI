@@ -17,7 +17,7 @@ export const CheckboxLabelBody = ({
   disabled?: boolean;
   className?: string;
   control: ReactNode;
-  label: string;
+  label: ReactNode;
   description?: string;
 }) => (
   <label

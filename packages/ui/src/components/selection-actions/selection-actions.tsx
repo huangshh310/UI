@@ -6,7 +6,7 @@
  */
 import { cn } from "@matt-ui/utils";
 import { BookOpen, Wand2 } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { SelectionOverflowMenu } from "./selection-actions-menu.js";
 import {
   SelectionActionGroup,
@@ -166,6 +166,28 @@ const extractSelectionOpts = (props: SelectionActionsProps) => {
   };
 };
 
+const resolveToolbarNext = (key: string, idx: number, len: number): number | null => {
+  if (key === "ArrowRight") return (idx + 1) % len;
+  if (key === "ArrowLeft") return (idx - 1 + len) % len;
+  if (key === "Home") return 0;
+  if (key === "End") return len - 1;
+  return null;
+};
+
+const handleToolbarKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+  const target = event.target as HTMLElement | null;
+  if (!target || target.tagName === "INPUT" || target.tagName === "TEXTAREA") return;
+  const items = Array.from(
+    event.currentTarget.querySelectorAll<HTMLElement>("button:not(:disabled)"),
+  );
+  const idx = items.indexOf(target);
+  if (idx === -1) return;
+  const next = resolveToolbarNext(event.key, idx, items.length);
+  if (next === null) return;
+  event.preventDefault();
+  items[next]?.focus();
+};
+
 export const SelectionActions = (props: SelectionActionsProps) => {
   const o = extractSelectionOpts(props);
   const [instruction, setInstruction] = useState("");
@@ -180,10 +202,15 @@ export const SelectionActions = (props: SelectionActionsProps) => {
   return (
     <div
       role="toolbar"
+      tabIndex={-1}
       aria-label="选中文本智能操作"
       data-slot="selection-actions"
       data-surface={o.surface}
       data-loading={o.loading ? "true" : undefined}
+      onKeyDown={(e) => {
+        handleToolbarKeyDown(e);
+        o.rest.onKeyDown?.(e);
+      }}
       className={cn(selectionActionsBarVariants({ surface: o.surface }), o.className)}
       {...o.rest}
     >

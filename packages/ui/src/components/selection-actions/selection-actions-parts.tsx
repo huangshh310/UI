@@ -119,6 +119,7 @@ export const SelectionCopyButton = ({
       disabled={disabled}
       aria-label={copied ? "已复制选中文本" : "复制选中文本"}
       title={copied ? "已复制" : "复制选中文本"}
+      onMouseDown={(e) => e.preventDefault()}
       onClick={handleCopy}
       className={cn(
         selectionActionsButtonVariants({ surface, iconOnly: true }),
@@ -195,6 +196,7 @@ const SingleActionButton = (p: SingleActionProps) => {
       aria-pressed={item.active}
       aria-label={item.iconOnly ? item.label : undefined}
       title={item.iconOnly ? item.label : undefined}
+      onMouseDown={(e) => e.preventDefault()}
       onClick={() => p.onAction?.(item.id, p.selectedText)}
       className={cls}
     >

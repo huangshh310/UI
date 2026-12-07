@@ -16,7 +16,7 @@ import {
   HOLD_TONE_CONFIG,
   HOLD_VARIANT_CLASSES,
   RESET_BUTTON_CLASSES,
-} from "./hold-to-confirm.styles.js";
+} from "./hold-to-confirm.variants.js";
 import type {
   HoldToConfirmProps,
   HoldToConfirmRadius,
@@ -97,7 +97,7 @@ const HoldButton = (p: HoldButtonProps) => {
     <button
       type="button"
       disabled={p.disabled}
-      onPointerDown={p.onStart}
+      onPointerDown={(e) => e.button === 0 && p.onStart()}
       onPointerUp={p.onCancel}
       onPointerLeave={p.onCancel}
       onPointerCancel={p.onCancel}
@@ -145,6 +145,18 @@ const ResetHoldButton = ({ onReset }: { onReset: () => void }) => (
   </button>
 );
 
+const resolveHoldProps = (p: HoldToConfirmProps) => ({
+  label: p.label ?? DEFAULTS.label,
+  confirmedLabel: p.confirmedLabel ?? DEFAULTS.confirmedLabel,
+  holdDurationMs: p.holdDurationMs ?? DEFAULTS.holdDurationMs,
+  tone: p.tone ?? DEFAULTS.tone,
+  variant: p.variant ?? DEFAULTS.variant,
+  size: p.size ?? DEFAULTS.size,
+  radius: p.radius ?? DEFAULTS.radius,
+  showReset: p.showReset ?? DEFAULTS.showReset,
+  disabled: p.disabled ?? DEFAULTS.disabled,
+});
+
 const useHoldController = ({
   disabled,
   holdDurationMs,
@@ -159,45 +171,51 @@ const useHoldController = ({
   const [holding, setHolding] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const callbacksRef = useRef({ onConfirm, onReset });
 
-  useEffect(
-    () => () => {
-      if (timerRef.current) clearTimeout(timerRef.current);
-    },
-    [],
-  );
+  useEffect(() => {
+    callbacksRef.current = { onConfirm, onReset };
+  }, [onConfirm, onReset]);
+  useEffect(() => {
+    if (disabled && timerRef.current) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+  }, [disabled]);
+  useEffect(() => () => void (timerRef.current && clearTimeout(timerRef.current)), []);
 
+  const effectiveHolding = !disabled && holding;
   const startHold = () => {
-    if (disabled || confirmed || holding) return;
+    if (disabled || confirmed || effectiveHolding) return;
     setHolding(true);
     if (timerRef.current) clearTimeout(timerRef.current);
     timerRef.current = setTimeout(() => {
       timerRef.current = null;
       setHolding(false);
       setConfirmed(true);
-      onConfirm?.();
+      callbacksRef.current.onConfirm?.();
     }, holdDurationMs);
   };
-
   const cancelHold = () => {
     if (!holding) return;
     if (timerRef.current) clearTimeout(timerRef.current);
     timerRef.current = null;
     setHolding(false);
   };
+  const reset = () => (setConfirmed(false), callbacksRef.current.onReset?.());
 
-  const reset = () => {
-    setConfirmed(false);
-    onReset?.();
-  };
-
-  return { holding, confirmed, reset, startHold, cancelHold };
+  return { holding: effectiveHolding, confirmed, reset, startHold, cancelHold };
 };
 
 export const HoldToConfirm = (inputProps: HoldToConfirmProps) => {
-  const p = { ...DEFAULTS, ...inputProps };
+  const p = resolveHoldProps(inputProps);
   const reduced = useReducedMotion();
-  const { holding, confirmed, reset, startHold, cancelHold } = useHoldController(p);
+  const { holding, confirmed, reset, startHold, cancelHold } = useHoldController({
+    disabled: p.disabled,
+    holdDurationMs: p.holdDurationMs,
+    onConfirm: inputProps.onConfirm,
+    onReset: inputProps.onReset,
+  });
 
   return (
     <div
@@ -208,20 +226,13 @@ export const HoldToConfirm = (inputProps: HoldToConfirmProps) => {
       data-radius={p.radius}
       data-holding={holding ? "" : undefined}
       data-confirmed={confirmed ? "" : undefined}
-      className={cn("inline-flex items-center gap-2", p.className)}
+      className={cn("inline-flex items-center gap-2", inputProps.className)}
     >
       <HoldButton
+        {...p}
+        icon={inputProps.icon}
         holding={holding}
         confirmed={confirmed}
-        disabled={p.disabled}
-        tone={p.tone}
-        variant={p.variant}
-        size={p.size}
-        radius={p.radius}
-        icon={p.icon}
-        label={p.label}
-        confirmedLabel={p.confirmedLabel}
-        holdDurationMs={p.holdDurationMs}
         reduced={reduced}
         onStart={startHold}
         onCancel={cancelHold}

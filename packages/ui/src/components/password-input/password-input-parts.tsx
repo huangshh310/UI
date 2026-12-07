@@ -16,7 +16,6 @@ export const PasswordVisibilityButton = ({
   <button
     type="button"
     aria-label={shown ? "隐藏密码" : "显示密码"}
-    aria-pressed={shown}
     onClick={onToggle}
     className={buttonClass}
   >

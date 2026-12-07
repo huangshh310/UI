@@ -41,7 +41,7 @@ export const AI_LOADING_GRID_CLASS: Record<AiLoadingSize, string> = {
 };
 
 export const AI_LOADING_SHIMMER_GRADIENT =
-  "linear-gradient(105deg, var(--ui-muted-foreground) 34%, var(--ui-foreground) 50%, var(--ui-muted-foreground) 66%)";
+  "linear-gradient(105deg, var(--ui-muted-foreground, var(--muted-foreground)) 34%, var(--ui-foreground, var(--foreground)) 50%, var(--ui-muted-foreground, var(--muted-foreground)) 66%)";
 
 /** 3×3 网格外圈顺时针索引顺序 */
 const ORBIT_RING = [0, 1, 2, 5, 8, 7, 6, 3] as const;

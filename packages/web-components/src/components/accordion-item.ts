@@ -2,6 +2,7 @@
  * matt-accordion-item：SSR-first 折叠面板条目。
  * 服务端可直接渲染 data-trigger/data-panel；升级时接管这些节点，旧 slot markup 只在客户端迁移。
  */
+import { emitChange, SafeHTMLElement } from "../utils/dom.js";
 import {
   adoptDisclosureParts,
   ensureDisclosureRelationships,
@@ -11,7 +12,7 @@ import {
   type DisclosureParts,
 } from "../utils/disclosure.js";
 
-export class MattAccordionItem extends HTMLElement {
+export class MattAccordionItem extends SafeHTMLElement {
   static observedAttributes = ["disabled", "open"];
 
   private parts: DisclosureParts = {};
@@ -45,11 +46,6 @@ export class MattAccordionItem extends HTMLElement {
     if (this.hasAttribute("disabled")) return;
     const open = !this.hasAttribute("open");
     setDisclosureOpen(this, open);
-    this.dispatchEvent(
-      new CustomEvent("change", {
-        bubbles: true,
-        detail: { open, value: this.getAttribute("value") ?? "" },
-      }),
-    );
+    emitChange(this, { open, value: this.getAttribute("value") ?? "" });
   }
 }

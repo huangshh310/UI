@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 /**
@@ -11,13 +11,13 @@ import { cva } from "class-variance-authority";
 import { ArrowDown } from "lucide-react";
 import {
   createContext,
-  type ButtonHTMLAttributes,
-  type HTMLAttributes,
+  type ComponentProps,
   type ReactNode,
   type RefObject,
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -144,7 +144,7 @@ export interface ConversationContextValue {
   scrollToBottom: (behavior?: ScrollBehavior) => void;
 }
 
-export interface ConversationProps extends HTMLAttributes<HTMLDivElement> {
+export interface ConversationProps extends ComponentProps<"div"> {
   /** 外观风格：minimal 无框容器、surface 抬升卡片画布、glass 毛玻璃容器，默认 minimal */
   variant?: ConversationVariant;
   /** 是否在视口存在溢出时按方向智能叠加边缘渐变遮罩，默认 false */
@@ -163,12 +163,12 @@ export interface ConversationProps extends HTMLAttributes<HTMLDivElement> {
   onAtBottomChange?: (atBottom: boolean) => void;
 }
 
-export interface ConversationContentProps extends HTMLAttributes<HTMLDivElement> {
+export interface ConversationContentProps extends ComponentProps<"div"> {
   /** 内容区阅读宽度与排版间距密度，默认 md */
   size?: ConversationContentSize;
 }
 
-export interface ConversationEmptyStateProps extends Omit<HTMLAttributes<HTMLDivElement>, "title"> {
+export interface ConversationEmptyStateProps extends Omit<ComponentProps<"div">, "title"> {
   /** 可选视觉标志（仅在传入时渲染，留空以保持极简排版焦点） */
   icon?: ReactNode;
   /** 可选顶部细小眉标（如当前模型或工作区分支） */
@@ -183,7 +183,7 @@ export interface ConversationEmptyStateProps extends Omit<HTMLAttributes<HTMLDiv
   align?: ConversationEmptyStateAlign;
 }
 
-export interface ConversationScrollButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+export interface ConversationScrollButtonProps extends ComponentProps<"button"> {
   /** 按钮外观：pill 胶囊文案按钮、icon 极简圆形悬浮按钮，默认 pill */
   variant?: ConversationScrollButtonVariant;
   /** 按钮文案，默认「回到底部」 */
@@ -201,36 +201,94 @@ const readScrollEdges = (el: HTMLElement, threshold: number) => {
   };
 };
 
+interface StickState {
+  atBottom: boolean;
+  lastScrollTop: number;
+  programmatic: boolean;
+  programmaticTimer: number | null;
+}
+
 const useViewportObservers = (
   viewportRef: RefObject<HTMLDivElement | null>,
-  atBottomRef: RefObject<boolean>,
+  contentRef: RefObject<HTMLDivElement | null>,
+  stateRef: RefObject<StickState>,
   autoScrollOnMount: boolean,
-  syncEdges: (el: HTMLElement) => void,
+  syncEdges: (el: HTMLElement, detectUpward?: boolean) => void,
 ) => {
   useEffect(() => {
     const el = viewportRef.current;
+    const state = stateRef.current;
     if (!el) return;
     if (autoScrollOnMount && el.scrollHeight > el.clientHeight) el.scrollTop = el.scrollHeight;
-    syncEdges(el);
+    state.lastScrollTop = el.scrollTop;
+    syncEdges(el, false);
 
     const handleGrowth = () => {
-      if (atBottomRef.current) el.scrollTo?.({ top: el.scrollHeight, behavior: "auto" });
-      syncEdges(el);
+      if (state.atBottom && !state.programmatic) {
+        el.scrollTo?.({ top: el.scrollHeight, behavior: "auto" });
+        state.lastScrollTop = el.scrollTop;
+      }
+      syncEdges(el, false);
     };
 
-    const mutationObserver =
-      typeof MutationObserver === "undefined" ? null : new MutationObserver(handleGrowth);
-    mutationObserver?.observe(el, { childList: true, subtree: true, characterData: true });
-
-    const resizeObserver =
-      typeof ResizeObserver === "undefined" ? null : new ResizeObserver(handleGrowth);
-    resizeObserver?.observe(el);
+    const mo = typeof MutationObserver === "undefined" ? null : new MutationObserver(handleGrowth);
+    mo?.observe(el, { childList: true, subtree: true, characterData: true });
+    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(handleGrowth);
+    ro?.observe(el);
+    if (contentRef.current) ro?.observe(contentRef.current);
 
     return () => {
-      mutationObserver?.disconnect();
-      resizeObserver?.disconnect();
+      mo?.disconnect();
+      ro?.disconnect();
+      if (state.programmaticTimer !== null) {
+        window.clearTimeout(state.programmaticTimer);
+        state.programmaticTimer = null;
+      }
     };
-  }, [autoScrollOnMount, atBottomRef, syncEdges, viewportRef]);
+  }, [autoScrollOnMount, contentRef, stateRef, syncEdges, viewportRef]);
+};
+
+const resolveNextEdges = (
+  el: HTMLElement,
+  state: StickState,
+  bottomThreshold: number,
+  detectUpward: boolean,
+) => {
+  const currentTop = el.scrollTop;
+  const scrolledUp = detectUpward && currentTop < state.lastScrollTop - 1;
+  state.lastScrollTop = currentTop;
+  const raw = readScrollEdges(el, bottomThreshold);
+  if (state.programmatic) {
+    if (!scrolledUp) {
+      if (raw.isAtBottom) state.programmatic = false;
+      return { ...raw, isAtBottom: true, lockKeep: true };
+    }
+    state.programmatic = false;
+  }
+  const next = scrolledUp && raw.isScrollable ? { ...raw, isAtBottom: false } : raw;
+  return { ...next, lockKeep: false };
+};
+
+const runScrollToBottom = (
+  el: HTMLDivElement | null,
+  state: StickState,
+  behavior: ScrollBehavior,
+  onAtBottomChange?: (atBottom: boolean) => void,
+) => {
+  if (!el) return;
+  if (state.programmaticTimer !== null) window.clearTimeout(state.programmaticTimer);
+  if (behavior === "smooth") {
+    state.programmatic = true;
+    state.programmaticTimer = window.setTimeout(() => {
+      state.programmatic = false;
+      state.programmaticTimer = null;
+    }, 600);
+  }
+  el.scrollTo?.({ top: el.scrollHeight, behavior });
+  if (!state.atBottom) {
+    state.atBottom = true;
+    onAtBottomChange?.(true);
+  }
 };
 
 const useStickToBottom = (
@@ -239,14 +297,21 @@ const useStickToBottom = (
   onAtBottomChange?: (atBottom: boolean) => void,
 ) => {
   const viewportRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
   const [edges, setEdges] = useState({ isAtBottom: true, isAtTop: true, isScrollable: false });
-  const atBottomRef = useRef(true);
+  const stateRef = useRef<StickState>({
+    atBottom: true,
+    lastScrollTop: 0,
+    programmatic: false,
+    programmaticTimer: null,
+  });
 
   const syncEdges = useCallback(
-    (el: HTMLElement) => {
-      const next = readScrollEdges(el, bottomThreshold);
-      if (atBottomRef.current !== next.isAtBottom) {
-        atBottomRef.current = next.isAtBottom;
+    (el: HTMLElement, detectUpward = false) => {
+      const state = stateRef.current;
+      const { lockKeep, ...next } = resolveNextEdges(el, state, bottomThreshold, detectUpward);
+      if (!lockKeep && state.atBottom !== next.isAtBottom) {
+        state.atBottom = next.isAtBottom;
         onAtBottomChange?.(next.isAtBottom);
       }
       setEdges((prev) =>
@@ -262,25 +327,18 @@ const useStickToBottom = (
 
   const scrollToBottom = useCallback(
     (behavior: ScrollBehavior = "smooth") => {
-      const el = viewportRef.current;
-      if (!el) return;
-      el.scrollTo?.({ top: el.scrollHeight, behavior });
-      if (!atBottomRef.current) {
-        atBottomRef.current = true;
-        onAtBottomChange?.(true);
-      }
+      runScrollToBottom(viewportRef.current, stateRef.current, behavior, onAtBottomChange);
       setEdges((prev) => ({ ...prev, isAtBottom: true }));
     },
     [onAtBottomChange],
   );
 
-  useViewportObservers(viewportRef, atBottomRef, autoScrollOnMount, syncEdges);
-
+  useViewportObservers(viewportRef, contentRef, stateRef, autoScrollOnMount, syncEdges);
   const handleScroll = useCallback(() => {
-    if (viewportRef.current) syncEdges(viewportRef.current);
+    if (viewportRef.current) syncEdges(viewportRef.current, true);
   }, [syncEdges]);
 
-  return { viewportRef, ...edges, scrollToBottom, handleScroll };
+  return { viewportRef, contentRef, ...edges, scrollToBottom, handleScroll };
 };
 
 const ConversationFadeMask = ({
@@ -320,6 +378,7 @@ const ConversationSlotBar = ({
 
 const ConversationViewport = ({
   viewportRef,
+  contentRef,
   fadeEdges,
   variant,
   isScrollable,
@@ -329,6 +388,7 @@ const ConversationViewport = ({
   children,
 }: {
   viewportRef: RefObject<HTMLDivElement | null>;
+  contentRef: RefObject<HTMLDivElement | null>;
   fadeEdges: boolean;
   variant: ConversationVariant;
   isScrollable: boolean;
@@ -343,11 +403,15 @@ const ConversationViewport = ({
     )}
     <div
       ref={viewportRef}
+      // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- WCAG scrollable-region-focusable 要求滚动容器支持键盘聚焦
+      tabIndex={0}
       data-slot="conversation-viewport"
       onScroll={onScroll}
-      className="flex min-h-0 flex-1 flex-col overflow-y-auto scroll-smooth"
+      className="flex min-h-0 flex-1 flex-col overflow-y-auto outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
     >
-      {children}
+      <div ref={contentRef} className="flex min-h-full flex-col">
+        {children}
+      </div>
     </div>
     {fadeEdges && (
       <ConversationFadeMask edge="bottom" variant={variant} visible={isScrollable && !isAtBottom} />
@@ -377,13 +441,15 @@ export const Conversation = ({
   children,
   ...props
 }: ConversationProps) => {
-  const { viewportRef, isAtBottom, isAtTop, isScrollable, scrollToBottom, handleScroll } =
-    useStickToBottom(bottomThreshold, autoScrollOnMount, onAtBottomChange);
+  const stick = useStickToBottom(bottomThreshold, autoScrollOnMount, onAtBottomChange);
+  const { isAtBottom, isAtTop, isScrollable, scrollToBottom } = stick;
+  const ctxValue = useMemo(
+    () => ({ isAtBottom, isAtTop, isScrollable, unreadCount, scrollToBottom }),
+    [isAtBottom, isAtTop, isScrollable, unreadCount, scrollToBottom],
+  );
 
   return (
-    <ConversationCtx.Provider
-      value={{ isAtBottom, isAtTop, isScrollable, unreadCount, scrollToBottom }}
-    >
+    <ConversationCtx.Provider value={ctxValue}>
       <div
         data-slot="conversation"
         data-variant={variant}
@@ -393,13 +459,14 @@ export const Conversation = ({
       >
         <ConversationSlotBar slot="header" content={header} />
         <ConversationViewport
-          viewportRef={viewportRef}
+          viewportRef={stick.viewportRef}
+          contentRef={stick.contentRef}
           fadeEdges={fadeEdges}
           variant={variant}
           isScrollable={isScrollable}
           isAtTop={isAtTop}
           isAtBottom={isAtBottom}
-          onScroll={handleScroll}
+          onScroll={stick.handleScroll}
         >
           {children}
         </ConversationViewport>
@@ -417,7 +484,6 @@ export const ConversationContent = ({
 }: ConversationContentProps) => (
   <div
     role="log"
-    aria-live="polite"
     data-slot="conversation-content"
     className={cn(conversationContentVariants({ size }), className)}
     {...props}

@@ -106,4 +106,15 @@ describe("CodeSnippetDeck", () => {
     await userEvent.click(wrapBtn);
     expect(wrapBtn.getAttribute("aria-pressed")).toBe("true");
   });
+
+  it("模板占位符不会命中 Object.prototype 原型属性", () => {
+    render(
+      <CodeSnippetDeck
+        snippets={[
+          { language: "ts", label: "TS", code: "const x = '{{constructor}} {{toString}}';" },
+        ]}
+      />,
+    );
+    expect(code()).toBe("const x = '{{constructor}} {{toString}}';");
+  });
 });

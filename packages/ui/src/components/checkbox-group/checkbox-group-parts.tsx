@@ -20,14 +20,31 @@ export const ParentCheckbox = ({
 
 export const CheckboxGroupOptionItem = ({
   option,
+  name,
   groupDisabled,
   size,
   shape,
   tone,
-}: SharedControlProps & { option: CheckboxGroupOption; groupDisabled?: boolean }) => (
+}: SharedControlProps & {
+  option: CheckboxGroupOption;
+  name?: string;
+  groupDisabled?: boolean;
+}) => (
   <Checkbox
+    name={name}
     value={option.value}
-    label={option.label}
+    label={
+      option.icon ? (
+        <span className="inline-flex items-center gap-1.5">
+          <span aria-hidden="true" className="inline-flex shrink-0 text-muted-foreground">
+            {option.icon}
+          </span>
+          <span>{option.label}</span>
+        </span>
+      ) : (
+        option.label
+      )
+    }
     description={option.description}
     disabled={groupDisabled || option.disabled}
     size={size}

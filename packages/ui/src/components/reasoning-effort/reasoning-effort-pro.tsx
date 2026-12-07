@@ -7,7 +7,8 @@
  * - budget：思考预算遥测卡（内置步进滑块 + 实时思考量与等待时长读数）
  */
 import { cn } from "@matt-ui/utils";
-import { useEffect, useRef, useState } from "react";
+import { type KeyboardEvent as ReactKeyboardEvent, useEffect, useRef, useState } from "react";
+import { handleRadioArrowKey } from "./reasoning-effort-core-spring.js";
 import { ReasoningSignalBars } from "./reasoning-effort-popover.js";
 import type { ReasoningEffortLevel, ReasoningEffortOption } from "./reasoning-effort.types.js";
 import { REASONING_EFFORT_FOCUS_RING } from "./reasoning-effort.variants.js";
@@ -27,6 +28,7 @@ const SegmentedButton = ({
   disabled,
   buttonRef,
   onSelect,
+  onKeyDown,
 }: {
   opt: ReasoningEffortOption;
   active: boolean;
@@ -34,13 +36,18 @@ const SegmentedButton = ({
   disabled: boolean;
   buttonRef: (node: HTMLButtonElement | null) => void;
   onSelect: () => void;
+  onKeyDown: (e: ReactKeyboardEvent<HTMLButtonElement>) => void;
 }) => (
   <button
     ref={buttonRef}
     type="button"
-    aria-pressed={active}
+    // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
+    role="radio"
+    aria-checked={active}
+    tabIndex={active ? 0 : -1}
     disabled={disabled}
     onClick={onSelect}
+    onKeyDown={onKeyDown}
     className={cn(
       `relative z-10 inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full border-0 bg-transparent px-3 font-sans text-xs font-medium transition-colors duration-(--ui-duration-normal) disabled:cursor-not-allowed disabled:opacity-45 ${REASONING_EFFORT_FOCUS_RING}`,
       active ? "text-foreground" : "text-muted-foreground hover:text-foreground",
@@ -56,21 +63,44 @@ const SegmentedButton = ({
   </button>
 );
 
-export const ReasoningEffortSegmented = (p: SegmentedProps) => {
-  const refs = useRef<(HTMLButtonElement | null)[]>([]);
+const useSegmentedPill = (
+  trackRef: React.RefObject<HTMLDivElement | null>,
+  refs: React.RefObject<(HTMLButtonElement | null)[]>,
+  activeIdx: number,
+) => {
   const [pill, setPill] = useState({ left: 0, width: 0, ready: false });
+  useEffect(() => {
+    const sync = () => {
+      const el = refs.current[activeIdx];
+      if (el) setPill({ left: el.offsetLeft, width: el.offsetWidth, ready: true });
+    };
+    sync();
+    if (typeof ResizeObserver !== "function") return;
+    const ro = new ResizeObserver(sync);
+    if (trackRef.current) ro.observe(trackRef.current);
+    const activeEl = refs.current[activeIdx];
+    if (activeEl) ro.observe(activeEl);
+    return () => ro.disconnect();
+  }, [trackRef, refs, activeIdx]);
+  return pill;
+};
+
+export const ReasoningEffortSegmented = (p: SegmentedProps) => {
+  const trackRef = useRef<HTMLDivElement>(null);
+  const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const activeIdx = Math.max(
     0,
     p.options.findIndex((o) => o.value === p.current),
   );
-
-  useEffect(() => {
-    const el = refs.current[activeIdx];
-    if (el) setPill({ left: el.offsetLeft, width: el.offsetWidth, ready: true });
-  }, [activeIdx]);
+  const pill = useSegmentedPill(trackRef, refs, activeIdx);
 
   return (
-    <div className="relative inline-flex items-center rounded-full border border-solid border-border/90 bg-muted/75 p-1 shadow-[inset_0_1px_2px_rgba(15,23,42,0.05)] dark:border-white/10 dark:bg-white/[0.05]">
+    <div
+      ref={trackRef}
+      role="radiogroup"
+      aria-label="推理深度分段选项"
+      className="relative inline-flex items-center rounded-full border border-solid border-border/90 bg-muted/75 p-1 shadow-[inset_0_1px_2px_rgba(15,23,42,0.05)] dark:border-white/10 dark:bg-white/[0.05]"
+    >
       {pill.ready && (
         <span
           aria-hidden="true"
@@ -89,6 +119,7 @@ export const ReasoningEffortSegmented = (p: SegmentedProps) => {
             refs.current[idx] = node;
           }}
           onSelect={() => p.onSelect(opt.value)}
+          onKeyDown={(e) => handleRadioArrowKey(e, idx, p.options, p.disabled, p.onSelect, refs)}
         />
       ))}
     </div>

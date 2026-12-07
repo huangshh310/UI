@@ -22,8 +22,11 @@ export interface MattButtonAttributes {
 
 export interface MattInputAttributes {
   disabled?: boolean | string;
+  name?: string;
   placeholder?: string;
   radius?: "md" | "lg" | "pill";
+  readonly?: boolean | string;
+  required?: boolean | string;
   size?: "sm" | "md" | "lg";
   type?: string;
   value?: string;
@@ -36,6 +39,9 @@ export interface MattNumberInputAttributes {
   label?: string;
   max?: number | string;
   min?: number | string;
+  name?: string;
+  readonly?: boolean | string;
+  required?: boolean | string;
   size?: "sm" | "md" | "lg";
   step?: number | string;
   value?: number | string;
@@ -46,16 +52,21 @@ export interface MattCheckboxAttributes {
   checked?: boolean | string;
   disabled?: boolean | string;
   label?: string;
+  name?: string;
+  required?: boolean | string;
   shape?: "rounded" | "circle" | "square";
   size?: "sm" | "md" | "lg";
   tone?: "primary" | "signal" | "destructive";
+  value?: string;
 }
 
 export interface MattSwitchAttributes {
   checked?: boolean | string;
   disabled?: boolean | string;
   label?: string;
+  name?: string;
   size?: "sm" | "md";
+  value?: string;
 }
 
 export interface MattToggleAttributes {
@@ -86,8 +97,11 @@ export interface MattMeterAttributes {
 
 export interface MattTextareaAttributes {
   disabled?: boolean | string;
+  name?: string;
   placeholder?: string;
   radius?: "md" | "lg" | "pill";
+  readonly?: boolean | string;
+  required?: boolean | string;
   rows?: number | string;
   size?: "sm" | "md" | "lg";
   value?: string;
@@ -99,6 +113,8 @@ export interface MattSliderAttributes {
   label?: string;
   max?: number | string;
   min?: number | string;
+  name?: string;
+  required?: boolean | string;
   step?: number | string;
   value?: number | string;
 }
@@ -123,6 +139,7 @@ export interface MattReasoningEffortAttributes {
   disabled?: boolean | string;
   label?: string;
   "model-label"?: string;
+  name?: string;
   "show-meta"?: boolean | string;
   value?: "low" | "medium" | "high" | "max";
   variant?:
@@ -176,6 +193,7 @@ export interface MattOptionAttributes {
 export interface MattSelectAttributes {
   disabled?: boolean | string;
   label?: string;
+  name?: string;
   open?: boolean | string;
   placeholder?: string;
   value?: string;
@@ -193,8 +211,10 @@ export interface MattMenuItemAttributes {
 export interface MattComboboxAttributes {
   disabled?: boolean | string;
   label?: string;
+  name?: string;
   open?: boolean | string;
   placeholder?: string;
+  required?: boolean | string;
   value?: string;
 }
 
@@ -228,4 +248,39 @@ export interface MattUxElementAttributes {
   fit?: boolean | string;
   "reduced-motion"?: boolean | string;
   theme?: "light" | "dark";
+}
+
+/** 核心自定义元素标签到公开 attribute 契约的统一映射，供 Vue / Svelte 等模板类型复用。 */
+export interface MattCoreElementAttributeMap {
+  "matt-accordion": MattAccordionAttributes;
+  "matt-accordion-item": MattAccordionItemAttributes;
+  "matt-avatar": MattAvatarAttributes;
+  "matt-button": MattButtonAttributes;
+  "matt-checkbox": MattCheckboxAttributes;
+  "matt-collapsible": MattCollapsibleAttributes;
+  "matt-combobox": MattComboboxAttributes;
+  "matt-data-table": MattDataTableAttributes;
+  "matt-data-column": MattDataColumnAttributes;
+  "matt-data-row": MattDataRowAttributes;
+  "matt-data-cell": MattDataCellAttributes;
+  "matt-dialog": MattDialogAttributes;
+  "matt-input": MattInputAttributes;
+  "matt-menu": MattMenuAttributes;
+  "matt-menu-item": MattMenuItemAttributes;
+  "matt-meter": MattMeterAttributes;
+  "matt-number-input": MattNumberInputAttributes;
+  "matt-option": MattOptionAttributes;
+  "matt-popover": MattPopoverAttributes;
+  "matt-radio": MattRadioAttributes;
+  "matt-radio-group": MattRadioGroupAttributes;
+  "matt-reasoning-effort": MattReasoningEffortAttributes;
+  "matt-select": MattSelectAttributes;
+  "matt-slider": MattSliderAttributes;
+  "matt-switch": MattSwitchAttributes;
+  "matt-tab": MattTabAttributes;
+  "matt-tab-list": MattTabListAttributes;
+  "matt-tab-panel": MattTabPanelAttributes;
+  "matt-tabs": MattTabsAttributes;
+  "matt-textarea": MattTextareaAttributes;
+  "matt-toggle": MattToggleAttributes;
 }

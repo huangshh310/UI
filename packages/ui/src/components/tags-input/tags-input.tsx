@@ -10,15 +10,51 @@ import type { TagsInputProps } from "./tags-input.types.js";
 import { TagsInputView } from "./tags-input-view.js";
 import { useTagsInputController } from "./use-tags-input-controller.js";
 
+const stripCustomProps = (props: TagsInputProps) => {
+  const {
+    value: _v,
+    defaultValue: _dv,
+    onValueChange: _ovc,
+    label: _l,
+    description: _d,
+    error: _e,
+    placeholder: _p,
+    name: _n,
+    disabled: _dis,
+    readOnly: _ro,
+    required: _req,
+    max: _max,
+    validateTag: _vt,
+    onTagReject: _otr,
+    allowDuplicates: _ad,
+    clearable: _cl,
+    tagTrailing: _tt,
+    variant: _var,
+    size: _sz,
+    radius: _rad,
+    className: _cn,
+    id: _id,
+    "aria-label": _al,
+    "aria-describedby": _adb,
+    ...divProps
+  } = props;
+  return divProps;
+};
+
 export const TagsInput = (props: TagsInputProps) => {
   const controller = useTagsInputController(props);
   return (
     <TagsInputView
+      divProps={stripCustomProps(props)}
       label={props.label}
       description={props.description}
       error={props.error ?? controller.state.feedback}
       className={props.className}
       inputId={controller.inputId}
+      messageId={controller.messageId}
+      bindInput={controller.bindInput}
+      onFocusInput={controller.focusInput}
+      ariaDescribedBy={props["aria-describedby"]}
       state={controller.state}
       placeholder={props.placeholder ?? "输入后按 Enter 添加"}
       disabled={props.disabled}

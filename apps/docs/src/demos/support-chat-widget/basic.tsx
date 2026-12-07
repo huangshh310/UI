@@ -1,6 +1,6 @@
 /**
  * 示例：SupportChatWidget 的基本用法。
  */
-import { SupportChatWidget } from "@matt-ui/ui";
+import { SupportChatWidget } from "@matt-ui/ui/catalog";
 
 export const SupportChatWidgetBasic = () => <SupportChatWidget fit />;

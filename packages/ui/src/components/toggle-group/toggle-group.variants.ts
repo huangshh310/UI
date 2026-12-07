@@ -17,7 +17,7 @@ export const toggleGroupVariants = cva(
 );
 
 export const toggleGroupItemVariants = cva(
-  "inline-flex items-center justify-center gap-2 rounded-lg bg-transparent font-medium outline-none transition-colors duration-(--ui-duration-fast) hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 data-pressed:bg-signal/10 data-pressed:text-foreground data-pressed:ring-1 data-pressed:ring-signal/30 data-pressed:ring-inset dark:data-pressed:bg-signal/16 dark:data-pressed:ring-signal/40",
+  "inline-flex cursor-pointer appearance-none items-center justify-center gap-2 rounded-lg border-0 bg-transparent font-sans font-medium text-foreground outline-none transition-colors duration-(--ui-duration-fast) hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 data-pressed:bg-signal/10 data-pressed:text-foreground data-pressed:ring-1 data-pressed:ring-signal/30 data-pressed:ring-inset dark:data-pressed:bg-signal/16 dark:data-pressed:ring-signal/40",
   {
     variants: {
       size: {

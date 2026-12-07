@@ -1,6 +1,6 @@
 /**
  * 示例：UndoButton 的基本用法。
  */
-import { UndoButton } from "@matt-ui/ui";
+import { UndoButton } from "@matt-ui/ui/catalog";
 
 export const UndoButtonBasic = () => <UndoButton fit />;

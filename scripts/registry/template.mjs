@@ -87,7 +87,7 @@ const BASE_CSS = `@import "tailwindcss";
     --destructive: #b91c1c;
     --destructive-foreground: #ffffff;
     --border: rgba(19, 20, 24, 0.065);
-    --input: rgba(19, 20, 24, 0.12);
+    --input: rgba(19, 20, 24, 0.46);
     --ring: #7a5ee4;
   }
 
@@ -109,7 +109,7 @@ const BASE_CSS = `@import "tailwindcss";
     --destructive: #ef4444;
     --destructive-foreground: #111216;
     --border: rgba(255, 255, 255, 0.1);
-    --input: rgba(255, 255, 255, 0.16);
+    --input: rgba(255, 255, 255, 0.35);
     --ring: #8f78e8;
   }
 }

@@ -1,7 +1,7 @@
 /**
  * Message 的类型定义：单回合对话复合原语，支持无框助手响应、元信息头、多版本分支切换、原位编辑与异常重试。
  */
-import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 export type MessageRole = "user" | "assistant" | "system";
 export type MessageStatus = "ready" | "streaming" | "stopped" | "error";
@@ -16,7 +16,7 @@ export interface MessageContextValue {
   onRetry?: () => void;
 }
 
-export interface MessageProps extends HTMLAttributes<HTMLElement> {
+export interface MessageProps extends ComponentProps<"article"> {
   /** 消息发送方角色（采用 from 属性命名，避免与原生 ARIA role 冲突） */
   from: MessageRole;
   /** 生成状态，默认 ready */
@@ -37,14 +37,14 @@ export interface MessageProps extends HTMLAttributes<HTMLElement> {
   onRetry?: () => void;
 }
 
-export interface MessageContentProps extends HTMLAttributes<HTMLDivElement> {}
+export interface MessageContentProps extends ComponentProps<"div"> {}
 
-export interface MessageActionsProps extends HTMLAttributes<HTMLDivElement> {
+export interface MessageActionsProps extends ComponentProps<"div"> {
   /** 是否默认弱化并在消息悬停或键盘聚焦时显现，默认 false */
   revealOnHover?: boolean;
 }
 
-export interface MessageActionProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+export interface MessageActionProps extends ComponentProps<"button"> {
   /** 无障碍操作说明（必填以确保图标按钮可访问） */
   label: string;
   /** 是否处于激活态（如已点赞/已点踩） */
@@ -55,7 +55,7 @@ export interface MessageActionProps extends ButtonHTMLAttributes<HTMLButtonEleme
   copyText?: string;
 }
 
-export interface MessageBranchProps extends HTMLAttributes<HTMLDivElement> {
+export interface MessageBranchProps extends ComponentProps<"div"> {
   /** 非受控初始分支索引，默认 0 */
   defaultBranch?: number;
   /** 受控当前分支索引 */
@@ -64,11 +64,11 @@ export interface MessageBranchProps extends HTMLAttributes<HTMLDivElement> {
   onBranchChange?: (branch: number) => void;
 }
 
-export interface MessageBranchContentProps extends HTMLAttributes<HTMLDivElement> {
+export interface MessageBranchContentProps extends ComponentProps<"div"> {
   children: ReactNode;
 }
 
-export interface MessageBranchSelectorProps extends HTMLAttributes<HTMLDivElement> {}
+export interface MessageBranchSelectorProps extends ComponentProps<"div"> {}
 
 export interface MessageEditFormProps {
   /** 初始待编辑文本 */

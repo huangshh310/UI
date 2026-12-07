@@ -5,6 +5,7 @@
  * 视觉由 @matt-ui/web-components/styles.css（Token 桥接）与元素作用域 .uNNN 样式表提供；
  * 支持 theme、reduced-motion 与 fit 属性，并在 disconnectedCallback 时完整清理资源。
  */
+import { SafeHTMLElement } from "../utils/dom.js";
 import { mountUxKernel, type UxKernelSpec } from "./ux-runtime.js";
 
 const readMaxHeight = (host: HTMLElement): number | null => {
@@ -35,7 +36,7 @@ const applyFitScale = (host: HTMLElement, stage: HTMLElement): void => {
   host.style.overflow = "hidden";
 };
 
-export abstract class MattUxElement extends HTMLElement {
+export abstract class MattUxElement extends SafeHTMLElement {
   static observedAttributes = ["theme", "reduced-motion", "fit"];
 
   protected abstract readonly spec: UxKernelSpec;
@@ -95,6 +96,8 @@ export abstract class MattUxElement extends HTMLElement {
       }
       this.append(stage);
       this.stage = stage;
+    } else if (!stage.isConnected) {
+      this.append(stage);
     }
     const reducedMotion = this.hasAttribute("reduced-motion") ? true : undefined;
     this.teardown = mountUxKernel(stage, this.spec, reducedMotion);

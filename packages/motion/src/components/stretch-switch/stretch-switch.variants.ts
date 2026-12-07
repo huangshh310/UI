@@ -47,11 +47,11 @@ export const SWITCH_TONE_CLASSES: Record<StretchSwitchTone, string> = {
   signal:
     "data-checked:border-transparent data-checked:bg-signal data-checked:shadow-[inset_0_1px_0_rgba(255,255,255,0.22)]",
   success:
-    "data-checked:border-transparent data-checked:bg-emerald-500 data-checked:shadow-[inset_0_1px_0_rgba(255,255,255,0.22)]",
+    "data-checked:border-transparent data-checked:bg-success data-checked:shadow-[inset_0_1px_0_rgba(255,255,255,0.22)]",
 };
 
 export const SWITCH_THUMB_BASE =
-  "inline-flex items-center justify-center rounded-full bg-white text-foreground shadow-[0_1px_3px_rgba(0,0,0,0.18),0_0.5px_1px_rgba(0,0,0,0.08)]";
+  "inline-flex items-center justify-center rounded-full bg-card text-card-foreground shadow-[0_1px_3px_rgba(0,0,0,0.18),0_0.5px_1px_rgba(0,0,0,0.08)] dark:bg-foreground dark:text-background";
 
 export const SWITCH_WRAPPER_VARIANTS: Record<StretchSwitchVariant, string> = {
   default: "inline-flex items-center gap-3",

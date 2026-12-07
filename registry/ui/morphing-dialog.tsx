@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 /**
@@ -40,7 +40,7 @@ export const MORPHING_TRIGGER_CLASS =
   "group flex w-full max-w-xs cursor-pointer flex-col gap-2.5 rounded-2xl border border-solid border-border/85 bg-card/95 p-4 text-left shadow-[0_2px_10px_-4px_rgba(0,0,0,0.06),0_1px_2px_rgba(0,0,0,0.03)] outline-none transition-[border-color,box-shadow,background-color] duration-(--ui-duration-fast) hover:border-foreground/22 hover:shadow-[0_10px_28px_-8px_rgba(0,0,0,0.12)] focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset dark:border-white/10 dark:bg-card/90 dark:hover:border-white/22 dark:hover:shadow-[0_14px_36px_-10px_rgba(0,0,0,0.65)]";
 
 export const MORPHING_PANEL_CLASS =
-  "fixed top-1/2 left-1/2 z-50 w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-2xl border border-solid border-border/80 bg-popover/96 p-6 text-popover-foreground backdrop-blur-xl outline-none shadow-[0_24px_64px_-12px_rgba(0,0,0,0.18),0_4px_16px_-4px_rgba(0,0,0,0.06)] dark:border-white/10 dark:bg-popover/95 dark:shadow-[0_28px_72px_-12px_rgba(0,0,0,0.78)]";
+  "pointer-events-auto relative w-full overflow-hidden rounded-2xl border border-solid border-border/80 bg-popover/96 p-6 text-popover-foreground backdrop-blur-xl outline-none shadow-[0_24px_64px_-12px_rgba(0,0,0,0.18),0_4px_16px_-4px_rgba(0,0,0,0.06)] dark:border-white/10 dark:bg-popover/95 dark:shadow-[0_28px_72px_-12px_rgba(0,0,0,0.78)]";
 
 export const MORPHING_CLOSE_CLASS =
   "inline-flex size-7.5 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-solid border-transparent bg-transparent text-muted-foreground outline-none transition-[background-color,color,border-color,transform] duration-(--ui-duration-fast) hover:border-border/60 hover:bg-accent/80 hover:text-foreground active:scale-95 focus-visible:ring-2 focus-visible:ring-ring dark:hover:border-white/10 dark:hover:bg-white/10";
@@ -236,32 +236,34 @@ const MorphExpandedPanel = ({
   tagTone: MorphingDialogTagTone;
   size: MorphingDialogSize;
 }) => (
-  <Dialog.Popup
-    render={
-      <motion.div
-        layoutId={`morph-card-${layoutKey}`}
-        transition={SPRING}
-        data-slot="morphing-dialog"
-        data-size={size}
-        className={cn(MORPHING_PANEL_CLASS, MORPHING_SIZE_MAP[size], className)}
+  <div className="pointer-events-none fixed inset-0 z-(--ui-z-modal) flex items-center justify-center p-4">
+    <Dialog.Popup
+      render={
+        <motion.div
+          layoutId={`morph-card-${layoutKey}`}
+          transition={SPRING}
+          data-slot="morphing-dialog"
+          data-size={size}
+          className={cn(MORPHING_PANEL_CLASS, MORPHING_SIZE_MAP[size], className)}
+        />
+      }
+    >
+      <MorphHeader
+        layoutKey={layoutKey}
+        title={title}
+        subtitle={subtitle}
+        tag={tag}
+        tagTone={tagTone}
+        icon={icon}
       />
-    }
-  >
-    <MorphHeader
-      layoutKey={layoutKey}
-      title={title}
-      subtitle={subtitle}
-      tag={tag}
-      tagTone={tagTone}
-      icon={icon}
-    />
-    {children && (
-      <div className="mt-4 rounded-xl border border-solid border-border/75 bg-secondary/35 p-3.5 text-sm leading-relaxed text-foreground dark:border-white/8 dark:bg-white/[0.03]">
-        {children}
-      </div>
-    )}
-    {footer && <div className="mt-4 flex items-center justify-end gap-2">{footer}</div>}
-  </Dialog.Popup>
+      {children && (
+        <div className="mt-4 rounded-xl border border-solid border-border/75 bg-secondary/35 p-3.5 text-sm leading-relaxed text-foreground dark:border-white/8 dark:bg-white/[0.03]">
+          {children}
+        </div>
+      )}
+      {footer && <div className="mt-4 flex items-center justify-end gap-2">{footer}</div>}
+    </Dialog.Popup>
+  </div>
 );
 
 export const MorphingDialog = (props: MorphingDialogProps) => {
@@ -287,7 +289,7 @@ export const MorphingDialog = (props: MorphingDialogProps) => {
           triggerClassName={props.triggerClassName}
         />
         <Dialog.Portal>
-          <Dialog.Backdrop className="fixed inset-0 z-50 bg-black/25 backdrop-blur-[6px] transition-opacity duration-(--ui-duration-normal) data-ending-style:opacity-0 data-starting-style:opacity-0 dark:bg-black/65" />
+          <Dialog.Backdrop className="fixed inset-0 z-(--ui-z-overlay) bg-black/25 backdrop-blur-[6px] transition-opacity duration-(--ui-duration-normal) data-ending-style:opacity-0 data-starting-style:opacity-0 dark:bg-black/65" />
           <MorphExpandedPanel
             layoutKey={layoutKey}
             title={props.title}

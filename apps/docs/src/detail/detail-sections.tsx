@@ -8,7 +8,7 @@ import { ReactSpecimens } from "@/detail/react-specimens";
 import { KERNEL_PACKAGE } from "@/registry/framework-docs";
 import type { FrameworkDoc } from "@/registry/framework-docs/types";
 import type { FrameworkId } from "@/registry/framework-support";
-import { cliCommand } from "@/registry/registry";
+import { cliCommand } from "@/registry/helpers";
 import type { ComponentDoc } from "@/registry/registry.types";
 
 interface DetailBranchProps {

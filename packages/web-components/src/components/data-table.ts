@@ -2,6 +2,7 @@
  * matt-data-table：SSR-first 跨框架声明式数据表格内核。
  * 服务端直接输出 toolbar/table/pagination；升级后接管排序、搜索、分页与选择。
  */
+import { emitChange, SafeHTMLElement } from "../utils/dom.js";
 import {
   filterRows,
   readTableColumns,
@@ -11,15 +12,36 @@ import {
   type DataRowData,
 } from "./data-table-data.js";
 import { migrateLegacyDataTable } from "./data-table-migration.js";
+import { createRowElement, createSelectionHeaderCell } from "./data-table-render.js";
 import {
   parseSelected,
   selectionState,
   togglePageSelection,
   toggleRowSelection,
 } from "./data-table-selection.js";
-import { createRowElement, createSelectionHeaderCell } from "./data-table-render.js";
 
-export class MattDataTable extends HTMLElement {
+const computeDesiredRowOrder = (
+  current: HTMLTableRowElement[],
+  visible: DataRowData[],
+): HTMLTableRowElement[] => {
+  const rowsById = new Map<string, HTMLTableRowElement>();
+  for (const row of current) {
+    const id = row.dataset.rowId ?? "";
+    if (!rowsById.has(id)) rowsById.set(id, row);
+  }
+  const seen = new Set<HTMLTableRowElement>();
+  const desired: HTMLTableRowElement[] = [];
+  const appendUnique = (el: HTMLTableRowElement | undefined) => {
+    if (!el || seen.has(el)) return;
+    seen.add(el);
+    desired.push(el);
+  };
+  for (const row of visible) appendUnique(rowsById.get(row.id));
+  for (const row of current) appendUnique(row);
+  return desired;
+};
+
+export class MattDataTable extends SafeHTMLElement {
   static observedAttributes = [
     "direction",
     "label",
@@ -32,6 +54,7 @@ export class MattDataTable extends HTMLElement {
   ];
   private columns: DataColumn[] = [];
   private rows: DataRowData[] = [];
+  private initialOrder: string[] = [];
   private query = "";
   private syncQueued = false;
   private observer?: MutationObserver;
@@ -92,12 +115,26 @@ export class MattDataTable extends HTMLElement {
     if (!table) return;
     this.columns = readTableColumns(table);
     this.rows = readTableRows(table);
+    this.updateInitialOrder();
     table.setAttribute("aria-label", this.getAttribute("label") ?? "数据表格");
     this.ensureSelectionStructure();
     this.syncSearch();
     this.syncHeaders();
     this.syncRows();
     this.syncPagination();
+    this.observer?.takeRecords();
+  }
+
+  private updateInitialOrder(): void {
+    const currentIds = new Set(this.rows.map((row) => row.id));
+    this.initialOrder = this.initialOrder.filter((id) => currentIds.has(id));
+    const tracked = new Set(this.initialOrder);
+    for (const row of this.rows) {
+      if (!tracked.has(row.id)) {
+        this.initialOrder.push(row.id);
+        tracked.add(row.id);
+      }
+    }
   }
 
   private ensureSelectionStructure(): void {
@@ -121,8 +158,14 @@ export class MattDataTable extends HTMLElement {
     const filtered = filterRows(this.rows, this.query);
     const sort = this.getAttribute("sort") ?? "";
     const direction = this.getAttribute("direction");
-    if (!sort || (direction !== "ascending" && direction !== "descending")) return filtered;
-    return sortRows(filtered, sort, direction);
+    if (sort && (direction === "ascending" || direction === "descending")) {
+      return sortRows(filtered, sort, direction);
+    }
+    const order = new Map(this.initialOrder.map((id, index) => [id, index]));
+    return filtered.toSorted(
+      (a, b) =>
+        (order.get(a.id) ?? Number.MAX_SAFE_INTEGER) - (order.get(b.id) ?? Number.MAX_SAFE_INTEGER),
+    );
   }
 
   private pageSize(): number {
@@ -180,15 +223,14 @@ export class MattDataTable extends HTMLElement {
   private reorderRows(): void {
     const body = this.table()?.querySelector("tbody");
     if (!body) return;
-    const rowsById = new Map(this.rowElements().map((row) => [row.dataset.rowId ?? "", row]));
-    const visibleOrder = this.visibleRows()
-      .map((row) => rowsById.get(row.id))
-      .filter((row): row is HTMLTableRowElement => Boolean(row));
-    const visibleSet = new Set(visibleOrder);
-    const hiddenOrder = this.rowElements().filter((row) => !visibleSet.has(row));
-    const desired = [...visibleOrder, ...hiddenOrder];
     const current = this.rowElements();
-    if (desired.every((row, index) => row === current[index])) return;
+    const desired = computeDesiredRowOrder(current, this.visibleRows());
+    if (
+      desired.length === current.length &&
+      desired.every((row, index) => row === current[index])
+    ) {
+      return;
+    }
     for (const row of desired) body.append(row);
   }
 
@@ -242,20 +284,14 @@ export class MattDataTable extends HTMLElement {
       );
       return;
     }
-    if (target instanceof HTMLInputElement && target.dataset.selectAll) {
+    if (target instanceof HTMLInputElement && target.hasAttribute("data-select-all")) {
       const pageIds = this.pageRows().map((row) => row.id);
       const state = selectionState(this.selectedIds(), pageIds);
       this.writeSelected(togglePageSelection(this.selectedIds(), pageIds, !state.all));
       return;
     }
-    if (target.closest("[data-prev]")) {
-      this.movePage(-1);
-      return;
-    }
-    if (target.closest("[data-next]")) {
-      this.movePage(1);
-      return;
-    }
+    if (target.closest("[data-prev]")) return this.movePage(-1);
+    if (target.closest("[data-next]")) return this.movePage(1);
     const header = target.closest("[data-column]") as HTMLElement | null;
     const column = this.columns.find((item) => item.key === header?.dataset.column);
     if (column?.sortable) this.toggleSort(column.key);
@@ -284,17 +320,12 @@ export class MattDataTable extends HTMLElement {
   }
 
   private dispatchChange(): void {
-    this.dispatchEvent(
-      new CustomEvent("change", {
-        bubbles: true,
-        detail: {
-          direction: this.getAttribute("direction") ?? "none",
-          page: this.page(),
-          query: this.query,
-          selected: this.selectedIds(),
-          sort: this.getAttribute("sort") ?? "",
-        },
-      }),
-    );
+    emitChange(this, {
+      direction: this.getAttribute("direction") ?? "none",
+      page: this.page(),
+      query: this.query,
+      selected: this.selectedIds(),
+      sort: this.getAttribute("sort") ?? "",
+    });
   }
 }

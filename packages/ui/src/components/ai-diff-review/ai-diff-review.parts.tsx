@@ -106,6 +106,7 @@ export interface DiffFooterProps {
   selectedCount: number;
   totalCount: number;
   hasReject: boolean;
+  disabled?: boolean;
   obsidian: boolean;
   onReset: () => void;
   onRejectAll: () => void;
@@ -119,6 +120,7 @@ const DiffFooterActions = (p: Omit<DiffFooterProps, "totalCount">) => {
         size="sm"
         variant="ghost"
         className={cn("h-8 rounded-lg", p.obsidian && "text-zinc-200 hover:bg-zinc-800")}
+        disabled={p.disabled}
         onClick={p.onReset}
       >
         <RotateCcw className="size-3.5" />
@@ -136,6 +138,7 @@ const DiffFooterActions = (p: Omit<DiffFooterProps, "totalCount">) => {
             "h-8 rounded-lg",
             p.obsidian && "border-zinc-700 bg-zinc-900 text-zinc-100 hover:bg-zinc-800",
           )}
+          disabled={p.disabled}
           onClick={p.onRejectAll}
         >
           <X className="size-3.5" />
@@ -151,7 +154,7 @@ const DiffFooterActions = (p: Omit<DiffFooterProps, "totalCount">) => {
             ? "bg-zinc-100 text-zinc-950 hover:bg-zinc-200"
             : "bg-foreground text-background hover:bg-foreground/90",
         )}
-        disabled={p.selectedCount === 0}
+        disabled={p.disabled || p.selectedCount === 0}
         onClick={p.onApply}
       >
         <Check className="size-3.5" />

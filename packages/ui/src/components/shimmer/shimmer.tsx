@@ -55,7 +55,11 @@ const buildShimmerStyle = (active: boolean, tone: ShimmerProps["tone"] = "muted"
   active
     ? {
         backgroundColor:
-          tone === "foreground" ? "var(--ui-foreground)" : "var(--ui-muted-foreground)",
+          tone === "foreground"
+            ? "var(--ui-foreground, var(--foreground))"
+            : tone === "signal"
+              ? "var(--ui-signal, var(--signal))"
+              : "var(--ui-muted-foreground, var(--muted-foreground))",
         backgroundImage: SHIMMER_SWEEP_GRADIENT[tone],
         backgroundSize: "240% 100%",
         backgroundRepeat: "no-repeat",

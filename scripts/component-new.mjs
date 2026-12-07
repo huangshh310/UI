@@ -32,14 +32,28 @@ import type { ComponentProps } from "react";
 
 export interface ${pascal}Props extends ComponentProps<"div"> {}
 `,
+  [`packages/ui/src/components/${name}/${name}.variants.ts`]: `/**
+ * ${pascal} 的样式定义。
+ */
+import { cva } from "class-variance-authority";
+
+export const ${name.replace(/-([a-z0-9])/g, (_, c) => c.toUpperCase())}Variants = cva(
+  "font-sans text-foreground",
+  {
+    variants: {},
+    defaultVariants: {},
+  },
+);
+`,
   [`packages/ui/src/components/${name}/${name}.tsx`]: `/**
  * ${pascal}：TODO 用一句话说明这个组件做什么。
  */
 import { cn } from "@matt-ui/utils";
 import type { ${pascal}Props } from "./${name}.types.js";
+import { ${name.replace(/-([a-z0-9])/g, (_, c) => c.toUpperCase())}Variants } from "./${name}.variants.js";
 
 export const ${pascal} = ({ className, ...props }: ${pascal}Props) => (
-  <div data-slot="${name}" className={cn(className)} {...props} />
+  <div data-slot="${name}" className={cn(${name.replace(/-([a-z0-9])/g, (_, c) => c.toUpperCase())}Variants(), className)} {...props} />
 );
 `,
   [`packages/ui/src/components/${name}/${name}.test.tsx`]: `/**
@@ -114,5 +128,5 @@ for (const [path, content] of Object.entries(FILES)) {
 console.log(`
 接下来：
   1. 在 packages/ui/src/index.ts 中导出 ${pascal}。
-  2. 在 apps/docs/src/registry/registry.ts 的 COMPONENTS 中登记 ${docConst}。
+  2. 在 apps/docs/src/registry/component-docs.ts 与 component-meta.ts 中登记 ${docConst}。
   3. 先写测试，再实现组件；完成后运行 pnpm registry:generate。`);

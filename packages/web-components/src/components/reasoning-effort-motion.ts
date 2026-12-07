@@ -1,6 +1,6 @@
 /**
  * matt-reasoning-effort 60fps 阻尼弹簧与 Canvas/SVG 实时动画控制器。
- * 使用 ResizeObserver 缓存画布尺寸，避免每帧强制回流，并支持连续拖拽与丝滑回弹。
+ * 使用 ResizeObserver 缓存画布尺寸，并结合 IntersectionObserver 与 visibilitychange 自动暂停离屏动画。
  */
 import {
   DIAL_ARC_LEN,
@@ -65,6 +65,9 @@ export class EffortMotionController {
   private canvasH = 84;
   private observedCanvas: HTMLCanvasElement | null = null;
   private ro: ResizeObserver | null = null;
+  private io: IntersectionObserver | null = null;
+  private visible = true;
+  private visibilityBound = false;
 
   constructor(private readonly host: HTMLElement) {}
 
@@ -88,11 +91,42 @@ export class EffortMotionController {
   }
 
   stop(): void {
-    if (this.raf) window.cancelAnimationFrame(this.raf);
-    this.raf = 0;
+    this.cancelRaf();
     this.ro?.disconnect();
     this.ro = null;
+    this.io?.disconnect();
+    this.io = null;
     this.observedCanvas = null;
+    if (this.visibilityBound && typeof document !== "undefined") {
+      document.removeEventListener("visibilitychange", this.handleVisibility);
+      this.visibilityBound = false;
+    }
+  }
+
+  private cancelRaf(): void {
+    if (this.raf) window.cancelAnimationFrame(this.raf);
+    this.raf = 0;
+  }
+
+  private readonly handleVisibility = (): void => {
+    if (document.hidden || !this.visible) this.cancelRaf();
+    else this.ensureRunning();
+  };
+
+  private bindVisibilityGuards(): void {
+    if (!this.visibilityBound && typeof document !== "undefined") {
+      document.addEventListener("visibilitychange", this.handleVisibility);
+      this.visibilityBound = true;
+    }
+    if (!this.io && typeof IntersectionObserver === "function") {
+      this.io = new IntersectionObserver((entries) => {
+        const entry = entries[0];
+        if (!entry) return;
+        this.visible = entry.isIntersecting;
+        this.handleVisibility();
+      });
+      this.io.observe(this.host);
+    }
   }
 
   private observeCanvas(): void {
@@ -120,9 +154,17 @@ export class EffortMotionController {
       return;
     }
     this.observeCanvas();
+    this.bindVisibilityGuards();
     if (this.raf) return;
     this.last = performance.now();
     this.stepFrame(this.last);
+  }
+
+  private shouldContinue(goal: number, dragging: boolean, reduced: boolean): boolean {
+    if (reduced || !this.visible) return false;
+    if (typeof document !== "undefined" && document.hidden) return false;
+    if (this.variant !== "dial" || dragging) return true;
+    return Math.abs(goal - this.pos) >= 0.001 || Math.abs(this.velocity) >= 0.002;
   }
 
   private stepFrame = (now: number): void => {
@@ -141,8 +183,7 @@ export class EffortMotionController {
       this.pos += this.velocity * dt;
     }
     this.paint(now / 1000, reduced);
-    const settled = Math.abs(goal - this.pos) < 0.001 && Math.abs(this.velocity) < 0.002;
-    const keepGoing = !reduced && (this.variant !== "dial" || dragging || !settled);
+    const keepGoing = this.shouldContinue(goal, dragging, reduced);
     this.raf = keepGoing ? window.requestAnimationFrame(this.stepFrame) : 0;
   };
 

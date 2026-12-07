@@ -19,7 +19,7 @@ import {
   TRACK_VARIANT_CLASSES,
   type DragSizeTokens,
   type DragToneTokens,
-} from "./drag-to-confirm.styles.js";
+} from "./drag-to-confirm.variants.js";
 import type { DragToConfirmProps, DragToConfirmVariant } from "./drag-to-confirm.types.js";
 import { useDragConfirm } from "./use-drag-confirm.js";
 
@@ -164,9 +164,20 @@ const buildTrackClasses = (
     p.className,
   );
 
+const resolveDragProps = (p: DragToConfirmProps) => ({
+  label: p.label ?? DEFAULTS.label,
+  confirmedLabel: p.confirmedLabel ?? DEFAULTS.confirmedLabel,
+  tone: p.tone ?? DEFAULTS.tone,
+  variant: p.variant ?? DEFAULTS.variant,
+  size: p.size ?? DEFAULTS.size,
+  disabled: p.disabled ?? DEFAULTS.disabled,
+  icon: p.icon,
+  className: p.className,
+});
+
 export const DragToConfirm = (inputProps: DragToConfirmProps) => {
-  const p = { ...DEFAULTS, ...inputProps };
-  const { x, confirmed, track, handle, confirm, release, maxTravel } = useDragConfirm(p);
+  const p = resolveDragProps(inputProps);
+  const { x, confirmed, track, handle, confirm, release, maxTravel } = useDragConfirm(inputProps);
   const sizeTokens = DRAG_SIZE_CONFIG[p.size];
   const toneTokens = DRAG_TONE_CONFIG[p.tone];
 

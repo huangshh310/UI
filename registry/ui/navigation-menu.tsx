@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 /** NavigationMenu：站点级导航，支持普通链接和悬停/点击展开的链接分组。 */
@@ -8,7 +8,7 @@ import { NavigationMenu as BaseNavigationMenu } from "@base-ui/react/navigation-
 import { cva } from "class-variance-authority";
 
 export const navigationMenuTriggerVariants = cva(
-  "inline-flex h-9 items-center gap-1 rounded-lg px-3 text-sm font-medium text-foreground outline-none transition-colors duration-(--ui-duration-fast) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/50 data-popup-open:bg-accent",
+  "inline-flex h-9 cursor-pointer appearance-none items-center gap-1 rounded-lg border-0 bg-transparent px-3 font-sans text-sm font-medium text-foreground outline-none transition-colors duration-(--ui-duration-fast) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/50 data-popup-open:bg-accent",
 );
 
 export const navigationMenuLinkVariants = cva(
@@ -67,6 +67,7 @@ const NavigationEntry = ({ item }: { item: NavigationMenuEntry }) => {
           <BaseNavigationMenu.Link
             key={link.id}
             href={link.href}
+            active={link.active}
             closeOnClick
             className={panelLinkClass}
           >
@@ -99,7 +100,12 @@ export const NavigationMenu = ({
       ))}
     </BaseNavigationMenu.List>
     <BaseNavigationMenu.Portal>
-      <BaseNavigationMenu.Positioner side="bottom" align="start" sideOffset={8} className="z-50">
+      <BaseNavigationMenu.Positioner
+        side="bottom"
+        align="start"
+        sideOffset={8}
+        className="z-(--ui-z-popover)"
+      >
         <BaseNavigationMenu.Popup className={panelClass}>
           <BaseNavigationMenu.Viewport />
         </BaseNavigationMenu.Popup>

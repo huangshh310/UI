@@ -33,6 +33,10 @@ export interface ContextProps {
   modelName?: string;
   /** 是否展示一键压缩按钮，默认 true */
   compactable?: boolean;
+  /** 受控压缩态 */
+  compacted?: boolean;
+  /** 压缩状态切换回调 */
+  onCompactedChange?: (compacted: boolean) => void;
   /** 点击一键压缩上下文时的回调，回传压缩释放的 Token 数量 */
   onCompact?: (savedTokens: number) => void;
   className?: string;

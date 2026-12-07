@@ -13,11 +13,16 @@ export const useTagRemoval = ({
   const removeTag = (tag: string) => {
     if (editable) commit(tags.filter((item) => item !== tag));
   };
+  const removeTagAt = (index: number) => {
+    if (editable && index >= 0 && index < tags.length) {
+      commit(tags.filter((_, i) => i !== index));
+    }
+  };
   const removeLast = () => {
     if (editable && tags.length > 0) commit(tags.slice(0, -1));
   };
   const clear = () => {
     if (editable && tags.length > 0) commit([]);
   };
-  return { removeTag, removeLast, clear };
+  return { removeTag, removeTagAt, removeLast, clear };
 };

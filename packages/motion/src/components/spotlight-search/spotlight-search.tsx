@@ -7,7 +7,7 @@ import { Dialog } from "@base-ui/react/dialog";
 import { cn } from "@matt-ui/utils";
 import { Search } from "lucide-react";
 import { MotionConfig, motion } from "motion/react";
-import { type KeyboardEvent, useEffect, useMemo, useState } from "react";
+import { type KeyboardEvent, useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   CategoryBar,
   RecentRow,
@@ -30,17 +30,21 @@ import {
 const SPRING = { type: "spring" as const, stiffness: 390, damping: 32 };
 
 const useGlobalSpotlightShortcut = (enabled: boolean, key: string, toggle: () => void) => {
+  const toggleRef = useRef(toggle);
+  useEffect(() => {
+    toggleRef.current = toggle;
+  }, [toggle]);
   useEffect(() => {
     if (!enabled) return;
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === key.toLowerCase()) {
         event.preventDefault();
-        toggle();
+        toggleRef.current();
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  });
+  }, [enabled, key]);
 };
 
 interface SpotlightPopupContentProps {
@@ -62,7 +66,10 @@ interface SpotlightPopupContentProps {
 }
 
 const SpotlightPopupContent = (p: SpotlightPopupContentProps) => {
+  const listId = useId();
   const safeIndex = Math.min(p.activeIndex, Math.max(0, p.filtered.length - 1));
+  const activeItem = p.filtered[safeIndex];
+  const activeOptionId = activeItem ? `${listId}-opt-${activeItem.id}` : undefined;
   return (
     <Dialog.Popup
       render={
@@ -80,6 +87,8 @@ const SpotlightPopupContent = (p: SpotlightPopupContentProps) => {
       <SpotlightInputBar
         query={p.query}
         placeholder={p.placeholder}
+        listId={listId}
+        activeOptionId={activeOptionId}
         onChange={p.onQueryChange}
         onKeyDown={p.onKeyDown}
       />
@@ -88,6 +97,7 @@ const SpotlightPopupContent = (p: SpotlightPopupContentProps) => {
         <RecentRow recentQueries={p.recentQueries} onPick={p.onQueryChange} />
       )}
       <ResultSplitPane
+        listId={listId}
         items={p.filtered}
         activeIndex={safeIndex}
         onHover={p.onHover}
@@ -158,7 +168,7 @@ const handleInputNavigation = (
   } else if (event.key === "ArrowUp") {
     event.preventDefault();
     setActiveIndex((activeIndex - 1 + filtered.length) % filtered.length);
-  } else if (event.key === "Enter") {
+  } else if (event.key === "Enter" && !event.nativeEvent.isComposing) {
     event.preventDefault();
     const target = filtered[Math.min(activeIndex, filtered.length - 1)];
     if (target) onChoose(target);
@@ -209,7 +219,7 @@ export const SpotlightSearch = (props: SpotlightSearchProps) => {
       <Dialog.Root open={s.isOpen} onOpenChange={s.setOpen}>
         <SpotlightTriggerButton triggerLabel={triggerLabel} shortcutHint={shortcutHint} />
         <Dialog.Portal>
-          <Dialog.Backdrop className="fixed inset-0 z-50 bg-black/25 backdrop-blur-[6px] dark:bg-black/65" />
+          <Dialog.Backdrop className="fixed inset-0 z-(--ui-z-overlay) bg-black/25 backdrop-blur-[6px] dark:bg-black/65" />
           <SpotlightPopupContent
             query={s.query}
             placeholder={placeholder}

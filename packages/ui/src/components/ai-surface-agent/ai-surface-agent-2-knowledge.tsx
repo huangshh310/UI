@@ -47,23 +47,33 @@ export const AgentArtifactView = ({ node, nodeId }: SurfaceRendererProps) => {
   );
 };
 
-const extractHostname = (url?: string): string => {
-  if (!url) return "local-knowledge";
+const toSafeExternalUrl = (raw?: string): string | undefined => {
+  if (!raw) return undefined;
   try {
-    return new URL(url).hostname || "local-knowledge";
+    const parsed = new URL(raw);
+    return parsed.protocol === "http:" || parsed.protocol === "https:" ? parsed.href : undefined;
   } catch {
-    return url;
+    return undefined;
   }
 };
 
-const toCitationSource = (node: SurfaceCitationNode, nodeId: string): AiCitationSource => ({
-  id: nodeId,
-  index: node.index ?? 1,
-  title: node.title,
-  domain: node.domain ?? extractHostname(node.url),
-  snippet: node.snippet ?? "",
-  url: node.url,
-});
+const extractHostname = (url?: string): string => {
+  const safe = toSafeExternalUrl(url);
+  if (!safe) return "local-knowledge";
+  return new URL(safe).hostname || "local-knowledge";
+};
+
+const toCitationSource = (node: SurfaceCitationNode, nodeId: string): AiCitationSource => {
+  const safeUrl = toSafeExternalUrl(node.url);
+  return {
+    id: nodeId,
+    index: node.index ?? 1,
+    title: node.title,
+    domain: node.domain ?? extractHostname(safeUrl),
+    snippet: node.snippet ?? "",
+    url: safeUrl,
+  };
+};
 
 const resolveCitationAnswer = (node: SurfaceCitationNode): string =>
   typeof node.options?.answer === "string" ? node.options.answer : "";

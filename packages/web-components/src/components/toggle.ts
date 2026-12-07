@@ -2,9 +2,10 @@
  * matt-toggle：SSR-first 的跨框架双状态按钮。
  * pressed attribute 是共享状态事实源，原生 button 保留 Enter / Space 激活能力。
  */
+import { emitChange, SafeHTMLElement } from "../utils/dom.js";
 import { adoptOrCreate } from "../utils/light-dom.js";
 
-export class MattToggle extends HTMLElement {
+export class MattToggle extends SafeHTMLElement {
   static observedAttributes = ["disabled", "pressed"];
 
   private button?: HTMLButtonElement;
@@ -46,8 +47,6 @@ export class MattToggle extends HTMLElement {
     const pressed = !this.hasAttribute("pressed");
     if (pressed) this.setAttribute("pressed", "");
     else this.removeAttribute("pressed");
-    this.dispatchEvent(
-      new CustomEvent("change", { bubbles: true, composed: true, detail: { pressed } }),
-    );
+    emitChange(this, { pressed }, true);
   }
 }

@@ -17,7 +17,9 @@ export interface AutocompleteProps {
   defaultValue?: string;
   onValueChange?: (value: string) => void;
   mode?: "list" | "both" | "inline" | "none";
+  name?: string;
   disabled?: boolean;
+  readOnly?: boolean;
   required?: boolean;
   hint?: string;
   error?: string;

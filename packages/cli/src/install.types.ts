@@ -25,4 +25,5 @@ export interface InstallOptions {
   names: string[];
   registrySource: string;
   skipInstall?: boolean;
+  overwrite?: boolean;
 }

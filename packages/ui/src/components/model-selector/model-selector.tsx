@@ -12,6 +12,7 @@ import { EffortSliderSection } from "./model-selector-effort.js";
 import { ModelOptionList, SearchField, SelectorFooterSwitches } from "./model-selector-parts.js";
 import { ProviderMark, ProviderTabStrip, resolveProviderId } from "./model-selector-providers.js";
 import {
+  orderGroupedModels,
   resolveSelectorUi,
   useSelectorState,
   useShortcutListener,
@@ -147,7 +148,11 @@ export const ModelSelector = (props: ModelSelectorProps) => {
   const ui = resolveSelectorUi(props);
   const trigger = resolveTriggerMeta(s, ui);
 
-  useShortcutListener(s.open && ui.enableShortcuts, s.filtered, (id) => s.selectModel(id, false));
+  const shortcutTargets =
+    ui.groupByProvider && s.activeProvider === "all" ? orderGroupedModels(s.filtered) : s.filtered;
+  useShortcutListener(s.open && ui.enableShortcuts, shortcutTargets, (id) =>
+    s.selectModel(id, false),
+  );
 
   return (
     <Popover.Root open={s.open} onOpenChange={s.handleOpenChange}>

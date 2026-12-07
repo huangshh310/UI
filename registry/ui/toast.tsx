@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 /**
@@ -8,8 +8,31 @@
 import { cn } from "@/lib/utils";
 import { Toast as BaseToast } from "@base-ui/react/toast";
 import { AlertCircle, AlertTriangle, CheckCircle2, Info, X } from "lucide-react";
-import { type ReactNode } from "react";
+import { type ReactNode, useCallback } from "react";
 
+export const TOAST_PLACEMENT_CLASS: Record<ToastPlacement, string> = {
+  "bottom-right": "right-4 bottom-4 sm:right-6 sm:bottom-6",
+  "bottom-center": "bottom-4 left-1/2 -translate-x-1/2 sm:bottom-6",
+  "top-right": "top-4 right-4 sm:top-6 sm:right-6",
+  "top-center": "top-4 left-1/2 -translate-x-1/2 sm:top-6",
+};
+
+export const TOAST_TONE_BADGE_CLASS: Record<ToastTone, string> = {
+  default: "bg-secondary text-muted-foreground",
+  signal: "bg-signal/12 text-info dark:bg-signal/22",
+  success: "bg-success/12 text-success dark:bg-success/18",
+  warning: "bg-warning/14 text-warning dark:bg-warning/18",
+  destructive: "bg-destructive/12 text-destructive dark:bg-destructive/18",
+};
+
+export const TOAST_CARD_CLASS =
+  "flex w-[376px] max-w-[calc(100vw-2rem)] items-start gap-3 rounded-2xl border border-solid border-border/85 bg-popover/90 px-4 py-3.5 text-popover-foreground shadow-lg backdrop-blur-xl backdrop-saturate-150 transition-[opacity,transform] duration-(--ui-duration-fast) ease-(--ui-ease-out) motion-reduce:transition-none data-starting-style:translate-y-2 data-starting-style:scale-[0.97] data-starting-style:opacity-0 data-ending-style:translate-y-1 data-ending-style:scale-[0.97] data-ending-style:opacity-0 dark:border-foreground/12 dark:bg-popover/88";
+
+export const TOAST_ACTION_CLASS =
+  "mt-0.5 h-7 shrink-0 cursor-pointer rounded-lg border border-solid border-border bg-card px-2.5 font-sans text-xs font-medium text-foreground shadow-xs transition-colors duration-(--ui-duration-fast) hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+
+export const TOAST_CLOSE_CLASS =
+  "mt-0.5 inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent text-muted-foreground transition-colors duration-(--ui-duration-fast) hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 export type ToastTone = "default" | "signal" | "success" | "warning" | "destructive";
 export type ToastPlacement = "bottom-right" | "bottom-center" | "top-right" | "top-center";
 
@@ -49,42 +72,23 @@ interface ToastData {
 
 type ManagedToast = ReturnType<typeof BaseToast.useToastManager<ToastData>>["toasts"][number];
 
-const PLACEMENT_CLASS: Record<ToastPlacement, string> = {
-  "bottom-right": "right-4 bottom-4 sm:right-6 sm:bottom-6",
-  "bottom-center": "bottom-4 left-1/2 -translate-x-1/2 sm:bottom-6",
-  "top-right": "top-4 right-4 sm:top-6 sm:right-6",
-  "top-center": "top-4 left-1/2 -translate-x-1/2 sm:top-6",
-};
-
-const TONE_STYLE: Record<ToastTone, { Icon: typeof Info; badgeClass: string }> = {
-  default: { Icon: Info, badgeClass: "bg-secondary text-muted-foreground" },
-  signal: {
-    Icon: Info,
-    badgeClass: "bg-signal/12 text-info dark:bg-signal/22",
-  },
-  success: {
-    Icon: CheckCircle2,
-    badgeClass: "bg-emerald-500/12 text-emerald-700 dark:bg-emerald-500/18 dark:text-emerald-300",
-  },
-  warning: {
-    Icon: AlertTriangle,
-    badgeClass: "bg-amber-500/14 text-amber-800 dark:bg-amber-500/18 dark:text-amber-300",
-  },
-  destructive: {
-    Icon: AlertCircle,
-    badgeClass: "bg-destructive/12 text-destructive dark:bg-destructive/18",
-  },
+const TONE_ICON: Record<ToastTone, typeof Info> = {
+  default: Info,
+  signal: Info,
+  success: CheckCircle2,
+  warning: AlertTriangle,
+  destructive: AlertCircle,
 };
 
 const ToastIcon = ({ tone, customIcon }: { tone: ToastTone; customIcon?: ReactNode }) => {
-  const { Icon, badgeClass } = TONE_STYLE[tone];
+  const Icon = TONE_ICON[tone];
   return (
     <span
       data-slot="toast-icon"
       aria-hidden="true"
       className={cn(
         "mt-0.5 inline-flex size-7 shrink-0 items-center justify-center rounded-lg",
-        badgeClass,
+        TOAST_TONE_BADGE_CLASS[tone],
       )}
     >
       {customIcon ?? <Icon className="size-4" />}
@@ -112,27 +116,12 @@ const ToastCard = ({ item }: { item: ManagedToast }) => {
   const dismissible = item.data?.dismissible ?? true;
 
   return (
-    <BaseToast.Root
-      toast={item}
-      data-slot="toast"
-      data-tone={tone}
-      className={cn(
-        "flex w-[376px] max-w-[calc(100vw-2rem)] items-start gap-3 rounded-2xl border border-solid border-border/85 bg-popover/90 px-4 py-3.5 text-popover-foreground shadow-lg backdrop-blur-xl backdrop-saturate-150 dark:border-foreground/12 dark:bg-popover/88",
-        "transition-[opacity,transform] duration-(--ui-duration-fast) ease-(--ui-ease-out) motion-reduce:transition-none",
-        "data-starting-style:translate-y-2 data-starting-style:scale-[0.97] data-starting-style:opacity-0 data-ending-style:translate-y-1 data-ending-style:scale-[0.97] data-ending-style:opacity-0",
-      )}
-    >
+    <BaseToast.Root toast={item} data-slot="toast" data-tone={tone} className={TOAST_CARD_CLASS}>
       <ToastIcon tone={tone} customIcon={item.data?.icon} />
       <ToastBody item={item} />
-      {item.actionProps && (
-        <BaseToast.Action className="mt-0.5 h-7 shrink-0 cursor-pointer rounded-lg border border-solid border-border bg-card px-2.5 font-sans text-xs font-medium text-foreground shadow-xs transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
-      )}
+      {item.actionProps && <BaseToast.Action className={TOAST_ACTION_CLASS} />}
       {dismissible && (
-        <BaseToast.Close
-          aria-label="关闭通知"
-          aria-hidden={false}
-          className="mt-0.5 inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
+        <BaseToast.Close aria-label="关闭通知" aria-hidden={false} className={TOAST_CLOSE_CLASS}>
           <X aria-hidden="true" className="size-3.5" />
         </BaseToast.Close>
       )}
@@ -147,7 +136,10 @@ const ToastList = ({ placement }: { placement: ToastPlacement }) => {
     <BaseToast.Portal>
       <BaseToast.Viewport
         data-slot="toast-viewport"
-        className={cn("fixed z-50 flex flex-col gap-2.5 outline-none", PLACEMENT_CLASS[placement])}
+        className={cn(
+          "fixed z-(--ui-z-toast) flex flex-col gap-2.5 outline-none",
+          TOAST_PLACEMENT_CLASS[placement],
+        )}
       >
         {toasts.map((item) => (
           <ToastCard key={item.id} item={item} />
@@ -171,21 +163,25 @@ export const ToastProvider = ({
 
 export const useToast = () => {
   const manager = BaseToast.useToastManager<ToastData>();
+  const { add, close } = manager;
 
-  const toast = (input: ToastInput) =>
-    manager.add({
-      title: input.title,
-      description: input.description,
-      timeout: input.timeout,
-      data: {
-        tone: input.tone ?? "default",
-        icon: input.icon,
-        dismissible: input.dismissible ?? true,
-      },
-      actionProps: input.actionLabel
-        ? { children: input.actionLabel, onClick: input.onAction }
-        : undefined,
-    });
+  const toast = useCallback(
+    (input: ToastInput) =>
+      add({
+        title: input.title,
+        description: input.description,
+        timeout: input.timeout,
+        data: {
+          tone: input.tone ?? "default",
+          icon: input.icon,
+          dismissible: input.dismissible ?? true,
+        },
+        actionProps: input.actionLabel
+          ? { children: input.actionLabel, onClick: input.onAction }
+          : undefined,
+      }),
+    [add],
+  );
 
-  return { toast, dismiss: manager.close };
+  return { toast, dismiss: close };
 };

@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 /**
@@ -14,7 +14,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { type ComponentProps, type ReactElement } from "react";
 
 export const inputControlVariants = cva(
-  "w-full min-w-0 appearance-none border border-solid font-sans text-foreground placeholder:text-muted-foreground/70 transition-[border-color,box-shadow,background-color] duration-(--ui-duration-fast) outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset data-invalid:border-destructive data-invalid:hover:border-destructive data-invalid:focus-visible:border-destructive data-invalid:focus-visible:ring-destructive dark:data-invalid:border-destructive dark:data-invalid:hover:border-destructive data-disabled:pointer-events-none data-disabled:opacity-50",
+  "w-full min-w-0 appearance-none border border-solid font-sans text-foreground placeholder:text-muted-foreground/70 transition-[border-color,box-shadow,background-color] duration-(--ui-duration-fast) outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset data-invalid:border-destructive data-invalid:hover:border-destructive data-invalid:focus-visible:border-destructive data-invalid:focus-visible:ring-destructive aria-invalid:border-destructive aria-invalid:hover:border-destructive aria-invalid:focus-visible:border-destructive aria-invalid:focus-visible:ring-destructive dark:data-invalid:border-destructive dark:data-invalid:hover:border-destructive dark:aria-invalid:border-destructive dark:aria-invalid:hover:border-destructive data-disabled:pointer-events-none data-disabled:opacity-50",
   {
     variants: {
       variant: {
@@ -95,15 +95,29 @@ const InputControl = ({
     {...props}
   />
 );
-const InputFeedback = ({ description, error }: { description?: string; error?: string }) => {
+const InputFeedback = ({
+  id,
+  description,
+  error,
+}: {
+  id?: string;
+  description?: string;
+  error?: string;
+}) => {
   if (error) {
     return (
-      <p role="alert" className="m-0 text-xs text-destructive">
+      <p id={id} role="alert" className="m-0 text-xs text-destructive">
         {error}
       </p>
     );
   }
-  if (description) return <p className="m-0 text-xs text-muted-foreground">{description}</p>;
+  if (description) {
+    return (
+      <p id={id} className="m-0 text-xs text-muted-foreground">
+        {description}
+      </p>
+    );
+  }
   return null;
 };
 export { InputControl, InputFeedback };

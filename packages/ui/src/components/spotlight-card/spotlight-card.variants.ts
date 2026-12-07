@@ -3,7 +3,7 @@ import type { CSSProperties } from "react";
 import type { SpotlightCardVariant, SpotlightTone } from "./spotlight-card.types.js";
 
 export const spotlightCardVariants = cva(
-  "group relative overflow-hidden rounded-[22px] border border-solid transition-[border-color,box-shadow] duration-(--ui-duration-normal) [&>*:not([data-slot=spotlight-glow]):not([data-slot=spotlight-border])]:relative [&>*:not([data-slot=spotlight-glow]):not([data-slot=spotlight-border])]:z-10",
+  "group relative isolate overflow-hidden rounded-[22px] border border-solid transition-[border-color,box-shadow] duration-(--ui-duration-normal)",
   {
     variants: {
       variant: {
@@ -41,31 +41,31 @@ export const spotlightCardVariants = cva(
 );
 
 export const SPOTLIGHT_SURFACE_COLORS: Record<SpotlightTone, string> = {
-  neutral: "color-mix(in srgb, var(--ui-foreground) 7%, transparent)",
-  signal: "color-mix(in srgb, var(--ui-signal) 13%, transparent)",
-  emerald: "rgba(16, 185, 129, 0.13)",
-  violet: "rgba(139, 92, 246, 0.14)",
+  neutral: "color-mix(in srgb, var(--ui-foreground, var(--foreground)) 7%, transparent)",
+  signal: "color-mix(in srgb, var(--ui-signal, var(--signal)) 13%, transparent)",
+  emerald: "color-mix(in srgb, var(--ui-success, var(--success)) 14%, transparent)",
+  violet: "color-mix(in srgb, var(--ui-primary, var(--primary)) 14%, transparent)",
 };
 
 export const SPOTLIGHT_DARK_SURFACE_COLORS: Record<SpotlightTone, string> = {
   neutral: "rgba(255, 255, 255, 0.11)",
-  signal: "rgba(59, 130, 246, 0.22)",
-  emerald: "rgba(16, 185, 129, 0.2)",
-  violet: "rgba(167, 139, 250, 0.22)",
+  signal: "color-mix(in srgb, var(--ui-signal, var(--signal)) 22%, transparent)",
+  emerald: "color-mix(in srgb, var(--ui-success, var(--success)) 20%, transparent)",
+  violet: "color-mix(in srgb, var(--ui-primary, var(--primary)) 22%, transparent)",
 };
 
 export const SPOTLIGHT_BORDER_COLORS: Record<SpotlightTone, string> = {
-  neutral: "color-mix(in srgb, var(--ui-foreground) 32%, transparent)",
-  signal: "color-mix(in srgb, var(--ui-signal) 55%, transparent)",
-  emerald: "rgba(16, 185, 129, 0.52)",
-  violet: "rgba(139, 92, 246, 0.55)",
+  neutral: "color-mix(in srgb, var(--ui-foreground, var(--foreground)) 32%, transparent)",
+  signal: "color-mix(in srgb, var(--ui-signal, var(--signal)) 55%, transparent)",
+  emerald: "color-mix(in srgb, var(--ui-success, var(--success)) 52%, transparent)",
+  violet: "color-mix(in srgb, var(--ui-primary, var(--primary)) 55%, transparent)",
 };
 
 export const SPOTLIGHT_DARK_BORDER_COLORS: Record<SpotlightTone, string> = {
   neutral: "rgba(255, 255, 255, 0.36)",
-  signal: "rgba(96, 165, 250, 0.62)",
-  emerald: "rgba(52, 211, 153, 0.58)",
-  violet: "rgba(196, 181, 253, 0.6)",
+  signal: "color-mix(in srgb, var(--ui-signal, var(--signal)) 62%, transparent)",
+  emerald: "color-mix(in srgb, var(--ui-success, var(--success)) 58%, transparent)",
+  violet: "color-mix(in srgb, var(--ui-primary, var(--primary)) 60%, transparent)",
 };
 
 export const resolveSpotlightColors = (tone: SpotlightTone, variant: SpotlightCardVariant) => ({

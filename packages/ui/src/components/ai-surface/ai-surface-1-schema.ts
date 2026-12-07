@@ -12,7 +12,11 @@ export const scopeToField = (scope: string): string =>
 export const resolvePropertySchema = (
   schema: SurfaceDataSchema | undefined,
   scope: string,
-): SurfacePropertySchema | undefined => schema?.properties[scopeToField(scope)];
+): SurfacePropertySchema | undefined => {
+  if (!schema) return undefined;
+  const field = scopeToField(scope);
+  return Object.hasOwn(schema.properties, field) ? schema.properties[field] : undefined;
+};
 
 export const deriveDefaultData = (
   schema: SurfaceDataSchema | undefined,
@@ -97,8 +101,15 @@ const validateStringRules = (
   if (prop.maxLength !== undefined && text.length > prop.maxLength) {
     return `${label}最多不超过 ${prop.maxLength} 个字符`;
   }
-  if (prop.pattern && !new RegExp(prop.pattern).test(text)) {
-    return `${label}格式不符合要求`;
+  if (prop.pattern) {
+    if (text.length > 4096) return `${label}超出格式校验长度上限`;
+    try {
+      if (!new RegExp(prop.pattern).test(text)) {
+        return `${label}格式不符合要求`;
+      }
+    } catch {
+      return `${label}校验规则无效`;
+    }
   }
   return null;
 };
@@ -136,9 +147,10 @@ export const validateSurfaceData = (
 ): Record<string, string> => {
   if (!schema) return {};
   const requiredSet = new Set(schema.required ?? []);
-  const errors: Record<string, string> = {};
+  const errors = Object.create(null) as Record<string, string>;
   for (const [field, prop] of Object.entries(schema.properties)) {
-    const message = validateFieldValue(field, prop, data[field], requiredSet.has(field));
+    const fieldValue = Object.hasOwn(data, field) ? data[field] : undefined;
+    const message = validateFieldValue(field, prop, fieldValue, requiredSet.has(field));
     if (message) errors[field] = message;
   }
   return errors;

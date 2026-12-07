@@ -192,7 +192,7 @@ export const SelectDropdown = ({
       align="start"
       sideOffset={6}
       alignItemWithTrigger={false}
-      className="z-(--ui-z-dropdown) outline-none"
+      className="z-(--ui-z-popover) outline-none"
     >
       <BaseSelect.Popup className={selectPopupVariants({ radius, motion })}>
         {popupHeader && (

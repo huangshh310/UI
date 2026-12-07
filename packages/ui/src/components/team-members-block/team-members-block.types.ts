@@ -14,6 +14,8 @@ export interface TeamMember {
 }
 
 export interface TeamMembersBlockProps {
+  /** 受控成员列表 */
+  members?: TeamMember[];
   /** 初始成员列表 */
   initialMembers?: TeamMember[];
   /** 区块标题 */

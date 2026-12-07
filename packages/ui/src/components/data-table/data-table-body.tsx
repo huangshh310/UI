@@ -22,7 +22,7 @@ import {
   type Row,
 } from "@tanstack/react-table";
 import { Inbox } from "lucide-react";
-import type { MouseEvent } from "react";
+import type { KeyboardEvent, MouseEvent } from "react";
 import { DrawCheckbox } from "../draw-checkbox/index.js";
 import { ALIGN_CLASS, SortHeaderButton, TableLoadingRows } from "./data-table-parts.js";
 import type { DataTableColumn, DataTableDensity } from "./data-table.types.js";
@@ -47,7 +47,12 @@ const ariaSort = (sorted: false | "asc" | "desc") =>
   sorted === "asc" ? "ascending" : sorted === "desc" ? "descending" : undefined;
 
 const isInteractiveTarget = (target: EventTarget | null) =>
-  target instanceof Element && Boolean(target.closest("button,a,input,label,[role='checkbox']"));
+  target instanceof Element &&
+  Boolean(
+    target.closest(
+      "button,a,input,select,textarea,label,[role='checkbox'],[role='switch'],[role='menuitem'],[contenteditable='true']",
+    ),
+  );
 
 const HeaderCell = <TData extends object>({
   header,
@@ -71,7 +76,7 @@ const HeaderCell = <TData extends object>({
           label={col.header}
           sorted={sorted}
           align={align}
-          onToggle={() => header.column.toggleSorting(sorted === "asc")}
+          onToggle={() => header.column.toggleSorting()}
         />
       ) : (
         col?.header
@@ -99,7 +104,7 @@ export const DataTableHead = <TData extends object>({
   someSelected: boolean;
   onToggleAll: (checked: boolean) => void;
 }) => (
-  <thead className={cn(stickyHeader && "sticky top-0 z-10 backdrop-blur-md")}>
+  <thead className={cn(stickyHeader && "sticky top-0 z-(--ui-z-sticky) backdrop-blur-md")}>
     <tr className="border-b border-solid border-border/80 bg-muted/50 dark:border-white/10 dark:bg-white/[0.03]">
       {selectable && (
         <th
@@ -150,8 +155,25 @@ const DataTableRowCells = <TData extends object>({
   </>
 );
 
+const createRowInteraction = <TData,>(original: TData, onRowClick?: (row: TData) => void) => ({
+  onClick: onRowClick
+    ? (event: MouseEvent<HTMLTableRowElement>) => {
+        if (!isInteractiveTarget(event.target)) onRowClick(original);
+      }
+    : undefined,
+  onKeyDown: onRowClick
+    ? (event: KeyboardEvent<HTMLTableRowElement>) => {
+        if (!isInteractiveTarget(event.target) && (event.key === "Enter" || event.key === " ")) {
+          event.preventDefault();
+          onRowClick(original);
+        }
+      }
+    : undefined,
+});
+
 const DataTableRow = <TData extends object>({
   row,
+  rowNumber,
   columns,
   density,
   striped,
@@ -159,32 +181,32 @@ const DataTableRow = <TData extends object>({
   onRowClick,
 }: {
   row: Row<DataTableFeatures, TData>;
+  rowNumber: number;
   columns: DataTableColumn<TData>[];
   density: DataTableDensity;
   striped: boolean;
   selectable: boolean;
   onRowClick?: (row: TData) => void;
 }) => {
-  const handleClick = (event: MouseEvent<HTMLTableRowElement>) => {
-    if (!onRowClick || isInteractiveTarget(event.target)) return;
-    onRowClick(row.original);
-  };
-
+  const { onClick, onKeyDown } = createRowInteraction(row.original, onRowClick);
   return (
     <tr
       data-selected={row.getIsSelected() ? "" : undefined}
-      onClick={onRowClick ? handleClick : undefined}
+      tabIndex={onRowClick ? 0 : undefined}
+      onClick={onClick}
+      onKeyDown={onKeyDown}
       className={cn(
         "transition-colors duration-(--ui-duration-instant) hover:bg-muted/50 data-selected:bg-signal/[0.06] dark:hover:bg-white/[0.03] dark:data-selected:bg-signal/12",
         striped && "even:bg-muted/35 dark:even:bg-white/[0.02]",
-        onRowClick && "cursor-pointer",
+        onRowClick &&
+          "cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset",
       )}
     >
       {selectable && (
         <td className={cn("w-11 pr-2 pl-5", dataTableCellVariants({ density }))}>
           <DrawCheckbox
             tone="signal"
-            aria-label={`选择第 ${row.index + 1} 行`}
+            aria-label={`选择第 ${rowNumber} 行`}
             checked={row.getIsSelected()}
             onCheckedChange={(checked) => row.toggleSelected(checked)}
           />
@@ -203,7 +225,8 @@ const DataTableEmptyRow = ({
   emptyMessage: string;
 }) => (
   <tr>
-    <td colSpan={colSpan} aria-label={emptyMessage} className="px-5 py-12 text-center">
+    {/* oxlint-disable-next-line jsx-a11y/control-has-associated-label */}
+    <td colSpan={Math.max(1, colSpan)} className="px-5 py-12 text-center">
       <div className="mx-auto flex max-w-xs flex-col items-center gap-2">
         <span className="inline-flex size-9 items-center justify-center rounded-full border border-solid border-border bg-muted/60 text-muted-foreground">
           <Inbox aria-hidden="true" className="size-4" />
@@ -248,10 +271,11 @@ export const DataTableBody = <TData extends object>({
   }
   return (
     <>
-      {rows.map((row) => (
+      {rows.map((row, idx) => (
         <DataTableRow
           key={row.id}
           row={row}
+          rowNumber={idx + 1}
           columns={columns}
           density={density}
           striped={striped}

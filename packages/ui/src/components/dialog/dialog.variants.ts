@@ -4,7 +4,7 @@
 import { cva } from "class-variance-authority";
 
 export const dialogBackdropVariants = cva(
-  "fixed inset-0 z-50 transition-opacity duration-(--ui-duration-normal) data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none",
+  "fixed inset-0 z-(--ui-z-overlay) transition-opacity duration-(--ui-duration-normal) data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none",
   {
     variants: {
       backdrop: {
@@ -21,7 +21,7 @@ export const dialogBackdropVariants = cva(
 
 export const dialogPopupVariants = cva(
   [
-    "fixed left-1/2 z-50 flex w-[calc(100vw-2rem)] -translate-x-1/2 flex-col overflow-hidden",
+    "fixed left-1/2 z-(--ui-z-modal) flex w-[calc(100vw-2rem)] -translate-x-1/2 flex-col overflow-hidden",
     "rounded-2xl border border-solid border-border/80 bg-popover/96 text-popover-foreground backdrop-blur-xl outline-none",
     "shadow-[0_20px_54px_-12px_rgba(0,0,0,0.16),0_4px_14px_-2px_rgba(0,0,0,0.06)]",
     "dark:border-white/10 dark:bg-popover/95 dark:shadow-[0_26px_68px_-14px_rgba(0,0,0,0.75)]",

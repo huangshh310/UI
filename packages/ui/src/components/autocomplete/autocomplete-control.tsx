@@ -14,12 +14,14 @@ const actionClass =
 export const AutocompleteControl = ({
   id,
   ariaLabel,
+  describedBy,
   placeholder,
   invalid,
   prefix,
 }: {
   id: string;
   ariaLabel?: string;
+  describedBy?: string;
   placeholder: string;
   invalid: boolean;
   prefix?: ReactNode;
@@ -32,6 +34,7 @@ export const AutocompleteControl = ({
       id={id}
       aria-label={ariaLabel}
       aria-invalid={invalid ? true : undefined}
+      aria-describedby={describedBy}
       placeholder={placeholder}
       className={inputClass}
     />

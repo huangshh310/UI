@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 /**
@@ -14,7 +14,7 @@ import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { cn } from "@/lib/utils";
 import { cva } from "class-variance-authority";
 import { Activity, Layers, PanelLeftClose, PanelLeftOpen, Plus, Server } from "lucide-react";
-import { useId, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 
 export interface DeployRow {
   id: string;
@@ -115,6 +115,13 @@ export const shellCanvasVariants = cva("flex min-w-0 flex-1 flex-col", {
 });
 export type DashboardShellVariant = "default" | "inset" | "minimal";
 
+export interface DashboardNavItem {
+  id: string;
+  label: string;
+  count?: string;
+  icon?: ReactNode;
+}
+
 export interface DashboardKpiItem {
   label: string;
   value: string;
@@ -135,6 +142,12 @@ export interface DashboardShellBlockProps {
   compact?: boolean;
   /** 右上角主操作按钮文案，默认「新建发布」 */
   primaryActionLabel?: string;
+  /** 自定义侧边导航项 */
+  navItems?: DashboardNavItem[];
+  /** 受控当前导航项 ID */
+  activeNav?: string;
+  /** 自定义主工作区内容（传入后替换默认 KPI 与实例表） */
+  children?: ReactNode;
   /** 自定义顶部 KPI 指标卡片 */
   kpis?: DashboardKpiItem[];
   /** 点击右上角主操作按钮的回调 */
@@ -144,37 +157,60 @@ export interface DashboardShellBlockProps {
   /** 自定义容器类名 */
   className?: string;
 }
-const DASHBOARD_NAV_ITEMS = [
-  { id: "overview", label: "运行概览", count: "24", Icon: Activity },
-  { id: "clusters", label: "边缘节点", count: "3", Icon: Server },
-  { id: "registry", label: "组件清单", count: "89", Icon: Layers },
-] as const;
+const DASHBOARD_NAV_ITEMS: DashboardNavItem[] = [
+  {
+    id: "overview",
+    label: "运行概览",
+    count: "24",
+    icon: <Activity aria-hidden="true" className="size-3.5 shrink-0" />,
+  },
+  {
+    id: "clusters",
+    label: "边缘节点",
+    count: "3",
+    icon: <Server aria-hidden="true" className="size-3.5 shrink-0" />,
+  },
+  {
+    id: "registry",
+    label: "组件清单",
+    count: "89",
+    icon: <Layers aria-hidden="true" className="size-3.5 shrink-0" />,
+  },
+];
 
 interface SidebarProps {
+  uid: string;
   workspaceName: string;
   workspaceTier: string;
   variant: DashboardShellVariant;
   collapsed: boolean;
+  navItems: DashboardNavItem[];
   activeNav: string;
   onSelectNav: (id: string) => void;
 }
 
 const SidebarNavList = ({
+  uid,
   collapsed,
+  navItems,
   activeNav,
   onSelectNav,
 }: {
+  uid: string;
   collapsed: boolean;
+  navItems: DashboardNavItem[];
   activeNav: string;
   onSelectNav: (id: string) => void;
 }) => (
-  <div className="flex flex-row flex-wrap gap-1 @2xl:flex-col">
-    {DASHBOARD_NAV_ITEMS.map(({ id, label, count, Icon }) => {
+  <nav aria-label={`控制台导航 ${uid}`} className="flex flex-row flex-wrap gap-1 @2xl:flex-col">
+    {navItems.map(({ id, label, count, icon }) => {
       const active = activeNav === id;
       return (
         <button
           key={id}
           type="button"
+          aria-label={collapsed ? label : undefined}
+          title={collapsed ? label : undefined}
           aria-current={active ? "page" : undefined}
           onClick={() => onSelectNav(id)}
           className={cn(
@@ -184,33 +220,37 @@ const SidebarNavList = ({
               : "border-transparent bg-transparent text-muted-foreground hover:bg-accent/70 hover:text-foreground",
           )}
         >
-          <Icon aria-hidden="true" className="size-3.5 shrink-0" />
+          {icon ?? <Activity aria-hidden="true" className="size-3.5 shrink-0" />}
           {!collapsed && (
             <>
               <span className="flex-1 truncate text-left">{label}</span>
-              <span className="font-mono text-[10px] text-muted-foreground tabular-nums">
-                {count}
-              </span>
+              {count !== undefined && (
+                <span className="font-mono text-[10px] text-muted-foreground tabular-nums">
+                  {count}
+                </span>
+              )}
             </>
           )}
         </button>
       );
     })}
-  </div>
+  </nav>
 );
 
 const ShellSidebar = ({
+  uid,
   workspaceName,
   workspaceTier,
   variant,
   collapsed,
+  navItems,
   activeNav,
   onSelectNav,
 }: SidebarProps) => (
   <div data-slot="dashboard-sidebar" className={shellSidebarVariants({ variant, collapsed })}>
     <div className="flex items-center gap-2.5 px-1.5 py-1">
       <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg border border-solid border-border/80 bg-card shadow-xs dark:border-white/10 dark:bg-white/[0.06]">
-        <span aria-hidden="true" className="size-2 rounded-full bg-emerald-500" />
+        <span aria-hidden="true" className="size-2 rounded-full bg-success" />
       </span>
       {!collapsed && (
         <div className="min-w-0">
@@ -229,7 +269,7 @@ const ShellSidebar = ({
         groups={[
           {
             heading: "控制台",
-            items: DASHBOARD_NAV_ITEMS.map(({ id, label }) => ({
+            items: navItems.map(({ id, label }) => ({
               id,
               label,
               onSelect: () => onSelectNav(id),
@@ -238,7 +278,13 @@ const ShellSidebar = ({
         ]}
       />
     )}
-    <SidebarNavList collapsed={collapsed} activeNav={activeNav} onSelectNav={onSelectNav} />
+    <SidebarNavList
+      uid={uid}
+      collapsed={collapsed}
+      navItems={navItems}
+      activeNav={activeNav}
+      onSelectNav={onSelectNav}
+    />
   </div>
 );
 
@@ -377,13 +423,16 @@ const resolveShellConfig = (props: DashboardShellBlockProps) => ({
   defaultCollapsed: props.defaultCollapsed ?? false,
   compact: props.compact ?? false,
   primaryActionLabel: props.primaryActionLabel ?? "新建发布",
+  navItems: props.navItems ?? DASHBOARD_NAV_ITEMS,
   kpis: props.kpis ?? DASHBOARD_DEFAULT_KPIS,
 });
 
-const filterRowsByStatus = (status: string) =>
-  status === "全部"
-    ? DASHBOARD_DEFAULT_ROWS
-    : DASHBOARD_DEFAULT_ROWS.filter((row) => row.status === status);
+const filterRows = (activeNav: string, status: string) =>
+  DASHBOARD_DEFAULT_ROWS.filter(
+    (row) =>
+      (activeNav === "overview" || row.group === activeNav) &&
+      (status === "全部" || row.status === status),
+  );
 
 const ShellWorkspaceBody = ({
   kpis,
@@ -418,52 +467,76 @@ const ShellWorkspaceBody = ({
   </div>
 );
 
-export const DashboardShellBlock = (props: DashboardShellBlockProps) => {
-  const cfg = resolveShellConfig(props);
-  const uid = useId();
-  const [collapsed, setCollapsed] = useState(cfg.defaultCollapsed);
-  const [activeNav, setActiveNav] = useState("overview");
-  const [statusFilter, setStatusFilter] = useState("全部");
+const resolveNavLabel = (navItems: DashboardShellBlockProps["navItems"], activeNav: string) =>
+  (navItems ?? DASHBOARD_NAV_ITEMS).find((item) => item.id === activeNav)?.label ??
+  (navItems ?? DASHBOARD_NAV_ITEMS)[0]?.label ??
+  "运行概览";
 
-  const currentLabel =
-    DASHBOARD_NAV_ITEMS.find((item) => item.id === activeNav)?.label ?? "运行概览";
+const useShellState = (props: DashboardShellBlockProps) => {
+  const uid = useId();
+  const cfg = resolveShellConfig(props);
+  const [collapsed, setCollapsed] = useState(cfg.defaultCollapsed);
+  const [innerNav, setInnerNav] = useState(cfg.navItems[0]?.id ?? "overview");
+  const [statusFilter, setStatusFilter] = useState("全部");
+  const activeNav = props.activeNav ?? innerNav;
+  const currentLabel = resolveNavLabel(cfg.navItems, activeNav);
+  const selectNav = (id: string) => {
+    if (props.activeNav === undefined) setInnerNav(id);
+    props.onNavChange?.(id);
+  };
+  return {
+    uid,
+    cfg,
+    collapsed,
+    toggleCollapse: () => setCollapsed((c) => !c),
+    activeNav,
+    currentLabel,
+    statusFilter,
+    setStatusFilter,
+    selectNav,
+  };
+};
+
+export const DashboardShellBlock = (props: DashboardShellBlockProps) => {
+  const s = useShellState(props);
 
   return (
     <div
       data-slot="dashboard-shell-block"
-      data-variant={cfg.variant}
+      data-variant={s.cfg.variant}
       className={cn("@container w-full", props.className)}
     >
-      <div className={shellFrameVariants({ variant: cfg.variant })}>
+      <div className={shellFrameVariants({ variant: s.cfg.variant })}>
         <ShellSidebar
-          workspaceName={cfg.workspaceName}
-          workspaceTier={cfg.workspaceTier}
-          variant={cfg.variant}
-          collapsed={collapsed}
-          activeNav={activeNav}
-          onSelectNav={(id) => {
-            setActiveNav(id);
-            props.onNavChange?.(id);
-          }}
+          uid={s.uid}
+          workspaceName={s.cfg.workspaceName}
+          workspaceTier={s.cfg.workspaceTier}
+          variant={s.cfg.variant}
+          collapsed={s.collapsed}
+          navItems={s.cfg.navItems}
+          activeNav={s.activeNav}
+          onSelectNav={s.selectNav}
         />
-        <div className={shellCanvasVariants({ variant: cfg.variant })}>
+        <div className={shellCanvasVariants({ variant: s.cfg.variant })}>
           <ShellTopBar
-            uid={uid}
-            workspaceName={cfg.workspaceName}
-            currentLabel={currentLabel}
-            collapsed={collapsed}
-            primaryActionLabel={cfg.primaryActionLabel}
-            onToggleCollapse={() => setCollapsed((c) => !c)}
+            uid={s.uid}
+            workspaceName={s.cfg.workspaceName}
+            currentLabel={s.currentLabel}
+            collapsed={s.collapsed}
+            primaryActionLabel={s.cfg.primaryActionLabel}
+            onToggleCollapse={s.toggleCollapse}
             onPrimaryAction={props.onPrimaryAction}
           />
-          <ShellWorkspaceBody
-            kpis={cfg.kpis}
-            compact={cfg.compact}
-            currentLabel={currentLabel}
-            visibleRows={filterRowsByStatus(statusFilter)}
-            statusFilter={statusFilter}
-            onFilterChange={setStatusFilter}
-          />
+          {props.children ?? (
+            <ShellWorkspaceBody
+              kpis={s.cfg.kpis}
+              compact={s.cfg.compact}
+              currentLabel={s.currentLabel}
+              visibleRows={filterRows(s.activeNav, s.statusFilter)}
+              statusFilter={s.statusFilter}
+              onFilterChange={s.setStatusFilter}
+            />
+          )}
         </div>
       </div>
     </div>

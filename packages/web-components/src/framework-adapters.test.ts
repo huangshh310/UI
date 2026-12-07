@@ -6,7 +6,8 @@
 import { describe, expect, it } from "vitest";
 
 describe("framework adapter entries", () => {
-  it("五个框架入口都可以在 Node/SSR 环境安全导入", async () => {
+  it("主入口与五个框架入口都可以在 Node/SSR 环境安全导入", async () => {
+    await expect(import("./index.js")).resolves.toBeTruthy();
     await expect(import("./react.js")).resolves.toBeTruthy();
     await expect(import("./vue.js")).resolves.toBeTruthy();
     await expect(import("./svelte.js")).resolves.toBeTruthy();

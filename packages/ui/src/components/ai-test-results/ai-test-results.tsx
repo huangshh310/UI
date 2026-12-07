@@ -6,7 +6,7 @@
  */
 import { cn } from "@matt-ui/utils";
 import { ChevronDown } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FilterToolbar, TestCaseRow } from "./ai-test-results.diff.js";
 import { ResultStatusCircle, ResultsHeader } from "./ai-test-results.header.js";
 import type {
@@ -198,11 +198,31 @@ const DEFAULT_RESULTS_CFG = {
   variant: "card" as const,
 };
 
+const useTimedCopied = () => {
+  const [copied, setCopied] = useState(false);
+  const timerRef = useRef<number | null>(null);
+  useEffect(
+    () => () => {
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    },
+    [],
+  );
+  const markCopied = () => {
+    setCopied(true);
+    if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    timerRef.current = window.setTimeout(() => {
+      timerRef.current = null;
+      setCopied(false);
+    }, 1600);
+  };
+  return { copied, markCopied };
+};
+
 export function AiTestResults(props: AiTestResultsProps) {
   const cfg = { ...DEFAULT_RESULTS_CFG, ...props };
   const [open, setOpen] = useState(cfg.defaultOpen);
   const [filter, setFilter] = useState<AiTestFilter>(cfg.defaultFilter);
-  const [copied, setCopied] = useState(false);
+  const { copied, markCopied } = useTimedCopied();
   const { summary, counts, summaryLine } = buildMetrics(
     cfg.files,
     props.summary,
@@ -213,8 +233,7 @@ export function AiTestResults(props: AiTestResultsProps) {
   const handleCopy = () => {
     props.onCopy?.(summaryLine);
     navigator.clipboard?.writeText(summaryLine).catch(() => undefined);
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 1600);
+    markCopied();
   };
 
   return (

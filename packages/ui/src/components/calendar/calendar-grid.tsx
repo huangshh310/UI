@@ -15,7 +15,7 @@ import {
   isDateBlocked,
   isSameDay,
   isSameMonth,
-  startOfDay,
+  resolveNavigableDate,
 } from "./calendar-date.js";
 import type { CalendarRadius, CalendarSize, DateRange } from "./calendar.types.js";
 import {
@@ -39,7 +39,7 @@ export interface CalendarGridProps {
   selectedRange: DateRange;
   previewRange: DateRange;
   focusedDate: Date;
-  today: Date;
+  today: Date | null;
   highlightKeys: Set<string>;
   minDate?: Date;
   maxDate?: Date;
@@ -249,14 +249,26 @@ export const CalendarGrid = (props: CalendarGridProps) => {
   );
 
   const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>, date: Date) => {
-    const next = resolveKeyMove(date, event.key, props.weekStartsOn);
-    if (!next) return;
+    const rawNext = resolveKeyMove(date, event.key, props.weekStartsOn);
+    if (!rawNext) return;
     event.preventDefault();
-    props.onFocusDate(startOfDay(next));
+    const next = resolveNavigableDate(
+      date,
+      rawNext,
+      props.minDate,
+      props.maxDate,
+      props.isDateDisabled,
+    );
+    if (next) props.onFocusDate(next);
   };
 
   return (
-    <table aria-label={props.gridLabel} className={calendarTableVariants({ size: props.size })}>
+    <table
+      // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-to-interactive-role
+      role="grid"
+      aria-label={props.gridLabel}
+      className={calendarTableVariants({ size: props.size })}
+    >
       <WeekdayHeader weekdays={props.weekdays} size={props.size} />
       <tbody>
         {weeks.map((week, rowIndex) => (

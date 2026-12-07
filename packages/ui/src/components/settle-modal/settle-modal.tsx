@@ -11,5 +11,5 @@ import type { SettleModalProps } from "./settle-modal.types.js";
 import { SETTLE_MODAL_MOTION } from "./settle-modal.variants.js";
 
 export const SettleModal = (props: SettleModalProps) => (
-  <Dialog {...props} motion={SETTLE_MODAL_MOTION} />
+  <Dialog {...props} motion={SETTLE_MODAL_MOTION} popupSlot="settle-modal" />
 );

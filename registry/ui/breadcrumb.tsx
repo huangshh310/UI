@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 /**
@@ -8,7 +8,7 @@
 import { cn } from "@/lib/utils";
 import { cva } from "class-variance-authority";
 import { ChevronRight, MoreHorizontal } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 
 export const breadcrumbNavVariants = cva("font-sans", {
   variants: {
@@ -121,11 +121,21 @@ const CrumbNode = ({
       </a>
     );
   }
+  if (!item.onClick) {
+    return (
+      <span className={cn("inline-flex items-center gap-1.5 text-muted-foreground", linkClass)}>
+        <CrumbContent item={item} />
+      </span>
+    );
+  }
   return (
     <button
       type="button"
       onClick={item.onClick}
-      className={cn(linkClass, "cursor-pointer border-0 bg-transparent p-0 font-sans text-inherit")}
+      className={cn(
+        linkClass,
+        "cursor-pointer appearance-none border-0 bg-transparent p-0 font-sans text-inherit",
+      )}
     >
       <CrumbContent item={item} />
     </button>
@@ -159,6 +169,24 @@ const CrumbSeparator = ({
   return <ChevronRight aria-hidden="true" className="size-3.5 text-muted-foreground/65" />;
 };
 
+const useExpandedFocus = () => {
+  const [expanded, setExpanded] = useState(false);
+  const listRef = useRef<HTMLOListElement>(null);
+  const restoreFocusRef = useRef(false);
+
+  useEffect(() => {
+    if (!expanded || !restoreFocusRef.current) return;
+    restoreFocusRef.current = false;
+    listRef.current?.children.item(1)?.querySelector<HTMLElement>("a, button")?.focus();
+  }, [expanded]);
+
+  const expand = () => {
+    restoreFocusRef.current = true;
+    setExpanded(true);
+  };
+  return { expanded, expand, listRef };
+};
+
 export const Breadcrumb = ({
   items,
   variant = "chevron",
@@ -168,7 +196,7 @@ export const Breadcrumb = ({
   ariaLabel = "面包屑导航",
   className,
 }: BreadcrumbProps) => {
-  const [expanded, setExpanded] = useState(false);
+  const { expanded, expand, listRef } = useExpandedFocus();
   const shouldCollapse =
     !expanded && maxItems !== undefined && maxItems >= 3 && items.length > maxItems;
   const visible = shouldCollapse ? [items[0], null, ...items.slice(-(maxItems - 1))] : items;
@@ -181,7 +209,7 @@ export const Breadcrumb = ({
       data-size={size}
       className={cn(breadcrumbNavVariants({ variant, size }), className)}
     >
-      <ol className="m-0 flex list-none flex-wrap items-center gap-1.5 p-0">
+      <ol ref={listRef} className="m-0 flex list-none flex-wrap items-center gap-1.5 p-0">
         {visible.map((item, idx) => {
           const isLast = idx === visible.length - 1;
           return (
@@ -195,8 +223,8 @@ export const Breadcrumb = ({
                 <button
                   type="button"
                   aria-label="展开省略路径"
-                  onClick={() => setExpanded(true)}
-                  className="inline-flex size-6 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                  onClick={expand}
+                  className="inline-flex size-6 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent p-0 text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <MoreHorizontal aria-hidden="true" className="size-3.5" />
                 </button>

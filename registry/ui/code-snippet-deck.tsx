@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 /**
@@ -212,8 +212,11 @@ interface CodeSegment {
 
 const PLACEHOLDER = /\{\{(\w+)\}\}/g;
 
+const lookupValue = (values: Record<string, string>, name: string, fallback: string): string =>
+  Object.hasOwn(values, name) ? (values[name] ?? fallback) : fallback;
+
 const fillTemplate = (code: string, values: Record<string, string>): string =>
-  code.replace(PLACEHOLDER, (placeholder, name: string) => values[name] ?? placeholder);
+  code.replace(PLACEHOLDER, (placeholder, name: string) => lookupValue(values, name, placeholder));
 
 const tokenizeTemplate = (code: string, values: Record<string, string>): CodeSegment[] => {
   const segments: CodeSegment[] = [];
@@ -228,7 +231,7 @@ const tokenizeTemplate = (code: string, values: Record<string, string>): CodeSeg
     segments.push({
       type: "param",
       name,
-      text: values[name] ?? match[0],
+      text: lookupValue(values, name, match[0]),
     });
     cursor = start + match[0].length;
   }
@@ -271,7 +274,11 @@ const SnippetCopyButton = ({
   );
 
   const copy = async () => {
-    await navigator.clipboard.writeText(text);
+    try {
+      await navigator.clipboard?.writeText(text);
+    } catch {
+      return;
+    }
     onCopied?.();
     setCopied(true);
     if (timerRef.current) clearTimeout(timerRef.current);

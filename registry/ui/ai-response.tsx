@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 /**
@@ -19,7 +19,7 @@ import {
   Wrench,
 } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { createContext, type ReactNode, useContext, useState } from "react";
+import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from "react";
 
 export const AI_RESPONSE_FOCUS_RING =
   "outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset";
@@ -168,28 +168,49 @@ const FeedbackButtons = ({
   </>
 );
 
+const useCopyFeedbackTimer = () => {
+  const [copied, setCopied] = useState(false);
+  const timerRef = useRef<number | null>(null);
+  useEffect(
+    () => () => {
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    },
+    [],
+  );
+  const flashCopied = () => {
+    setCopied(true);
+    if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    timerRef.current = window.setTimeout(() => {
+      timerRef.current = null;
+      setCopied(false);
+    }, 1600);
+  };
+  return { copied, flashCopied };
+};
+
+interface ResponseActionBarProps {
+  content: string;
+  onRegenerate?: () => void;
+  onFeedback?: (type: "up" | "down") => void;
+  onCopy?: (content: string) => void;
+  className?: string;
+}
+
 const ResponseActionBar = ({
   content,
   onRegenerate,
   onFeedback,
   onCopy,
   className,
-}: {
-  content: string;
-  onRegenerate?: () => void;
-  onFeedback?: (type: "up" | "down") => void;
-  onCopy?: (content: string) => void;
-  className?: string;
-}) => {
-  const [copied, setCopied] = useState(false);
+}: ResponseActionBarProps) => {
+  const { copied, flashCopied } = useCopyFeedbackTimer();
   const [vote, setVote] = useState<"up" | "down" | null>(null);
 
   const handleCopy = async () => {
     const ok = await copyTextToClipboard(content);
     if (!ok) return;
-    setCopied(true);
+    flashCopied();
     onCopy?.(content);
-    window.setTimeout(() => setCopied(false), 1600);
   };
 
   const handleVote = (next: "up" | "down") => {
@@ -290,12 +311,23 @@ const renderInline = (text: string, prefix: string): ReactNode[] => {
 
 const MarkdownCodeBlock = ({ lang, code }: { lang: string; code: string }) => {
   const [copied, setCopied] = useState(false);
+  const timerRef = useRef<number | null>(null);
+  useEffect(
+    () => () => {
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    },
+    [],
+  );
 
   const handleCopy = async () => {
     const ok = await copyTextToClipboard(code);
     if (!ok) return;
     setCopied(true);
-    window.setTimeout(() => setCopied(false), 1600);
+    if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    timerRef.current = window.setTimeout(() => {
+      timerRef.current = null;
+      setCopied(false);
+    }, 1600);
   };
 
   return (
@@ -416,31 +448,65 @@ const MarkdownQuoteBlock = ({
   </blockquote>
 );
 
+const HEADING_TAGS = ["h2", "h3", "h4"] as const;
+
+const MarkdownHeadingBlock = ({
+  level,
+  text,
+  index,
+  caret,
+}: {
+  level: number;
+  text: string;
+  index: number;
+  caret: ReactNode;
+}) => {
+  const Tag = HEADING_TAGS[level - 1] ?? "h4";
+  return (
+    <Tag className={HEADING_CLASSES[level - 1] ?? HEADING_CLASSES[2]}>
+      {renderInline(text, `h-${index}`)}
+      {caret}
+    </Tag>
+  );
+};
+
+const MarkdownHr = () => (
+  <hr className="my-4 border-0 border-t border-solid border-border/80 dark:border-white/10" />
+);
+
+const MarkdownParagraph = ({
+  text,
+  index,
+  caret,
+}: {
+  text: string;
+  index: number;
+  caret: ReactNode;
+}) => (
+  <p className="my-2.5 text-[14.5px] leading-[1.78] text-foreground/92 first:mt-0 last:mb-0">
+    {renderInline(text, `p-${index}`)}
+    {caret}
+  </p>
+);
+
 const renderBlock = (block: MarkdownBlock, index: number, showCaret: boolean): ReactNode => {
   const caret = showCaret ? <StreamingCaret /> : null;
-  if (block.type === "code") {
+  if (block.type === "code")
     return <MarkdownCodeBlock key={index} lang={block.lang} code={block.code} />;
-  }
-  if (block.type === "hr") {
+  if (block.type === "hr") return <MarkdownHr key={index} />;
+  if (block.type === "heading")
     return (
-      <hr
+      <MarkdownHeadingBlock
         key={index}
-        className="my-4 border-0 border-t border-solid border-border/80 dark:border-white/10"
+        level={block.level}
+        text={block.text}
+        index={index}
+        caret={caret}
       />
     );
-  }
-  if (block.type === "heading") {
-    return (
-      <p key={index} className={HEADING_CLASSES[block.level - 1] ?? HEADING_CLASSES[2]}>
-        {renderInline(block.text, `h-${index}`)}
-        {caret}
-      </p>
-    );
-  }
-  if (block.type === "quote") {
+  if (block.type === "quote")
     return <MarkdownQuoteBlock key={index} text={block.text} index={index} caret={caret} />;
-  }
-  if (block.type === "list") {
+  if (block.type === "list")
     return (
       <MarkdownListBlock
         key={index}
@@ -450,21 +516,11 @@ const renderBlock = (block: MarkdownBlock, index: number, showCaret: boolean): R
         caret={caret}
       />
     );
-  }
-  if (block.type === "table") {
+  if (block.type === "table")
     return (
       <MarkdownTableBlock key={index} headers={block.headers} rows={block.rows} index={index} />
     );
-  }
-  return (
-    <p
-      key={index}
-      className="my-2.5 text-[14.5px] leading-[1.78] text-foreground/92 first:mt-0 last:mb-0"
-    >
-      {renderInline(block.text, `p-${index}`)}
-      {caret}
-    </p>
-  );
+  return <MarkdownParagraph key={index} text={block.text} index={index} caret={caret} />;
 };
 
 const MarkdownStreamView = ({ content, streaming }: { content: string; streaming: boolean }) => {
@@ -1000,7 +1056,7 @@ export const AiResponseContent = ({ className }: AiResponseContentProps) => {
   }
 
   return (
-    <div className={className} aria-live="polite">
+    <div className={className}>
       <MarkdownStreamView content={content} streaming={status === "streaming"} />
     </div>
   );

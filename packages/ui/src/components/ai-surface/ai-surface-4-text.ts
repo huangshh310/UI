@@ -49,7 +49,7 @@ const formatControlText = (node: SurfaceControlNode, ctx: TextCtx): string => {
   const field = scopeToField(node.scope);
   const prop = resolvePropertySchema(ctx.schema, node.scope);
   const label = node.label ?? prop?.title ?? field;
-  const value = ctx.data[field];
+  const value = Object.hasOwn(ctx.data, field) ? ctx.data[field] : undefined;
   return `${label}: ${value === undefined || value === null ? "" : String(value)}`;
 };
 
@@ -83,6 +83,7 @@ const NODE_FORMATTERS: Record<string, (node: SurfaceNode, ctx: TextCtx) => strin
       ? joinNonEmpty([
           n.title ?? "",
           n.description ?? "",
+          formatSlotText(n.end, ctx),
           ...n.children.map((c) => formatNodeText(c, ctx)),
           formatSlotText(n.foot, ctx),
         ])
@@ -141,7 +142,9 @@ const isExtensionNode = (node: SurfaceNode): node is SurfaceExtensionNode =>
 
 const formatNodeText = (node: SurfaceNode, ctx: TextCtx): string => {
   if (!evaluateSurfaceRule(node.rule, ctx.data).visible) return "";
-  const formatter = NODE_FORMATTERS[node.kind];
+  const formatter = Object.hasOwn(NODE_FORMATTERS, node.kind)
+    ? NODE_FORMATTERS[node.kind]
+    : undefined;
   if (formatter) return formatter(node, ctx);
   if (isExtensionNode(node)) return node.fallbackText ?? `[${node.kind}]`;
   return "";

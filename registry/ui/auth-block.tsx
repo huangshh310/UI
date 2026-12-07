@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 /**
@@ -19,7 +19,7 @@ import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 import { cva } from "class-variance-authority";
 import { AlertCircle, KeyRound, Lock, Mail, Shield } from "lucide-react";
-import { type FormEvent, type ReactNode, useState } from "react";
+import { type FormEvent, type ReactNode, useId, useState } from "react";
 
 export const authCardVariants = cva(
   "w-full border border-solid transition-shadow duration-(--ui-duration-fast)",
@@ -101,8 +101,14 @@ export interface AuthPayload {
 }
 
 export interface AuthBlockProps {
+  /** 受控模式 */
+  mode?: AuthMode;
+  /** 模式切换回调 */
+  onModeChange?: (mode: AuthMode) => void;
   /** 默认模式 */
   defaultMode?: AuthMode;
+  /** 是否允许切换到注册模式，默认 true */
+  allowSignup?: boolean;
   /** 布局样式：单卡居中或双栏品牌分屏 */
   layout?: AuthLayout;
   /** 容器视觉变体：标准发丝描边、浮层阴影或柔和内嵌 */
@@ -113,8 +119,12 @@ export interface AuthBlockProps {
   brandName?: string;
   /** 副标题或品牌标语；省略时随模式自动切换 */
   tagline?: string;
-  /** 自定义第三方 / 企业单点登录入口列表 */
+  /** 自定义第三方 / 企业单点登录入口列表；传入空数组 [] 时隐藏 SSO 区块 */
   ssoProviders?: AuthSsoProvider[];
+  /** split 布局左侧自定义品牌展示槽 */
+  showcaseSlot?: ReactNode;
+  /** split 布局左下角可选合规或安全说明，默认不虚构第三方认证 */
+  complianceNote?: string;
   /** 登录模式下是否在密码栏右侧显示「忘记密码？」入口 */
   showForgotPassword?: boolean;
   /** 表单级错误提示，传入后高亮输入边框并播报 alert */
@@ -154,50 +164,112 @@ const ForgotPasswordButton = ({ onClick }: { onClick?: () => void }) => (
   </button>
 );
 
-const AuthErrorBanner = ({ message }: { message: string }) => (
+const AuthErrorBanner = ({ id, message }: { id: string; message: string }) => (
   <div
+    id={id}
     role="alert"
-    className="flex items-start gap-2 rounded-xl border border-solid border-destructive/40 bg-destructive/8 px-3 py-2.5 text-xs leading-relaxed text-rose-800 dark:border-destructive dark:bg-destructive/15 dark:text-rose-200"
+    className="flex items-start gap-2 rounded-xl border border-solid border-destructive/40 bg-destructive/8 px-3 py-2.5 text-xs leading-relaxed text-destructive dark:border-destructive dark:bg-destructive/15"
   >
     <AlertCircle aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
     <span>{message}</span>
   </div>
 );
 
+const EmailCredentialField = ({
+  size,
+  value,
+  errorId,
+  invalid,
+  onChange,
+}: {
+  size: "sm" | "md";
+  value: string;
+  errorId?: string;
+  invalid: boolean;
+  onChange: (next: string) => void;
+}) => (
+  <LockInput
+    label="工作邮箱"
+    type="email"
+    autoComplete="email"
+    required
+    size={size}
+    value={value}
+    onChange={(event) => onChange(event.target.value)}
+    placeholder="name@company.com"
+    prefix={<Mail aria-hidden="true" className="size-4" />}
+    aria-invalid={invalid || undefined}
+    aria-describedby={errorId}
+    containerClassName="max-w-none"
+  />
+);
+
+const PasswordCredentialField = ({
+  isLogin,
+  size,
+  value,
+  errorId,
+  invalid,
+  showForgotPassword,
+  onForgotPassword,
+  onChange,
+}: {
+  isLogin: boolean;
+  size: "sm" | "md";
+  value: string;
+  errorId?: string;
+  invalid: boolean;
+  showForgotPassword?: boolean;
+  onForgotPassword?: () => void;
+  onChange: (next: string) => void;
+}) => (
+  <LockInput
+    label="密码"
+    type="password"
+    autoComplete={isLogin ? "current-password" : "new-password"}
+    required
+    revealable
+    size={size}
+    value={value}
+    onChange={(event) => onChange(event.target.value)}
+    placeholder="输入访问密码"
+    prefix={<Lock aria-hidden="true" className="size-4" />}
+    aria-invalid={invalid || undefined}
+    aria-describedby={errorId}
+    labelExtra={
+      isLogin && showForgotPassword ? (
+        <ForgotPasswordButton onClick={onForgotPassword} />
+      ) : undefined
+    }
+    containerClassName="max-w-none"
+  />
+);
+
 const CredentialsForm = (p: CredentialsFormProps) => {
+  const errorId = useId();
   const fieldSize = p.compact ? "sm" : "md";
-  const passwordExtra =
-    p.isLogin && p.showForgotPassword ? (
-      <ForgotPasswordButton onClick={p.onForgotPassword} />
-    ) : undefined;
+  const hasError = Boolean(p.error);
+  const describedBy = hasError ? errorId : undefined;
 
   return (
     <form onSubmit={p.onSubmit} className={cn("flex flex-col", p.compact ? "gap-3" : "gap-3.5")}>
-      {p.error && <AuthErrorBanner message={p.error} />}
-      <LockInput
-        label="工作邮箱"
-        type="email"
-        required
+      {p.error && <AuthErrorBanner id={errorId} message={p.error} />}
+      <EmailCredentialField
         size={fieldSize}
         value={p.email}
-        onChange={(event) => p.onEmailChange(event.target.value)}
-        placeholder="name@company.com"
-        prefix={<Mail aria-hidden="true" className="size-4" />}
-        aria-invalid={Boolean(p.error) || undefined}
-        containerClassName="max-w-none"
+        errorId={describedBy}
+        invalid={hasError}
+        onChange={p.onEmailChange}
       />
-      <LockInput
-        label="密码"
-        type="password"
-        revealable
+      <PasswordCredentialField
+        isLogin={p.isLogin}
         size={fieldSize}
         value={p.password}
-        onChange={(event) => p.onPasswordChange(event.target.value)}
-        placeholder="输入访问密码"
-        prefix={<Lock aria-hidden="true" className="size-4" />}
-        aria-invalid={Boolean(p.error) || undefined}
-        labelExtra={passwordExtra}
-        containerClassName="max-w-none"
+        errorId={describedBy}
+        invalid={hasError}
+        showForgotPassword={p.showForgotPassword}
+        onForgotPassword={p.onForgotPassword}
+        onChange={p.onPasswordChange}
       />
       <Button
         type="submit"
@@ -221,8 +293,9 @@ const SsoActionGroup = ({
   compact: boolean;
   onSsoClick?: (providerId?: string) => void;
 }) => {
+  if (providers && providers.length === 0) return null;
   const size = compact ? "md" : "lg";
-  if (!providers || providers.length === 0) {
+  if (!providers) {
     return (
       <Button
         type="button"
@@ -264,10 +337,12 @@ const SsoActionGroup = ({
 const BrandShowcase = ({
   brandName,
   tagline,
+  complianceNote,
   compact,
 }: {
   brandName: string;
   tagline?: string;
+  complianceNote?: string;
   compact: boolean;
 }) => (
   <div className={authShowcaseVariants({ compact })}>
@@ -297,9 +372,9 @@ const BrandShowcase = ({
           </div>
         ))}
       </div>
-      <p className="m-0 font-mono text-[11px] text-muted-foreground">
-        SOC 2 Type II · SAML 2.0 & Passkey 就绪
-      </p>
+      {complianceNote && (
+        <p className="m-0 font-mono text-[11px] text-muted-foreground">{complianceNote}</p>
+      )}
     </div>
   </div>
 );
@@ -321,6 +396,7 @@ const AuthFooter = ({ isLogin, onToggle }: { isLogin: boolean; onToggle: () => v
 );
 interface AuthFormCardProps {
   isLogin: boolean;
+  allowSignup: boolean;
   isCardLayout: boolean;
   variant: AuthBlockVariant;
   compact: boolean;
@@ -341,34 +417,60 @@ interface AuthFormCardProps {
   className?: string;
 }
 
+const AuthCardHeader = ({
+  isLogin,
+  brandName,
+  tagline,
+  compact,
+}: {
+  isLogin: boolean;
+  brandName: string;
+  tagline?: string;
+  compact: boolean;
+}) => {
+  const defaultDesc = isLogin ? "使用单点登录或工作邮箱进入你的空间" : "几秒内开启你的专属产品空间";
+  return (
+    <CardHeader className={cn("items-center text-center", compact && "px-5 pt-5 pb-2")}>
+      <div className="mb-2 inline-flex size-11 items-center justify-center rounded-2xl border border-solid border-border/80 bg-secondary/70 text-foreground shadow-xs dark:border-white/10 dark:bg-white/[0.05]">
+        <Shield aria-hidden="true" className="size-5" />
+      </div>
+      <CardTitle className="text-lg tracking-[-0.025em]">
+        {isLogin ? `登录 ${brandName}` : `创建 ${brandName} 账号`}
+      </CardTitle>
+      <CardDescription>{tagline ?? defaultDesc}</CardDescription>
+    </CardHeader>
+  );
+};
+
 const AuthFormCard = (p: AuthFormCardProps) => {
-  const defaultDesc = p.isLogin
-    ? "使用单点登录或工作邮箱进入你的空间"
-    : "几秒内开启你的专属产品空间";
+  const showSso = !p.ssoProviders || p.ssoProviders.length > 0;
+  const cardClass = p.isCardLayout
+    ? authCardVariants({ variant: p.variant, compact: p.compact })
+    : "w-full border-0 bg-transparent shadow-none";
 
   return (
     <Card
       data-slot={p.isCardLayout ? "auth-block" : undefined}
       data-variant={p.isCardLayout ? p.variant : undefined}
-      className={cn(
-        p.isCardLayout
-          ? authCardVariants({ variant: p.variant, compact: p.compact })
-          : "w-full border-0 bg-transparent shadow-none",
-        p.className,
-      )}
+      className={cn(cardClass, p.className)}
     >
-      <CardHeader className={cn("items-center text-center", p.compact && "px-5 pt-5 pb-2")}>
-        <div className="mb-2 inline-flex size-11 items-center justify-center rounded-2xl border border-solid border-border/80 bg-secondary/70 text-foreground shadow-xs dark:border-white/10 dark:bg-white/[0.05]">
-          <Shield aria-hidden="true" className="size-5" />
-        </div>
-        <CardTitle className="text-lg tracking-[-0.025em]">
-          {p.isLogin ? `登录 ${p.brandName}` : `创建 ${p.brandName} 账号`}
-        </CardTitle>
-        <CardDescription>{p.tagline ?? defaultDesc}</CardDescription>
-      </CardHeader>
+      <AuthCardHeader
+        isLogin={p.isLogin}
+        brandName={p.brandName}
+        tagline={p.tagline}
+        compact={p.compact}
+      />
       <CardContent className={cn("flex flex-col gap-4", p.compact && "gap-3 px-5 py-2.5")}>
-        <SsoActionGroup providers={p.ssoProviders} compact={p.compact} onSsoClick={p.onSsoClick} />
-        <Separator label="或使用邮箱" />
+        {showSso && (
+          <>
+            <SsoActionGroup
+              providers={p.ssoProviders}
+              compact={p.compact}
+              onSsoClick={p.onSsoClick}
+            />
+            <Separator label="或使用邮箱" />
+          </>
+        )}
         <CredentialsForm
           isLogin={p.isLogin}
           compact={p.compact}
@@ -383,68 +485,87 @@ const AuthFormCard = (p: AuthFormCardProps) => {
           onSubmit={p.onSubmit}
         />
       </CardContent>
-      <AuthFooter isLogin={p.isLogin} onToggle={p.onToggleMode} />
+      {p.allowSignup && <AuthFooter isLogin={p.isLogin} onToggle={p.onToggleMode} />}
     </Card>
   );
 };
 
 const resolveAuthDefaults = (props: AuthBlockProps) => ({
   defaultMode: props.defaultMode ?? "login",
+  allowSignup: props.allowSignup ?? true,
   layout: props.layout ?? "card",
   variant: props.variant ?? "default",
   compact: props.compact ?? false,
   brandName: props.brandName ?? "matt-ui",
 });
 
-export const AuthBlock = (props: AuthBlockProps) => {
-  const cfg = resolveAuthDefaults(props);
-  const [mode, setMode] = useState<AuthMode>(cfg.defaultMode);
+const useAuthFormState = (props: AuthBlockProps, defaultMode: AuthMode) => {
+  const [innerMode, setInnerMode] = useState<AuthMode>(defaultMode);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const mode = props.mode ?? innerMode;
   const isLogin = mode === "login";
+  const toggleMode = () => {
+    const next: AuthMode = isLogin ? "signup" : "login";
+    if (props.mode === undefined) setInnerMode(next);
+    props.onModeChange?.(next);
+  };
+  const handleSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    props.onSubmit?.({ mode, email, password });
+  };
+  return { isLogin, email, setEmail, password, setPassword, toggleMode, handleSubmit };
+};
+
+export const AuthBlock = (props: AuthBlockProps) => {
+  const cfg = resolveAuthDefaults(props);
+  const form = useAuthFormState(props, cfg.defaultMode);
+  const isCard = cfg.layout === "card";
 
   const formCard = (
     <AuthFormCard
-      isLogin={isLogin}
-      isCardLayout={cfg.layout === "card"}
+      isLogin={form.isLogin}
+      allowSignup={cfg.allowSignup}
+      isCardLayout={isCard}
       variant={cfg.variant}
       compact={cfg.compact}
       brandName={cfg.brandName}
-      tagline={cfg.layout === "card" ? props.tagline : undefined}
+      tagline={isCard ? props.tagline : undefined}
       ssoProviders={props.ssoProviders}
       showForgotPassword={props.showForgotPassword}
       error={props.error}
       loading={props.loading}
-      email={email}
-      password={password}
-      onEmailChange={setEmail}
-      onPasswordChange={setPassword}
-      onToggleMode={() => setMode(isLogin ? "signup" : "login")}
+      email={form.email}
+      password={form.password}
+      onEmailChange={form.setEmail}
+      onPasswordChange={form.setPassword}
+      onToggleMode={form.toggleMode}
       onSsoClick={props.onSsoClick}
       onForgotPassword={props.onForgotPassword}
-      onSubmit={(event) => {
-        event.preventDefault();
-        props.onSubmit?.({ mode, email, password });
-      }}
-      className={cfg.layout === "card" ? props.className : undefined}
+      onSubmit={form.handleSubmit}
+      className={isCard ? props.className : undefined}
     />
   );
 
-  if (cfg.layout === "split") {
-    return (
-      <div
-        data-slot="auth-block"
-        data-variant={cfg.variant}
-        className={cn(
-          authSplitFrameVariants({ variant: cfg.variant, compact: cfg.compact }),
-          props.className,
-        )}
-      >
-        <BrandShowcase brandName={cfg.brandName} tagline={props.tagline} compact={cfg.compact} />
-        <div className="flex items-center justify-center">{formCard}</div>
-      </div>
-    );
-  }
-
-  return formCard;
+  if (isCard) return formCard;
+  return (
+    <div
+      data-slot="auth-block"
+      data-variant={cfg.variant}
+      className={cn(
+        authSplitFrameVariants({ variant: cfg.variant, compact: cfg.compact }),
+        props.className,
+      )}
+    >
+      {props.showcaseSlot ?? (
+        <BrandShowcase
+          brandName={cfg.brandName}
+          tagline={props.tagline}
+          complianceNote={props.complianceNote}
+          compact={cfg.compact}
+        />
+      )}
+      <div className="flex items-center justify-center">{formCard}</div>
+    </div>
+  );
 };

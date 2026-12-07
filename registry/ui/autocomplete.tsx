@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 /**
@@ -17,7 +17,7 @@ export const autocompleteGroupVariants = cva(
 );
 
 export const autocompletePopupVariants = cva(
-  "z-(--ui-z-dropdown) w-(--anchor-width) min-w-40 overflow-hidden rounded-xl border border-solid border-border/80 bg-popover text-popover-foreground shadow-[0_14px_36px_-12px_rgba(0,0,0,0.18)] backdrop-blur-xl dark:border-white/10 dark:shadow-[0_20px_44px_-14px_rgba(0,0,0,0.72)]",
+  "w-(--anchor-width) min-w-40 overflow-hidden rounded-xl border border-solid border-border/80 bg-popover text-popover-foreground shadow-[0_14px_36px_-12px_rgba(0,0,0,0.18)] backdrop-blur-xl dark:border-white/10 dark:shadow-[0_20px_44px_-14px_rgba(0,0,0,0.72)]",
 );
 
 export const autocompleteItemVariants = cva(
@@ -39,7 +39,9 @@ export interface AutocompleteProps {
   defaultValue?: string;
   onValueChange?: (value: string) => void;
   mode?: "list" | "both" | "inline" | "none";
+  name?: string;
   disabled?: boolean;
+  readOnly?: boolean;
   required?: boolean;
   hint?: string;
   error?: string;
@@ -55,12 +57,14 @@ const actionClass =
 const AutocompleteControl = ({
   id,
   ariaLabel,
+  describedBy,
   placeholder,
   invalid,
   prefix,
 }: {
   id: string;
   ariaLabel?: string;
+  describedBy?: string;
   placeholder: string;
   invalid: boolean;
   prefix?: ReactNode;
@@ -73,6 +77,7 @@ const AutocompleteControl = ({
       id={id}
       aria-label={ariaLabel}
       aria-invalid={invalid ? true : undefined}
+      aria-describedby={describedBy}
       placeholder={placeholder}
       className={inputClass}
     />
@@ -81,16 +86,28 @@ const AutocompleteControl = ({
     </BaseAutocomplete.Clear>
   </BaseAutocomplete.InputGroup>
 );
-const AutocompleteFeedback = ({ hint, error }: { hint?: string; error?: string }) => {
+const AutocompleteFeedback = ({
+  id,
+  hint,
+  error,
+}: {
+  id?: string;
+  hint?: string;
+  error?: string;
+}) => {
   if (error) {
     return (
-      <p role="alert" className="m-0 text-xs text-destructive">
+      <p id={id} role="alert" className="m-0 text-xs text-destructive">
         {error}
       </p>
     );
   }
   if (hint) {
-    return <p className="m-0 text-xs text-muted-foreground">{hint}</p>;
+    return (
+      <p id={id} className="m-0 text-xs text-muted-foreground">
+        {hint}
+      </p>
+    );
   }
   return null;
 };
@@ -113,7 +130,7 @@ const AutocompletePopup = ({ emptyText }: { emptyText: string }) => (
       side="bottom"
       align="start"
       sideOffset={6}
-      className="z-50 outline-none"
+      className="z-(--ui-z-popover) outline-none"
     >
       <BaseAutocomplete.Popup className={autocompletePopupVariants()}>
         <BaseAutocomplete.Empty className="px-3 py-5 text-center text-xs text-muted-foreground empty:hidden">
@@ -126,24 +143,10 @@ const AutocompletePopup = ({ emptyText }: { emptyText: string }) => (
     </BaseAutocomplete.Positioner>
   </BaseAutocomplete.Portal>
 );
-export const Autocomplete = ({
-  options,
-  label,
-  placeholder = "输入关键词…",
-  emptyText = "没有匹配建议",
-  value,
-  defaultValue,
-  onValueChange,
-  mode = "list",
-  disabled,
-  required,
-  hint,
-  error,
-  prefix,
-  className,
-  "aria-label": ariaLabel,
-}: AutocompleteProps) => {
+export const Autocomplete = (props: AutocompleteProps) => {
   const id = useId();
+  const messageId = `${id}-message`;
+  const { options, label, value, defaultValue, onValueChange, mode = "list", className } = props;
   return (
     <div data-slot="autocomplete" className={cn("flex w-full flex-col gap-1.5", className)}>
       {label && (
@@ -157,20 +160,23 @@ export const Autocomplete = ({
         defaultValue={defaultValue}
         onValueChange={(next) => onValueChange?.(next)}
         mode={mode}
-        disabled={disabled}
-        required={required}
+        name={props.name}
+        disabled={props.disabled}
+        readOnly={props.readOnly}
+        required={props.required}
         itemToStringValue={(item: AutocompleteOption) => item.label}
       >
         <AutocompleteControl
           id={id}
-          ariaLabel={ariaLabel}
-          placeholder={placeholder}
-          invalid={Boolean(error)}
-          prefix={prefix}
+          ariaLabel={props["aria-label"]}
+          describedBy={props.error || props.hint ? messageId : undefined}
+          placeholder={props.placeholder ?? "输入关键词…"}
+          invalid={Boolean(props.error)}
+          prefix={props.prefix}
         />
-        <AutocompletePopup emptyText={emptyText} />
+        <AutocompletePopup emptyText={props.emptyText ?? "没有匹配建议"} />
       </BaseAutocomplete.Root>
-      <AutocompleteFeedback hint={hint} error={error} />
+      <AutocompleteFeedback id={messageId} hint={props.hint} error={props.error} />
     </div>
   );
 };

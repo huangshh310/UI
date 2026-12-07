@@ -17,28 +17,41 @@ import {
 } from "./thinking-orb-shader.js";
 import type { ThinkingOrbState } from "./thinking-orb.types.js";
 
-const readDarkTheme = (): boolean => {
+const MAX_ACTIVE_WEBGL_ORBS = 6;
+let activeWebGlOrbCount = 0;
+
+const readScopePolarity = (el: Element): boolean | null => {
+  const theme = el.getAttribute("data-theme");
+  if (theme === "dark" || el.classList.contains("dark")) return true;
+  if (theme === "light" || el.classList.contains("light")) return false;
+  return null;
+};
+
+const readDarkTheme = (target?: Element | null): boolean => {
   if (typeof document === "undefined") return false;
-  const root = document.documentElement;
-  if (root.getAttribute("data-theme") === "dark" || root.classList.contains("dark")) return true;
-  if (root.getAttribute("data-theme") === "light" || root.classList.contains("light")) return false;
+  const scoped = target?.closest?.("[data-theme], .dark, .light") ?? document.documentElement;
+  const polarity = readScopePolarity(scoped);
+  if (polarity !== null) return polarity;
   return window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? false;
 };
 
-export const useAutoDarkTheme = (darkProp: boolean | undefined) => {
-  const [detected, setDetected] = useState(readDarkTheme);
+export const useAutoDarkTheme = (
+  darkProp: boolean | undefined,
+  canvasRef?: React.RefObject<HTMLCanvasElement | null>,
+) => {
+  const [detected, setDetected] = useState(() => readDarkTheme(null));
 
   useEffect(() => {
     if (darkProp !== undefined || typeof document === "undefined") return;
-    const sync = () => setDetected(readDarkTheme());
+    const sync = () => setDetected(readDarkTheme(canvasRef?.current));
     sync();
     const observer = new MutationObserver(sync);
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ["class", "data-theme"],
-    });
+    const opts = { attributes: true, attributeFilter: ["class", "data-theme"] };
+    observer.observe(document.documentElement, opts);
+    const scoped = canvasRef?.current?.closest?.("[data-theme], .dark, .light");
+    if (scoped && scoped !== document.documentElement) observer.observe(scoped, opts);
     return () => observer.disconnect();
-  }, [darkProp]);
+  }, [darkProp, canvasRef]);
 
   return darkProp ?? detected;
 };
@@ -78,20 +91,11 @@ interface OrbRenderer {
   dispose: () => void;
 }
 
-const createOrbRenderer = (canvas: HTMLCanvasElement, size: number): OrbRenderer | null => {
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  canvas.width = Math.round(size * dpr);
-  canvas.height = Math.round(size * dpr);
-
-  const webgl: OrbWebGlEngine | null = createOrbWebGlEngine(canvas);
-  if (webgl) {
-    return {
-      draw: (cfg, time, isDark, pointer) =>
-        renderOrbWebGlFrame(webgl, { cfg, time, isDark, pointer }),
-      dispose: () => disposeOrbWebGlEngine(webgl),
-    };
-  }
-
+const create2dRenderer = (
+  canvas: HTMLCanvasElement,
+  size: number,
+  dpr: number,
+): OrbRenderer | null => {
   const ctx = canvas.getContext("2d");
   if (!ctx) return null;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -101,8 +105,56 @@ const createOrbRenderer = (canvas: HTMLCanvasElement, size: number): OrbRenderer
   };
 };
 
+const createOrbRenderer = (
+  canvas: HTMLCanvasElement,
+  size: number,
+  preferWebGl: boolean,
+): OrbRenderer | null => {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.round(size * dpr);
+  canvas.height = Math.round(size * dpr);
+
+  const webgl: OrbWebGlEngine | null =
+    preferWebGl && activeWebGlOrbCount < MAX_ACTIVE_WEBGL_ORBS
+      ? createOrbWebGlEngine(canvas)
+      : null;
+  if (webgl) {
+    activeWebGlOrbCount += 1;
+    let lost = false;
+    const onLost = (e: Event) => {
+      e.preventDefault();
+      lost = true;
+    };
+    const onRestored = () => {
+      lost = false;
+    };
+    canvas.addEventListener("webglcontextlost", onLost);
+    canvas.addEventListener("webglcontextrestored", onRestored);
+    return {
+      draw: (cfg, time, isDark, pointer) => {
+        if (!lost) renderOrbWebGlFrame(webgl, { cfg, time, isDark, pointer });
+      },
+      dispose: () => {
+        canvas.removeEventListener("webglcontextlost", onLost);
+        canvas.removeEventListener("webglcontextrestored", onRestored);
+        disposeOrbWebGlEngine(webgl);
+        activeWebGlOrbCount = Math.max(0, activeWebGlOrbCount - 1);
+      },
+    };
+  }
+
+  return create2dRenderer(canvas, size, dpr);
+};
+
+interface DynamicOrbState {
+  state: ThinkingOrbState;
+  speed: number;
+  isDark: boolean;
+  paused: boolean;
+}
+
 interface LoopRefs {
-  dynamic: React.RefObject<{ state: ThinkingOrbState; speed: number }>;
+  dynamic: React.RefObject<DynamicOrbState>;
   config: React.RefObject<OrbFluidConfig>;
   time: React.RefObject<number>;
   last: React.RefObject<number>;
@@ -128,41 +180,56 @@ const stepFluidState = (refs: LoopRefs, dt: number, frozen: boolean) => {
     (refs.pointerTarget.current.y - refs.pointerSmooth.current.y) * pk;
 };
 
-const mountOrbLoop = (
-  canvas: HTMLCanvasElement,
-  renderer: OrbRenderer,
-  opts: { isDark: boolean; paused: boolean },
-  refs: LoopRefs,
-) => {
+const mountOrbLoop = (canvas: HTMLCanvasElement, renderer: OrbRenderer, refs: LoopRefs) => {
   let rafId: number | null = null;
   let visible = true;
-  const canTick = () => visible && !opts.paused && !refs.reduced.current;
+  const canTick = () => visible && !refs.dynamic.current.paused && !refs.reduced.current;
 
   const drawFrame = (ts: number) => {
+    rafId = null;
+    const dyn = refs.dynamic.current;
     const dt = refs.last.current === 0 ? 0.016 : Math.min(ts - refs.last.current, 40) / 1000;
     refs.last.current = ts;
-    stepFluidState(refs, dt, opts.paused || refs.reduced.current);
-    renderer.draw(refs.config.current, refs.time.current, opts.isDark, refs.pointerSmooth.current);
-    rafId = canTick() ? window.requestAnimationFrame(drawFrame) : null;
+    stepFluidState(refs, dt, dyn.paused || refs.reduced.current);
+    renderer.draw(refs.config.current, refs.time.current, dyn.isDark, refs.pointerSmooth.current);
+    if (canTick()) rafId = window.requestAnimationFrame(drawFrame);
+  };
+
+  const sync = () => {
+    if (canTick()) {
+      if (rafId === null) {
+        refs.last.current = 0;
+        rafId = window.requestAnimationFrame(drawFrame);
+      }
+      return;
+    }
+    if (rafId !== null) {
+      window.cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+    const dyn = refs.dynamic.current;
+    refs.config.current = cloneOrbFluidConfig(dyn.state);
+    renderer.draw(refs.config.current, refs.time.current, dyn.isDark, refs.pointerSmooth.current);
   };
 
   const observer = watchCanvasVisibility(canvas, (nextVisible) => {
     visible = nextVisible;
-    if (canTick() && rafId === null) {
-      refs.last.current = 0;
-      rafId = window.requestAnimationFrame(drawFrame);
-    } else if (!visible && rafId !== null) {
+    if (visible) sync();
+    else if (rafId !== null) {
       window.cancelAnimationFrame(rafId);
       rafId = null;
     }
   });
 
   drawFrame(performance.now());
-  return () => {
-    observer?.disconnect();
-    if (rafId !== null) window.cancelAnimationFrame(rafId);
-    refs.last.current = 0;
-    renderer.dispose();
+  return {
+    sync,
+    cleanup: () => {
+      observer?.disconnect();
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+      refs.last.current = 0;
+      renderer.dispose();
+    },
   };
 };
 
@@ -206,9 +273,9 @@ export const useOrbFluidLoop = (
   opts: OrbFluidLoopOptions,
 ) => {
   const { state, size, speed, isDark, paused, interactive } = opts;
-  const dynamicRef = useRef({ state, speed });
+  const dynamicRef = useRef<DynamicOrbState>({ state, speed, isDark, paused });
   const configRef = useRef<OrbFluidConfig>(cloneOrbFluidConfig(state));
-  const rendererRef = useRef<OrbRenderer | null>(null);
+  const syncRef = useRef<(() => void) | null>(null);
   const timeRef = useRef(0.6);
   const lastRef = useRef(0);
   const pointerTargetRef = useRef<OrbPointer>({ x: 0, y: 0 });
@@ -216,17 +283,14 @@ export const useOrbFluidLoop = (
   const reducedRef = usePrefersReducedMotion();
 
   useEffect(() => {
-    dynamicRef.current = { state, speed };
-    if (!paused && !reducedRef.current) return;
-    configRef.current = cloneOrbFluidConfig(state);
-    rendererRef.current?.draw(configRef.current, timeRef.current, isDark, pointerSmoothRef.current);
-  }, [state, speed, isDark, paused, reducedRef]);
+    dynamicRef.current = { state, speed, isDark, paused };
+    syncRef.current?.();
+  }, [state, speed, isDark, paused]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    const renderer = canvas ? createOrbRenderer(canvas, size) : null;
+    const renderer = canvas ? createOrbRenderer(canvas, size, !dynamicRef.current.paused) : null;
     if (!canvas || !renderer) return;
-    rendererRef.current = renderer;
     const detachPointer = attachPointerParallax(canvas, interactive, pointerTargetRef);
     const refs: LoopRefs = {
       dynamic: dynamicRef,
@@ -237,11 +301,12 @@ export const useOrbFluidLoop = (
       pointerTarget: pointerTargetRef,
       pointerSmooth: pointerSmoothRef,
     };
-    const cleanup = mountOrbLoop(canvas, renderer, { isDark, paused }, refs);
+    const loop = mountOrbLoop(canvas, renderer, refs);
+    syncRef.current = loop.sync;
     return () => {
+      syncRef.current = null;
       detachPointer?.();
-      cleanup();
-      rendererRef.current = null;
+      loop.cleanup();
     };
-  }, [canvasRef, size, isDark, paused, interactive, reducedRef]);
+  }, [canvasRef, size, interactive, reducedRef]);
 };

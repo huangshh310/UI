@@ -42,19 +42,3 @@ export const DENSITY_CELL_PADDING: Record<TableDensity, string> = {
   normal: "py-3 text-[13px]",
   comfortable: "py-3.5 text-sm",
 };
-
-const escapeCsv = (value: unknown) => {
-  const str = String(value ?? "");
-  return /[",\n]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;
-};
-
-export const buildCsv = <TData extends object>(
-  columns: { header: string; accessor?: (row: TData) => unknown }[],
-  rows: TData[],
-): string => {
-  const header = columns.map((col) => escapeCsv(col.header)).join(",");
-  const lines = rows.map((row) =>
-    columns.map((col) => escapeCsv(col.accessor ? col.accessor(row) : "")).join(","),
-  );
-  return [header, ...lines].join("\n");
-};

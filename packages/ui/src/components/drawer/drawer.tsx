@@ -23,7 +23,7 @@ export const Drawer = ({
     defaultOpen={defaultOpen}
     onOpenChange={(next) => onOpenChange?.(next)}
   >
-    <BaseDrawer.Trigger render={trigger} />
+    {trigger && <BaseDrawer.Trigger render={trigger} />}
     <BaseDrawer.Portal>
       <BaseDrawer.Backdrop className={drawerBackdropVariants()} />
       <BaseDrawer.Popup data-slot="drawer" className={cn(drawerPopupVariants(), className)}>
@@ -44,7 +44,7 @@ export const Drawer = ({
           </div>
           <BaseDrawer.Close
             aria-label="关闭抽屉"
-            className="inline-flex size-8 items-center justify-center rounded-lg text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+            className="inline-flex size-8 cursor-pointer appearance-none items-center justify-center rounded-lg border-0 bg-transparent p-0 font-sans text-muted-foreground outline-none transition-colors duration-(--ui-duration-fast) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
           >
             <X aria-hidden="true" className="size-4" />
           </BaseDrawer.Close>

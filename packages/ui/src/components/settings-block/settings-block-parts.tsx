@@ -142,7 +142,7 @@ export const SettingsFooter = ({
   onSave: () => void;
 }) => (
   <CardFooter muted className="flex-wrap gap-3 border-border/80 dark:border-white/10">
-    <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+    <output className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
       {dirty ? (
         <>
           <span aria-hidden="true" className="size-1.5 rounded-full bg-signal" />
@@ -150,13 +150,13 @@ export const SettingsFooter = ({
         </>
       ) : saved ? (
         <>
-          <Check aria-hidden="true" className="size-3.5 text-emerald-600 dark:text-emerald-400" />
+          <Check aria-hidden="true" className="size-3.5 text-success" />
           <span>设置已保存</span>
         </>
       ) : (
         <span>更改将在保存后立即生效</span>
       )}
-    </span>
+    </output>
     <div className="flex items-center gap-2">
       {dirty && (
         <Button size="sm" variant="ghost" radius="pill" onClick={onReset}>
@@ -164,7 +164,7 @@ export const SettingsFooter = ({
           <span>重置</span>
         </Button>
       )}
-      <Button size="sm" variant="primary" radius="pill" onClick={onSave}>
+      <Button size="sm" variant="primary" radius="pill" disabled={!dirty} onClick={onSave}>
         保存设置
       </Button>
     </div>

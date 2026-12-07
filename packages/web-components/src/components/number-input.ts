@@ -2,6 +2,8 @@
  * matt-number-input：SSR-first 的跨框架数值步进输入框。
  * 支持 default / filled / stepper 变体、三档尺寸、边界钳制、键盘步进与增减按钮自动禁用。
  */
+import { emitChange, SafeHTMLElement, upgradeProperties } from "../utils/dom.js";
+import { bindFormReset, syncNativeFormAttrs } from "../utils/form-control.js";
 import { numberAttribute } from "../utils/light-dom.js";
 
 const decimalPlaces = (value: number): number => {
@@ -50,13 +52,16 @@ const createNumberField = (): HTMLInputElement => {
   return input;
 };
 
-export class MattNumberInput extends HTMLElement {
+export class MattNumberInput extends SafeHTMLElement {
   static observedAttributes = [
     "disabled",
     "invalid",
     "label",
     "max",
     "min",
+    "name",
+    "readonly",
+    "required",
     "size",
     "step",
     "value",
@@ -66,6 +71,8 @@ export class MattNumberInput extends HTMLElement {
   private decButton?: HTMLButtonElement;
   private incButton?: HTMLButtonElement;
   private input?: HTMLInputElement;
+  private initialValue: string | null = null;
+  private unbindReset?: () => void;
 
   private readonly handleDecrement = (): void => {
     this.stepBy(-1);
@@ -109,12 +116,29 @@ export class MattNumberInput extends HTMLElement {
   };
 
   connectedCallback(): void {
+    upgradeProperties(this, ["value"]);
     this.ensureStructure();
+    if (this.initialValue === null) {
+      this.initialValue = this.getAttribute("value") ?? this.input?.defaultValue ?? "0";
+      if (this.input && !this.input.hasAttribute("value")) {
+        this.input.defaultValue = this.initialValue;
+      }
+    }
+    this.unbindReset?.();
+    this.unbindReset = bindFormReset(this, () => {
+      this.setAttribute("value", this.initialValue ?? "0");
+      this.sync();
+    });
     this.sync();
   }
 
-  attributeChangedCallback(): void {
-    this.sync();
+  disconnectedCallback(): void {
+    this.unbindReset?.();
+    this.unbindReset = undefined;
+  }
+
+  attributeChangedCallback(name: string): void {
+    this.sync(name);
   }
 
   get value(): string {
@@ -162,7 +186,7 @@ export class MattNumberInput extends HTMLElement {
   }
 
   private stepBy(direction: 1 | -1): void {
-    if (this.hasAttribute("disabled")) return;
+    if (this.hasAttribute("disabled") || this.hasAttribute("readonly")) return;
     const step = numberAttribute(this, "step", 1) || 1;
     const current = this.currentNumericValue();
     const next = roundByStep(current + direction * step, step);
@@ -188,17 +212,16 @@ export class MattNumberInput extends HTMLElement {
       this.sync();
     }
     if (emit && changed) {
-      this.dispatchEvent(
-        new CustomEvent("change", {
-          bubbles: true,
-          composed: true,
-          detail: { value: clamped },
-        }),
-      );
+      emitChange(this, { value: clamped }, true);
     }
   }
 
-  private syncInputState(input: HTMLInputElement, text: string, disabled: boolean): void {
+  private syncInputState(
+    input: HTMLInputElement,
+    text: string,
+    disabled: boolean,
+    changedAttr?: string,
+  ): void {
     if (input.value !== text) input.value = text;
     input.disabled = disabled;
     input.setAttribute("aria-label", this.getAttribute("label") ?? "数值");
@@ -206,17 +229,19 @@ export class MattNumberInput extends HTMLElement {
     if (this.hasAttribute("invalid")) {
       input.setAttribute("aria-invalid", "true");
     }
+    syncNativeFormAttrs(this, input, changedAttr);
   }
 
-  private sync(): void {
+  private sync(changedAttr?: string): void {
     if (!this.input || !this.decButton || !this.incButton) return;
     const min = optionalBound(this, "min");
     const max = optionalBound(this, "max");
     const current = clampNumber(this.currentNumericValue(), min, max);
     const disabled = this.hasAttribute("disabled");
+    const locked = disabled || this.hasAttribute("readonly");
 
-    this.syncInputState(this.input, String(current), disabled);
-    this.decButton.disabled = disabled || (min !== undefined && current <= min);
-    this.incButton.disabled = disabled || (max !== undefined && current >= max);
+    this.syncInputState(this.input, String(current), disabled, changedAttr);
+    this.decButton.disabled = locked || (min !== undefined && current <= min);
+    this.incButton.disabled = locked || (max !== undefined && current >= max);
   }
 }

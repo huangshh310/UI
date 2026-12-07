@@ -2,7 +2,7 @@
 import type { ReactElement, ReactNode } from "react";
 
 export interface PreviewCardProps {
-  trigger: ReactElement;
+  trigger?: ReactElement;
   children: ReactNode;
   open?: boolean;
   defaultOpen?: boolean;

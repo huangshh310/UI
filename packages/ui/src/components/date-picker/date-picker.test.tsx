@@ -30,7 +30,7 @@ describe("DatePicker", () => {
 
     expect(onValueChange).toHaveBeenCalledTimes(1);
     expect(onValueChange.mock.calls[0]?.[0]?.getDate()).toBe(18);
-    expect(screen.queryByRole("table")).toBeNull();
+    expect(screen.queryByRole("grid")).toBeNull();
   });
 
   it("支持快捷预设选择与一键清空", async () => {

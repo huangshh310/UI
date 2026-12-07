@@ -1,4 +1,13 @@
+import type { ReactNode } from "react";
+
 export type DashboardShellVariant = "default" | "inset" | "minimal";
+
+export interface DashboardNavItem {
+  id: string;
+  label: string;
+  count?: string;
+  icon?: ReactNode;
+}
 
 export interface DashboardKpiItem {
   label: string;
@@ -20,6 +29,12 @@ export interface DashboardShellBlockProps {
   compact?: boolean;
   /** 右上角主操作按钮文案，默认「新建发布」 */
   primaryActionLabel?: string;
+  /** 自定义侧边导航项 */
+  navItems?: DashboardNavItem[];
+  /** 受控当前导航项 ID */
+  activeNav?: string;
+  /** 自定义主工作区内容（传入后替换默认 KPI 与实例表） */
+  children?: ReactNode;
   /** 自定义顶部 KPI 指标卡片 */
   kpis?: DashboardKpiItem[];
   /** 点击右上角主操作按钮的回调 */

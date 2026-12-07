@@ -48,6 +48,8 @@ const extractControlMeta = (node: SurfaceControlNode, p: SurfaceRendererProps) =
 
 const FieldWrapper = ({
   htmlFor,
+  descId,
+  errorId,
   label,
   required,
   description,
@@ -55,6 +57,8 @@ const FieldWrapper = ({
   children,
 }: {
   htmlFor?: string;
+  descId?: string;
+  errorId?: string;
   label: string;
   required: boolean;
   description?: string;
@@ -68,10 +72,12 @@ const FieldWrapper = ({
     </label>
     {children}
     {description && !error && (
-      <p className="m-0 text-[11px] text-muted-foreground">{description}</p>
+      <p id={descId} className="m-0 text-[11px] text-muted-foreground">
+        {description}
+      </p>
     )}
     {error && (
-      <p role="alert" className="m-0 text-xs text-destructive">
+      <p id={errorId} role="alert" className="m-0 text-xs text-destructive">
         {error}
       </p>
     )}
@@ -86,6 +92,7 @@ export const SurfaceBooleanControl = (p: SurfaceRendererProps) => {
       <DrawCheckbox
         label={m.label}
         description={m.description}
+        error={m.error}
         checked={Boolean(m.rawValue)}
         disabled={m.locked}
         onCheckedChange={(checked) => p.onValueChange(m.field, checked)}
@@ -152,9 +159,14 @@ export const SurfaceTextareaControl = (p: SurfaceRendererProps) => {
   const inputId = useId();
   if (p.node.kind !== "control") return null;
   const m = extractControlMeta(p.node, p);
+  const descId = `${inputId}-desc`;
+  const errorId = `${inputId}-err`;
+  const describedBy = m.error ? errorId : m.description ? descId : undefined;
   return (
     <FieldWrapper
       htmlFor={inputId}
+      descId={descId}
+      errorId={errorId}
       label={m.label}
       required={m.required}
       description={m.description}
@@ -167,6 +179,7 @@ export const SurfaceTextareaControl = (p: SurfaceRendererProps) => {
         readOnly={p.node.readOnly}
         disabled={p.disabled}
         aria-invalid={Boolean(m.error) || undefined}
+        aria-describedby={describedBy}
         value={m.textValue}
         onChange={(e) => p.onValueChange(m.field, e.target.value)}
         className={cn(CONTROL_INPUT_CLASS, "resize-y")}
@@ -179,10 +192,15 @@ export const SurfaceNumberControl = (p: SurfaceRendererProps) => {
   const inputId = useId();
   if (p.node.kind !== "control") return null;
   const m = extractControlMeta(p.node, p);
+  const descId = `${inputId}-desc`;
+  const errorId = `${inputId}-err`;
+  const describedBy = m.error ? errorId : m.description ? descId : undefined;
   const step = p.propertySchema?.type === "integer" ? 1 : "any";
   return (
     <FieldWrapper
       htmlFor={inputId}
+      descId={descId}
+      errorId={errorId}
       label={m.label}
       required={m.required}
       description={m.description}
@@ -198,6 +216,7 @@ export const SurfaceNumberControl = (p: SurfaceRendererProps) => {
         readOnly={p.node.readOnly}
         disabled={p.disabled}
         aria-invalid={Boolean(m.error) || undefined}
+        aria-describedby={describedBy}
         value={m.textValue}
         onChange={(e) =>
           p.onValueChange(m.field, e.target.value === "" ? "" : Number(e.target.value))
@@ -215,9 +234,14 @@ export const SurfaceTextControl = (p: SurfaceRendererProps) => {
   const inputId = useId();
   if (p.node.kind !== "control") return null;
   const m = extractControlMeta(p.node, p);
+  const descId = `${inputId}-desc`;
+  const errorId = `${inputId}-err`;
+  const describedBy = m.error ? errorId : m.description ? descId : undefined;
   return (
     <FieldWrapper
       htmlFor={inputId}
+      descId={descId}
+      errorId={errorId}
       label={m.label}
       required={m.required}
       description={m.description}
@@ -230,6 +254,7 @@ export const SurfaceTextControl = (p: SurfaceRendererProps) => {
         readOnly={p.node.readOnly}
         disabled={p.disabled}
         aria-invalid={Boolean(m.error) || undefined}
+        aria-describedby={describedBy}
         value={m.textValue}
         onChange={(e) => p.onValueChange(m.field, e.target.value)}
         className={CONTROL_INPUT_CLASS}

@@ -77,6 +77,7 @@ export const SelectionDropdownButton = (p: SelectionDropdownProps) => (
           disabled={p.disabled}
           aria-label={p.iconOnly ? p.label : undefined}
           title={p.iconOnly ? p.label : undefined}
+          onMouseDown={(e) => e.preventDefault()}
           className={cn(
             selectionActionsButtonVariants({ surface: p.surface, iconOnly: Boolean(p.iconOnly) }),
             SELECTION_ACTIONS_FOCUS_RING,

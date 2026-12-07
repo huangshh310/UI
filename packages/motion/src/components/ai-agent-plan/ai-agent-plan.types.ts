@@ -20,10 +20,14 @@ export interface AiAgentPlanProps {
   variant?: AiAgentPlanVariant;
   /** 是否显示底部步进控制栏 */
   showControls?: boolean;
-  /** 初始执行步骤 */
+  /** 受控步骤列表（传入时由外部驱动执行状态） */
+  steps?: AiPlanStep[];
+  /** 初始执行步骤（非受控模式） */
   initialSteps?: AiPlanStep[];
   /** 步骤推进回调 */
   onStepAdvance?: (completedCount: number, totalCount: number) => void;
+  /** 重置计划回调 */
+  onReset?: () => void;
   /** 自定义类名 */
   className?: string;
 }

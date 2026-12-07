@@ -33,7 +33,7 @@ export const neonEdgeShellVariants = cva(SHELL_BASE, {
       tone: "signal",
       glow: true,
       class:
-        "shadow-[0_4px_16px_-4px_color-mix(in_oklab,var(--ui-signal)_34%,transparent)] hover:shadow-[0_6px_22px_-4px_color-mix(in_oklab,var(--ui-signal)_46%,transparent)] dark:shadow-[0_0_24px_-6px_var(--ui-signal)]",
+        "shadow-[0_4px_16px_-4px_color-mix(in_oklab,var(--ui-signal,var(--signal))_34%,transparent)] hover:shadow-[0_6px_22px_-4px_color-mix(in_oklab,var(--ui-signal,var(--signal))_46%,transparent)] dark:shadow-[0_0_24px_-6px_var(--ui-signal,var(--signal))]",
     },
     {
       tone: "emerald",

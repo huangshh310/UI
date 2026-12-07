@@ -1,15 +1,21 @@
 /**
  * matt-menu：SSR-first 跨框架动作菜单。
- * trigger/popup/menuitem 可由服务端直接渲染；激活动作后派发 select、关闭并还回触发器焦点。
+ * trigger/popup/menuitem 可由服务端直接渲染；激活动作后派发 select 与 matt-select、关闭并还回焦点。
  */
-import { OverlayController } from "../utils/overlay-controller.js";
-import { PopupPositioner } from "../utils/popup-positioner.js";
+import { emitSelect, SafeHTMLElement } from "../utils/dom.js";
 import { ListNavigator } from "../utils/list-navigation.js";
+import { OverlayController } from "../utils/overlay-controller.js";
+import {
+  closePopupLayer,
+  openPopupLayer,
+  PopupPositioner,
+  positionFixedPopup,
+} from "../utils/popup-positioner.js";
 import { readOptionData, type SelectOptionData } from "./select-options.js";
 
 let nextMenuId = 0;
 
-export class MattMenu extends HTMLElement {
+export class MattMenu extends SafeHTMLElement {
   static observedAttributes = ["label", "open"];
   private trigger?: HTMLButtonElement;
   private popup?: HTMLElement;
@@ -33,6 +39,7 @@ export class MattMenu extends HTMLElement {
   }
 
   disconnectedCallback(): void {
+    if (this.popup) closePopupLayer(this.popup);
     this.overlay.stop();
     this.positioner.stop();
   }
@@ -77,6 +84,11 @@ export class MattMenu extends HTMLElement {
       this.trigger = trigger;
       trigger.type = "button";
       trigger.addEventListener("click", () => this.setOpen(!this.hasAttribute("open")));
+      trigger.addEventListener("keydown", (event) => {
+        if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+        event.preventDefault();
+        this.setOpen(true);
+      });
     }
     if (this.popup !== popup) {
       this.popup = popup;
@@ -109,17 +121,18 @@ export class MattMenu extends HTMLElement {
     this.items = readOptionData(this.popup, "matt-menu-item");
     const open = this.hasAttribute("open");
     this.trigger.setAttribute("aria-expanded", open ? "true" : "false");
-    this.popup.hidden = !open;
     this.popup.setAttribute("aria-label", this.getAttribute("label") ?? "菜单");
     this.itemElements().forEach((item) => {
       item.setAttribute("aria-disabled", item.hasAttribute("disabled") ? "true" : "false");
     });
     if (open) {
+      openPopupLayer(this.popup);
       this.navigator.reset();
       this.overlay.start();
       this.positioner.start();
       this.positionPopup();
     } else {
+      closePopupLayer(this.popup);
       this.overlay.stop();
       this.positioner.stop();
     }
@@ -171,14 +184,12 @@ export class MattMenu extends HTMLElement {
   private activateIndex(index: number): void {
     const item = this.items[index];
     if (!item || item.disabled) return;
-    this.dispatchEvent(new CustomEvent("select", { bubbles: true, detail: { value: item.value } }));
+    emitSelect(this, { value: item.value });
     this.close(true);
   }
 
   private positionPopup(): void {
-    if (!this.trigger || !this.popup || this.popup.hidden) return;
-    const rect = this.trigger.getBoundingClientRect();
-    this.popup.style.insetInlineStart = `${rect.left}px`;
-    this.popup.style.insetBlockStart = `${rect.bottom + 6}px`;
+    if (!this.trigger || !this.popup) return;
+    positionFixedPopup(this.trigger, this.popup);
   }
 }

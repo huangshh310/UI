@@ -39,6 +39,12 @@ export interface NumberInputProps {
   scrub?: boolean;
   /** 禁用态 */
   disabled?: boolean;
+  /** 表单字段名 */
+  name?: string;
+  /** 是否必填 */
+  required?: boolean;
+  /** 是否只读 */
+  readOnly?: boolean;
   /** 自定义类名 */
   className?: string;
 }

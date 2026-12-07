@@ -36,9 +36,26 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
-      # Registry 的产物必须与组件源码一致，并通过 shadcn 官方 CLI 的校验
+      # Registry 的产物必须与组件源码一致，并通过自有 Schema 与依赖精确版本校验
       - run: pnpm registry:check
-      - run: pnpm exec shadcn registry validate ./registry.json
+
+  # 跨框架 Web Components 端到端验证
+  web-components:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec turbo run build --filter="./packages/*"
+      - run: pnpm --filter @matt-ui/web-components exec playwright install --with-deps chromium
+      - run: pnpm --filter @matt-ui/web-components test:e2e
 
   # 消费方验证：把包打成 tarball，装进一个独立项目，在真实浏览器里检查
   consumer:

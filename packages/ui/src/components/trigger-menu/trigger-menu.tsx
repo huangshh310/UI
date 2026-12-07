@@ -17,7 +17,7 @@ import {
   type TriggerMenuDataItem,
 } from "@ui-sdk/react/trigger-menu";
 import { FileCode2, Hash, Terminal } from "lucide-react";
-import { useMemo } from "react";
+import { useId, useMemo } from "react";
 import { useFieldAdapter } from "./trigger-menu-1-adapter.js";
 import type {
   TriggerMenuItemOption,
@@ -117,6 +117,27 @@ const BuiltinTriggerField = ({ p, multiline }: { p: TriggerMenuProps; multiline:
   return <textarea {...sharedProps} onChange={(e) => p.onValueChange?.(e.currentTarget.value)} />;
 };
 
+const renderSuggestionList = (
+  list: TriggerMenuDataItem[],
+  trigger: string | null | undefined,
+  itemLookup: Map<string, TriggerMenuItemOption>,
+) =>
+  list.map((raw) => (
+    <TriggerMenuItem
+      key={String(raw.value)}
+      value={String(raw.value)}
+      label={raw.label}
+      disabled={raw.disabled}
+      className={TRIGGER_ITEM_CLASS}
+    >
+      <SuggestionRowContent
+        raw={raw}
+        meta={itemLookup.get(`${trigger ?? ""}:${String(raw.value)}`)}
+        triggerChar={trigger ?? undefined}
+      />
+    </TriggerMenuItem>
+  ));
+
 const TriggerPopupBody = ({
   side,
   emptyText,
@@ -127,45 +148,39 @@ const TriggerPopupBody = ({
   emptyText?: string;
   groupLookup: Map<string, string | undefined>;
   itemLookup: Map<string, TriggerMenuItemOption>;
-}) => (
-  <TriggerMenuContent side={side ?? "bottom"} sideOffset={6} className={TRIGGER_POPUP_CLASS}>
-    <TriggerMenuEmpty className={TRIGGER_EMPTY_CLASS}>
-      {(state) => (state.empty && !state.loading ? (emptyText ?? "没有匹配项") : null)}
-    </TriggerMenuEmpty>
-    <TriggerMenuList className={TRIGGER_LIST_CLASS}>
-      {(state) => {
-        const groupLabel = state.trigger ? groupLookup.get(state.trigger) : undefined;
-        const list = state.items as TriggerMenuDataItem[];
-        return (
-          <>
-            {groupLabel && list.length > 0 && (
-              <div className={TRIGGER_GROUP_HEADER_CLASS}>{groupLabel}</div>
-            )}
-            {list.map((raw) => (
-              <TriggerMenuItem
-                key={String(raw.value)}
-                value={String(raw.value)}
-                label={raw.label}
-                disabled={raw.disabled}
-                className={TRIGGER_ITEM_CLASS}
-              >
-                <SuggestionRowContent
-                  raw={raw}
-                  meta={itemLookup.get(`${state.trigger ?? ""}:${String(raw.value)}`)}
-                  triggerChar={state.trigger ?? undefined}
-                />
-              </TriggerMenuItem>
-            ))}
-          </>
-        );
-      }}
-    </TriggerMenuList>
-  </TriggerMenuContent>
-);
+}) => {
+  const groupHeaderId = useId();
+  return (
+    <TriggerMenuContent side={side ?? "bottom"} sideOffset={6} className={TRIGGER_POPUP_CLASS}>
+      <TriggerMenuEmpty className={TRIGGER_EMPTY_CLASS}>
+        {(state) => (state.empty && !state.loading ? (emptyText ?? "没有匹配项") : null)}
+      </TriggerMenuEmpty>
+      <TriggerMenuList className={TRIGGER_LIST_CLASS}>
+        {(state) => {
+          const groupLabel = state.trigger ? groupLookup.get(state.trigger) : undefined;
+          const list = state.items as TriggerMenuDataItem[];
+          const items = renderSuggestionList(list, state.trigger, itemLookup);
+          if (!groupLabel || list.length === 0) return <>{items}</>;
+          return (
+            <fieldset
+              aria-labelledby={groupHeaderId}
+              className="m-0 flex min-w-0 flex-col gap-0.5 border-0 p-0"
+            >
+              <div id={groupHeaderId} role="presentation" className={TRIGGER_GROUP_HEADER_CLASS}>
+                {groupLabel}
+              </div>
+              {items}
+            </fieldset>
+          );
+        }}
+      </TriggerMenuList>
+    </TriggerMenuContent>
+  );
+};
 
 export const TriggerMenu = (props: TriggerMenuProps) => {
   const multiline = props.multiline ?? true;
-  const { hostRef, editor } = useFieldAdapter();
+  const { hostRef, editor } = useFieldAdapter(props.children ?? multiline);
   const defs = useMemo(() => toTriggerDefinitions(props.triggers), [props.triggers]);
   const itemLookup = useMemo(() => buildItemLookup(props.triggers), [props.triggers]);
   const groupLookup = useMemo(

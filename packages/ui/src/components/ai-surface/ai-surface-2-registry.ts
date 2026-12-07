@@ -78,7 +78,8 @@ const matchesRuleCondition = (
   condition: SurfaceRuleCondition,
   data: Record<string, unknown>,
 ): boolean => {
-  const actual = data[scopeToField(condition.scope)];
+  const field = scopeToField(condition.scope);
+  const actual = Object.hasOwn(data, field) ? data[field] : undefined;
   if (condition.eq !== undefined && actual !== condition.eq) return false;
   if (condition.neq !== undefined && actual === condition.neq) return false;
   if (condition.truthy !== undefined && Boolean(actual) !== condition.truthy) return false;
@@ -99,7 +100,9 @@ export const evaluateSurfaceRule = (
   rule: SurfaceRule | undefined,
   data: Record<string, unknown>,
 ): { visible: boolean; disabled: boolean } => {
-  if (!rule) return { visible: true, disabled: false };
+  if (!rule || !Object.hasOwn(RULE_EFFECT_RESOLVERS, rule.effect)) {
+    return { visible: true, disabled: false };
+  }
   const matched = matchesRuleCondition(rule.condition, data);
   return RULE_EFFECT_RESOLVERS[rule.effect](matched);
 };

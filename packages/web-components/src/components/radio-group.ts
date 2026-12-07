@@ -2,6 +2,8 @@
  * matt-radio-group：跨框架单选组。
  * 统一拥有 value、方向键漫游顺序与 change 事件，子 radio 不自行决定选中状态。
  */
+import { emitChange, SafeHTMLElement, upgradeProperties } from "../utils/dom.js";
+import { bindFormReset } from "../utils/form-control.js";
 import { MattRadio } from "./radio.js";
 
 const forwardKeys = new Set(["ArrowDown", "ArrowRight"]);
@@ -9,28 +11,42 @@ const backwardKeys = new Set(["ArrowUp", "ArrowLeft"]);
 
 let nextRadioGroupId = 0;
 
-export class MattRadioGroup extends HTMLElement {
+export class MattRadioGroup extends SafeHTMLElement {
   static observedAttributes = ["disabled", "label", "name", "value"];
 
   private initialized = false;
   private readonly generatedName = `matt-radio-group-${++nextRadioGroupId}`;
   private observer?: MutationObserver;
   private syncQueued = false;
+  private initialValue: string | null = null;
+  private unbindReset?: () => void;
 
   connectedCallback(): void {
+    upgradeProperties(this, ["value"]);
     this.setAttribute("role", "radiogroup");
     this.syncLabel();
+    if (this.initialValue === null) this.initialValue = this.getAttribute("value") ?? "";
     if (!this.initialized) {
       this.addEventListener("matt-radio-select", (event) => {
+        const target = event.target as HTMLElement | null;
+        if (target?.closest("matt-radio-group") !== this) return;
         const value = (event as CustomEvent<{ value: string }>).detail.value;
         this.selectValue(value);
       });
       this.addEventListener("matt-radio-navigate", (event) => {
+        const target = event.target as HTMLElement | null;
+        if (target?.closest("matt-radio-group") !== this) return;
         const detail = (event as CustomEvent<{ key: string; value: string }>).detail;
         this.navigate(detail.value, detail.key);
       });
       this.initialized = true;
     }
+    this.unbindReset?.();
+    this.unbindReset = bindFormReset(this, () => {
+      if (this.initialValue) this.setAttribute("value", this.initialValue);
+      else this.removeAttribute("value");
+      this.syncRadios();
+    });
     this.observer ??= new MutationObserver(() => this.scheduleSync());
     this.observer.observe(this, { childList: true });
     this.scheduleSync();
@@ -39,6 +55,8 @@ export class MattRadioGroup extends HTMLElement {
   disconnectedCallback(): void {
     this.observer?.disconnect();
     this.observer = undefined;
+    this.unbindReset?.();
+    this.unbindReset = undefined;
   }
 
   attributeChangedCallback(): void {
@@ -56,7 +74,8 @@ export class MattRadioGroup extends HTMLElement {
 
   private radios(): MattRadio[] {
     return [...this.querySelectorAll("matt-radio")].filter(
-      (radio): radio is MattRadio => radio instanceof MattRadio,
+      (radio): radio is MattRadio =>
+        radio instanceof MattRadio && radio.closest("matt-radio-group") === this,
     );
   }
 
@@ -79,13 +98,7 @@ export class MattRadioGroup extends HTMLElement {
     if (!radio || radio.hasAttribute("disabled") || this.value === value) return;
     this.value = value;
     this.syncRadios();
-    this.dispatchEvent(
-      new CustomEvent("change", {
-        bubbles: true,
-        composed: true,
-        detail: { value },
-      }),
-    );
+    emitChange(this, { value }, true);
   }
 
   private navigate(currentValue: string, key: string): void {

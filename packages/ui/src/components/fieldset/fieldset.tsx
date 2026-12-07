@@ -4,18 +4,21 @@
 import { Fieldset as BaseFieldset } from "@base-ui/react/fieldset";
 import { cn } from "@matt-ui/utils";
 import type { FieldsetProps } from "./fieldset.types.js";
+import {
+  FIELDSET_DESCRIPTION_CLASS,
+  FIELDSET_LEGEND_CLASS,
+  FIELDSET_ROOT_CLASS,
+} from "./fieldset.variants.js";
 
 export const Fieldset = ({ legend, description, children, disabled, className }: FieldsetProps) => (
   <BaseFieldset.Root
     disabled={disabled}
     data-slot="fieldset"
-    className={cn("space-y-3 rounded-xl border border-solid border-border/70 p-4", className)}
+    className={cn(FIELDSET_ROOT_CLASS, className)}
   >
     <div className="space-y-1">
-      <BaseFieldset.Legend className="text-sm font-semibold text-foreground">
-        {legend}
-      </BaseFieldset.Legend>
-      {description && <div className="text-xs text-muted-foreground">{description}</div>}
+      <BaseFieldset.Legend className={FIELDSET_LEGEND_CLASS}>{legend}</BaseFieldset.Legend>
+      {description && <div className={FIELDSET_DESCRIPTION_CLASS}>{description}</div>}
     </div>
     <div className="space-y-3">{children}</div>
   </BaseFieldset.Root>

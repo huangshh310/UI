@@ -58,11 +58,26 @@ test.describe("SettleModal 与 Base UI 偏差 #1 监控", () => {
     await expect(dialog).toBeVisible();
     await expect.poll(() => isFocusInside(dialog)).toBe(true);
 
-    let outside = 0;
+    // 在浏览器内以捕获阶段 focusin 同步记录瞬时逸出，消除 Playwright 跨进程采样与 CPU 负载导致的竞态抖动
+    await dialog.evaluate((node) => {
+      let count = 0;
+      const onFocusIn = (event: FocusEvent) => {
+        if (event.target instanceof Node && !node.contains(event.target)) count += 1;
+      };
+      document.addEventListener("focusin", onFocusIn, true);
+      Reflect.set(window, "mattCollectOutsideFocus", () => {
+        document.removeEventListener("focusin", onFocusIn, true);
+        return count;
+      });
+    });
+
     for (let press = 0; press < 30; press += 1) {
       await page.keyboard.press("Tab");
-      if (!(await isFocusInside(dialog))) outside += 1;
     }
+    const outside = await page.evaluate(() => {
+      const fn = Reflect.get(window, "mattCollectOutsideFocus");
+      return typeof fn === "function" ? Number(fn()) : 0;
+    });
     expect(outside, "按键后瞬间位于对话框外的次数").toBe(0);
   });
 });

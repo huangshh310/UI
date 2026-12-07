@@ -7,7 +7,7 @@
 import { Select as BaseSelect } from "@base-ui/react/select";
 import { cn } from "@matt-ui/utils";
 import { ChevronDown, X } from "lucide-react";
-import type { ReactNode } from "react";
+import { useCallback, useEffect, useId, useRef, type ReactNode, type RefCallback } from "react";
 import { SelectDropdown } from "./select-dropdown.js";
 import type { SelectMultipleProps, SelectProps, SelectSingleProps } from "./select.types.js";
 import {
@@ -30,33 +30,41 @@ const ClearButton = ({ onClear }: { onClear: () => void }) => (
   </button>
 );
 
-const FieldFeedback = ({ hint, error }: { hint?: string; error?: string }) => {
+const FieldFeedback = ({ id, hint, error }: { id: string; hint?: string; error?: string }) => {
   if (error) {
     return (
-      <p role="alert" className="m-0 text-xs text-destructive">
+      <p id={id} role="alert" className="m-0 text-xs text-destructive">
         {error}
       </p>
     );
   }
   if (hint) {
-    return <p className="m-0 text-xs text-muted-foreground">{hint}</p>;
+    return (
+      <p id={id} className="m-0 text-xs text-muted-foreground">
+        {hint}
+      </p>
+    );
   }
   return null;
 };
 
 interface TriggerShellProps {
+  bindTrigger: RefCallback<HTMLButtonElement>;
   triggerClassName: string;
   ariaLabel?: string;
+  describedBy?: string;
   invalid: boolean;
   showClear: boolean;
   onClear: () => void;
   valueNode: ReactNode;
 }
 
-const SelectTriggerShell = (props: TriggerShellProps) => (
+const SelectTriggerShell = ({ bindTrigger, ...props }: TriggerShellProps) => (
   <div className="relative flex w-full items-center">
     <BaseSelect.Trigger
+      ref={bindTrigger}
       aria-label={props.ariaLabel}
+      aria-describedby={props.describedBy}
       aria-invalid={props.invalid ? true : undefined}
       className={cn(props.triggerClassName, props.showClear && "pr-14")}
     >
@@ -72,6 +80,26 @@ const SelectTriggerShell = (props: TriggerShellProps) => (
   </div>
 );
 
+const useSelectTrigger = (controlled: boolean, onReset: () => void) => {
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const onResetRef = useRef(onReset);
+  useEffect(() => {
+    onResetRef.current = onReset;
+  }, [onReset]);
+  const bindTrigger = useCallback((el: HTMLButtonElement | null) => {
+    triggerRef.current = el;
+  }, []);
+  const focusTrigger = useCallback(() => triggerRef.current?.focus(), []);
+  useEffect(() => {
+    const form = triggerRef.current?.closest("form");
+    if (!form || controlled) return;
+    const listener = () => onResetRef.current();
+    form.addEventListener("reset", listener);
+    return () => form.removeEventListener("reset", listener);
+  }, [controlled]);
+  return { bindTrigger, focusTrigger };
+};
+
 const normalizeConfig = (props: SelectProps) => ({
   placeholder: props.placeholder ?? "请选择…",
   variant: props.variant ?? "default",
@@ -84,12 +112,70 @@ const normalizeConfig = (props: SelectProps) => ({
   motion: props.motion ?? "standard",
 });
 
-const SingleSelect = (props: SelectSingleProps) => {
-  const config = normalizeConfig(props);
+const SelectLabel = ({ label }: { label?: string }) =>
+  label ? (
+    <BaseSelect.Label className="text-[13px] font-medium tracking-tight text-foreground">
+      {label}
+    </BaseSelect.Label>
+  ) : null;
+
+const SelectSurface = ({
+  props,
+  cfg,
+  bindTrigger,
+  multiple,
+  selectedCount,
+  showClear,
+  onClear,
+  valueNode,
+}: {
+  props: SelectProps & { describedBy?: string };
+  cfg: ReturnType<typeof normalizeConfig>;
+  bindTrigger: RefCallback<HTMLButtonElement>;
+  multiple: boolean;
+  selectedCount: number;
+  showClear: boolean;
+  onClear: () => void;
+  valueNode: ReactNode;
+}) => (
+  <>
+    <SelectLabel label={props.label} />
+    <SelectTriggerShell
+      bindTrigger={bindTrigger}
+      triggerClassName={selectTriggerVariants(cfg)}
+      ariaLabel={props.label ? undefined : props["aria-label"]}
+      describedBy={props.describedBy}
+      invalid={cfg.invalid}
+      showClear={showClear}
+      onClear={onClear}
+      valueNode={valueNode}
+    />
+    <SelectDropdown
+      options={props.options}
+      radius={cfg.radius}
+      tone={cfg.tone}
+      motion={cfg.motion}
+      multiple={multiple}
+      selectedCount={selectedCount}
+      onClearAll={multiple ? onClear : undefined}
+      popupHeader={props.popupHeader}
+      popupFooter={props.popupFooter}
+    />
+  </>
+);
+
+const SingleSelect = (props: SelectSingleProps & { describedBy?: string }) => {
+  const cfg = normalizeConfig(props);
   const { current, update } = useSingleValue(props);
-  const optionMap = new Map(props.options.map((option) => [option.value, option]));
+  const { bindTrigger, focusTrigger } = useSelectTrigger(props.value !== undefined, () =>
+    update(props.defaultValue ?? null),
+  );
   const items = props.options.map(({ value, label }) => ({ value, label }));
-  const selectedOption = current ? optionMap.get(current) : undefined;
+  const selected = current !== null ? props.options.find((o) => o.value === current) : undefined;
+  const clear = () => {
+    update(null);
+    focusTrigger();
+  };
 
   return (
     <BaseSelect.Root
@@ -100,44 +186,38 @@ const SingleSelect = (props: SelectSingleProps) => {
       disabled={props.disabled}
       onValueChange={(next) => update(next === null ? null : String(next))}
     >
-      {props.label && (
-        <BaseSelect.Label className="text-[13px] font-medium tracking-tight text-foreground">
-          {props.label}
-        </BaseSelect.Label>
-      )}
-      <SelectTriggerShell
-        triggerClassName={selectTriggerVariants(config)}
-        ariaLabel={props.label ? undefined : props["aria-label"]}
-        invalid={config.invalid}
-        showClear={Boolean(config.clearable && !props.disabled && current != null)}
-        onClear={() => update(null)}
+      <SelectSurface
+        props={props}
+        cfg={cfg}
+        bindTrigger={bindTrigger}
+        multiple={false}
+        selectedCount={current !== null ? 1 : 0}
+        showClear={Boolean(cfg.clearable && !props.disabled && current != null)}
+        onClear={clear}
         valueNode={
-          selectedOption ? (
-            <SingleValueView option={selectedOption} showDescription={config.showDescription} />
+          selected ? (
+            <SingleValueView option={selected} showDescription={cfg.showDescription} />
           ) : (
-            <PlaceholderView placeholder={config.placeholder} prefix={props.prefix} />
+            <PlaceholderView placeholder={cfg.placeholder} prefix={props.prefix} />
           )
         }
-      />
-      <SelectDropdown
-        options={props.options}
-        radius={config.radius}
-        tone={config.tone}
-        motion={config.motion}
-        multiple={false}
-        selectedCount={current ? 1 : 0}
-        popupHeader={props.popupHeader}
-        popupFooter={props.popupFooter}
       />
     </BaseSelect.Root>
   );
 };
 
-const MultipleSelect = (props: SelectMultipleProps) => {
-  const config = normalizeConfig(props);
+const MultipleSelect = (props: SelectMultipleProps & { describedBy?: string }) => {
+  const cfg = normalizeConfig(props);
   const { current, update } = useMultipleValue(props);
-  const optionMap = new Map(props.options.map((option) => [option.value, option]));
+  const { bindTrigger, focusTrigger } = useSelectTrigger(props.value !== undefined, () =>
+    update(props.defaultValue ?? []),
+  );
+  const optionMap = new Map(props.options.map((o) => [o.value, o]));
   const items = props.options.map(({ value, label }) => ({ value, label }));
+  const clear = () => {
+    update([]);
+    focusTrigger();
+  };
 
   return (
     <BaseSelect.Root
@@ -149,48 +229,42 @@ const MultipleSelect = (props: SelectMultipleProps) => {
       disabled={props.disabled}
       onValueChange={(next) => update(next.map(String))}
     >
-      {props.label && (
-        <BaseSelect.Label className="text-[13px] font-medium tracking-tight text-foreground">
-          {props.label}
-        </BaseSelect.Label>
-      )}
-      <SelectTriggerShell
-        triggerClassName={selectTriggerVariants(config)}
-        ariaLabel={props.label ? undefined : props["aria-label"]}
-        invalid={config.invalid}
-        showClear={Boolean(config.clearable && !props.disabled && current.length > 0)}
-        onClear={() => update([])}
+      <SelectSurface
+        props={props}
+        cfg={cfg}
+        bindTrigger={bindTrigger}
+        multiple
+        selectedCount={current.length}
+        showClear={Boolean(cfg.clearable && !props.disabled && current.length > 0)}
+        onClear={clear}
         valueNode={
           <MultipleValueView
             selected={current}
             optionMap={optionMap}
-            placeholder={config.placeholder}
+            placeholder={cfg.placeholder}
             prefix={props.prefix}
             maxTagCount={props.maxTagCount ?? 3}
           />
         }
       />
-      <SelectDropdown
-        options={props.options}
-        radius={config.radius}
-        tone={config.tone}
-        motion={config.motion}
-        multiple
-        selectedCount={current.length}
-        onClearAll={() => update([])}
-        popupHeader={props.popupHeader}
-        popupFooter={props.popupFooter}
-      />
     </BaseSelect.Root>
   );
 };
 
-export const Select = (props: SelectProps) => (
-  <div
-    data-slot="select"
-    className={cn("flex w-full max-w-xs flex-col gap-1.5 font-sans", props.className)}
-  >
-    {props.multiple ? <MultipleSelect {...props} /> : <SingleSelect {...props} />}
-    <FieldFeedback hint={props.hint} error={props.error} />
-  </div>
-);
+export const Select = (props: SelectProps) => {
+  const messageId = useId();
+  const describedBy = props.error || props.hint ? messageId : undefined;
+  return (
+    <div
+      data-slot="select"
+      className={cn("flex w-full max-w-xs flex-col gap-1.5 font-sans", props.className)}
+    >
+      {props.multiple ? (
+        <MultipleSelect {...props} describedBy={describedBy} />
+      ) : (
+        <SingleSelect {...props} describedBy={describedBy} />
+      )}
+      <FieldFeedback id={messageId} hint={props.hint} error={props.error} />
+    </div>
+  );
+};

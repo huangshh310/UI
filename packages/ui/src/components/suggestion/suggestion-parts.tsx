@@ -183,8 +183,9 @@ export const SuggestionsCardsPanel = ({
     new Set(items.map((i) => i.category).filter((c): c is string => Boolean(c))),
   );
   const categories = rawCats.length > 1 ? ["全部", ...rawCats] : [];
+  const effectiveCat = categories.includes(activeCat) ? activeCat : "全部";
   const visible =
-    activeCat === "全部" ? items : items.filter((item) => item.category === activeCat);
+    effectiveCat === "全部" ? items : items.filter((item) => item.category === effectiveCat);
 
   return (
     <div
@@ -194,7 +195,11 @@ export const SuggestionsCardsPanel = ({
       {...props}
     >
       {showCategoryFilter && categories.length > 0 && (
-        <SuggestionCategoryRow categories={categories} active={activeCat} onSelect={setActiveCat} />
+        <SuggestionCategoryRow
+          categories={categories}
+          active={effectiveCat}
+          onSelect={setActiveCat}
+        />
       )}
       <SuggestionStarterGrid
         items={visible}

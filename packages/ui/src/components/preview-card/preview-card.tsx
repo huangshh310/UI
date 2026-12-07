@@ -4,9 +4,10 @@
 import { PreviewCard as BasePreviewCard } from "@base-ui/react/preview-card";
 import { cn } from "@matt-ui/utils";
 import type { PreviewCardProps } from "./preview-card.types.js";
-
-const popupClass =
-  "z-(--ui-z-popover) w-72 rounded-xl border border-solid border-border/80 bg-popover p-3 text-popover-foreground shadow-[0_14px_36px_-12px_rgba(0,0,0,0.18)] outline-none backdrop-blur-xl transition-[opacity,transform] duration-(--ui-duration-fast) ease-out data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-starting-style:scale-[0.98] data-starting-style:opacity-0 motion-reduce:transition-none dark:border-white/10 dark:shadow-[0_20px_44px_-14px_rgba(0,0,0,0.72)]";
+import {
+  PREVIEW_CARD_POPUP_CLASS,
+  PREVIEW_CARD_POSITIONER_CLASS,
+} from "./preview-card.variants.js";
 
 export const PreviewCard = ({
   trigger,
@@ -26,18 +27,18 @@ export const PreviewCard = ({
     defaultOpen={defaultOpen}
     onOpenChange={(next) => onOpenChange?.(next)}
   >
-    <BasePreviewCard.Trigger delay={delay} render={trigger} />
+    {trigger && <BasePreviewCard.Trigger delay={delay} render={trigger} />}
     <BasePreviewCard.Portal>
       <BasePreviewCard.Positioner
         side={side}
         align={align}
         sideOffset={sideOffset}
-        className="z-50"
+        className={PREVIEW_CARD_POSITIONER_CLASS}
       >
         <BasePreviewCard.Popup
           data-slot="preview-card"
           {...popupDataAttributes}
-          className={cn(popupClass, className)}
+          className={cn(PREVIEW_CARD_POPUP_CLASS, className)}
         >
           {children}
         </BasePreviewCard.Popup>

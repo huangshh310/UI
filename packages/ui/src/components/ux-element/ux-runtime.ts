@@ -1,46 +1,18 @@
 /**
  * UxElement 的隔离运行时：
  * - 通过虚拟 currentScript.previousElementSibling 定位组件根节点；
- * - 代理 document/window 事件监听、定时器、rAF 与 Observer，在卸载时完整回收；
- * - 兼容 jsdom 与缩减动效偏好。
+ * - 代理 document/window/globalThis/localStorage/matchMedia 事件监听、定时器、rAF 与 Observer；
+ * - 对执行期异常（含严格 CSP 禁止动态编译场景）做安全回滚并降级为静态 HTML，不击穿宿主 React 树；
+ * - 兼容 jsdom 与缩减动效偏好，卸载时完整回收所有资源。
  */
-
-interface ListenerEntry {
-  target: EventTarget;
-  type: string;
-  listener: EventListenerOrEventListenerObject;
-  options: boolean | AddEventListenerOptions | undefined;
-}
-
-interface TrackedResources {
-  listeners: ListenerEntry[];
-  timeouts: Set<number>;
-  intervals: Set<number>;
-  rafs: Set<number>;
-  observers: Set<{ disconnect: () => void }>;
-}
-
-const createFallbackMediaQuery = (query: string, matches: boolean): MediaQueryList =>
-  ({
-    matches,
-    media: query,
-    onchange: null,
-    addListener: () => {},
-    removeListener: () => {},
-    addEventListener: () => {},
-    removeEventListener: () => {},
-    dispatchEvent: () => false,
-  }) as unknown as MediaQueryList;
-
-const safeMatchMedia = (query: string, reducedMotion?: boolean): MediaQueryList => {
-  if (reducedMotion !== undefined && query.includes("prefers-reduced-motion")) {
-    return createFallbackMediaQuery(query, reducedMotion);
-  }
-  if (typeof window !== "undefined" && typeof window.matchMedia === "function") {
-    return window.matchMedia(query);
-  }
-  return createFallbackMediaQuery(query, false);
-};
+import {
+  bindIfMethod,
+  createScopedStorage,
+  safeMatchMedia,
+  trackEventMethod,
+  wrapObserverCtor,
+  type TrackedResources,
+} from "./ux-sandbox.js";
 
 const createTrackedTimers = (resources: TrackedResources) => {
   const scopedSetTimeout = ((handler: TimerHandler, timeout?: number, ...args: unknown[]) => {
@@ -104,97 +76,40 @@ const createTrackedRaf = (resources: TrackedResources) => {
   return { scopedRaf, scopedCancelRaf, nativeCancel };
 };
 
-const wrapObserverCtor = <T extends { disconnect: () => void }>(
-  NativeCtor: (new (...args: never[]) => T) | undefined,
-  resources: TrackedResources,
-) =>
-  class TrackedObserver {
-    private inner: T | null;
-    constructor(...args: unknown[]) {
-      this.inner = NativeCtor ? new NativeCtor(...(args as never[])) : null;
-      if (this.inner) resources.observers.add(this.inner);
-    }
-    observe(...args: unknown[]) {
-      const target = this.inner as unknown as { observe?: (...a: unknown[]) => void } | null;
-      target?.observe?.(...args);
-    }
-    unobserve(...args: unknown[]) {
-      const target = this.inner as unknown as { unobserve?: (...a: unknown[]) => void } | null;
-      target?.unobserve?.(...args);
-    }
-    disconnect() {
-      if (!this.inner) return;
-      resources.observers.delete(this.inner);
-      this.inner.disconnect();
-    }
-    takeRecords() {
-      const target = this.inner as unknown as { takeRecords?: () => unknown[] } | null;
-      return target?.takeRecords?.() ?? [];
-    }
-  };
-
-const trackEventMethod = (
-  target: EventTarget,
-  key: PropertyKey,
-  resources: TrackedResources,
-): unknown => {
-  if (key === "addEventListener") {
-    return (
-      type: string,
-      listener: EventListenerOrEventListenerObject,
-      options?: boolean | AddEventListenerOptions,
-    ) => {
-      resources.listeners.push({ target, type, listener, options });
-      target.addEventListener(type, listener, options);
-    };
-  }
-  if (key === "removeEventListener") {
-    return (
-      type: string,
-      listener: EventListenerOrEventListenerObject,
-      options?: boolean | EventListenerOptions,
-    ) => {
-      const index = resources.listeners.findIndex(
-        (item) => item.target === target && item.type === type && item.listener === listener,
-      );
-      if (index !== -1) resources.listeners.splice(index, 1);
-      target.removeEventListener(type, listener, options);
-    };
-  }
-  return undefined;
-};
-
-const bindIfMethod = (target: object, key: PropertyKey): unknown => {
-  const value = Reflect.get(target, key, target);
-  if (typeof value === "function" && !/^[A-Z]/.test(String(key))) {
-    return value.bind(target);
-  }
-  return value;
-};
-
-const createDocumentFacade = (rootEl: Element, resources: TrackedResources): Document =>
-  new Proxy(document, {
+const createDocumentFacade = (rootEl: Element, resources: TrackedResources): Document => {
+  const localProps = new Map<PropertyKey, unknown>();
+  return new Proxy(document, {
     get(target, key) {
       if (key === "currentScript") return { previousElementSibling: rootEl };
-      const tracked = trackEventMethod(target, key, resources);
-      if (tracked) return tracked;
-      return bindIfMethod(target, key);
+      if (localProps.has(key)) return localProps.get(key);
+      return trackEventMethod(target, key, resources) ?? bindIfMethod(target, key);
+    },
+    set(_target, key, value) {
+      localProps.set(key, value);
+      return true;
     },
   });
+};
+
+const SELF_KEYS = new Set<PropertyKey>(["window", "self", "globalThis", "top", "parent"]);
 
 const createWindowFacade = (
   docFacade: Document,
   resources: TrackedResources,
   overrides: Record<PropertyKey, unknown>,
 ): Window => {
+  const localProps = new Map<PropertyKey, unknown>();
   const winProxy: Window = new Proxy(window, {
     get(target, key) {
       if (key === "document") return docFacade;
-      if (key === "window" || key === "self" || key === "globalThis") return winProxy;
+      if (SELF_KEYS.has(key)) return winProxy;
+      if (localProps.has(key)) return localProps.get(key);
       if (Object.hasOwn(overrides, key)) return overrides[key];
-      const tracked = trackEventMethod(target, key, resources);
-      if (tracked) return tracked;
-      return bindIfMethod(target, key);
+      return trackEventMethod(target, key, resources) ?? bindIfMethod(target, key);
+    },
+    set(_target, key, value) {
+      localProps.set(key, value);
+      return true;
     },
   });
   return winProxy;
@@ -218,14 +133,17 @@ const releaseResources = (resources: TrackedResources, cancelRaf: (id: number) =
 const createUxSandbox = (rootEl: Element, resources: TrackedResources, reducedMotion?: boolean) => {
   const timers = createTrackedTimers(resources);
   const raf = createTrackedRaf(resources);
+  const storage = createScopedStorage();
   const TrackedResizeObserver = wrapObserverCtor(globalThis.ResizeObserver, resources);
   const TrackedIntersectionObserver = wrapObserverCtor(globalThis.IntersectionObserver, resources);
   const TrackedMutationObserver = wrapObserverCtor(globalThis.MutationObserver, resources);
-  const matchMedia = (query: string) => safeMatchMedia(query, reducedMotion);
+  const matchMedia = (query: string) => safeMatchMedia(query, resources, reducedMotion);
 
   const docFacade = createDocumentFacade(rootEl, resources);
   const winFacade = createWindowFacade(docFacade, resources, {
     matchMedia,
+    localStorage: storage,
+    sessionStorage: storage,
     setTimeout: timers.scopedSetTimeout,
     clearTimeout: timers.scopedClearTimeout,
     setInterval: timers.scopedSetInterval,
@@ -243,6 +161,9 @@ const createUxSandbox = (rootEl: Element, resources: TrackedResources, reducedMo
       docFacade,
       winFacade,
       winFacade,
+      winFacade,
+      storage,
+      storage,
       matchMedia,
       timers.scopedSetTimeout,
       timers.scopedClearTimeout,
@@ -261,6 +182,9 @@ const SANDBOX_PARAMS = [
   "document",
   "window",
   "self",
+  "globalThis",
+  "localStorage",
+  "sessionStorage",
   "matchMedia",
   "setTimeout",
   "clearTimeout",
@@ -273,7 +197,7 @@ const SANDBOX_PARAMS = [
   "MutationObserver",
 ] as const;
 
-/** 挂载 HTML 并运行元素交互脚本，返回卸载清理函数 */
+/** 挂载 HTML 并运行元素交互脚本，返回卸载清理函数；遇到 CSP 或脚本异常时回滚资源并保留静态 DOM */
 export const mountUxElement = (
   container: HTMLElement,
   html: string,
@@ -297,8 +221,15 @@ export const mountUxElement = (
   };
 
   const sandbox = createUxSandbox(rootEl, resources, reducedMotion);
-  const runner = new Function(...SANDBOX_PARAMS, script);
-  runner.call(sandbox.args[1], ...sandbox.args);
+  try {
+    const runner = new Function(...SANDBOX_PARAMS, script);
+    runner.call(sandbox.args[1], ...sandbox.args);
+  } catch {
+    releaseResources(resources, sandbox.cancelRaf);
+    return () => {
+      container.innerHTML = "";
+    };
+  }
 
   return () => {
     releaseResources(resources, sandbox.cancelRaf);

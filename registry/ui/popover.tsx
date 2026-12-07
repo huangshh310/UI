@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 /**
@@ -12,6 +12,11 @@ import { cn } from "@/lib/utils";
 import { Popover as BasePopover } from "@base-ui/react/popover";
 import { type ReactElement, type ReactNode } from "react";
 
+export const POPOVER_POSITIONER_CLASS = "z-(--ui-z-popover) outline-none";
+export const POPOVER_POPUP_CLASS =
+  "w-72 overflow-hidden rounded-xl border border-solid border-border/80 bg-popover p-3 text-popover-foreground shadow-[0_12px_32px_-10px_rgba(0,0,0,0.16)] outline-none backdrop-blur-xl transition-[opacity,transform] duration-(--ui-duration-fast) ease-out data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-starting-style:scale-[0.98] data-starting-style:opacity-0 motion-reduce:transition-none dark:border-white/10 dark:shadow-[0_18px_42px_-12px_rgba(0,0,0,0.7)]";
+export const POPOVER_TITLE_CLASS = "m-0 mb-1 text-sm font-semibold tracking-tight text-foreground";
+export const POPOVER_DESCRIPTION_CLASS = "m-0 mb-2 text-xs leading-relaxed text-muted-foreground";
 export type PopoverSide = "top" | "bottom" | "left" | "right";
 export type PopoverAlign = "start" | "center" | "end";
 
@@ -20,8 +25,8 @@ export interface PopoverProps {
   open?: boolean;
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
-  /** 触发元素；会直接渲染为触发器，不额外包裹按钮 */
-  trigger: ReactElement;
+  /** 触发元素；会直接渲染为触发器，不额外包裹按钮（受控模式下可省略） */
+  trigger?: ReactElement;
   /** 弹层标题；提供时作为可访问名称 */
   label?: string;
   description?: ReactNode;
@@ -31,9 +36,6 @@ export interface PopoverProps {
   sideOffset?: number;
   className?: string;
 }
-const popupClass =
-  "z-(--ui-z-dropdown) w-72 overflow-hidden rounded-xl border border-solid border-border/80 bg-popover p-3 text-popover-foreground shadow-[0_12px_32px_-10px_rgba(0,0,0,0.16)] outline-none backdrop-blur-xl transition-[opacity,transform] duration-(--ui-duration-fast) ease-out data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-starting-style:scale-[0.98] data-starting-style:opacity-0 motion-reduce:transition-none dark:border-white/10 dark:shadow-[0_18px_42px_-12px_rgba(0,0,0,0.7)]";
-
 export const Popover = ({
   trigger,
   label,
@@ -52,22 +54,18 @@ export const Popover = ({
     defaultOpen={defaultOpen}
     onOpenChange={(next) => onOpenChange?.(next)}
   >
-    <BasePopover.Trigger render={trigger} />
+    {trigger && <BasePopover.Trigger render={trigger} />}
     <BasePopover.Portal>
       <BasePopover.Positioner
         side={side}
         align={align}
         sideOffset={sideOffset}
-        className="outline-none"
+        className={POPOVER_POSITIONER_CLASS}
       >
-        <BasePopover.Popup data-slot="popover" className={cn(popupClass, className)}>
-          {label && (
-            <BasePopover.Title className="m-0 mb-1 text-sm font-semibold tracking-tight text-foreground">
-              {label}
-            </BasePopover.Title>
-          )}
+        <BasePopover.Popup data-slot="popover" className={cn(POPOVER_POPUP_CLASS, className)}>
+          {label && <BasePopover.Title className={POPOVER_TITLE_CLASS}>{label}</BasePopover.Title>}
           {description && (
-            <BasePopover.Description className="m-0 mb-2 text-xs leading-relaxed text-muted-foreground">
+            <BasePopover.Description className={POPOVER_DESCRIPTION_CLASS}>
               {description}
             </BasePopover.Description>
           )}

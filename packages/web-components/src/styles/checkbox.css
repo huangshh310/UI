@@ -98,6 +98,13 @@
     color: var(--ui-signal-foreground);
   }
 
+  matt-checkbox[tone="destructive"][checked] > input[type="checkbox"],
+  matt-checkbox[tone="destructive"] > input[type="checkbox"]:checked {
+    border-color: var(--ui-destructive);
+    background-color: var(--ui-destructive);
+    color: var(--ui-destructive-foreground);
+  }
+
   matt-checkbox[shape="circle"] > input[type="checkbox"] {
     border-radius: var(--ui-radius-full);
   }

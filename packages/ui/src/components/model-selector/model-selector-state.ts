@@ -24,8 +24,21 @@ const filterModels = (models: ModelOption[], provider: string, query: string) =>
 
 const isShortcutTarget = (event: KeyboardEvent) => {
   if (event.metaKey || event.ctrlKey || event.altKey) return false;
-  const tag = (event.target as HTMLElement | null)?.tagName ?? "";
-  return !IGNORED_TAGS.has(tag) && event.key >= "1" && event.key <= "9";
+  const target = event.target as HTMLElement | null;
+  if (!target) return event.key >= "1" && event.key <= "9";
+  if (target.isContentEditable || IGNORED_TAGS.has(target.tagName)) return false;
+  return event.key >= "1" && event.key <= "9";
+};
+
+export const orderGroupedModels = (models: ModelOption[]): ModelOption[] => {
+  const map = new Map<string, ModelOption[]>();
+  for (const item of models) {
+    const key = item.provider ?? "其他模型";
+    const list = map.get(key) ?? [];
+    list.push(item);
+    map.set(key, list);
+  }
+  return Array.from(map.values()).flat();
 };
 
 export const useShortcutListener = (
@@ -57,6 +70,9 @@ function useControlled<T>(controlled: T | undefined, fallback: T) {
   ] as const;
 }
 
+const resolveNextThinking = (models: ModelOption[], id: string, current: boolean) =>
+  models.find((item) => item.id === id)?.supportsReasoning === false ? false : current;
+
 const useSelectorValues = (props: ModelSelectorProps, models: ModelOption[]) => {
   const [rawId, setInnerModel] = useControlled(
     props.modelId,
@@ -73,11 +89,10 @@ const useSelectorValues = (props: ModelSelectorProps, models: ModelOption[]) => 
   const [webSearch, setInnerWeb] = useControlled(props.webSearch, props.defaultWebSearch ?? false);
   const currentModel = models.find((m) => m.id === rawId) ?? models[0];
   const modelId = currentModel?.id ?? rawId;
-
   const emit = (mId: string, e: ReasoningEffort, th: boolean, w: boolean) =>
     props.onValueChange?.({
       modelId: mId,
-      provider: models.find((item) => item.id === mId)?.provider,
+      provider: models.find((i) => i.id === mId)?.provider,
       effort: e,
       extendedThinking: th,
       webSearch: w,
@@ -90,8 +105,10 @@ const useSelectorValues = (props: ModelSelectorProps, models: ModelOption[]) => 
     extendedThinking,
     webSearch,
     setModel: (next: string) => {
+      const nextThinking = resolveNextThinking(models, next, extendedThinking);
       setInnerModel(next);
-      emit(next, effort, extendedThinking, webSearch);
+      if (nextThinking !== extendedThinking) setInnerThinking(nextThinking);
+      emit(next, effort, nextThinking, webSearch);
     },
     setEffort: (next: ReasoningEffort) => {
       setInnerEffort(next);

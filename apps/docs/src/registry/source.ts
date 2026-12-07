@@ -3,48 +3,100 @@
  *
  * 示例的源码直接读自正在运行的示例文件，组件的源码读自生成的 Registry 文件，
  * 保证「看到的代码」与「实际安装到的代码」是同一份。
+ * 内置 Shiki 高亮缓存与多符号跨组件导入拆分改写，大幅加速 SSG 并保证复制即编译通过。
  */
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { codeToHtml } from "shiki";
 
 const DEMOS_DIR = join(process.cwd(), "src/demos");
-
-/** 仓库根目录下由脚本生成的 Registry 源文件 */
 const REGISTRY_UI_DIR = join(process.cwd(), "../../registry/ui");
-
-/** 共享 Web Components 内核的源码目录 */
 const WEB_COMPONENTS_DIR = join(process.cwd(), "../../packages/web-components/src/components");
+const COMPONENT_ROOTS = [
+  join(process.cwd(), "../../packages/ui/src/components"),
+  join(process.cwd(), "../../packages/motion/src/components"),
+];
 
-/** 文件顶部面向维护者的说明注释，展示给使用者时去掉 */
 const HEADER_COMMENT = /\/\*\*[\s\S]*?\*\/\n/;
-
-/** 生成文件第一行的「请勿手工修改」提示 */
 const GENERATED_BANNER = /^\/\/ 本文件由[^\n]*\n/;
+const WORKSPACE_IMPORT =
+  /import\s*\{([\s\S]*?)\}\s*from\s*"@matt-ui\/(?:ui\/catalog|ui|motion)";?/g;
 
-/** 把一段 TSX 源码高亮为 HTML，带浅色与深色两套配色变量，由样式表按当前主题选择 */
-export const highlightCode = (code: string): Promise<string> =>
-  codeToHtml(code.trim(), {
+const highlightCache = new Map<string, Promise<string>>();
+let symbolMapCache: Map<string, string> | null = null;
+
+const registerExportsFromFile = (indexFile: string, slug: string, map: Map<string, string>) => {
+  if (!existsSync(indexFile)) return;
+  const content = readFileSync(indexFile, "utf8");
+  for (const match of content.matchAll(/export\s+(?:type\s+)?\{([\s\S]*?)\}/g)) {
+    for (const raw of (match[1] ?? "").split(",")) {
+      const exported = raw
+        .replace(/\btype\s+/g, "")
+        .trim()
+        .split(/\s+as\s+/)
+        .at(-1)
+        ?.trim();
+      if (exported && !map.has(exported)) map.set(exported, slug);
+    }
+  }
+};
+
+/** 惰性建立“公开导出符号 -> Registry slug”映射表，供多组件示例精确拆分导入路径 */
+const getSymbolToSlug = (): Map<string, string> => {
+  if (symbolMapCache) return symbolMapCache;
+  const map = new Map<string, string>();
+  for (const base of COMPONENT_ROOTS) {
+    if (!existsSync(/* turbopackIgnore: true */ base)) continue;
+    for (const slug of readdirSync(/* turbopackIgnore: true */ base)) {
+      registerExportsFromFile(join(base, slug, "index.ts"), slug, map);
+    }
+  }
+  symbolMapCache = map;
+  return map;
+};
+
+/** 将 @matt-ui/ui、@matt-ui/ui/catalog 与 @matt-ui/motion 导入按符号拆分为消费方 @/components/ui/<slug> */
+export const rewriteDemoImports = (code: string, fallbackSlug: string): string => {
+  const symbolMap = getSymbolToSlug();
+  return code.replace(WORKSPACE_IMPORT, (_stmt, rawSpecifiers: string) => {
+    const grouped = new Map<string, string[]>();
+    for (const item of rawSpecifiers
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean)) {
+      const symbolName =
+        item
+          .replace(/^type\s+/, "")
+          .split(/\s+as\s+/)[0]
+          ?.trim() ?? "";
+      const slug = symbolMap.get(symbolName) ?? fallbackSlug;
+      grouped.set(slug, [...(grouped.get(slug) ?? []), item]);
+    }
+    return [...grouped.entries()]
+      .map(([slug, names]) => `import { ${names.join(", ")} } from "@/components/ui/${slug}";`)
+      .join("\n");
+  });
+};
+
+/** 把一段 TSX 源码高亮为 HTML，带浅色与深色两套配色变量与构建期去重缓存 */
+export const highlightCode = (code: string): Promise<string> => {
+  const normalized = code.trim();
+  const cached = highlightCache.get(normalized);
+  if (cached) return cached;
+  const pending = codeToHtml(normalized, {
     lang: "tsx",
     themes: { light: "min-light", dark: "min-dark" },
-    // 不内联默认颜色，两套配色都以 CSS 变量输出
     defaultColor: false,
   });
+  highlightCache.set(normalized, pending);
+  return pending;
+};
 
-/**
- * 某个示例高亮后的源码。
- *
- * 示例在本站内从 @matt-ui/ui 引入组件；展示时换成通过 CLI 安装后的路径，
- * 这是使用者复制代码时真正需要的写法。除这一行外与运行的代码完全一致。
- *
- * @param file 相对于 src/demos 的文件路径
- * @param registryName 组件在 Registry 中的名称
- */
+/** 某个示例高亮后的源码：按真实 Registry 组件名精确拆分导入语句 */
 export const highlightSpecimen = async (file: string, registryName: string): Promise<string> => {
   const raw = await readFile(join(DEMOS_DIR, file), "utf8");
-  const code = raw
-    .replace(HEADER_COMMENT, "")
-    .replace('from "@matt-ui/ui"', `from "@/components/ui/${registryName}"`);
+  const code = rewriteDemoImports(raw.replace(HEADER_COMMENT, ""), registryName);
   return highlightCode(code);
 };
 
@@ -59,8 +111,7 @@ export const highlightWebComponentSource = async (files: string[]): Promise<stri
   const sections = await Promise.all(
     files.map(async (file) => {
       const raw = await readFile(join(WEB_COMPONENTS_DIR, file), "utf8");
-      return `// ${file}
-${raw.trim()}`;
+      return `// ${file}\n${raw.trim()}`;
     }),
   );
   return highlightCode(sections.join("\n\n"));

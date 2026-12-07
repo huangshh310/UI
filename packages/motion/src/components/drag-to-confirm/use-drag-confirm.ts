@@ -78,29 +78,39 @@ export const useDragConfirm = ({
   const track = useRef<HTMLDivElement>(null);
   const handle = useRef<HTMLButtonElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const animRef = useRef<{ stop: () => void } | null>(null);
+  const callbacksRef = useRef({ onConfirm, onReset });
 
+  useEffect(() => {
+    callbacksRef.current = { onConfirm, onReset };
+  }, [onConfirm, onReset]);
   useThresholdHaptic(x, track, handle, haptics, confirmed);
-  useEffect(() => () => clearTimeout(timer.current), []);
+  useEffect(() => () => (clearTimeout(timer.current), animRef.current?.stop()), []);
 
-  const maxTravel = () => measureMaxTravel(track, handle);
-  const moveTo = (target: number) => (reduceMotion ? x.set(target) : animate(x, target, SPRING));
-
+  const maxTravel = () => Math.max(0, measureMaxTravel(track, handle));
+  const moveTo = (target: number) => {
+    animRef.current?.stop();
+    if (reduceMotion) x.set(target);
+    else animRef.current = animate(x, target, SPRING);
+  };
   const reset = () => {
     setConfirmed(false);
     moveTo(0);
-    onReset?.();
+    callbacksRef.current.onReset?.();
   };
-
   const confirm = () => {
     if (confirmed) return;
     setConfirmed(true);
     moveTo(maxTravel());
     if (haptics) triggerVibrate([12, 24, 18]);
-    onConfirm?.();
+    callbacksRef.current.onConfirm?.();
     if (autoResetDelay > 0) timer.current = setTimeout(reset, autoResetDelay);
   };
-
-  const release = () => (x.get() >= maxTravel() * CONFIRM_RATIO ? confirm() : moveTo(0));
+  const release = () => {
+    const limit = maxTravel();
+    if (limit > 0 && x.get() >= limit * CONFIRM_RATIO) confirm();
+    else moveTo(0);
+  };
 
   return { x, confirmed, track, handle, confirm, release, maxTravel };
 };

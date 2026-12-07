@@ -15,7 +15,7 @@ import {
 } from "@ui-sdk/react/dialog";
 import { cn } from "@matt-ui/utils";
 import { Search } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CommandFooterBar, CommandPagesView, CommandSearchBar } from "./command-menu-parts.js";
 import type {
   CommandMenuGroup,
@@ -30,17 +30,22 @@ import {
 } from "./command-menu.variants.js";
 
 const useGlobalCommandShortcut = (enabled: boolean, key: string, toggle: () => void) => {
+  const toggleRef = useRef(toggle);
+  useEffect(() => {
+    toggleRef.current = toggle;
+  }, [toggle]);
+
   useEffect(() => {
     if (!enabled) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === key.toLowerCase()) {
         event.preventDefault();
-        toggle();
+        toggleRef.current();
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  });
+  }, [enabled, key]);
 };
 
 interface CommandDialogBodyProps {
@@ -123,15 +128,25 @@ const useCommandMenuState = (
     setOpen(false);
   };
 
-  return { isOpen, setOpen, pages, setPages, query, setQuery, handleRun };
+  return {
+    isOpen,
+    setOpen,
+    pages: isOpen ? pages : [],
+    setPages,
+    query: isOpen ? query : "",
+    setQuery,
+    handleRun,
+  };
 };
 
 const CommandMenuTrigger = ({
   triggerLabel,
   shortcutKey,
+  showShortcut,
 }: {
   triggerLabel: string | null;
   shortcutKey: string;
+  showShortcut: boolean;
 }) => {
   if (triggerLabel === null) return null;
   return (
@@ -140,7 +155,7 @@ const CommandMenuTrigger = ({
         <Search aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
         <span className="truncate">{triggerLabel}</span>
       </span>
-      <kbd className={commandMenuKbdVariants()}>⌘{shortcutKey.toUpperCase()}</kbd>
+      {showShortcut && <kbd className={commandMenuKbdVariants()}>⌘{shortcutKey.toUpperCase()}</kbd>}
     </DialogTrigger>
   );
 };
@@ -164,8 +179,12 @@ export const CommandMenu = (props: CommandMenuProps) => {
 
   return (
     <Dialog open={s.isOpen} onOpenChange={(next) => s.setOpen(next)}>
-      <CommandMenuTrigger triggerLabel={triggerLabel} shortcutKey={shortcutKey} />
-      <DialogBackdrop className="fixed inset-0 z-50 bg-black/25 backdrop-blur-[6px] dark:bg-black/65" />
+      <CommandMenuTrigger
+        triggerLabel={triggerLabel}
+        shortcutKey={shortcutKey}
+        showShortcut={enableGlobalShortcut}
+      />
+      <DialogBackdrop className="fixed inset-0 z-(--ui-z-overlay) bg-black/25 backdrop-blur-[6px] dark:bg-black/65" />
       <CommandDialogBody
         title={title}
         placeholder={placeholder}

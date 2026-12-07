@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 /**
@@ -24,5 +24,5 @@ export type SettleModalBackdrop = DialogBackdrop;
 export type SettleModalAlign = DialogAlign;
 export type SettleModalProps = Omit<DialogProps, "motion">;
 export const SettleModal = (props: SettleModalProps) => (
-  <Dialog {...props} motion={SETTLE_MODAL_MOTION} />
+  <Dialog {...props} motion={SETTLE_MODAL_MOTION} popupSlot="settle-modal" />
 );

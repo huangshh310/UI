@@ -30,11 +30,13 @@ const CommandLine = ({ command, label }: { command: string; label: string }) => 
 
 const ManualSteps = ({ dependencies, targetPath }: Omit<InstallBlockProps, "command">) => (
   <ol className="flex list-decimal flex-col gap-4 pl-5 text-sm text-muted-foreground">
-    <li>
-      <div className="mt-1.5">
-        <CommandLine command={`pnpm add ${dependencies.join(" ")}`} label="复制依赖安装命令" />
-      </div>
-    </li>
+    {dependencies.length > 0 && (
+      <li>
+        <div className="mt-1.5">
+          <CommandLine command={`pnpm add ${dependencies.join(" ")}`} label="复制依赖安装命令" />
+        </div>
+      </li>
+    )}
     <li>
       将「代码」页签中的源码保存至
       <code className={CODE_BADGE}>{targetPath}</code>。

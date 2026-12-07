@@ -1,8 +1,8 @@
 /**
- * 在真实浏览器里检查通过 matt-ui CLI 安装的 Button。
+ * 在真实浏览器里检查通过 matt-ui CLI 安装的多个核心组件（Button / Badge / Tabs / Dialog）。
  *
- * 运行环境是一个全新的消费方项目，使用项目自己的主题。这里确认三件事：
- * 随组件分发的信号色生效、点击可以触发、加载中不可重复触发。
+ * 运行环境是一个全新的消费方项目，使用项目自己的主题。这里确认：
+ * 随组件分发的信号色与层级 Token 生效、点击/加载态正确、Tabs 可切换、Dialog 浮层具有有效 z-index 且可 Escape 关闭。
  */
 import { chromium } from "@playwright/test";
 
@@ -42,6 +42,28 @@ export const checkInstalledButton = async (url, screenshotPath) => {
     const count = await page.getByTestId("count").textContent();
     assert(count === "2", "两次有效点击被计数，加载中的按钮没有触发");
     assert((await loading.getAttribute("aria-busy")) === "true", "加载中的按钮声明 aria-busy");
+
+    // Tabs 交互验证
+    await page.getByRole("tab", { name: "Details" }).click();
+    assert(await page.getByText("Details panel").isVisible(), "Tabs 点击切换后正确展示目标面板");
+
+    // Dialog 浮层与 --ui-z-modal 层级验证
+    await page.getByRole("button", { name: "Open Dialog" }).click();
+    const dialog = page.getByRole("dialog", { name: "Registry Dialog" });
+    await dialog.waitFor({ state: "visible" });
+    const { zIndex, modalToken } = await dialog.evaluate((el) => ({
+      zIndex: Number(getComputedStyle(el).zIndex),
+      modalToken: Number(
+        getComputedStyle(document.documentElement).getPropertyValue("--ui-z-modal"),
+      ),
+    }));
+    assert(
+      modalToken >= 400 && zIndex === modalToken,
+      `Dialog 浮层具备随包注入的 --ui-z-modal 层级（z-index=${zIndex}, token=${modalToken}）`,
+    );
+    await page.keyboard.press("Escape");
+    await dialog.waitFor({ state: "hidden" });
+    assert(true, "Dialog 按 Escape 正确关闭");
 
     await page.screenshot({ path: screenshotPath });
   } finally {

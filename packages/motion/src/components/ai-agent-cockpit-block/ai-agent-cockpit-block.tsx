@@ -135,7 +135,11 @@ const ComposerBar = ({
         aria-label="输入智能体指令"
         value={draft}
         onChange={(e) => onDraftChange(e.target.value)}
-        onKeyDown={(e) => e.key === "Enter" && draft.trim() && onRun(draft.trim())}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && !e.nativeEvent.isComposing && draft.trim()) {
+            onRun(draft.trim());
+          }
+        }}
         placeholder="输入设计需求、语音听写或架构审查指令…"
         className={cn(
           "h-9 min-w-0 flex-1 rounded-lg border border-solid border-border bg-background px-3 text-xs text-foreground transition-colors placeholder:text-muted-foreground dark:border-white/12 dark:bg-white/[0.03]",
@@ -230,23 +234,31 @@ const useCockpitState = (
   };
 };
 
-export const AiAgentCockpitBlock = (props: AiAgentCockpitBlockProps) => {
-  const cfg = { ...COCKPIT_DEFAULTS, ...props };
-  const c = useCockpitState(cfg.defaultMode, cfg.initialTokens, cfg.onRunPrompt);
+export const AiAgentCockpitBlock = ({
+  defaultMode = COCKPIT_DEFAULTS.defaultMode,
+  variant = COCKPIT_DEFAULTS.variant,
+  title = COCKPIT_DEFAULTS.title,
+  subtitle = COCKPIT_DEFAULTS.subtitle,
+  initialTokens = COCKPIT_DEFAULTS.initialTokens,
+  compact = COCKPIT_DEFAULTS.compact,
+  onRunPrompt,
+  className,
+}: AiAgentCockpitBlockProps) => {
+  const c = useCockpitState(defaultMode, initialTokens, onRunPrompt);
   return (
     <div
       data-slot="ai-agent-cockpit-block"
-      data-variant={cfg.variant}
+      data-variant={variant}
       className={cn(
         "@container relative flex w-full flex-col overflow-hidden rounded-xl border border-solid text-card-foreground",
-        cfg.compact ? "gap-4 p-4" : "gap-5 p-6",
-        COCKPIT_SURFACE_CLASS[cfg.variant],
-        cfg.className,
+        compact ? "gap-4 p-4" : "gap-5 p-6",
+        COCKPIT_SURFACE_CLASS[variant],
+        className,
       )}
     >
       <CockpitHeader
-        title={cfg.title}
-        subtitle={cfg.subtitle}
+        title={title}
+        subtitle={subtitle}
         mode={c.mode}
         tokens={c.tokens}
         onModeChange={c.handleModeChange}

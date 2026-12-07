@@ -6,7 +6,7 @@
  */
 import { cn } from "@matt-ui/utils";
 import { AlertCircle, Check, ChevronDown, Copy, Terminal, Wrench } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   FrameworkFramesToggle,
   StackCauseFooter,
@@ -176,22 +176,51 @@ function formatRawTrace(
   ].join("\n");
 }
 
-const DEFAULT_STACK_CFG = {
-  command: STACK_DEFAULT_COMMAND as AiStackCommand | null,
-  errorName: "TypeError",
-  errorMessage: "fetch failed",
-  frames: STACK_DEFAULT_FRAMES,
-  frameworkGroupLabel: "next",
-  cause: STACK_DEFAULT_CAUSE as AiStackCause | null,
-  defaultOpen: true,
-  variant: "card" as const,
+const resolveOptionalDefault = <T,>(
+  provided: T | null | undefined,
+  previewDefault: T,
+  isPreview: boolean,
+) => (provided !== undefined ? provided : isPreview ? previewDefault : null);
+
+const resolveStackConfig = (props: AiStackTraceProps) => {
+  const isPreview =
+    props.errorName === undefined && props.errorMessage === undefined && props.frames === undefined;
+  return {
+    command: resolveOptionalDefault(props.command, STACK_DEFAULT_COMMAND, isPreview),
+    errorName: props.errorName ?? "TypeError",
+    errorMessage: props.errorMessage ?? "fetch failed",
+    frames: props.frames ?? (isPreview ? STACK_DEFAULT_FRAMES : []),
+    frameworkGroupLabel: props.frameworkGroupLabel ?? "next",
+    cause: resolveOptionalDefault(props.cause, STACK_DEFAULT_CAUSE, isPreview),
+    defaultOpen: props.defaultOpen ?? true,
+    variant: props.variant ?? ("card" as const),
+  };
+};
+
+const useCopyStatus = () => {
+  const [copied, setCopied] = useState(false);
+  const timerRef = useRef<number | null>(null);
+  useEffect(
+    () => () => {
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    },
+    [],
+  );
+  const trigger = () => {
+    setCopied(true);
+    if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    timerRef.current = window.setTimeout(() => {
+      timerRef.current = null;
+      setCopied(false);
+    }, 1600);
+  };
+  return { copied, trigger };
 };
 
 export function AiStackTrace(props: AiStackTraceProps) {
-  const cfg = { ...DEFAULT_STACK_CFG, ...props };
+  const cfg = resolveStackConfig(props);
   const [open, setOpen] = useState(cfg.defaultOpen);
-  const [copied, setCopied] = useState(false);
-
+  const { copied, trigger } = useCopyStatus();
   const appFrames = cfg.frames.filter((f) => !f.framework);
   const fwFrames = cfg.frames.filter((f) => f.framework);
   const fwCount =
@@ -201,8 +230,7 @@ export function AiStackTrace(props: AiStackTraceProps) {
     const text = formatRawTrace(cfg.errorName, cfg.errorMessage, cfg.frames, cfg.cause);
     props.onCopy?.(text);
     navigator.clipboard?.writeText(text).catch(() => undefined);
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 1600);
+    trigger();
   };
 
   return (

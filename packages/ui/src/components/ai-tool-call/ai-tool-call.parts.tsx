@@ -91,12 +91,30 @@ const PayloadSection = ({ label, json, obsidian }: PayloadSectionProps) => {
 };
 
 export interface PayloadDrawerProps {
-  inputJson: string;
-  outputJson: string;
+  inputJson?: string;
+  outputJson?: string;
   status: AiToolCallStatus;
   obsidian: boolean;
   onRetry?: () => void;
 }
+
+const PayloadGrid = ({
+  inputJson,
+  outputJson,
+  obsidian,
+}: {
+  inputJson?: string;
+  outputJson?: string;
+  obsidian: boolean;
+}) => {
+  if (!inputJson && !outputJson) return null;
+  return (
+    <div className={cn("grid grid-cols-1 gap-3", inputJson && outputJson && "sm:grid-cols-2")}>
+      {inputJson && <PayloadSection label="Parameters" json={inputJson} obsidian={obsidian} />}
+      {outputJson && <PayloadSection label="Result" json={outputJson} obsidian={obsidian} />}
+    </div>
+  );
+};
 
 export const PayloadDrawer = ({
   inputJson,
@@ -104,34 +122,35 @@ export const PayloadDrawer = ({
   status,
   obsidian,
   onRetry,
-}: PayloadDrawerProps) => (
-  <div
-    className={cn(
-      "flex flex-col gap-3 border-t border-solid px-4 py-3.5",
-      obsidian ? "border-zinc-800" : "border-border/75 dark:border-white/8",
-    )}
-  >
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-      <PayloadSection label="Parameters" json={inputJson} obsidian={obsidian} />
-      <PayloadSection label="Result" json={outputJson} obsidian={obsidian} />
+}: PayloadDrawerProps) => {
+  const showRetry = status === "error" && Boolean(onRetry);
+  if (!inputJson && !outputJson && !showRetry) return null;
+  return (
+    <div
+      className={cn(
+        "flex flex-col gap-3 border-t border-solid px-4 py-3.5",
+        obsidian ? "border-zinc-800" : "border-border/75 dark:border-white/8",
+      )}
+    >
+      <PayloadGrid inputJson={inputJson} outputJson={outputJson} obsidian={obsidian} />
+      {showRetry && (
+        <div className="flex justify-end">
+          <button
+            type="button"
+            onClick={onRetry}
+            className={cn(
+              "inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-lg border border-solid px-2.5 font-sans text-xs font-medium transition-colors",
+              DRAWER_FOCUS_RING,
+              obsidian
+                ? "border-zinc-700 bg-zinc-900 text-zinc-100 hover:bg-zinc-800"
+                : "border-border bg-card text-foreground hover:bg-accent dark:border-white/10",
+            )}
+          >
+            <RotateCcw aria-hidden="true" className="size-3" />
+            <span>重试工具调用</span>
+          </button>
+        </div>
+      )}
     </div>
-    {status === "error" && onRetry && (
-      <div className="flex justify-end">
-        <button
-          type="button"
-          onClick={onRetry}
-          className={cn(
-            "inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-lg border border-solid px-2.5 font-sans text-xs font-medium transition-colors",
-            DRAWER_FOCUS_RING,
-            obsidian
-              ? "border-zinc-700 bg-zinc-900 text-zinc-100 hover:bg-zinc-800"
-              : "border-border bg-card text-foreground hover:bg-accent dark:border-white/10",
-          )}
-        >
-          <RotateCcw aria-hidden="true" className="size-3" />
-          <span>重试工具调用</span>
-        </button>
-      </div>
-    )}
-  </div>
-);
+  );
+};

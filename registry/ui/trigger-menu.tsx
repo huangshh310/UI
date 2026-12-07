@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 /**
@@ -22,7 +22,16 @@ import {
 } from "@ui-sdk/react/trigger-menu";
 import { cva } from "class-variance-authority";
 import { FileCode2, Hash, Terminal } from "lucide-react";
-import { type ReactNode, useCallback, useMemo, useState } from "react";
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
 export const triggerFieldVariants = cva(
   "w-full rounded-2xl border border-solid border-input/90 bg-card px-4 py-3 font-sans text-sm text-foreground shadow-[0_8px_24px_-16px_rgba(15,23,42,0.14)] transition-[border-color,box-shadow] duration-(--ui-duration-fast) outline-none placeholder:text-muted-foreground/70 focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/12",
@@ -110,6 +119,11 @@ export interface TriggerMenuProps {
 }
 type NativeField = HTMLInputElement | HTMLTextAreaElement;
 
+const useIsoLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
+
+const TEXT_FIELD_SELECTOR =
+  'textarea, input:not([type]), input[type="text"], input[type="search"], input[type="url"], input[type="email"], input[type="tel"], input[type="password"]';
+
 const createInteractiveFieldAdapter = (field: NativeField): TextEditorAdapter => {
   const base = textFieldAdapter(field);
   let replacing = false;
@@ -147,20 +161,33 @@ const createInteractiveFieldAdapter = (field: NativeField): TextEditorAdapter =>
   };
 };
 
-const useFieldAdapter = () => {
+const useFieldAdapter = (syncKey?: unknown) => {
   const [editor, setEditor] = useState<TextEditorAdapter | undefined>(undefined);
+  const hostNodeRef = useRef<HTMLDivElement | null>(null);
 
-  const hostRef = useCallback((host: HTMLDivElement | null) => {
+  const syncField = useCallback((host: HTMLDivElement | null) => {
     if (!host) {
       setEditor(undefined);
       return;
     }
-    const field = host.querySelector<NativeField>("textarea, input");
+    const field = host.querySelector<NativeField>(TEXT_FIELD_SELECTOR);
     setEditor((prev) => {
       if (!field) return undefined;
       return prev?.element === field ? prev : createInteractiveFieldAdapter(field);
     });
   }, []);
+
+  const hostRef = useCallback(
+    (host: HTMLDivElement | null) => {
+      hostNodeRef.current = host;
+      syncField(host);
+    },
+    [syncField],
+  );
+
+  useIsoLayoutEffect(() => {
+    syncField(hostNodeRef.current);
+  }, [syncField, syncKey]);
 
   return { hostRef, editor };
 };
@@ -248,6 +275,27 @@ const BuiltinTriggerField = ({ p, multiline }: { p: TriggerMenuProps; multiline:
   return <textarea {...sharedProps} onChange={(e) => p.onValueChange?.(e.currentTarget.value)} />;
 };
 
+const renderSuggestionList = (
+  list: TriggerMenuDataItem[],
+  trigger: string | null | undefined,
+  itemLookup: Map<string, TriggerMenuItemOption>,
+) =>
+  list.map((raw) => (
+    <TriggerMenuItem
+      key={String(raw.value)}
+      value={String(raw.value)}
+      label={raw.label}
+      disabled={raw.disabled}
+      className={TRIGGER_ITEM_CLASS}
+    >
+      <SuggestionRowContent
+        raw={raw}
+        meta={itemLookup.get(`${trigger ?? ""}:${String(raw.value)}`)}
+        triggerChar={trigger ?? undefined}
+      />
+    </TriggerMenuItem>
+  ));
+
 const TriggerPopupBody = ({
   side,
   emptyText,
@@ -258,45 +306,39 @@ const TriggerPopupBody = ({
   emptyText?: string;
   groupLookup: Map<string, string | undefined>;
   itemLookup: Map<string, TriggerMenuItemOption>;
-}) => (
-  <TriggerMenuContent side={side ?? "bottom"} sideOffset={6} className={TRIGGER_POPUP_CLASS}>
-    <TriggerMenuEmpty className={TRIGGER_EMPTY_CLASS}>
-      {(state) => (state.empty && !state.loading ? (emptyText ?? "没有匹配项") : null)}
-    </TriggerMenuEmpty>
-    <TriggerMenuList className={TRIGGER_LIST_CLASS}>
-      {(state) => {
-        const groupLabel = state.trigger ? groupLookup.get(state.trigger) : undefined;
-        const list = state.items as TriggerMenuDataItem[];
-        return (
-          <>
-            {groupLabel && list.length > 0 && (
-              <div className={TRIGGER_GROUP_HEADER_CLASS}>{groupLabel}</div>
-            )}
-            {list.map((raw) => (
-              <TriggerMenuItem
-                key={String(raw.value)}
-                value={String(raw.value)}
-                label={raw.label}
-                disabled={raw.disabled}
-                className={TRIGGER_ITEM_CLASS}
-              >
-                <SuggestionRowContent
-                  raw={raw}
-                  meta={itemLookup.get(`${state.trigger ?? ""}:${String(raw.value)}`)}
-                  triggerChar={state.trigger ?? undefined}
-                />
-              </TriggerMenuItem>
-            ))}
-          </>
-        );
-      }}
-    </TriggerMenuList>
-  </TriggerMenuContent>
-);
+}) => {
+  const groupHeaderId = useId();
+  return (
+    <TriggerMenuContent side={side ?? "bottom"} sideOffset={6} className={TRIGGER_POPUP_CLASS}>
+      <TriggerMenuEmpty className={TRIGGER_EMPTY_CLASS}>
+        {(state) => (state.empty && !state.loading ? (emptyText ?? "没有匹配项") : null)}
+      </TriggerMenuEmpty>
+      <TriggerMenuList className={TRIGGER_LIST_CLASS}>
+        {(state) => {
+          const groupLabel = state.trigger ? groupLookup.get(state.trigger) : undefined;
+          const list = state.items as TriggerMenuDataItem[];
+          const items = renderSuggestionList(list, state.trigger, itemLookup);
+          if (!groupLabel || list.length === 0) return <>{items}</>;
+          return (
+            <fieldset
+              aria-labelledby={groupHeaderId}
+              className="m-0 flex min-w-0 flex-col gap-0.5 border-0 p-0"
+            >
+              <div id={groupHeaderId} role="presentation" className={TRIGGER_GROUP_HEADER_CLASS}>
+                {groupLabel}
+              </div>
+              {items}
+            </fieldset>
+          );
+        }}
+      </TriggerMenuList>
+    </TriggerMenuContent>
+  );
+};
 
 export const TriggerMenu = (props: TriggerMenuProps) => {
   const multiline = props.multiline ?? true;
-  const { hostRef, editor } = useFieldAdapter();
+  const { hostRef, editor } = useFieldAdapter(props.children ?? multiline);
   const defs = useMemo(() => toTriggerDefinitions(props.triggers), [props.triggers]);
   const itemLookup = useMemo(() => buildItemLookup(props.triggers), [props.triggers]);
   const groupLookup = useMemo(

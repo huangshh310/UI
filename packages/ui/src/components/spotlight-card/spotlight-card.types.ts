@@ -1,4 +1,4 @@
-import type { HTMLAttributes } from "react";
+import type { ComponentProps } from "react";
 
 /** 径向高光与微光边框色调 */
 export type SpotlightTone = "signal" | "neutral" | "emerald" | "violet";
@@ -9,7 +9,7 @@ export type SpotlightCardVariant = "default" | "elevated" | "glass" | "dark";
 /** 卡片内边距档位 */
 export type SpotlightCardPadding = "none" | "sm" | "md" | "lg";
 
-export interface SpotlightCardProps extends HTMLAttributes<HTMLDivElement> {
+export interface SpotlightCardProps extends ComponentProps<"div"> {
   /** 卡片表面材质：默认发丝边框 / 抬升阴影 / 磨砂玻璃 / 深邃黑曜石 */
   variant?: SpotlightCardVariant;
   /** 高光色调：中性光晕 / 钴蓝信号 / 翡翠绿 / 紫罗兰 */

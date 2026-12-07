@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 /**
@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/directional-tooltip";
 import { cn } from "@/lib/utils";
 import { cva } from "class-variance-authority";
+import { useId } from "react";
 
 export const avatarStackGroupVariants = cva("inline-flex items-center", {
   variants: {
@@ -78,9 +79,9 @@ export const avatarStackItemVariants = cva(
 export const avatarStackStatusVariants = cva("absolute z-10 rounded-full", {
   variants: {
     status: {
-      online: "bg-emerald-500",
-      busy: "bg-rose-500",
-      away: "bg-amber-500",
+      online: "bg-success",
+      busy: "bg-destructive",
+      away: "bg-warning",
       offline: "bg-muted-foreground/60",
     },
     size: {
@@ -157,6 +158,13 @@ const AvatarGraphic = ({ item, tone }: { item: AvatarStackItem; tone?: string })
   />
 );
 
+const STATUS_LABELS: Record<NonNullable<AvatarStackItem["status"]>, string> = {
+  online: "在线",
+  busy: "忙碌",
+  away: "离开",
+  offline: "离线",
+};
+
 const AvatarCell = ({
   item,
   index,
@@ -174,22 +182,30 @@ const AvatarCell = ({
   tooltipDelay: number;
   onItemClick?: (item: AvatarStackItem) => void;
 }) => {
+  const statusId = useId();
   const tone = AVATAR_TONES[index % AVATAR_TONES.length];
+  const statusText = item.status ? STATUS_LABELS[item.status] : undefined;
   const tip = item.role ? `${item.name} · ${item.role}` : item.name;
   return (
     <DirectionalTooltip content={tip} side="top" delay={tooltipDelay}>
       <button
         type="button"
         aria-label={item.name}
+        aria-describedby={statusText ? statusId : undefined}
         onClick={() => onItemClick?.(item)}
         className={avatarStackItemVariants({ size, ring, interactive })}
       >
         <AvatarGraphic item={item} tone={tone} />
         {item.status && (
-          <span
-            aria-hidden="true"
-            className={avatarStackStatusVariants({ status: item.status, size, ring })}
-          />
+          <>
+            <span id={statusId} className="sr-only">
+              {statusText}
+            </span>
+            <span
+              aria-hidden="true"
+              className={avatarStackStatusVariants({ status: item.status, size, ring })}
+            />
+          </>
         )}
       </button>
     </DirectionalTooltip>

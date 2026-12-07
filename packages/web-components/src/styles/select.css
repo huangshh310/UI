@@ -64,6 +64,8 @@
 
   matt-select > [data-popup] {
     position: fixed;
+    inset: auto;
+    margin: 0;
     z-index: var(--ui-z-dropdown, 1000);
     box-sizing: border-box;
     min-width: 11.25rem;

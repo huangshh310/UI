@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 /**
@@ -47,7 +47,7 @@ export const AI_LOADING_GRID_CLASS: Record<AiLoadingSize, string> = {
 };
 
 export const AI_LOADING_SHIMMER_GRADIENT =
-  "linear-gradient(105deg, var(--ui-muted-foreground) 34%, var(--ui-foreground) 50%, var(--ui-muted-foreground) 66%)";
+  "linear-gradient(105deg, var(--ui-muted-foreground, var(--muted-foreground)) 34%, var(--ui-foreground, var(--foreground)) 50%, var(--ui-muted-foreground, var(--muted-foreground)) 66%)";
 
 /** 3×3 网格外圈顺时针索引顺序 */
 const ORBIT_RING = [0, 1, 2, 5, 8, 7, 6, 3] as const;
@@ -210,7 +210,7 @@ const ShimmerVerb = ({ text, paused }: { text: string; paused: boolean }) => {
         paused
           ? undefined
           : {
-              backgroundColor: "var(--ui-muted-foreground)",
+              backgroundColor: "var(--ui-muted-foreground, var(--muted-foreground))",
               backgroundImage: AI_LOADING_SHIMMER_GRADIENT,
               backgroundSize: "240% 100%",
               backgroundRepeat: "no-repeat",
@@ -244,7 +244,7 @@ const PixelMatrixIcon = ({
         <span
           key={idx}
           data-slot="ai-loading-cell"
-          className="rounded-[1.5px] bg-foreground transition-[opacity,transform] duration-200 ease-out"
+          className="rounded-[1.5px] bg-foreground transition-[opacity,transform] duration-(--ui-duration-normal) ease-out"
           style={{ opacity, transform: `scale(${(0.74 + opacity * 0.26).toFixed(2)})` }}
         />
       ))}
@@ -256,6 +256,7 @@ const ElapsedReadout = ({ seconds }: { seconds: number }) => (
   <>
     <span aria-hidden="true" className="h-3 w-px shrink-0 bg-border/80 dark:bg-white/12" />
     <span
+      aria-hidden="true"
       data-slot="ai-loading-elapsed"
       className="font-mono text-[0.88em] text-muted-foreground tabular-nums"
     >

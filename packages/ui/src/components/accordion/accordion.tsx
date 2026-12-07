@@ -97,6 +97,7 @@ const AccordionRow = ({
         <AccordionIcon indicator={indicator} />
       </BaseAccordion.Trigger>
     </BaseAccordion.Header>
+    {/* 遵循 WAI-ARIA APG：避免多面板或同页多实例导致 region 地标泛滥与重复名称 */}
     <BaseAccordion.Panel
       role="presentation"
       data-slot="accordion-panel"

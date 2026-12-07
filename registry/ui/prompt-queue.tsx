@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 /**
@@ -176,7 +176,6 @@ const QueueRow = (p: QueueRowProps) => {
     </motion.li>
   );
 };
-
 const QueueHeaderActions = ({
   count,
   paused,
@@ -255,8 +254,8 @@ const QueueHeader = (p: QueueHeaderProps) => (
         className={cn(
           "inline-flex size-2 rounded-full",
           p.paused
-            ? "bg-amber-500 dark:bg-amber-400"
-            : "bg-emerald-500 shadow-[0_0_0_3px_rgba(16,185,129,0.2)] dark:bg-emerald-400",
+            ? "bg-warning"
+            : "bg-success shadow-[0_0_0_3px_color-mix(in_oklab,var(--color-success)_22%,transparent)]",
         )}
       />
       <span className="tabular-nums">{p.count} 条待发送</span>
@@ -322,45 +321,59 @@ const QueueBody = (p: QueueBodyProps) => (
   </AnimatePresence>
 );
 
+const resolveQueueMotion = (reduced: boolean | null) => ({
+  initial: reduced ? false : ({ opacity: 0, y: 4 } as const),
+  exit: { opacity: 0, y: -4, transition: { duration: reduced ? 0 : 0.16 } },
+  transition: { duration: reduced ? 0 : 0.18, ease: "easeOut" as const },
+});
+
 export const PromptQueue = (props: PromptQueueProps) => {
   const variant = props.variant ?? "default";
   const size = props.size ?? "md";
   const paused = props.paused ?? false;
   const reduced = useReducedMotion();
   const [expanded, setExpanded] = useState(props.defaultExpanded ?? true);
-
-  if (props.items.length === 0) return null;
+  const motionProps = resolveQueueMotion(reduced);
 
   return (
-    <div
-      data-slot="prompt-queue"
-      data-variant={variant}
-      data-paused={paused ? "true" : "false"}
-      className={cn(
-        "@container flex w-full flex-col overflow-hidden rounded-2xl border border-solid font-sans text-foreground",
-        PROMPT_QUEUE_SHELL_VARIANT[variant],
-        props.className,
+    <AnimatePresence initial={false}>
+      {props.items.length > 0 && (
+        <motion.div
+          key="prompt-queue-shell"
+          initial={motionProps.initial}
+          animate={{ opacity: 1, y: 0 }}
+          exit={motionProps.exit}
+          transition={motionProps.transition}
+          data-slot="prompt-queue"
+          data-variant={variant}
+          data-paused={paused ? "true" : "false"}
+          className={cn(
+            "@container flex w-full flex-col overflow-hidden rounded-2xl border border-solid font-sans text-foreground",
+            PROMPT_QUEUE_SHELL_VARIANT[variant],
+            props.className,
+          )}
+        >
+          <QueueHeader
+            count={props.items.length}
+            expanded={expanded}
+            size={size}
+            paused={paused}
+            statusLabel={props.statusLabel ?? "当前回复完成后自动发出"}
+            onToggle={() => setExpanded((prev) => !prev)}
+            onTogglePause={props.onTogglePause}
+            onClearAll={props.onClearAll}
+          />
+          <QueueBody
+            expanded={expanded}
+            items={props.items}
+            size={size}
+            reduced={reduced}
+            onSendNow={props.onSendNow}
+            onEdit={props.onEdit}
+            onRemove={props.onRemove}
+          />
+        </motion.div>
       )}
-    >
-      <QueueHeader
-        count={props.items.length}
-        expanded={expanded}
-        size={size}
-        paused={paused}
-        statusLabel={props.statusLabel ?? "当前回复完成后自动发出"}
-        onToggle={() => setExpanded((prev) => !prev)}
-        onTogglePause={props.onTogglePause}
-        onClearAll={props.onClearAll}
-      />
-      <QueueBody
-        expanded={expanded}
-        items={props.items}
-        size={size}
-        reduced={reduced}
-        onSendNow={props.onSendNow}
-        onEdit={props.onEdit}
-        onRemove={props.onRemove}
-      />
-    </div>
+    </AnimatePresence>
   );
 };

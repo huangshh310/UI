@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 /**
@@ -330,6 +330,24 @@ const paintEffortVisual = (
   thumb.style.transform = `translate3d(${tx.toFixed(2)}px, 0, 0) scale(${s.dragging ? 0.94 : 1})`;
 };
 
+const isEffortActive = (
+  active: boolean,
+  reduced: boolean,
+  s: EffortSpringState,
+  settled: boolean,
+) =>
+  active &&
+  !reduced &&
+  (typeof document === "undefined" || !document.hidden) &&
+  (s.dragging || !settled || s.violet > 0.05);
+
+const observeTrackResize = (track: HTMLDivElement, onResize: () => void) => {
+  if (typeof ResizeObserver !== "function") return null;
+  const ro = new ResizeObserver(onResize);
+  ro.observe(track);
+  return ro;
+};
+
 const startEffortVisualLoop = (
   track: HTMLDivElement,
   canvas: HTMLCanvasElement,
@@ -339,29 +357,40 @@ const startEffortVisualLoop = (
   stops: number,
 ) => {
   const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+  let active = true;
   let raf = 0;
   let last = performance.now();
   const renderNow = (now: number) =>
     paintEffortVisual(track, canvas, ctx, thumbRef.current, springRef.current, stops, now);
-
+  const stopRaf = () => {
+    if (raf) window.cancelAnimationFrame(raf);
+    raf = 0;
+  };
   const tick = (now: number) => {
-    const dt = Math.min(0.05, (now - last) / 1000);
+    raf = 0;
+    if (!active) return;
+    const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
     last = now;
     const settled = stepEffortSpring(springRef.current, dt, reduced);
     renderNow(now);
-    if (!reduced && (springRef.current.dragging || !settled || springRef.current.violet > 0.05)) {
-      raf = window.requestAnimationFrame(tick);
+    if (isEffortActive(active, reduced, springRef.current, settled))
+      raf = requestAnimationFrame(tick);
+  };
+  const onVisibility = () => {
+    if (document.hidden) return stopRaf();
+    if (!raf && isEffortActive(active, reduced, springRef.current, false)) {
+      last = performance.now();
+      raf = requestAnimationFrame(tick);
     }
   };
   renderNow(last);
-  raf = window.requestAnimationFrame(tick);
-  const ro =
-    typeof ResizeObserver === "function"
-      ? new ResizeObserver(() => renderNow(performance.now()))
-      : null;
-  ro?.observe(track);
+  if (isEffortActive(active, reduced, springRef.current, false)) raf = requestAnimationFrame(tick);
+  document.addEventListener("visibilitychange", onVisibility);
+  const ro = observeTrackResize(track, () => renderNow(performance.now()));
   return () => {
-    window.cancelAnimationFrame(raf);
+    active = false;
+    stopRaf();
+    document.removeEventListener("visibilitychange", onVisibility);
     ro?.disconnect();
   };
 };
@@ -657,6 +686,15 @@ const EffortSliderSection = (p: EffortSliderProps) => {
     </div>
   );
 };
+const onSearchArrowKey = (event: React.KeyboardEvent<HTMLInputElement>) => {
+  if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+  event.preventDefault();
+  const popup = event.currentTarget.closest('[data-slot="model-selector-popup"]');
+  const buttons = popup?.querySelectorAll<HTMLButtonElement>("fieldset button:not(:disabled)");
+  if (!buttons?.length) return;
+  (event.key === "ArrowDown" ? buttons[0] : buttons[buttons.length - 1])?.focus();
+};
+
 const SearchField = ({ query, onChange }: { query: string; onChange: (next: string) => void }) => (
   <div className="flex items-center gap-2 border-b border-solid border-border/80 px-3 py-2 dark:border-white/10">
     <Search aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
@@ -666,6 +704,7 @@ const SearchField = ({ query, onChange }: { query: string; onChange: (next: stri
       value={query}
       placeholder="搜索模型、供应商或能力…"
       onChange={(event) => onChange(event.target.value)}
+      onKeyDown={onSearchArrowKey}
       className="h-5 w-full border-0 bg-transparent font-sans text-xs text-foreground outline-none placeholder:text-muted-foreground/75"
     />
     {query && (
@@ -753,14 +792,17 @@ const ModelOptionRow = ({
 );
 
 const groupModelsByProvider = (models: ModelOption[]) => {
-  const map = new Map<string, { item: ModelOption; idx: number }[]>();
-  models.forEach((item, idx) => {
+  const map = new Map<string, ModelOption[]>();
+  for (const item of models) {
     const key = item.provider ?? "其他模型";
     const list = map.get(key) ?? [];
-    list.push({ item, idx });
+    list.push(item);
     map.set(key, list);
-  });
-  return Array.from(map.entries());
+  }
+  let seq = 0;
+  return Array.from(map.entries()).map(
+    ([provider, items]) => [provider, items.map((item) => ({ item, idx: seq++ }))] as const,
+  );
 };
 
 const GroupedModelList = ({
@@ -1152,8 +1194,21 @@ const filterModels = (models: ModelOption[], provider: string, query: string) =>
 
 const isShortcutTarget = (event: KeyboardEvent) => {
   if (event.metaKey || event.ctrlKey || event.altKey) return false;
-  const tag = (event.target as HTMLElement | null)?.tagName ?? "";
-  return !IGNORED_TAGS.has(tag) && event.key >= "1" && event.key <= "9";
+  const target = event.target as HTMLElement | null;
+  if (!target) return event.key >= "1" && event.key <= "9";
+  if (target.isContentEditable || IGNORED_TAGS.has(target.tagName)) return false;
+  return event.key >= "1" && event.key <= "9";
+};
+
+const orderGroupedModels = (models: ModelOption[]): ModelOption[] => {
+  const map = new Map<string, ModelOption[]>();
+  for (const item of models) {
+    const key = item.provider ?? "其他模型";
+    const list = map.get(key) ?? [];
+    list.push(item);
+    map.set(key, list);
+  }
+  return Array.from(map.values()).flat();
 };
 
 const useShortcutListener = (
@@ -1185,6 +1240,9 @@ function useControlled<T>(controlled: T | undefined, fallback: T) {
   ] as const;
 }
 
+const resolveNextThinking = (models: ModelOption[], id: string, current: boolean) =>
+  models.find((item) => item.id === id)?.supportsReasoning === false ? false : current;
+
 const useSelectorValues = (props: ModelSelectorProps, models: ModelOption[]) => {
   const [rawId, setInnerModel] = useControlled(
     props.modelId,
@@ -1201,11 +1259,10 @@ const useSelectorValues = (props: ModelSelectorProps, models: ModelOption[]) => 
   const [webSearch, setInnerWeb] = useControlled(props.webSearch, props.defaultWebSearch ?? false);
   const currentModel = models.find((m) => m.id === rawId) ?? models[0];
   const modelId = currentModel?.id ?? rawId;
-
   const emit = (mId: string, e: ReasoningEffort, th: boolean, w: boolean) =>
     props.onValueChange?.({
       modelId: mId,
-      provider: models.find((item) => item.id === mId)?.provider,
+      provider: models.find((i) => i.id === mId)?.provider,
       effort: e,
       extendedThinking: th,
       webSearch: w,
@@ -1218,8 +1275,10 @@ const useSelectorValues = (props: ModelSelectorProps, models: ModelOption[]) => 
     extendedThinking,
     webSearch,
     setModel: (next: string) => {
+      const nextThinking = resolveNextThinking(models, next, extendedThinking);
       setInnerModel(next);
-      emit(next, effort, extendedThinking, webSearch);
+      if (nextThinking !== extendedThinking) setInnerThinking(nextThinking);
+      emit(next, effort, nextThinking, webSearch);
     },
     setEffort: (next: ReasoningEffort) => {
       setInnerEffort(next);
@@ -1416,7 +1475,11 @@ export const ModelSelector = (props: ModelSelectorProps) => {
   const ui = resolveSelectorUi(props);
   const trigger = resolveTriggerMeta(s, ui);
 
-  useShortcutListener(s.open && ui.enableShortcuts, s.filtered, (id) => s.selectModel(id, false));
+  const shortcutTargets =
+    ui.groupByProvider && s.activeProvider === "all" ? orderGroupedModels(s.filtered) : s.filtered;
+  useShortcutListener(s.open && ui.enableShortcuts, shortcutTargets, (id) =>
+    s.selectModel(id, false),
+  );
 
   return (
     <Popover.Root open={s.open} onOpenChange={s.handleOpenChange}>

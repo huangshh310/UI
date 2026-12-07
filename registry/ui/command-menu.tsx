@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 /**
@@ -28,7 +28,7 @@ import {
 } from "@ui-sdk/react/dialog";
 import { cva } from "class-variance-authority";
 import { ArrowLeft, ChevronRight, Search } from "lucide-react";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 
 export const commandMenuTriggerVariants = cva([
   "inline-flex h-9 w-full max-w-xs cursor-pointer items-center justify-between gap-3 rounded-xl border border-solid border-border/85 bg-background px-3 font-sans text-sm text-muted-foreground outline-none",
@@ -40,7 +40,7 @@ export const commandMenuTriggerVariants = cva([
 
 export const commandMenuDialogVariants = cva(
   [
-    "fixed top-[15vh] left-1/2 z-50 m-0 w-[calc(100vw-2rem)] -translate-x-1/2 overflow-hidden",
+    "fixed top-[15vh] left-1/2 z-(--ui-z-modal) m-0 w-[calc(100vw-2rem)] -translate-x-1/2 overflow-hidden",
     "rounded-2xl border border-solid border-border/80 bg-popover/96 p-0 text-popover-foreground backdrop-blur-xl outline-none",
     "shadow-[0_24px_64px_-12px_rgba(0,0,0,0.18),0_4px_16px_-4px_rgba(0,0,0,0.06)]",
     "dark:border-white/10 dark:bg-popover/95 dark:shadow-[0_28px_72px_-12px_rgba(0,0,0,0.78)]",
@@ -286,17 +286,22 @@ const CommandFooterBar = ({ hasBack }: { hasBack: boolean }) => (
   </div>
 );
 const useGlobalCommandShortcut = (enabled: boolean, key: string, toggle: () => void) => {
+  const toggleRef = useRef(toggle);
+  useEffect(() => {
+    toggleRef.current = toggle;
+  }, [toggle]);
+
   useEffect(() => {
     if (!enabled) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === key.toLowerCase()) {
         event.preventDefault();
-        toggle();
+        toggleRef.current();
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  });
+  }, [enabled, key]);
 };
 
 interface CommandDialogBodyProps {
@@ -379,15 +384,25 @@ const useCommandMenuState = (
     setOpen(false);
   };
 
-  return { isOpen, setOpen, pages, setPages, query, setQuery, handleRun };
+  return {
+    isOpen,
+    setOpen,
+    pages: isOpen ? pages : [],
+    setPages,
+    query: isOpen ? query : "",
+    setQuery,
+    handleRun,
+  };
 };
 
 const CommandMenuTrigger = ({
   triggerLabel,
   shortcutKey,
+  showShortcut,
 }: {
   triggerLabel: string | null;
   shortcutKey: string;
+  showShortcut: boolean;
 }) => {
   if (triggerLabel === null) return null;
   return (
@@ -396,7 +411,7 @@ const CommandMenuTrigger = ({
         <Search aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
         <span className="truncate">{triggerLabel}</span>
       </span>
-      <kbd className={commandMenuKbdVariants()}>⌘{shortcutKey.toUpperCase()}</kbd>
+      {showShortcut && <kbd className={commandMenuKbdVariants()}>⌘{shortcutKey.toUpperCase()}</kbd>}
     </DialogTrigger>
   );
 };
@@ -420,8 +435,12 @@ export const CommandMenu = (props: CommandMenuProps) => {
 
   return (
     <Dialog open={s.isOpen} onOpenChange={(next) => s.setOpen(next)}>
-      <CommandMenuTrigger triggerLabel={triggerLabel} shortcutKey={shortcutKey} />
-      <DialogBackdrop className="fixed inset-0 z-50 bg-black/25 backdrop-blur-[6px] dark:bg-black/65" />
+      <CommandMenuTrigger
+        triggerLabel={triggerLabel}
+        shortcutKey={shortcutKey}
+        showShortcut={enableGlobalShortcut}
+      />
+      <DialogBackdrop className="fixed inset-0 z-(--ui-z-overlay) bg-black/25 backdrop-blur-[6px] dark:bg-black/65" />
       <CommandDialogBody
         title={title}
         placeholder={placeholder}

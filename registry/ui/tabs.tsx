@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 /**
@@ -31,7 +31,7 @@ export const tabsListVariants = cva("relative items-center select-none", {
 });
 
 export const tabsTriggerVariants = cva(
-  "group relative z-10 inline-flex cursor-pointer items-center justify-center gap-1.5 font-sans font-medium whitespace-nowrap text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-45",
+  "group relative z-10 inline-flex cursor-pointer appearance-none items-center justify-center gap-1.5 border-0 bg-transparent p-0 font-sans font-medium whitespace-nowrap text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-45",
   {
     variants: {
       variant: {

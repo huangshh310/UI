@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 /**
@@ -13,6 +13,7 @@ import { SpotlightCard } from "@/components/ui/spotlight-card";
 import { cn } from "@/lib/utils";
 import { cva } from "class-variance-authority";
 import { ArrowRight, Layers, ShieldCheck, Zap } from "lucide-react";
+import { type ReactNode } from "react";
 
 export const HERO_TEAMS = [
   { id: "1", name: "林知远", role: "前端架构", initials: "林", status: "online" as const },
@@ -75,8 +76,12 @@ export interface HeroBentoBlockProps {
   announcement?: string;
   /** 主标题 */
   headline?: string;
+  /** 主标题 HTML 标题层级，默认 h2 */
+  headingAs?: "h1" | "h2" | "h3";
   /** 副标题描述 */
   subheadline?: string;
+  /** 自定义 Bento 特性网格内容槽 */
+  children?: ReactNode;
   /** 视觉风格：标准中性高光、品牌蓝聚光或极简发丝 */
   variant?: HeroBentoVariant;
   /** 首屏文字与操作区对齐方式：左对齐或居中对齐 */
@@ -99,6 +104,7 @@ export interface HeroBentoBlockProps {
 interface HeroHeaderProps {
   announcement: string;
   headline: string;
+  headingAs: "h1" | "h2" | "h3";
   subheadline: string;
   variant: HeroBentoVariant;
   align: HeroBentoAlign;
@@ -109,42 +115,45 @@ interface HeroHeaderProps {
   onSecondaryClick?: () => void;
 }
 
-const HeroHeader = (p: HeroHeaderProps) => (
-  <div className={heroHeaderVariants({ align: p.align })}>
-    <Badge variant={p.variant === "spotlight" ? "soft" : "secondary"} dot>
-      {p.announcement}
-    </Badge>
-    <p
-      className={cn(
-        "m-0 max-w-2xl text-2xl leading-[1.14] font-semibold tracking-[-0.035em] text-foreground sm:text-[34px]",
-        p.align === "center" && "mx-auto",
-      )}
-    >
-      {p.headline}
-    </p>
-    <p
-      className={cn(
-        "m-0 max-w-xl text-sm leading-relaxed text-muted-foreground",
-        p.align === "center" && "mx-auto",
-      )}
-    >
-      {p.subheadline}
-    </p>
-    <div className={heroActionsVariants({ align: p.align })}>
-      <Button variant="primary" size="lg" radius="pill" onClick={p.onPrimaryClick}>
-        <span>{p.primaryLabel}</span>
-        <ArrowRight aria-hidden="true" className="size-4" />
-      </Button>
-      <Button variant="outline" size="lg" radius="pill" onClick={p.onSecondaryClick}>
-        {p.secondaryLabel}
-      </Button>
-      <div className="flex items-center gap-2.5 pl-1">
-        <AvatarStack items={HERO_TEAMS} max={4} size="sm" />
-        <span className="text-xs text-muted-foreground">{p.socialProof}</span>
+const HeroHeader = (p: HeroHeaderProps) => {
+  const Heading = p.headingAs;
+  return (
+    <div className={heroHeaderVariants({ align: p.align })}>
+      <Badge variant={p.variant === "spotlight" ? "soft" : "secondary"} dot>
+        {p.announcement}
+      </Badge>
+      <Heading
+        className={cn(
+          "m-0 max-w-2xl text-2xl leading-[1.14] font-semibold tracking-[-0.035em] text-foreground sm:text-[34px]",
+          p.align === "center" && "mx-auto",
+        )}
+      >
+        {p.headline}
+      </Heading>
+      <p
+        className={cn(
+          "m-0 max-w-xl text-sm leading-relaxed text-muted-foreground",
+          p.align === "center" && "mx-auto",
+        )}
+      >
+        {p.subheadline}
+      </p>
+      <div className={heroActionsVariants({ align: p.align })}>
+        <Button variant="primary" size="lg" radius="pill" onClick={p.onPrimaryClick}>
+          <span>{p.primaryLabel}</span>
+          <ArrowRight aria-hidden="true" className="size-4" />
+        </Button>
+        <Button variant="outline" size="lg" radius="pill" onClick={p.onSecondaryClick}>
+          {p.secondaryLabel}
+        </Button>
+        <div className="flex items-center gap-2.5 pl-1">
+          <AvatarStack items={HERO_TEAMS} max={4} size="sm" />
+          <span className="text-xs text-muted-foreground">{p.socialProof}</span>
+        </div>
       </div>
     </div>
-  </div>
-);
+  );
+};
 
 const AccessibilityCard = ({ tone, compact }: { tone: "neutral" | "signal"; compact: boolean }) => (
   <SpotlightCard
@@ -258,21 +267,29 @@ const BentoGrid = ({ variant, compact }: { variant: HeroBentoVariant; compact: b
     </div>
   );
 };
-const resolveHeroConfig = (props: HeroBentoBlockProps) => ({
-  announcement: props.announcement ?? "新版本上线 · 空间画板 2.0",
-  headline: props.headline ?? "让创意从灵感到落地，每一步都轻盈顺手",
-  subheadline:
-    props.subheadline ?? "专为独立创作者与产品团队打造的极简协作空间，告别繁琐菜单与视觉干扰。",
-  variant: props.variant ?? "default",
-  align: props.align ?? "start",
-  primaryLabel: props.primaryLabel ?? "免费开始",
-  secondaryLabel: props.secondaryLabel ?? "了解更多",
-  socialProof: props.socialProof ?? "超过 12,000 支团队正在使用",
-  compact: props.compact ?? false,
-});
+const HERO_DEFAULTS = {
+  announcement: "新版本上线 · 空间画板 2.0",
+  headline: "让创意从灵感到落地，每一步都轻盈顺手",
+  headingAs: "h2" as "h1" | "h2" | "h3",
+  subheadline: "专为独立创作者与产品团队打造的极简协作空间，告别繁琐菜单与视觉干扰。",
+  variant: "default" as HeroBentoVariant,
+  align: "start" as HeroBentoAlign,
+  primaryLabel: "免费开始",
+  secondaryLabel: "了解更多",
+  socialProof: "超过 12,000 支团队正在使用",
+  compact: false,
+};
+
+const pickDefined = <T extends Record<string, unknown>>(defaults: T, source: Partial<T>): T => {
+  const out = { ...defaults };
+  for (const key of Object.keys(defaults) as (keyof T)[]) {
+    if (source[key] !== undefined) out[key] = source[key] as T[keyof T];
+  }
+  return out;
+};
 
 export const HeroBentoBlock = (props: HeroBentoBlockProps) => {
-  const cfg = resolveHeroConfig(props);
+  const cfg = pickDefined(HERO_DEFAULTS, props);
 
   return (
     <div
@@ -296,6 +313,7 @@ export const HeroBentoBlock = (props: HeroBentoBlockProps) => {
       <HeroHeader
         announcement={cfg.announcement}
         headline={cfg.headline}
+        headingAs={cfg.headingAs}
         subheadline={cfg.subheadline}
         variant={cfg.variant}
         align={cfg.align}
@@ -305,7 +323,7 @@ export const HeroBentoBlock = (props: HeroBentoBlockProps) => {
         onPrimaryClick={props.onPrimaryClick}
         onSecondaryClick={props.onSecondaryClick}
       />
-      <BentoGrid variant={cfg.variant} compact={cfg.compact} />
+      {props.children ?? <BentoGrid variant={cfg.variant} compact={cfg.compact} />}
     </div>
   );
 };

@@ -5,6 +5,7 @@
  * 行为由 canonical Tooltip 提供，这里只负责方向动效、反色变体与快捷键标注。
  */
 import { Tooltip } from "@base-ui/react/tooltip";
+import { cn } from "@matt-ui/utils";
 import type {
   DirectionalTooltipProps,
   DirectionalTooltipProviderProps,
@@ -57,15 +58,8 @@ export const DirectionalTooltip = ({
     sideOffset={sideOffset}
     delay={delay}
     showArrow={showArrow}
-    className={cnDirectionalPopup({ variant, size, className })}
+    className={cn(directionalTooltipPopupVariants({ variant, size }), className)}
     arrowClassName={directionalTooltipArrowVariants({ variant })}
     popupDataAttributes={{ "data-slot": "directional-tooltip", "data-variant": variant }}
   />
 );
-
-const cnDirectionalPopup = ({
-  variant,
-  size,
-  className,
-}: Pick<DirectionalTooltipProps, "variant" | "size" | "className">) =>
-  [directionalTooltipPopupVariants({ variant, size }), className].filter(Boolean).join(" ");

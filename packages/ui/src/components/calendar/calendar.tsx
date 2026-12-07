@@ -6,32 +6,19 @@
  */
 import { cn } from "@matt-ui/utils";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import {
   addMonths,
-  applyRangePick,
   dateKey,
   formatMonthTitle,
   getWeekdayLabels,
   isDateBlocked,
-  isSameMonth,
   startOfDay,
-  startOfMonth,
 } from "./calendar-date.js";
 import { CalendarGrid } from "./calendar-grid.js";
 import type { CalendarProps, DateRange } from "./calendar.types.js";
 import { calendarNavButtonVariants, calendarRootVariants } from "./calendar.variants.js";
-
-const EMPTY_RANGE: DateRange = { start: null, end: null };
-
-const initialDate = (props: CalendarProps, today: Date) =>
-  props.value ??
-  props.defaultValue ??
-  props.range?.start ??
-  props.defaultRange?.start ??
-  props.month ??
-  props.defaultMonth ??
-  today;
+import { EMPTY_RANGE, useCalendarState } from "./use-calendar-state.js";
 
 const computePreviewRange = (
   mode: "single" | "range",
@@ -46,62 +33,6 @@ const computePreviewRange = (
   return hoverTime < startTime
     ? { start: startOfDay(hoveredDate), end: startOfDay(selectedRange.start) }
     : { start: startOfDay(selectedRange.start), end: startOfDay(hoveredDate) };
-};
-
-const useCalendarState = (props: CalendarProps) => {
-  const [today] = useState(() => startOfDay(new Date()));
-  const [innerValue, setInnerValue] = useState<Date | null>(props.defaultValue ?? null);
-  const [innerRange, setInnerRange] = useState<DateRange>(props.defaultRange ?? EMPTY_RANGE);
-  const [innerMonth, setInnerMonth] = useState<Date>(() =>
-    startOfMonth(props.month ?? props.defaultMonth ?? initialDate(props, today)),
-  );
-  const [focusedDate, setFocusedDate] = useState<Date>(() => initialDate(props, today));
-  const [hoveredDate, setHoveredDate] = useState<Date | null>(null);
-  const [focusRequest, setFocusRequest] = useState<{ key: string; seq: number } | null>(null);
-
-  const selectedDate = props.value !== undefined ? props.value : innerValue;
-  const selectedRange = props.range !== undefined ? props.range : innerRange;
-  const viewMonth = props.month ? startOfMonth(props.month) : innerMonth;
-
-  const setMonth = (next: Date) => {
-    const normalized = startOfMonth(next);
-    if (!props.month) setInnerMonth(normalized);
-    props.onMonthChange?.(normalized);
-  };
-
-  const selectDate = (date: Date) => {
-    const day = startOfDay(date);
-    setFocusedDate(day);
-    setHoveredDate(null);
-    if (props.mode === "range") {
-      const nextRange = applyRangePick(selectedRange, day);
-      if (props.range === undefined) setInnerRange(nextRange);
-      props.onRangeChange?.(nextRange);
-      return;
-    }
-    if (props.value === undefined) setInnerValue(day);
-    props.onValueChange?.(day);
-  };
-
-  const focusDate = (next: Date, visibleMonths: Date[]) => {
-    setFocusedDate(next);
-    setFocusRequest((prev) => ({ key: dateKey(next), seq: (prev?.seq ?? 0) + 1 }));
-    if (!visibleMonths.some((m) => isSameMonth(m, next))) setMonth(next);
-  };
-
-  return {
-    today,
-    selectedDate,
-    selectedRange,
-    viewMonth,
-    focusedDate,
-    hoveredDate,
-    setHoveredDate,
-    focusRequest,
-    setMonth,
-    selectDate,
-    focusDate,
-  };
 };
 
 const CalendarHeader = ({
@@ -222,12 +153,13 @@ const CalendarMonths = ({
 };
 
 const jumpToToday = (props: CalendarProps, state: ReturnType<typeof useCalendarState>) => {
-  state.setMonth(state.today);
+  const now = state.today ?? startOfDay(new Date());
+  state.setMonth(now);
   if (
     props.mode !== "range" &&
-    !isDateBlocked(state.today, props.minDate, props.maxDate, props.isDateDisabled)
+    !isDateBlocked(now, props.minDate, props.maxDate, props.isDateDisabled)
   ) {
-    state.selectDate(state.today);
+    state.selectDate(now);
   }
 };
 

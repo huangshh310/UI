@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 /**
@@ -120,6 +120,12 @@ export interface NumberInputProps {
   scrub?: boolean;
   /** 禁用态 */
   disabled?: boolean;
+  /** 表单字段名 */
+  name?: string;
+  /** 是否必填 */
+  required?: boolean;
+  /** 是否只读 */
+  readOnly?: boolean;
   /** 自定义类名 */
   className?: string;
 }
@@ -241,7 +247,7 @@ const NumberMessage = ({ id, error, hint }: { id: string; error?: string; hint?:
 };
 
 const resolveNumberConfig = (props: NumberInputProps) => ({
-  defaultValue: props.defaultValue ?? 0,
+  defaultValue: props.defaultValue,
   step: props.step ?? 1,
   variant: props.variant ?? "default",
   size: props.size ?? "md",
@@ -259,6 +265,9 @@ export const NumberInput = (props: NumberInputProps) => {
   return (
     <NumberField.Root
       id={inputId}
+      name={props.name}
+      required={props.required}
+      readOnly={props.readOnly}
       value={props.value}
       defaultValue={props.value === undefined ? cfg.defaultValue : undefined}
       onValueChange={(next) => props.onValueChange?.(next)}

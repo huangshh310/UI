@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 /**
@@ -11,6 +11,60 @@ import { Check, RotateCcw } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from "react";
 
+export const HOLD_BUTTON_BASE =
+  "relative inline-flex shrink-0 cursor-pointer appearance-none items-center justify-center overflow-hidden border border-solid font-sans font-medium tracking-[-0.01em] whitespace-nowrap select-none transition-[background-color,border-color,color,transform,box-shadow] duration-(--ui-duration-fast) ease-out outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-45 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0";
+
+export const HOLD_VARIANT_CLASSES: Record<HoldToConfirmVariant, string> = {
+  surface:
+    "border-border bg-card text-foreground shadow-xs hover:border-foreground/22 hover:bg-accent/50 dark:bg-card/85 dark:hover:bg-accent/60",
+  solid:
+    "border-transparent bg-primary text-primary-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_1px_2px_rgba(0,0,0,0.08)] hover:bg-primary/92 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_1px_3px_rgba(0,0,0,0.3)]",
+  outline:
+    "border-border bg-transparent text-foreground hover:border-foreground/22 hover:bg-accent/50",
+};
+
+export const HOLD_SIZE_CLASSES: Record<HoldToConfirmSize, string> = {
+  sm: "h-9 px-3.5 text-xs",
+  md: "h-11 px-5 text-sm",
+  lg: "h-12 px-6 text-[15px]",
+};
+
+export const HOLD_RADIUS_CLASSES: Record<HoldToConfirmRadius, string> = {
+  pill: "rounded-full",
+  default: "rounded-xl",
+};
+
+export interface HoldToneTokens {
+  fill: string;
+  activeBorder: string;
+  confirmed: string;
+}
+
+export const HOLD_TONE_CONFIG: Record<HoldToConfirmTone, HoldToneTokens> = {
+  signal: {
+    fill: "bg-signal/22 dark:bg-signal/28",
+    activeBorder: "border-signal/60",
+    confirmed:
+      "border-transparent bg-signal text-signal-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.24),0_2px_10px_-2px_color-mix(in_oklab,var(--ui-signal,var(--signal))_40%,transparent)]",
+  },
+  destructive: {
+    fill: "bg-destructive/22 dark:bg-destructive/28",
+    activeBorder: "border-destructive/60",
+    confirmed:
+      "border-transparent bg-destructive text-destructive-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_1px_2px_rgba(0,0,0,0.08)]",
+  },
+  emerald: {
+    fill: "bg-emerald-600/20 dark:bg-emerald-500/26",
+    activeBorder: "border-emerald-600/60 dark:border-emerald-500/60",
+    confirmed:
+      "border-transparent bg-emerald-700 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_2px_10px_-2px_rgba(4,120,87,0.34)] dark:bg-emerald-500 dark:text-neutral-950",
+  },
+};
+
+export const HOLD_SOLID_FILL_CLASS = "bg-primary-foreground/22";
+
+export const RESET_BUTTON_CLASSES =
+  "inline-flex size-8 cursor-pointer items-center justify-center rounded-full border border-solid border-border bg-card text-muted-foreground shadow-xs transition-colors hover:border-foreground/22 hover:text-foreground outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid";
 /** 蓄力进度与确认后的语义色调 */
 export type HoldToConfirmTone = "signal" | "destructive" | "emerald";
 
@@ -51,60 +105,6 @@ export interface HoldToConfirmProps {
   /** 自定义类名 */
   className?: string;
 }
-const HOLD_BUTTON_BASE =
-  "relative inline-flex shrink-0 cursor-pointer appearance-none items-center justify-center overflow-hidden border border-solid font-sans font-medium tracking-[-0.01em] whitespace-nowrap select-none transition-[background-color,border-color,color,transform,box-shadow] duration-(--ui-duration-fast) ease-out outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-45 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0";
-
-const HOLD_VARIANT_CLASSES: Record<HoldToConfirmVariant, string> = {
-  surface:
-    "border-border bg-card text-foreground shadow-xs hover:border-foreground/22 hover:bg-accent/50 dark:bg-card/85 dark:hover:bg-accent/60",
-  solid:
-    "border-transparent bg-primary text-primary-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_1px_2px_rgba(0,0,0,0.08)] hover:bg-primary/92 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_1px_3px_rgba(0,0,0,0.3)]",
-  outline:
-    "border-border bg-transparent text-foreground hover:border-foreground/22 hover:bg-accent/50",
-};
-
-const HOLD_SIZE_CLASSES: Record<HoldToConfirmSize, string> = {
-  sm: "h-9 px-3.5 text-xs",
-  md: "h-11 px-5 text-sm",
-  lg: "h-12 px-6 text-[15px]",
-};
-
-const HOLD_RADIUS_CLASSES: Record<HoldToConfirmRadius, string> = {
-  pill: "rounded-full",
-  default: "rounded-xl",
-};
-
-interface HoldToneTokens {
-  fill: string;
-  activeBorder: string;
-  confirmed: string;
-}
-
-const HOLD_TONE_CONFIG: Record<HoldToConfirmTone, HoldToneTokens> = {
-  signal: {
-    fill: "bg-signal/22 dark:bg-signal/28",
-    activeBorder: "border-signal/60",
-    confirmed:
-      "border-transparent bg-signal text-signal-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.24),0_2px_10px_-2px_color-mix(in_oklab,var(--ui-signal)_40%,transparent)]",
-  },
-  destructive: {
-    fill: "bg-destructive/22 dark:bg-destructive/28",
-    activeBorder: "border-destructive/60",
-    confirmed:
-      "border-transparent bg-destructive text-destructive-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_1px_2px_rgba(0,0,0,0.08)]",
-  },
-  emerald: {
-    fill: "bg-emerald-600/20 dark:bg-emerald-500/26",
-    activeBorder: "border-emerald-600/60 dark:border-emerald-500/60",
-    confirmed:
-      "border-transparent bg-emerald-700 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_2px_10px_-2px_rgba(4,120,87,0.34)] dark:bg-emerald-500 dark:text-neutral-950",
-  },
-};
-
-const HOLD_SOLID_FILL_CLASS = "bg-primary-foreground/22";
-
-const RESET_BUTTON_CLASSES =
-  "inline-flex size-8 cursor-pointer items-center justify-center rounded-full border border-solid border-border bg-card text-muted-foreground shadow-xs transition-colors hover:border-foreground/22 hover:text-foreground outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid";
 const DEFAULTS = {
   label: "长按以确认执行",
   confirmedLabel: "已确认执行",
@@ -177,7 +177,7 @@ const HoldButton = (p: HoldButtonProps) => {
     <button
       type="button"
       disabled={p.disabled}
-      onPointerDown={p.onStart}
+      onPointerDown={(e) => e.button === 0 && p.onStart()}
       onPointerUp={p.onCancel}
       onPointerLeave={p.onCancel}
       onPointerCancel={p.onCancel}
@@ -225,6 +225,18 @@ const ResetHoldButton = ({ onReset }: { onReset: () => void }) => (
   </button>
 );
 
+const resolveHoldProps = (p: HoldToConfirmProps) => ({
+  label: p.label ?? DEFAULTS.label,
+  confirmedLabel: p.confirmedLabel ?? DEFAULTS.confirmedLabel,
+  holdDurationMs: p.holdDurationMs ?? DEFAULTS.holdDurationMs,
+  tone: p.tone ?? DEFAULTS.tone,
+  variant: p.variant ?? DEFAULTS.variant,
+  size: p.size ?? DEFAULTS.size,
+  radius: p.radius ?? DEFAULTS.radius,
+  showReset: p.showReset ?? DEFAULTS.showReset,
+  disabled: p.disabled ?? DEFAULTS.disabled,
+});
+
 const useHoldController = ({
   disabled,
   holdDurationMs,
@@ -239,45 +251,51 @@ const useHoldController = ({
   const [holding, setHolding] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const callbacksRef = useRef({ onConfirm, onReset });
 
-  useEffect(
-    () => () => {
-      if (timerRef.current) clearTimeout(timerRef.current);
-    },
-    [],
-  );
+  useEffect(() => {
+    callbacksRef.current = { onConfirm, onReset };
+  }, [onConfirm, onReset]);
+  useEffect(() => {
+    if (disabled && timerRef.current) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+  }, [disabled]);
+  useEffect(() => () => void (timerRef.current && clearTimeout(timerRef.current)), []);
 
+  const effectiveHolding = !disabled && holding;
   const startHold = () => {
-    if (disabled || confirmed || holding) return;
+    if (disabled || confirmed || effectiveHolding) return;
     setHolding(true);
     if (timerRef.current) clearTimeout(timerRef.current);
     timerRef.current = setTimeout(() => {
       timerRef.current = null;
       setHolding(false);
       setConfirmed(true);
-      onConfirm?.();
+      callbacksRef.current.onConfirm?.();
     }, holdDurationMs);
   };
-
   const cancelHold = () => {
     if (!holding) return;
     if (timerRef.current) clearTimeout(timerRef.current);
     timerRef.current = null;
     setHolding(false);
   };
+  const reset = () => (setConfirmed(false), callbacksRef.current.onReset?.());
 
-  const reset = () => {
-    setConfirmed(false);
-    onReset?.();
-  };
-
-  return { holding, confirmed, reset, startHold, cancelHold };
+  return { holding: effectiveHolding, confirmed, reset, startHold, cancelHold };
 };
 
 export const HoldToConfirm = (inputProps: HoldToConfirmProps) => {
-  const p = { ...DEFAULTS, ...inputProps };
+  const p = resolveHoldProps(inputProps);
   const reduced = useReducedMotion();
-  const { holding, confirmed, reset, startHold, cancelHold } = useHoldController(p);
+  const { holding, confirmed, reset, startHold, cancelHold } = useHoldController({
+    disabled: p.disabled,
+    holdDurationMs: p.holdDurationMs,
+    onConfirm: inputProps.onConfirm,
+    onReset: inputProps.onReset,
+  });
 
   return (
     <div
@@ -288,20 +306,13 @@ export const HoldToConfirm = (inputProps: HoldToConfirmProps) => {
       data-radius={p.radius}
       data-holding={holding ? "" : undefined}
       data-confirmed={confirmed ? "" : undefined}
-      className={cn("inline-flex items-center gap-2", p.className)}
+      className={cn("inline-flex items-center gap-2", inputProps.className)}
     >
       <HoldButton
+        {...p}
+        icon={inputProps.icon}
         holding={holding}
         confirmed={confirmed}
-        disabled={p.disabled}
-        tone={p.tone}
-        variant={p.variant}
-        size={p.size}
-        radius={p.radius}
-        icon={p.icon}
-        label={p.label}
-        confirmedLabel={p.confirmedLabel}
-        holdDurationMs={p.holdDurationMs}
         reduced={reduced}
         onStart={startHold}
         onCancel={cancelHold}

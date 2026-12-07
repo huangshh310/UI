@@ -51,11 +51,14 @@ const runUploadTask = (
 
   adapter(item.file, {
     signal: controller.signal,
-    onProgress: (percent) =>
-      commit((prev) => patchRow(prev, item.id, { status: "uploading", progress: percent })),
+    onProgress: (percent) => {
+      if (controller.signal.aborted) return;
+      commit((prev) => patchRow(prev, item.id, { status: "uploading", progress: percent }));
+    },
   })
     .then(() => {
       controllers.delete(item.id);
+      if (controller.signal.aborted) return;
       commit((prev) =>
         patchRow(prev, item.id, { status: "success", progress: 100, error: undefined }),
       );
@@ -109,14 +112,13 @@ const enqueueFiles = (incoming: File[], ctx: EnqueueContext) => {
 
 const removeRow = (
   id: string,
+  state: { files: UploadFileItem[] },
   controllers: Map<string, AbortController>,
   commit: (updater: (prev: UploadFileItem[]) => UploadFileItem[]) => void,
 ) => {
   abortItem(id, controllers);
-  commit((prev) => {
-    revokePreviewUrl(prev.find((row) => row.id === id)?.previewUrl);
-    return prev.filter((row) => row.id !== id);
-  });
+  revokePreviewUrl(state.files.find((row) => row.id === id)?.previewUrl);
+  commit((prev) => prev.filter((row) => row.id !== id));
 };
 
 const retryRow = (
@@ -143,16 +145,16 @@ export const useFileUpload = (options: UseFileUploadOptions) => {
   });
 
   useEffect(() => {
-    stateRef.current = { files, onChange: options.onFilesChange, adapter: options.uploadAdapter };
-  });
+    stateRef.current.onChange = options.onFilesChange;
+    stateRef.current.adapter = options.uploadAdapter;
+  }, [options.onFilesChange, options.uploadAdapter]);
   useEffect(() => () => cleanupItems(stateRef.current.files, controllersRef.current), []);
 
   const commit = (updater: (prev: UploadFileItem[]) => UploadFileItem[]) => {
-    setFiles((prev) => {
-      const next = updater(prev);
-      stateRef.current.onChange?.(next);
-      return next;
-    });
+    const next = updater(stateRef.current.files);
+    stateRef.current.files = next;
+    setFiles(next);
+    stateRef.current.onChange?.(next);
   };
 
   const addFiles = (incoming: File[]) =>
@@ -175,7 +177,7 @@ export const useFileUpload = (options: UseFileUploadOptions) => {
     files,
     errorMessage,
     addFiles,
-    removeFile: (id: string) => removeRow(id, controllersRef.current, commit),
+    removeFile: (id: string) => removeRow(id, stateRef.current, controllersRef.current, commit),
     retryFile: (id: string) => retryRow(id, stateRef.current, controllersRef.current, commit),
     clearAll,
   };

@@ -56,6 +56,7 @@ const MicroWaveBars = ({
   reduced: boolean | null;
 }) => {
   const active = !reduced && (state === "listening" || state === "speaking");
+  const thinking = !reduced && state === "thinking";
   const speed = state === "speaking" ? 0.72 : 1.05;
 
   return (
@@ -66,14 +67,20 @@ const MicroWaveBars = ({
           animate={
             active
               ? { scaleY: [0.28, peak, 0.34, Math.max(0.45, peak * 0.75), 0.28] }
-              : { scaleY: state === "thinking" ? [0.3, 0.55, 0.3] : 0.28 }
+              : thinking
+                ? { scaleY: [0.3, 0.55, 0.3] }
+                : { scaleY: 0.28 }
           }
-          transition={{
-            duration: active ? speed : 1.8,
-            repeat: Number.POSITIVE_INFINITY,
-            delay: idx * 0.1,
-            ease: "easeInOut",
-          }}
+          transition={
+            active || thinking
+              ? {
+                  duration: active ? speed : 1.8,
+                  repeat: Number.POSITIVE_INFINITY,
+                  delay: idx * 0.1,
+                  ease: "easeInOut",
+                }
+              : { duration: reduced ? 0 : 0.2 }
+          }
           className={cn(
             "h-3 w-[2px] origin-center rounded-full",
             obsidian ? "bg-neutral-300/80" : "bg-foreground/55",

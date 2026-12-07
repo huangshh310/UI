@@ -65,12 +65,16 @@ const WaveBars = ({ count, isActive, variant, size, tone, reduced }: WaveBarsPro
           <motion.span
             key={idx}
             animate={barAnimation(isDots, peak, animateNow)}
-            transition={{
-              duration: 0.88 + (idx % 3) * 0.12,
-              repeat: Number.POSITIVE_INFINITY,
-              delay: idx * 0.045,
-              ease: "easeInOut",
-            }}
+            transition={
+              animateNow
+                ? {
+                    duration: 0.88 + (idx % 3) * 0.12,
+                    repeat: Number.POSITIVE_INFINITY,
+                    delay: idx * 0.045,
+                    ease: "easeInOut",
+                  }
+                : { duration: reduced ? 0 : 0.2 }
+            }
             className={cn(
               "rounded-full will-change-transform",
               isDots ? "size-1.5" : cn("w-[2.5px]", cfg.barHeight, originClass),

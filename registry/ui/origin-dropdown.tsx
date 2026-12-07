@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 /**
@@ -41,7 +41,7 @@ export const originDropdownTriggerVariants = cva(
 
 export const originDropdownPopupVariants = cva(
   [
-    "z-50 origin-(--transform-origin) overflow-hidden rounded-xl border border-solid border-border/80 bg-popover/96 p-1 text-popover-foreground backdrop-blur-xl outline-none",
+    "origin-(--transform-origin) overflow-hidden rounded-xl border border-solid border-border/80 bg-popover/96 p-1 text-popover-foreground backdrop-blur-xl outline-none",
     "shadow-[0_14px_36px_-8px_rgba(0,0,0,0.14),0_2px_8px_-2px_rgba(0,0,0,0.05)]",
     "dark:border-white/10 dark:bg-popover/95 dark:shadow-[0_20px_48px_-10px_rgba(0,0,0,0.72)]",
     "transition-[opacity,transform] duration-(--ui-duration-fast) ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
@@ -299,7 +299,12 @@ export const OriginDropdown = ({
       </Menu.Trigger>
     )}
     <Menu.Portal>
-      <Menu.Positioner side={side} align={align} sideOffset={sideOffset} className="z-50">
+      <Menu.Positioner
+        side={side}
+        align={align}
+        sideOffset={sideOffset}
+        className="z-(--ui-z-popover)"
+      >
         <Menu.Popup
           data-slot="origin-dropdown"
           data-size={size}

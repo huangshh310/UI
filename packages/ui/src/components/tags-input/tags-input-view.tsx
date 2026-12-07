@@ -3,7 +3,14 @@
  */
 import { Field } from "@base-ui/react/field";
 import { cn } from "@matt-ui/utils";
-import type { ClipboardEvent, KeyboardEvent, ReactNode } from "react";
+import type {
+  ClipboardEvent,
+  ComponentProps,
+  KeyboardEvent,
+  MouseEvent,
+  ReactNode,
+  RefCallback,
+} from "react";
 import { InputFeedback } from "../input/index.js";
 import { ClearTagsButton, TagChip } from "./tags-input-parts.js";
 import { tagsInputShellVariants } from "./tags-input.variants.js";
@@ -17,6 +24,8 @@ type State = ReturnType<typeof useTagsInput>;
 interface TagsControlProps {
   state: State;
   inputId: string;
+  bindInput: RefCallback<HTMLInputElement>;
+  describedBy?: string;
   placeholder: string;
   disabled?: boolean;
   readOnly?: boolean;
@@ -27,8 +36,9 @@ interface TagsControlProps {
   onKeyDown: (event: KeyboardEvent<HTMLInputElement>) => void;
 }
 
-const TagsTextControl = (props: TagsControlProps) => (
+const TagsTextControl = ({ bindInput, ...props }: TagsControlProps) => (
   <Field.Control
+    ref={bindInput}
     id={props.inputId}
     value={props.state.inputValue}
     disabled={props.disabled}
@@ -36,6 +46,7 @@ const TagsTextControl = (props: TagsControlProps) => (
     required={props.required && props.state.tags.length === 0}
     aria-label={props.ariaLabel}
     aria-invalid={props.invalid || undefined}
+    aria-describedby={props.describedBy}
     placeholder={props.state.tags.length === 0 ? props.placeholder : undefined}
     onChange={(event) => props.state.setInputValue(event.currentTarget.value)}
     onKeyDown={props.onKeyDown}
@@ -51,42 +62,64 @@ interface TagsShellProps extends TagsControlProps {
   variant: "default" | "filled" | "ghost";
   size: "sm" | "md" | "lg";
   radius: "md" | "lg" | "pill";
+  onFocusInput: () => void;
 }
 
-export const TagsShell = (props: TagsShellProps) => (
-  <div
-    data-disabled={props.disabled ? "" : undefined}
-    data-invalid={props.invalid ? "" : undefined}
-    className={tagsInputShellVariants({
-      variant: props.variant,
-      size: props.size,
-      radius: props.radius,
-    })}
-  >
-    {props.state.tags.map((tag) => (
-      <TagChip
-        key={tag}
-        tag={tag}
-        trailing={props.tagTrailing?.(tag)}
-        removable={props.state.editable}
-        onRemove={() => props.state.removeTag(tag)}
-      />
-    ))}
-    <TagsTextControl {...props} />
-    {props.name && <input type="hidden" name={props.name} value={props.state.tags.join(",")} />}
-    {props.clearable && props.state.editable && props.state.tags.length > 0 && (
-      <ClearTagsButton onClear={props.state.clear} />
-    )}
-  </div>
-);
+export const TagsShell = (props: TagsShellProps) => {
+  const handleShellMouseDown = (event: MouseEvent<HTMLDivElement>) => {
+    if (event.target instanceof Element && event.target.closest("button,input")) return;
+    event.preventDefault();
+    props.onFocusInput();
+  };
+
+  return (
+    <div
+      role="presentation"
+      data-disabled={props.disabled ? "" : undefined}
+      data-invalid={props.invalid ? "" : undefined}
+      onMouseDown={props.disabled ? undefined : handleShellMouseDown}
+      className={tagsInputShellVariants({
+        variant: props.variant,
+        size: props.size,
+        radius: props.radius,
+      })}
+    >
+      {props.state.tags.map((tag, index) => (
+        <TagChip
+          key={`${tag}-${index}`}
+          tag={tag}
+          trailing={props.tagTrailing?.(tag)}
+          removable={props.state.editable}
+          onRemove={() => {
+            props.state.removeTagAt(index);
+            props.onFocusInput();
+          }}
+        />
+      ))}
+      <TagsTextControl {...props} />
+      {props.name && <input type="hidden" name={props.name} value={props.state.tags.join(",")} />}
+      {props.clearable && props.state.editable && props.state.tags.length > 0 && (
+        <ClearTagsButton
+          onClear={() => {
+            props.state.clear();
+            props.onFocusInput();
+          }}
+        />
+      )}
+    </div>
+  );
+};
 
 export interface TagsInputViewProps extends Omit<
   TagsShellProps,
-  "state" | "onPaste" | "onKeyDown"
+  "state" | "onPaste" | "onKeyDown" | "describedBy"
 > {
+  divProps?: ComponentProps<"div">;
   label?: string;
   description?: string;
   error?: string;
+  messageId: string;
+  ariaDescribedBy?: string;
   className?: string;
   state: State;
   onPaste: (event: ClipboardEvent<HTMLInputElement>) => void;
@@ -94,22 +127,34 @@ export interface TagsInputViewProps extends Omit<
 }
 
 export const TagsInputView = ({
+  divProps,
   label,
   description,
   error,
+  messageId,
+  ariaDescribedBy,
   className,
   inputId,
   ...shellProps
-}: TagsInputViewProps) => (
-  <div data-slot="tags-input" className={cn("flex w-full flex-col gap-1.5 font-sans", className)}>
-    {label && (
-      <label htmlFor={inputId} className="text-[13px] font-medium tracking-tight text-foreground">
-        {label}
-      </label>
-    )}
-    <TagsShell {...shellProps} inputId={inputId} />
-    <TagsInputFeedback description={description} error={error} />
-  </div>
-);
+}: TagsInputViewProps) => {
+  const describedBy =
+    [ariaDescribedBy, error || description ? messageId : undefined].filter(Boolean).join(" ") ||
+    undefined;
+  return (
+    <div
+      {...divProps}
+      data-slot="tags-input"
+      className={cn("flex w-full flex-col gap-1.5 font-sans", className)}
+    >
+      {label && (
+        <label htmlFor={inputId} className="text-[13px] font-medium tracking-tight text-foreground">
+          {label}
+        </label>
+      )}
+      <TagsShell {...shellProps} inputId={inputId} describedBy={describedBy} />
+      <TagsInputFeedback id={messageId} description={description} error={error} />
+    </div>
+  );
+};
 
 export const TagsInputFeedback = InputFeedback;

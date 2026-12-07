@@ -3,6 +3,38 @@
   "version": "0.0.0",
   "description": "matt-ui 的跨框架 Web Components 内核。",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/huangshh310/UI.git",
+    "directory": "packages/web-components"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "peerDependencies": {
+    "@angular/core": ">=17.0.0",
+    "react": "^19.0.0",
+    "solid-js": "^1.8.0 || ^2.0.0",
+    "svelte": "^4.0.0 || ^5.0.0",
+    "vue": "^3.4.0"
+  },
+  "peerDependenciesMeta": {
+    "@angular/core": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    },
+    "solid-js": {
+      "optional": true
+    },
+    "svelte": {
+      "optional": true
+    },
+    "vue": {
+      "optional": true
+    }
+  },
   "type": "module",
   "sideEffects": true,
   "exports": {
@@ -30,6 +62,10 @@
     "./angular": {
       "types": "./dist/angular.d.ts",
       "default": "./dist/angular.js"
+    },
+    "./ux": {
+      "types": "./dist/ux/register.d.ts",
+      "default": "./dist/ux/register.js"
     },
     "./styles.css": "./dist/styles.css"
   },

@@ -1,11 +1,6 @@
-#!/usr/bin/env node
-/** matt-ui Registry CLI 入口。 */
-import { parseCliArgs } from "./cli.js";
-import { installComponents } from "./install.js";
-
-try {
-  await installComponents(parseCliArgs(process.argv.slice(2)));
-} catch (error) {
-  console.error(error instanceof Error ? error.message : error);
-  process.exitCode = 1;
-}
+/** @matt-ui/cli 编程式公开入口（不触发 CLI 参数执行）。 */
+export { parseCliArgs } from "./cli.js";
+export { tokenBlock, writeTokens } from "./css.js";
+export { detectPackageManager, installComponents, validateDependencySpecs } from "./install.js";
+export type { InstallOptions, RegistryFile, RegistryIndex, RegistryItem } from "./install.types.js";
+export { loadRegistry, readRegistryFile, type RegistrySource } from "./source.js";

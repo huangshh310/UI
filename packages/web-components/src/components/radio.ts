@@ -2,15 +2,18 @@
  * matt-radio：SSR-first 单选选项。
  * 原生 button[role=radio] 可由服务端直接渲染；选中状态仍由 matt-radio-group 统一拥有。
  */
+import { SafeHTMLElement, upgradeProperties } from "../utils/dom.js";
+
 const navigationKeys = new Set(["ArrowDown", "ArrowRight", "ArrowUp", "ArrowLeft", "Home", "End"]);
 
-export class MattRadio extends HTMLElement {
+export class MattRadio extends SafeHTMLElement {
   static observedAttributes = ["checked", "disabled", "value"];
 
   private control?: HTMLInputElement;
   private groupDisabled = false;
 
   connectedCallback(): void {
+    upgradeProperties(this, ["value"]);
     this.adoptControl();
     this.sync();
   }
@@ -21,6 +24,10 @@ export class MattRadio extends HTMLElement {
 
   get value(): string {
     return this.getAttribute("value") ?? "";
+  }
+
+  set value(next: string) {
+    this.setAttribute("value", String(next ?? ""));
   }
 
   setControlTabIndex(value: number): void {

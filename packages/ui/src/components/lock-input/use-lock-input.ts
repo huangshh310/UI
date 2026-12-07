@@ -50,15 +50,38 @@ export const useCopyFeedback = (onCopy?: (value: string) => void) => {
     [],
   );
 
-  const triggerCopy = (text: string) => {
-    void navigator.clipboard?.writeText(text);
-    onCopy?.(text);
-    setCopied(true);
-    if (timerRef.current) clearTimeout(timerRef.current);
-    timerRef.current = setTimeout(() => setCopied(false), 1600);
+  const triggerCopy = async (text: string) => {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+      }
+      onCopy?.(text);
+      setCopied(true);
+      if (timerRef.current) clearTimeout(timerRef.current);
+      timerRef.current = setTimeout(() => setCopied(false), 1600);
+    } catch {
+      // 剪贴板权限被拒或不可用时不误报“已复制”
+    }
   };
 
   return { copied, triggerCopy };
+};
+
+const useScheduledFocus = (inputRef: RefObject<HTMLInputElement | null>) => {
+  const rafRef = useRef<number | null>(null);
+  useEffect(
+    () => () => {
+      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+    },
+    [],
+  );
+  return () => {
+    if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+    rafRef.current = requestAnimationFrame(() => {
+      rafRef.current = null;
+      inputRef.current?.focus();
+    });
+  };
 };
 
 export const useLockInputState = (
@@ -70,6 +93,7 @@ export const useLockInputState = (
   );
   const [internalLocked, setInternalLocked] = useState(props.defaultLocked ?? false);
   const [revealed, setRevealed] = useState(false);
+  const scheduleFocus = useScheduledFocus(inputRef);
 
   const isLocked = props.locked ?? internalLocked;
   const currentValue = props.value !== undefined ? String(props.value) : uncontrolledValue;
@@ -80,32 +104,30 @@ export const useLockInputState = (
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
     if (props.value === undefined) setUncontrolledValue(event.target.value);
     props.onChange?.(event);
+    props.onValueChange?.(event.target.value);
   };
-
   const handleClear = () => {
     if (props.value === undefined) {
       setUncontrolledValue("");
       if (inputRef.current) inputRef.current.value = "";
     }
+    props.onValueChange?.("");
     props.onClear?.();
     inputRef.current?.focus();
   };
-
   const handleToggleLock = () => {
     const next = !isLocked;
     if (props.locked === undefined) setInternalLocked(next);
     props.onLockedChange?.(next);
-    if (!next) requestAnimationFrame(() => inputRef.current?.focus());
+    if (!next) scheduleFocus();
   };
-
-  const toggleReveal = () => setRevealed((prev) => !prev);
 
   return {
     isLocked,
     currentValue,
     revealed,
     resolvedType,
-    toggleReveal,
+    toggleReveal: () => setRevealed((prev) => !prev),
     handleChange,
     handleClear,
     handleToggleLock,

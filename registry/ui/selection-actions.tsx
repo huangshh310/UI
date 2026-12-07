@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 /**
@@ -24,6 +24,7 @@ import {
   Fragment,
   type ComponentProps,
   type FormEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
   useEffect,
   useRef,
@@ -259,6 +260,7 @@ const SelectionDropdownButton = (p: SelectionDropdownProps) => (
           disabled={p.disabled}
           aria-label={p.iconOnly ? p.label : undefined}
           title={p.iconOnly ? p.label : undefined}
+          onMouseDown={(e) => e.preventDefault()}
           className={cn(
             selectionActionsButtonVariants({ surface: p.surface, iconOnly: Boolean(p.iconOnly) }),
             SELECTION_ACTIONS_FOCUS_RING,
@@ -428,6 +430,7 @@ const SelectionCopyButton = ({
       disabled={disabled}
       aria-label={copied ? "已复制选中文本" : "复制选中文本"}
       title={copied ? "已复制" : "复制选中文本"}
+      onMouseDown={(e) => e.preventDefault()}
       onClick={handleCopy}
       className={cn(
         selectionActionsButtonVariants({ surface, iconOnly: true }),
@@ -504,6 +507,7 @@ const SingleActionButton = (p: SingleActionProps) => {
       aria-pressed={item.active}
       aria-label={item.iconOnly ? item.label : undefined}
       title={item.iconOnly ? item.label : undefined}
+      onMouseDown={(e) => e.preventDefault()}
       onClick={() => p.onAction?.(item.id, p.selectedText)}
       className={cls}
     >
@@ -681,6 +685,28 @@ const extractSelectionOpts = (props: SelectionActionsProps) => {
   };
 };
 
+const resolveToolbarNext = (key: string, idx: number, len: number): number | null => {
+  if (key === "ArrowRight") return (idx + 1) % len;
+  if (key === "ArrowLeft") return (idx - 1 + len) % len;
+  if (key === "Home") return 0;
+  if (key === "End") return len - 1;
+  return null;
+};
+
+const handleToolbarKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+  const target = event.target as HTMLElement | null;
+  if (!target || target.tagName === "INPUT" || target.tagName === "TEXTAREA") return;
+  const items = Array.from(
+    event.currentTarget.querySelectorAll<HTMLElement>("button:not(:disabled)"),
+  );
+  const idx = items.indexOf(target);
+  if (idx === -1) return;
+  const next = resolveToolbarNext(event.key, idx, items.length);
+  if (next === null) return;
+  event.preventDefault();
+  items[next]?.focus();
+};
+
 export const SelectionActions = (props: SelectionActionsProps) => {
   const o = extractSelectionOpts(props);
   const [instruction, setInstruction] = useState("");
@@ -695,10 +721,15 @@ export const SelectionActions = (props: SelectionActionsProps) => {
   return (
     <div
       role="toolbar"
+      tabIndex={-1}
       aria-label="选中文本智能操作"
       data-slot="selection-actions"
       data-surface={o.surface}
       data-loading={o.loading ? "true" : undefined}
+      onKeyDown={(e) => {
+        handleToolbarKeyDown(e);
+        o.rest.onKeyDown?.(e);
+      }}
       className={cn(selectionActionsBarVariants({ surface: o.surface }), o.className)}
       {...o.rest}
     >

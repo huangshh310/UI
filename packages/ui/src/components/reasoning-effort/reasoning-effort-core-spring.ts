@@ -103,6 +103,102 @@ export const observeCanvasBox = (
   };
 };
 
+const attachLoopPauseObservers = (
+  canvas: HTMLCanvasElement,
+  onVisibilityChange: (inView: boolean, docVisible: boolean) => void,
+) => {
+  let inView = true;
+  let docVisible = typeof document === "undefined" || !document.hidden;
+  const io =
+    typeof IntersectionObserver === "function"
+      ? new IntersectionObserver(([entry]) => {
+          inView = entry ? entry.isIntersecting || entry.intersectionRatio > 0 : true;
+          onVisibilityChange(inView, docVisible);
+        })
+      : null;
+  io?.observe(canvas);
+  const onDoc = () => {
+    docVisible = !document.hidden;
+    onVisibilityChange(inView, docVisible);
+  };
+  if (typeof document !== "undefined") document.addEventListener("visibilitychange", onDoc);
+  return () => {
+    io?.disconnect();
+    if (typeof document !== "undefined") document.removeEventListener("visibilitychange", onDoc);
+  };
+};
+
+export const startEffortCanvasLoop = (
+  canvas: HTMLCanvasElement,
+  onFrame: (dt: number, now: number, reduced: boolean) => void,
+) => {
+  const reduced = prefersReducedMotion();
+  let active = true;
+  let raf = 0;
+  let visible = typeof document === "undefined" || !document.hidden;
+  let last = performance.now();
+
+  const stop = () => {
+    if (raf !== 0) {
+      window.cancelAnimationFrame(raf);
+      raf = 0;
+    }
+  };
+  const schedule = () => {
+    if (active && !reduced && visible && raf === 0) raf = window.requestAnimationFrame(tick);
+  };
+  const tick = (now: number) => {
+    raf = 0;
+    if (!active) return;
+    const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+    last = now;
+    onFrame(dt, now, reduced);
+    schedule();
+  };
+
+  const detach = attachLoopPauseObservers(canvas, (inView, docVisible) => {
+    visible = inView && docVisible;
+    if (visible) {
+      last = performance.now();
+      schedule();
+    } else {
+      stop();
+    }
+  });
+  tick(last);
+  return () => {
+    active = false;
+    stop();
+    detach();
+  };
+};
+
+export const resolveRadioArrowIndex = (key: string, idx: number, len: number): number | null => {
+  if (len <= 0) return null;
+  if (key === "ArrowRight" || key === "ArrowDown") return (idx + 1) % len;
+  if (key === "ArrowLeft" || key === "ArrowUp") return (idx - 1 + len) % len;
+  if (key === "Home") return 0;
+  if (key === "End") return len - 1;
+  return null;
+};
+
+export const handleRadioArrowKey = <T extends { value: V }, V>(
+  event: { key: string; preventDefault: () => void },
+  idx: number,
+  options: readonly T[],
+  disabled: boolean,
+  onSelect: (value: V) => void,
+  refs: { current: (HTMLButtonElement | null)[] },
+) => {
+  if (disabled) return;
+  const nextIdx = resolveRadioArrowIndex(event.key, idx, options.length);
+  if (nextIdx === null) return;
+  event.preventDefault();
+  const next = options[nextIdx];
+  if (next) onSelect(next.value);
+  refs.current[nextIdx]?.focus();
+};
+
 export const DIAL_CENTER = 86;
 export const DIAL_ARC_R = 68;
 export const DIAL_MIN_DEG = -135;

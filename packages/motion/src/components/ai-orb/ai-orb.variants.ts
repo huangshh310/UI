@@ -62,18 +62,20 @@ export const ORB_LATTICE_PADDING: Record<AiOrbSize, string> = {
   xl: "p-3 gap-2.5",
 };
 
-/** 澄澈液态蓝银光学球：ChatGPT Advanced Voice 风格云雾丝绸质感 */
+/** 信号光学球：优先跟随当前主题的 --ui-signal 变量 */
 const AURORA_SIGNAL: AuroraPalette = {
-  base: "radial-gradient(circle at 34% 26%, #ffffff 0%, #dbeafe 24%, #60a5fa 56%, #2563eb 82%, #1e3a8a 100%)",
+  base: "radial-gradient(circle at 34% 26%, #ffffff 0%, color-mix(in oklab, var(--ui-signal, #6547d4) 18%, white) 24%, color-mix(in oklab, var(--ui-signal, #6547d4) 68%, white) 56%, var(--ui-signal, #6547d4) 82%, color-mix(in oklab, var(--ui-signal, #6547d4) 52%, black) 100%)",
   cloudA:
-    "radial-gradient(circle at 44% 52%, rgba(29,78,216,0.82) 0%, rgba(30,58,138,0.45) 54%, transparent 74%)",
+    "radial-gradient(circle at 44% 52%, color-mix(in oklab, var(--ui-signal, #6547d4) 82%, transparent) 0%, color-mix(in oklab, var(--ui-signal, #6547d4) 45%, black) 54%, transparent 74%)",
   cloudB:
-    "radial-gradient(circle at 58% 36%, rgba(191,219,254,0.92) 0%, rgba(147,197,253,0.42) 48%, transparent 72%)",
+    "radial-gradient(circle at 58% 36%, color-mix(in oklab, var(--ui-signal, #6547d4) 32%, white) 0%, color-mix(in oklab, var(--ui-signal, #6547d4) 22%, transparent) 48%, transparent 72%)",
   cloudC:
-    "radial-gradient(circle at 50% 48%, rgba(255,255,255,0.96) 0%, rgba(224,242,254,0.48) 44%, transparent 68%)",
-  bounce: "radial-gradient(ellipse 74% 38% at 54% 92%, rgba(147,197,253,0.62) 0%, transparent 70%)",
-  shadow: "0 14px 32px -10px rgba(37,99,235,0.42), 0 4px 12px -4px rgba(30,64,175,0.24)",
-  shadowSm: "0 3px 9px -2px rgba(37,99,235,0.34)",
+    "radial-gradient(circle at 50% 48%, rgba(255,255,255,0.96) 0%, color-mix(in oklab, var(--ui-signal, #6547d4) 16%, white) 44%, transparent 68%)",
+  bounce:
+    "radial-gradient(ellipse 74% 38% at 54% 92%, color-mix(in oklab, var(--ui-signal, #6547d4) 46%, white) 0%, transparent 70%)",
+  shadow:
+    "0 14px 32px -10px color-mix(in oklab, var(--ui-signal, #6547d4) 42%, transparent), 0 4px 12px -4px color-mix(in oklab, var(--ui-signal, #6547d4) 24%, transparent)",
+  shadowSm: "0 3px 9px -2px color-mix(in oklab, var(--ui-signal, #6547d4) 34%, transparent)",
 };
 
 const AURORA_LISTENING: AuroraPalette = {
@@ -263,8 +265,8 @@ export const ORB_RING_BY_TONE: Record<Exclude<AiOrbTone, "auto">, RingPalette> =
 export const ORB_STATUS_DOT_CLASS: Record<AiOrbState, string> = {
   idle: "bg-muted-foreground/50",
   thinking: "bg-foreground/80",
-  listening: "bg-sky-500 dark:bg-sky-400",
-  speaking: "bg-emerald-600 dark:bg-emerald-400",
+  listening: "bg-info",
+  speaking: "bg-success",
 };
 
 export const ORB_AURORA_MOTION: Record<
@@ -278,6 +280,25 @@ export const ORB_AURORA_MOTION: Record<
 };
 
 export const ORB_LATTICE_CELLS = [0, 1, 2, 3, 4, 5, 6, 7, 8] as const;
+
+export const ORB_CLOUD_MOTION = {
+  aActive: {
+    x: ["-14%", "16%", "-14%"],
+    y: ["-10%", "14%", "-10%"],
+    rotate: [0, 360],
+    scale: [1, 1.15, 1],
+  },
+  aIdle: { x: "-10%", y: "8%", rotate: 0, scale: 1.04 },
+  bActive: {
+    x: ["16%", "-15%", "16%"],
+    y: ["14%", "-14%", "14%"],
+    rotate: [360, 0],
+    scale: [1.08, 0.94, 1.08],
+  },
+  bIdle: { x: "12%", y: "-10%", rotate: 0, scale: 1.02 },
+  cActive: { x: ["-10%", "12%", "-10%"], y: ["-12%", "10%", "-12%"], scale: [0.96, 1.1, 0.96] },
+  cIdle: { x: "-12%", y: "-14%", scale: 1 },
+};
 
 export const resolveAuroraPalette = (state: AiOrbState, tone: AiOrbTone): AuroraPalette =>
   tone === "auto" ? ORB_AURORA_BY_STATE[state] : ORB_AURORA_BY_TONE[tone];

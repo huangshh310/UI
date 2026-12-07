@@ -20,7 +20,7 @@ const FOCUS_RING =
   "outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset";
 
 export const ChatDivider = ({ label }: { label: string }) => (
-  <div className="my-1 flex items-center gap-3 text-[11px] text-muted-foreground/80">
+  <div className="my-1 flex items-center gap-3 text-[11px] text-muted-foreground">
     <span aria-hidden="true" className="h-px flex-1 bg-border/75 dark:bg-white/[0.08]" />
     <span className="shrink-0">{label}</span>
     <span aria-hidden="true" className="h-px flex-1 bg-border/75 dark:bg-white/[0.08]" />
@@ -60,7 +60,7 @@ const ProcessTimelineBody = ({
       >
         <Globe aria-hidden="true" className="size-3 shrink-0" />
         <span>检索「{webSearch.query}」</span>
-        <span className="font-mono tabular-nums opacity-75">· {webSearch.duration}</span>
+        <span className="font-mono tabular-nums">· {webSearch.duration}</span>
       </div>
     )}
   </div>
@@ -73,6 +73,7 @@ const ProcessOrb = ({ streaming }: { streaming: boolean }) => (
       variant="minimal"
       state={streaming ? "working" : "breathing"}
       speed={streaming ? 1.15 : 0.45}
+      paused={!streaming}
     />
   </span>
 );
@@ -107,7 +108,10 @@ export const ChatProcessDisclosure = ({
         {hasDetails && (
           <ChevronDown
             aria-hidden="true"
-            className={cn("size-3.5 transition-transform duration-200", open && "rotate-180")}
+            className={cn(
+              "size-3.5 transition-transform duration-(--ui-duration-normal)",
+              open && "rotate-180",
+            )}
           />
         )}
       </button>
@@ -135,6 +139,16 @@ export const ChatAttachmentCard = ({ attachment }: { attachment: AiChatAttachmen
   </div>
 );
 
+const toSafeExternalUrl = (raw?: string): string | undefined => {
+  if (!raw) return undefined;
+  try {
+    const parsed = new URL(raw);
+    return parsed.protocol === "http:" || parsed.protocol === "https:" ? parsed.href : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
 const CitationPill = ({
   item,
   active,
@@ -144,8 +158,9 @@ const CitationPill = ({
   active: boolean;
   onToggle: () => void;
 }) => {
+  const safeHref = toSafeExternalUrl(item.href);
   const pillCls = cn(
-    "inline-flex h-6 cursor-pointer items-center gap-1.5 rounded-full border border-solid pr-2.5 pl-1 text-[11px] font-medium transition-colors",
+    "inline-flex h-6 cursor-pointer items-center gap-1.5 rounded-full border border-solid pr-2.5 pl-1 text-[11px] font-medium transition-colors duration-(--ui-duration-fast)",
     FOCUS_RING,
     active
       ? "border-foreground/25 bg-secondary text-foreground dark:border-white/22 dark:bg-white/12"
@@ -170,8 +185,8 @@ const CitationPill = ({
       </button>
     );
   }
-  return item.href ? (
-    <a href={item.href} target="_blank" rel="noreferrer" className={pillCls}>
+  return safeHref ? (
+    <a href={safeHref} target="_blank" rel="noopener noreferrer" className={pillCls}>
       {inner}
     </a>
   ) : (
@@ -182,11 +197,12 @@ const CitationPill = ({
 export const ChatCitationsRow = ({ citations }: { citations: AiChatCitation[] }) => {
   const [activeLabel, setActiveLabel] = useState<string | null>(null);
   const activeItem = citations.find((c) => c.label === activeLabel && c.snippet);
+  const activeHref = toSafeExternalUrl(activeItem?.href);
 
   return (
     <div className="mt-3 flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-1.5">
-        <span className="mr-0.5 text-[11px] text-muted-foreground/80">参考来源</span>
+        <span className="mr-0.5 text-[11px] text-muted-foreground">参考来源</span>
         {citations.map((item) => (
           <CitationPill
             key={item.label}
@@ -202,11 +218,11 @@ export const ChatCitationsRow = ({ citations }: { citations: AiChatCitation[] })
             <span className="mr-1.5 font-medium text-foreground">{activeItem.label}</span>
             {activeItem.snippet}
           </p>
-          {activeItem.href && (
+          {activeHref && (
             <a
-              href={activeItem.href}
+              href={activeHref}
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
               aria-label={`打开 ${activeItem.label}`}
               className="mt-0.5 shrink-0 text-muted-foreground hover:text-foreground"
             >

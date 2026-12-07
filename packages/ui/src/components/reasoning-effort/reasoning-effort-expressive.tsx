@@ -10,14 +10,16 @@ import { type PointerEvent as ReactPointerEvent, useEffect, useRef, useState } f
 import { paintOrbitCanvas, paintSpectrumCanvas } from "./reasoning-effort-canvas.js";
 import {
   createEffortSpring,
+  handleRadioArrowKey,
   observeCanvasBox,
   orbitIndexFromPointer,
-  prefersReducedMotion,
   rgbCss,
   sampleEffortRgb,
   setupHidpiCanvas,
+  startEffortCanvasLoop,
   stepSpring,
 } from "./reasoning-effort-core-spring.js";
+import { EffortRadioStrip } from "./reasoning-effort-strip.js";
 import type { ReasoningEffortLevel, ReasoningEffortOption } from "./reasoning-effort.types.js";
 import { REASONING_EFFORT_FOCUS_RING } from "./reasoning-effort.variants.js";
 
@@ -32,25 +34,15 @@ const useSpectrumLoop = (
     springRef.current.target = targetIdx;
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const reduced = prefersReducedMotion();
     const box = observeCanvasBox(canvas, 340, 86);
-    let raf = 0;
-    let last = performance.now();
-
-    const tick = (now: number) => {
-      const dt = Math.min(0.05, (now - last) / 1000);
-      last = now;
+    const stopLoop = startEffortCanvasLoop(canvas, (dt, now, reduced) => {
       stepSpring(springRef.current, dt, 240, 21, reduced);
       const { w, h } = box.get();
       const ctx = setupHidpiCanvas(canvas, w, h);
       if (ctx) paintSpectrumCanvas(ctx, w, h, springRef.current.value, count, now / 1000, reduced);
-      if (!reduced) raf = window.requestAnimationFrame(tick);
-    };
-
-    tick(last);
-    if (!reduced) raf = window.requestAnimationFrame(tick);
+    });
     return () => {
-      window.cancelAnimationFrame(raf);
+      stopLoop();
       box.disconnect();
     };
   }, [canvasRef, targetIdx, count]);
@@ -70,48 +62,21 @@ interface SpectrumStripProps {
   onSelect: (value: ReasoningEffortLevel) => void;
 }
 
-const SpectrumTouchStrip = ({ options, activeIdx, disabled, onSelect }: SpectrumStripProps) => {
-  const accent = sampleEffortRgb(activeIdx, options.length);
-  return (
-    <div className="relative grid grid-cols-4 border-t border-solid border-white/10 bg-[#0c0e14]">
-      <span
-        aria-hidden="true"
-        style={{
-          width: `${100 / Math.max(1, options.length)}%`,
-          transform: `translateX(${activeIdx * 100}%)`,
-          backgroundColor: rgbCss(accent),
-          boxShadow: `0 0 12px ${rgbCss(accent, 0.85)}`,
-        }}
-        className="pointer-events-none absolute top-0 left-0 h-[2px] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
-      />
-      {options.map((opt, idx) => {
-        const active = idx === activeIdx;
-        return (
-          <button
-            key={opt.value}
-            type="button"
-            aria-label={`${opt.label} ${opt.tokenBudget ?? opt.latency}`}
-            aria-pressed={active}
-            data-engaged={idx <= activeIdx ? "true" : "false"}
-            disabled={disabled}
-            onClick={() => onSelect(opt.value)}
-            className={cn(
-              `flex cursor-pointer flex-col items-center gap-0.5 border-0 border-r border-solid border-white/[0.06] bg-transparent px-2 py-2.5 font-sans transition-colors last:border-r-0 disabled:cursor-not-allowed disabled:opacity-45 ${REASONING_EFFORT_FOCUS_RING}`,
-              active
-                ? "bg-white/[0.06] text-white"
-                : "text-[#b6bdd2] hover:bg-white/[0.03] hover:text-white",
-            )}
-          >
-            <span className="text-[11.5px] font-medium">{opt.label}</span>
-            <span className="font-mono text-[10px] text-[#a5adc4] tabular-nums">
-              {opt.tokenBudget ?? opt.latency}
-            </span>
-          </button>
-        );
-      })}
-    </div>
-  );
-};
+const SpectrumTouchStrip = ({ options, activeIdx, disabled, onSelect }: SpectrumStripProps) => (
+  <EffortRadioStrip
+    options={options}
+    activeIdx={activeIdx}
+    disabled={disabled}
+    label="共振频谱档位"
+    showTopGlow
+    surfaceClass="relative grid grid-cols-4 border-t border-solid border-white/10 bg-[#0c0e14]"
+    buttonClass="flex cursor-pointer flex-col items-center gap-0.5 border-0 border-r border-solid border-white/[0.06] bg-transparent px-2 py-2.5 font-sans transition-colors last:border-r-0 disabled:cursor-not-allowed disabled:opacity-45"
+    activeClass="bg-white/[0.06] text-white"
+    idleClass="text-[#b6bdd2] hover:bg-white/[0.03] hover:text-white"
+    metaClass="font-mono text-[10px] text-[#a5adc4] tabular-nums"
+    onSelect={onSelect}
+  />
+);
 
 const SpectrumScrubCanvas = (p: ReasoningExpressiveProps & { activeIdx: number }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -183,23 +148,62 @@ const useOrbitLoop = (canvasRef: React.RefObject<HTMLCanvasElement | null>, targ
     springRef.current.target = targetIdx;
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const reduced = prefersReducedMotion();
-    let raf = 0;
-    let last = performance.now();
-
-    const tick = (now: number) => {
-      const dt = Math.min(0.05, (now - last) / 1000);
-      last = now;
+    return startEffortCanvasLoop(canvas, (dt, now, reduced) => {
       stepSpring(springRef.current, dt, 220, 20, reduced);
       const ctx = setupHidpiCanvas(canvas, 156, 156);
       if (ctx) paintOrbitCanvas(ctx, 156, springRef.current.value, now / 1000, reduced);
-      if (!reduced) raf = window.requestAnimationFrame(tick);
-    };
-
-    tick(last);
-    if (!reduced) raf = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(raf);
+    });
   }, [canvasRef, targetIdx]);
+};
+
+interface OrbitNotchItemProps {
+  opt: ReasoningEffortOption;
+  idx: number;
+  count: number;
+  active: boolean;
+  disabled: boolean;
+  buttonRef: (el: HTMLButtonElement | null) => void;
+  onSelect: () => void;
+  onKeyDown: (e: React.KeyboardEvent<HTMLButtonElement>) => void;
+}
+
+const OrbitNotchItem = ({ buttonRef, ...p }: OrbitNotchItemProps) => {
+  const rgb = sampleEffortRgb(p.idx, p.count);
+  return (
+    <button
+      ref={buttonRef}
+      type="button"
+      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
+      role="radio"
+      aria-checked={p.active}
+      tabIndex={p.active ? 0 : -1}
+      disabled={p.disabled}
+      onClick={p.onSelect}
+      onKeyDown={p.onKeyDown}
+      className={cn(
+        `relative flex w-full cursor-pointer items-center justify-between gap-2 overflow-hidden rounded-xl border border-solid px-3 py-2 text-left font-sans transition-[background-color,border-color] duration-(--ui-duration-fast) disabled:cursor-not-allowed disabled:opacity-45 ${REASONING_EFFORT_FOCUS_RING}`,
+        p.active
+          ? "border-white/18 bg-white/[0.09] text-white"
+          : "border-transparent bg-transparent text-[#b6bdd2] hover:bg-white/[0.04] hover:text-white",
+      )}
+    >
+      <span
+        aria-hidden="true"
+        style={{
+          backgroundColor: p.active ? rgbCss(rgb) : "rgba(255,255,255,0.16)",
+          boxShadow: p.active ? `0 0 10px ${rgbCss(rgb, 0.9)}` : undefined,
+        }}
+        className="h-4 w-1 shrink-0 rounded-full transition-colors"
+      />
+      <span className="inline-flex min-w-0 flex-1 items-center gap-2">
+        <span className="font-mono text-[10px] text-[#b6bdd2] tabular-nums">0{p.idx + 1}</span>
+        <span className="text-xs font-medium text-white">{p.opt.label}</span>
+      </span>
+      <span className="font-mono text-[10.5px] text-[#c2c8dc] tabular-nums">
+        {p.opt.tokenBudget ?? "—"} · {p.opt.latency}
+      </span>
+    </button>
+  );
 };
 
 const OrbitNotchRail = ({
@@ -212,45 +216,32 @@ const OrbitNotchRail = ({
   activeIdx: number;
   disabled: boolean;
   onSelect: (value: ReasoningEffortLevel) => void;
-}) => (
-  <div className="flex w-full min-w-0 flex-1 flex-col gap-1">
-    {options.map((opt, idx) => {
-      const active = idx === activeIdx;
-      const rgb = sampleEffortRgb(idx, options.length);
-      return (
-        <button
+}) => {
+  const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  return (
+    <div
+      role="radiogroup"
+      aria-label="星轨跃迁档位"
+      className="flex w-full min-w-0 flex-1 flex-col gap-1"
+    >
+      {options.map((opt, idx) => (
+        <OrbitNotchItem
           key={opt.value}
-          type="button"
-          aria-pressed={active}
+          opt={opt}
+          idx={idx}
+          count={options.length}
+          active={idx === activeIdx}
           disabled={disabled}
-          onClick={() => onSelect(opt.value)}
-          className={cn(
-            `relative flex w-full cursor-pointer items-center justify-between gap-2 overflow-hidden rounded-xl border border-solid px-3 py-2 text-left font-sans transition-[background-color,border-color] duration-(--ui-duration-fast) disabled:cursor-not-allowed disabled:opacity-45 ${REASONING_EFFORT_FOCUS_RING}`,
-            active
-              ? "border-white/18 bg-white/[0.09] text-white"
-              : "border-transparent bg-transparent text-[#b6bdd2] hover:bg-white/[0.04] hover:text-white",
-          )}
-        >
-          <span
-            aria-hidden="true"
-            style={{
-              backgroundColor: active ? rgbCss(rgb) : "rgba(255,255,255,0.16)",
-              boxShadow: active ? `0 0 10px ${rgbCss(rgb, 0.9)}` : undefined,
-            }}
-            className="h-4 w-1 shrink-0 rounded-full transition-colors"
-          />
-          <span className="inline-flex min-w-0 flex-1 items-center gap-2">
-            <span className="font-mono text-[10px] text-[#b6bdd2] tabular-nums">0{idx + 1}</span>
-            <span className="text-xs font-medium text-white">{opt.label}</span>
-          </span>
-          <span className="font-mono text-[10.5px] text-[#c2c8dc] tabular-nums">
-            {opt.tokenBudget ?? "—"} · {opt.latency}
-          </span>
-        </button>
-      );
-    })}
-  </div>
-);
+          buttonRef={(el) => {
+            refs.current[idx] = el;
+          }}
+          onSelect={() => onSelect(opt.value)}
+          onKeyDown={(e) => handleRadioArrowKey(e, idx, options, disabled, onSelect, refs)}
+        />
+      ))}
+    </div>
+  );
+};
 
 export const ReasoningEffortOrbit = (p: ReasoningExpressiveProps) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);

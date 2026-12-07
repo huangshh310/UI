@@ -4,7 +4,7 @@
 import type { ReactElement, ReactNode } from "react";
 
 export interface TooltipProps {
-  trigger: ReactElement;
+  trigger?: ReactElement;
   content: ReactNode;
   open?: boolean;
   defaultOpen?: boolean;

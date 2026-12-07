@@ -33,7 +33,7 @@ const ThinkingOrbDecor = ({
     <>
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute -inset-3 rounded-full blur-xl transition-colors duration-500"
+        className="pointer-events-none absolute -inset-3 rounded-full blur-xl transition-colors duration-(--ui-duration-slow)"
         style={{ background: `radial-gradient(circle, ${accent.haloTint} 0%, transparent 72%)` }}
       />
       <span
@@ -70,7 +70,7 @@ const ThinkingOrbCaption = ({
           />
         )}
         <span
-          className="relative inline-flex size-1.5 rounded-full transition-colors duration-300"
+          className="relative inline-flex size-1.5 rounded-full transition-colors duration-(--ui-duration-normal)"
           style={{ backgroundColor: accent.dot, boxShadow: `0 0 8px ${accent.glow}` }}
         />
       </span>
@@ -165,7 +165,7 @@ const ThinkingOrbView = (p: ThinkingOrbViewProps) => {
 export const ThinkingOrb = (props: ThinkingOrbProps) => {
   const opts = resolveOrbDefaults(props);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const isDark = useAutoDarkTheme(props.dark);
+  const isDark = useAutoDarkTheme(props.dark, canvasRef);
 
   useOrbFluidLoop(canvasRef, {
     state: opts.state,

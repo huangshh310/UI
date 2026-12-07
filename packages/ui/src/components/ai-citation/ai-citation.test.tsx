@@ -39,4 +39,22 @@ describe("AiCitation", () => {
     const link = screen.getByRole("link", { name: /w3\.org\/WCAG22/ });
     expect(link.getAttribute("href")).toBe("https://www.w3.org/TR/WCAG22/");
   });
+
+  it("拒绝 javascript: 与 data: 等危险外链协议，降级为非链接元素", () => {
+    render(
+      <AiCitation
+        sources={[
+          {
+            id: "xss",
+            index: 1,
+            title: "恶意注入文档",
+            domain: "evil.test",
+            url: "javascript:alert(1)",
+            snippet: "不应渲染为可点击外链。",
+          },
+        ]}
+      />,
+    );
+    expect(screen.queryByRole("link")).toBeNull();
+  });
 });

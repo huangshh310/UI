@@ -5,11 +5,18 @@
 const LIGHT_MIST_COLORS = ["#f6f4ef", "#e9e6de", "#dce2ea", "#fdfcf9"];
 const DARK_MIST_COLORS = ["#161619", "#23252b", "#2e323c", "#3c404b"];
 
-const isDarkDocument = () => {
+const readElementPolarity = (el: Element): boolean | null => {
+  const theme = el.getAttribute("data-theme");
+  if (theme === "dark" || el.classList.contains("dark")) return true;
+  if (theme === "light" || el.classList.contains("light")) return false;
+  return null;
+};
+
+const isDarkScope = (target?: Element | null) => {
   if (typeof document === "undefined") return false;
-  const el = document.documentElement;
-  if (el.getAttribute("data-theme") === "dark" || el.classList.contains("dark")) return true;
-  if (el.getAttribute("data-theme") === "light" || el.classList.contains("light")) return false;
+  const el = target?.closest?.("[data-theme], .dark, .light") ?? document.documentElement;
+  const polarity = readElementPolarity(el);
+  if (polarity !== null) return polarity;
   return window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? false;
 };
 
@@ -142,7 +149,7 @@ export const drawDiffusionFrame = (
   opts: { w: number; h: number; t: number; progress: number; colors?: string[] },
 ) => {
   const { w, h, t, progress, colors } = opts;
-  const dark = isDarkDocument();
+  const dark = isDarkScope(ctx.canvas);
   const palette = colors?.length ? colors : dark ? DARK_MIST_COLORS : LIGHT_MIST_COLORS;
   drawMistField(ctx, w, h, t, palette, dark);
 

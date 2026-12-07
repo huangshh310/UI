@@ -22,6 +22,8 @@ export interface CheckboxGroupProps {
   /** 是否显示父级全选控制 */
   showParent?: boolean;
   parentLabel?: string;
+  /** 表单字段名，透传至各子复选框供 FormData 提交 */
+  name?: string;
   disabled?: boolean;
   orientation?: CheckboxGroupOrientation;
   size?: CheckboxSize;

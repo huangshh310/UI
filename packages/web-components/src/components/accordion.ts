@@ -1,9 +1,10 @@
 /**
  * matt-accordion：协调多个 accordion-item 的单开/多开状态与触发器键盘漫游。
  */
+import { SafeHTMLElement } from "../utils/dom.js";
 import { MattAccordionItem } from "./accordion-item.js";
 
-export class MattAccordion extends HTMLElement {
+export class MattAccordion extends SafeHTMLElement {
   private observer?: MutationObserver;
   private syncQueued = false;
 
@@ -30,25 +31,26 @@ export class MattAccordion extends HTMLElement {
 
   private items(): MattAccordionItem[] {
     return [...this.querySelectorAll("matt-accordion-item")].filter(
-      (item): item is MattAccordionItem => item instanceof MattAccordionItem,
+      (item): item is MattAccordionItem =>
+        item instanceof MattAccordionItem && item.closest("matt-accordion") === this,
     );
   }
 
-  private eventItem(event: KeyboardEvent): MattAccordionItem | undefined {
-    const pathItem = event
-      .composedPath()
-      .find((node): node is MattAccordionItem => node instanceof MattAccordionItem);
-    if (pathItem) return pathItem;
-    const target = event.target;
-    return target instanceof HTMLElement
-      ? ((target.closest("matt-accordion-item") as MattAccordionItem | null) ?? undefined)
-      : undefined;
+  private eventTriggerItem(event: KeyboardEvent): MattAccordionItem | undefined {
+    const target = event.target instanceof Element ? event.target : null;
+    const trigger = target?.closest("[data-trigger]");
+    if (!trigger) return undefined;
+    const item = trigger.parentElement;
+    if (!(item instanceof MattAccordionItem) || item.closest("matt-accordion") !== this) {
+      return undefined;
+    }
+    return item;
   }
 
   private readonly onKeydown = (event: KeyboardEvent): void => {
     const keys = ["ArrowDown", "ArrowUp", "Home", "End"];
     if (!keys.includes(event.key)) return;
-    const current = this.eventItem(event);
+    const current = this.eventTriggerItem(event);
     if (!current) return;
     const enabled = this.items().filter((item) => !item.hasAttribute("disabled"));
     const index = enabled.indexOf(current);
@@ -80,10 +82,10 @@ export class MattAccordion extends HTMLElement {
 
   private readonly onItemChange = (event: Event): void => {
     if (this.hasAttribute("multiple")) return;
-    const item = event.target as HTMLElement;
-    if (!(item instanceof HTMLElement) || item.tagName !== "MATT-ACCORDION-ITEM") return;
+    const item = event.target;
+    if (!(item instanceof MattAccordionItem) || item.closest("matt-accordion") !== this) return;
     if (!item.hasAttribute("open")) return;
-    for (const other of Array.from(this.querySelectorAll("matt-accordion-item"))) {
+    for (const other of this.items()) {
       if (other !== item) other.removeAttribute("open");
     }
   };

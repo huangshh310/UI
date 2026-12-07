@@ -70,9 +70,17 @@ const SettingsBody = ({
 
 export const SettingsBlock = (props: SettingsBlockProps) => {
   const cfg = resolveSettingsConfig(props);
-  const [draft, setDraft] = useState<WorkspaceSettingsState>(cfg.initial);
-  const [committed, setCommitted] = useState<WorkspaceSettingsState>(cfg.initial);
+  const [innerDraft, setInnerDraft] = useState<WorkspaceSettingsState>(cfg.initial);
+  const [committed, setCommitted] = useState<WorkspaceSettingsState>(props.value ?? cfg.initial);
   const [saved, setSaved] = useState(false);
+  const draft = props.value ?? innerDraft;
+
+  const handleUpdate = (patch: Partial<WorkspaceSettingsState>) => {
+    const next = { ...draft, ...patch };
+    if (props.value === undefined) setInnerDraft(next);
+    setSaved(false);
+    props.onChange?.(next);
+  };
 
   return (
     <Card
@@ -88,13 +96,15 @@ export const SettingsBlock = (props: SettingsBlockProps) => {
         draft={draft}
         variant={cfg.variant}
         compact={cfg.compact}
-        onUpdate={(patch) => setDraft((prev) => ({ ...prev, ...patch }))}
+        onUpdate={handleUpdate}
       />
       <SettingsFooter
         dirty={!isSameSettings(draft, committed)}
         saved={saved}
         onReset={() => {
-          setDraft(committed);
+          if (props.value === undefined) setInnerDraft(committed);
+          setSaved(false);
+          props.onChange?.(committed);
           props.onReset?.();
         }}
         onSave={() => {

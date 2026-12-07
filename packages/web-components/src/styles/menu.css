@@ -41,6 +41,8 @@
 
   matt-menu > [data-popup] {
     position: fixed;
+    inset: auto;
+    margin: 0;
     z-index: var(--ui-z-dropdown, 1000);
     min-width: 11.25rem;
     max-height: 16.25rem;

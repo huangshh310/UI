@@ -13,6 +13,10 @@ export interface SettingsBlockProps {
   title?: string;
   /** 面板副标题描述 */
   description?: string;
+  /** 受控偏好状态；传入后组件仅作为受控视图，保存/变更由外部接管 */
+  value?: WorkspaceSettingsState;
+  /** 草稿变更回调 */
+  onChange?: (state: WorkspaceSettingsState) => void;
   /** 默认部署区域 */
   defaultRegion?: string;
   /** 默认发布状态告警开关 */

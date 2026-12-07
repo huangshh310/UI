@@ -22,21 +22,22 @@ describe("SegmentedControl", () => {
       />,
     );
 
-    const voiceBtn = screen.getByRole("button", { name: "实时语音" });
+    const voiceBtn = screen.getByRole("radio", { name: "实时语音" });
     await user.click(voiceBtn);
     expect(onValueChange).toHaveBeenCalledWith("voice");
+    expect(voiceBtn.getAttribute("aria-checked")).toBe("true");
 
     await user.keyboard("{ArrowRight}");
     expect(onValueChange).toHaveBeenCalledWith("deep");
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "深度研究" }));
+    expect(document.activeElement).toBe(screen.getByRole("radio", { name: "深度研究" }));
 
     await user.keyboard("{Home}");
     expect(onValueChange).toHaveBeenCalledWith("chat");
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "智能对话" }));
+    expect(document.activeElement).toBe(screen.getByRole("radio", { name: "智能对话" }));
 
     await user.keyboard("{End}");
     expect(onValueChange).toHaveBeenCalledWith("deep");
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "深度研究" }));
+    expect(document.activeElement).toBe(screen.getByRole("radio", { name: "深度研究" }));
   });
 
   it("支持 glass / signal 变体、三档尺寸并跳过禁用项", async () => {
@@ -62,7 +63,7 @@ describe("SegmentedControl", () => {
     expect(root?.getAttribute("data-variant")).toBe("signal");
     expect(root?.getAttribute("data-size")).toBe("lg");
 
-    screen.getByRole("button", { name: "按日" }).focus();
+    screen.getByRole("radio", { name: "按日" }).focus();
     await user.keyboard("{ArrowRight}");
     expect(onValueChange).toHaveBeenCalledWith("month");
   });

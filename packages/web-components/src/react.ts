@@ -70,11 +70,21 @@ import type { MattToggle } from "./components/toggle.js";
 import type { MattUxElement } from "./components/ux-element.js";
 import type { MattUxTagName } from "./ux/tags.js";
 
+interface MattReactCustomEvents {
+  /** React 19 自定义元素无冲突 change 监听（避免被内置 ChangeEventPlugin 拦截） */
+  "onmatt-change"?: (event: CustomEvent) => void;
+  /** React 19 自定义元素无冲突 select 监听（避免被内置 SelectEventPlugin 拦截） */
+  "onmatt-select"?: (event: CustomEvent) => void;
+  /** React 19 小写原生事件直通监听 */
+  onselect?: (event: CustomEvent) => void;
+}
+
 type ReactCustomElement<Element extends HTMLElement, Attributes> = React.DetailedHTMLProps<
   React.HTMLAttributes<Element>,
   Element
 > &
-  Attributes;
+  Attributes &
+  MattReactCustomEvents;
 
 type MattUxReactElements = Record<
   MattUxTagName,

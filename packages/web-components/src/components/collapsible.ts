@@ -2,6 +2,7 @@
  * matt-collapsible：SSR-first 渐进披露容器。
  * 服务端可直接渲染 data-trigger/data-panel；升级时接管这些节点而不是重建。
  */
+import { emitChange, SafeHTMLElement } from "../utils/dom.js";
 import {
   adoptDisclosureParts,
   ensureDisclosureRelationships,
@@ -11,7 +12,7 @@ import {
   type DisclosureParts,
 } from "../utils/disclosure.js";
 
-export class MattCollapsible extends HTMLElement {
+export class MattCollapsible extends SafeHTMLElement {
   static observedAttributes = ["disabled", "open"];
 
   private parts: DisclosureParts = {};
@@ -40,6 +41,6 @@ export class MattCollapsible extends HTMLElement {
     if (this.hasAttribute("disabled")) return;
     const open = !this.hasAttribute("open");
     setDisclosureOpen(this, open);
-    this.dispatchEvent(new CustomEvent("change", { bubbles: true, detail: { open } }));
+    emitChange(this, { open });
   }
 }

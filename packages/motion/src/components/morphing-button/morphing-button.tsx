@@ -16,7 +16,7 @@ import {
   MORPHING_RADIUS_CLASSES,
   MORPHING_SIZE_CLASSES,
   resolveMorphingTone,
-} from "./morphing-button.styles.js";
+} from "./morphing-button.variants.js";
 import type { MorphingButtonProps, MorphingButtonStatus } from "./morphing-button.types.js";
 
 const DEFAULT_LABELS: Record<MorphingButtonStatus, string> = {
@@ -90,21 +90,31 @@ const buildMorphingClasses = (
     className,
   );
 
+const resolveMorphingProps = (p: MorphingButtonProps) => ({
+  variant: p.variant ?? DEFAULTS.variant,
+  successTone: p.successTone ?? DEFAULTS.successTone,
+  size: p.size ?? DEFAULTS.size,
+  radius: p.radius ?? DEFAULTS.radius,
+  type: p.type ?? DEFAULTS.type,
+});
+
+const omitMorphingRest = ({
+  status: _st,
+  labels: _l,
+  idleIcon: _i,
+  className: _c,
+  onClick: _oc,
+  variant: _v,
+  successTone: _su,
+  size: _s,
+  radius: _r,
+  type: _t,
+  ...rest
+}: MorphingButtonProps) => rest;
+
 export const MorphingButton = (inputProps: MorphingButtonProps) => {
-  const p = { ...DEFAULTS, ...inputProps };
-  const {
-    status,
-    labels,
-    variant,
-    successTone,
-    size,
-    radius,
-    idleIcon,
-    className,
-    type,
-    onClick,
-    ...rest
-  } = p;
+  const { status, labels, idleIcon, className, onClick } = inputProps;
+  const cfg = resolveMorphingProps(inputProps);
   const reduceMotion = Boolean(useReducedMotion());
   const label = labels?.[status] ?? DEFAULT_LABELS[status];
   const loading = status === "loading";
@@ -113,19 +123,21 @@ export const MorphingButton = (inputProps: MorphingButtonProps) => {
     <>
       <motion.button
         layout={!reduceMotion}
-        type={type}
+        type={cfg.type}
         aria-label={label}
         aria-busy={loading || undefined}
         aria-disabled={loading || undefined}
         data-slot="morphing-button"
         data-status={status}
-        data-variant={variant}
-        data-size={size}
-        data-radius={radius}
+        data-variant={cfg.variant}
+        data-size={cfg.size}
+        data-radius={cfg.radius}
         transition={{ type: "spring", stiffness: 420, damping: 32 }}
-        className={buildMorphingClasses({ status, variant, successTone, size, radius }, className)}
-        onClick={(e: MouseEvent<HTMLButtonElement>) => !loading && onClick?.(e)}
-        {...rest}
+        className={buildMorphingClasses({ status, ...cfg }, className)}
+        onClick={(e: MouseEvent<HTMLButtonElement>) =>
+          loading ? e.preventDefault() : onClick?.(e)
+        }
+        {...omitMorphingRest(inputProps)}
       >
         <MorphingLabel
           status={status}

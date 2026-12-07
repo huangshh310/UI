@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 /**
@@ -100,6 +100,10 @@ export interface ContextProps {
   modelName?: string;
   /** 是否展示一键压缩按钮，默认 true */
   compactable?: boolean;
+  /** 受控压缩态 */
+  compacted?: boolean;
+  /** 压缩状态切换回调 */
+  onCompactedChange?: (compacted: boolean) => void;
   /** 点击一键压缩上下文时的回调，回传压缩释放的 Token 数量 */
   onCompact?: (savedTokens: number) => void;
   className?: string;
@@ -309,10 +313,13 @@ const DEFAULT_CONTEXT_SEGMENTS: ContextSegment[] = [
 const useContextMetrics = (
   maxTokens: number,
   segments: ContextSegment[],
+  controlledCompacted?: boolean,
+  onCompactedChange?: (compacted: boolean) => void,
   onCompact?: (savedTokens: number) => void,
 ) => {
-  const [compacted, setCompacted] = useState(false);
+  const [innerCompacted, setInnerCompacted] = useState(false);
   const [focusedId, setFocusedId] = useState<string | null>(null);
+  const compacted = controlledCompacted ?? innerCompacted;
   const safeMax = Math.max(1, maxTokens);
   const shrunk = segments.map((seg) =>
     seg.id === "history" || seg.id === "tools"
@@ -326,8 +333,10 @@ const useContextMetrics = (
   const pct = Math.min(100, Math.round((used / safeMax) * 100));
 
   const toggleCompact = () => {
-    if (!compacted) onCompact?.(savedTokens);
-    setCompacted((prev) => !prev);
+    const next = !compacted;
+    if (next) onCompact?.(savedTokens);
+    if (controlledCompacted === undefined) setInnerCompacted(next);
+    onCompactedChange?.(next);
   };
 
   return {
@@ -407,6 +416,8 @@ export const Context = (props: ContextProps) => {
   const m = useContextMetrics(
     props.maxTokens ?? 200000,
     props.segments ?? DEFAULT_CONTEXT_SEGMENTS,
+    props.compacted,
+    props.onCompactedChange,
     props.onCompact,
   );
   const body = <ContextBreakdownContent {...buildBreakdownProps(props, m, size)} />;

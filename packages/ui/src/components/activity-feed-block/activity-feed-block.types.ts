@@ -14,6 +14,8 @@ export interface ActivityEntry {
 }
 
 export interface ActivityFeedBlockProps {
+  /** 受控动态条目 */
+  items?: ActivityEntry[];
   /** 初始动态条目 */
   initialItems?: ActivityEntry[];
   /** 区块标题 */

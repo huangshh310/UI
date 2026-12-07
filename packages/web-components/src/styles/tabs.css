@@ -84,8 +84,7 @@
   }
 
   matt-tabs:not([variant]) matt-tab-list,
-  matt-tabs[variant="pill"] matt-tab-list,
-  matt-tabs[variant="underline"] matt-tab-list {
+  matt-tabs[variant="pill"] matt-tab-list {
     gap: 0.125rem;
     border: 1px solid color-mix(in oklab, var(--ui-border) 75%, transparent);
     border-radius: var(--ui-radius-full);

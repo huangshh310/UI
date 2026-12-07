@@ -2,19 +2,8 @@
 
 import { Separator as BaseSeparator } from "@base-ui/react/separator";
 import { cn } from "@matt-ui/utils";
-import type { SeparatorProps, SeparatorVariant } from "./separator.types.js";
-
-const HORIZONTAL_LINE: Record<SeparatorVariant, string> = {
-  solid: "h-px bg-border",
-  dashed: "h-0 border-t border-dashed border-border bg-transparent",
-  gradient: "h-px bg-gradient-to-r from-transparent via-border to-transparent",
-};
-
-const VERTICAL_LINE: Record<SeparatorVariant, string> = {
-  solid: "w-px bg-border",
-  dashed: "w-0 border-l border-dashed border-border bg-transparent",
-  gradient: "w-px bg-gradient-to-b from-transparent via-border to-transparent",
-};
+import type { SeparatorProps } from "./separator.types.js";
+import { SEPARATOR_HORIZONTAL_LINE, SEPARATOR_VERTICAL_LINE } from "./separator.variants.js";
 
 export const Separator = ({
   orientation = "horizontal",
@@ -24,7 +13,7 @@ export const Separator = ({
   className,
 }: SeparatorProps) => {
   if (orientation === "horizontal" && label) {
-    const lineClass = cn("flex-1", HORIZONTAL_LINE[variant]);
+    const lineClass = cn("flex-1", SEPARATOR_HORIZONTAL_LINE[variant]);
     return (
       <div
         data-slot="separator"
@@ -40,7 +29,12 @@ export const Separator = ({
         >
           {label}
         </span>
-        {labelAlign !== "right" && <BaseSeparator orientation="horizontal" className={lineClass} />}
+        {labelAlign !== "right" &&
+          (labelAlign === "left" ? (
+            <BaseSeparator orientation="horizontal" className={lineClass} />
+          ) : (
+            <span aria-hidden="true" className={lineClass} />
+          ))}
       </div>
     );
   }
@@ -53,8 +47,8 @@ export const Separator = ({
       className={cn(
         "shrink-0",
         orientation === "horizontal"
-          ? cn("w-full", HORIZONTAL_LINE[variant])
-          : cn("h-full min-h-4", VERTICAL_LINE[variant]),
+          ? cn("w-full", SEPARATOR_HORIZONTAL_LINE[variant])
+          : cn("h-full min-h-4", SEPARATOR_VERTICAL_LINE[variant]),
         className,
       )}
     />

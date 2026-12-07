@@ -10,7 +10,7 @@ import { ArrowUpRightIcon } from "@phosphor-icons/react/dist/ssr";
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { CopyButton } from "@/detail/copy-button";
-import { cliCommand, specimenHref, type DirectoryEntry } from "@/registry/registry";
+import { cliCommand, specimenHref, type DirectoryEntry } from "@/registry/helpers";
 import { NewBadge } from "./new-badge";
 
 interface SpecimenCardProps {

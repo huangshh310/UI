@@ -84,6 +84,15 @@ interface DropzoneButtonProps {
 
 const DropzoneButton = (props: DropzoneButtonProps) => {
   const { dragging, disabled, invalid, variant, compact, reduceMotion } = props;
+  const onLeave = (e: DragEvent<HTMLButtonElement>) => {
+    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) props.onDragState(false);
+  };
+  const onDrop = (e: DragEvent<HTMLButtonElement>) => {
+    e.preventDefault();
+    props.onDragState(false);
+    const dropped = disabled ? [] : Array.from(e.dataTransfer.files ?? []);
+    if (dropped.length > 0) props.onDropFiles(dropped);
+  };
   return (
     <button
       type="button"
@@ -91,19 +100,10 @@ const DropzoneButton = (props: DropzoneButtonProps) => {
       data-dragging={dragging ? "" : undefined}
       data-invalid={invalid ? "" : undefined}
       onClick={props.onBrowse}
-      onDragEnter={(event: DragEvent<HTMLButtonElement>) => {
-        event.preventDefault();
-        if (!disabled) props.onDragState(true);
-      }}
-      onDragOver={(event) => event.preventDefault()}
-      onDragLeave={() => props.onDragState(false)}
-      onDrop={(event: DragEvent<HTMLButtonElement>) => {
-        event.preventDefault();
-        props.onDragState(false);
-        if (disabled) return;
-        const dropped = Array.from(event.dataTransfer.files ?? []);
-        if (dropped.length > 0) props.onDropFiles(dropped);
-      }}
+      onDragEnter={(e) => (e.preventDefault(), !disabled && props.onDragState(true))}
+      onDragOver={(e) => e.preventDefault()}
+      onDragLeave={onLeave}
+      onDrop={onDrop}
       className={cn(
         DROPZONE_BASE,
         DROPZONE_VARIANT_CLASSES[variant],
@@ -221,6 +221,8 @@ const HiddenFileInput = ({
   <input
     ref={inputRef}
     type="file"
+    tabIndex={-1}
+    aria-hidden="true"
     aria-label="选择要上传的文件"
     accept={accept}
     multiple={multiple}
@@ -232,6 +234,33 @@ const HiddenFileInput = ({
     }}
     className="sr-only"
   />
+);
+
+const AnimatedUploadList = ({
+  state,
+  reduceMotion,
+}: {
+  state: ReturnType<typeof useFileUpload>;
+  reduceMotion: boolean;
+}) => (
+  <AnimatePresence initial={false}>
+    {state.files.length > 0 && (
+      <motion.div
+        key="upload-list-section"
+        initial={reduceMotion ? false : { opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0, transition: { duration: reduceMotion ? 0 : 0.16 } }}
+      >
+        <FileListSection
+          files={state.files}
+          reduceMotion={reduceMotion}
+          onClear={state.clearAll}
+          onRemove={state.removeFile}
+          onRetry={state.retryFile}
+        />
+      </motion.div>
+    )}
+  </AnimatePresence>
 );
 
 export const AnimatedFileUpload = (props: AnimatedFileUploadProps) => {
@@ -268,15 +297,7 @@ export const AnimatedFileUpload = (props: AnimatedFileUploadProps) => {
         onDropFiles={state.addFiles}
       />
       {activeError && <ErrorAlert message={activeError} />}
-      {state.files.length > 0 && (
-        <FileListSection
-          files={state.files}
-          reduceMotion={reduceMotion}
-          onClear={state.clearAll}
-          onRemove={state.removeFile}
-          onRetry={state.retryFile}
-        />
-      )}
+      <AnimatedUploadList state={state} reduceMotion={reduceMotion} />
     </div>
   );
 };

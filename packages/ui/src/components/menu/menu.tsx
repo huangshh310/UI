@@ -51,7 +51,12 @@ export const Menu = ({
     >
       <BaseMenu.Trigger render={triggerElement} />
       <BaseMenu.Portal>
-        <BaseMenu.Positioner side={side} align={align} sideOffset={6} className="z-50">
+        <BaseMenu.Positioner
+          side={side}
+          align={align}
+          sideOffset={6}
+          className="z-(--ui-z-popover)"
+        >
           <BaseMenu.Popup data-slot="menu" className={cn(menuPopupVariants(), className)}>
             <MenuActionItems items={items} />
           </BaseMenu.Popup>

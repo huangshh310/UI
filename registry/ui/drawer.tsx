@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 /** Drawer：从屏幕底部升起的模态抽屉，适合移动端设置、筛选与详情操作。 */
@@ -17,7 +17,7 @@ export const drawerPopupVariants = cva(
   "fixed inset-x-0 bottom-0 z-(--ui-z-modal) mx-auto flex max-h-[86dvh] w-full max-w-2xl flex-col rounded-t-2xl border border-b-0 border-solid border-border/80 bg-popover text-popover-foreground shadow-[0_-16px_48px_-18px_rgba(0,0,0,0.28)] outline-none transition-[transform,opacity] duration-(--ui-duration-fast) data-ending-style:translate-y-4 data-ending-style:opacity-0 data-starting-style:translate-y-4 data-starting-style:opacity-0 motion-reduce:transition-none dark:border-white/10",
 );
 export interface DrawerProps {
-  trigger: ReactElement;
+  trigger?: ReactElement;
   title: string;
   description?: string;
   children?: ReactNode;
@@ -43,7 +43,7 @@ export const Drawer = ({
     defaultOpen={defaultOpen}
     onOpenChange={(next) => onOpenChange?.(next)}
   >
-    <BaseDrawer.Trigger render={trigger} />
+    {trigger && <BaseDrawer.Trigger render={trigger} />}
     <BaseDrawer.Portal>
       <BaseDrawer.Backdrop className={drawerBackdropVariants()} />
       <BaseDrawer.Popup data-slot="drawer" className={cn(drawerPopupVariants(), className)}>
@@ -64,7 +64,7 @@ export const Drawer = ({
           </div>
           <BaseDrawer.Close
             aria-label="关闭抽屉"
-            className="inline-flex size-8 items-center justify-center rounded-lg text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+            className="inline-flex size-8 cursor-pointer appearance-none items-center justify-center rounded-lg border-0 bg-transparent p-0 font-sans text-muted-foreground outline-none transition-colors duration-(--ui-duration-fast) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
           >
             <X aria-hidden="true" className="size-4" />
           </BaseDrawer.Close>

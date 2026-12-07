@@ -4,7 +4,7 @@
  * AiResponse 轻量安全 Markdown 渲染器：零 innerHTML，天然兼容未闭合流式输出。
  */
 import { Check, Copy } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { type MarkdownBlock, parseMarkdownBlocks } from "./ai-response-parser.js";
 import { copyTextToClipboard, isExternalHref, safeHref } from "./ai-response-safe.js";
 import { AI_RESPONSE_FOCUS_RING } from "./ai-response.variants.js";
@@ -78,12 +78,23 @@ const renderInline = (text: string, prefix: string): ReactNode[] => {
 
 const MarkdownCodeBlock = ({ lang, code }: { lang: string; code: string }) => {
   const [copied, setCopied] = useState(false);
+  const timerRef = useRef<number | null>(null);
+  useEffect(
+    () => () => {
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    },
+    [],
+  );
 
   const handleCopy = async () => {
     const ok = await copyTextToClipboard(code);
     if (!ok) return;
     setCopied(true);
-    window.setTimeout(() => setCopied(false), 1600);
+    if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    timerRef.current = window.setTimeout(() => {
+      timerRef.current = null;
+      setCopied(false);
+    }, 1600);
   };
 
   return (
@@ -204,31 +215,65 @@ const MarkdownQuoteBlock = ({
   </blockquote>
 );
 
+const HEADING_TAGS = ["h2", "h3", "h4"] as const;
+
+const MarkdownHeadingBlock = ({
+  level,
+  text,
+  index,
+  caret,
+}: {
+  level: number;
+  text: string;
+  index: number;
+  caret: ReactNode;
+}) => {
+  const Tag = HEADING_TAGS[level - 1] ?? "h4";
+  return (
+    <Tag className={HEADING_CLASSES[level - 1] ?? HEADING_CLASSES[2]}>
+      {renderInline(text, `h-${index}`)}
+      {caret}
+    </Tag>
+  );
+};
+
+const MarkdownHr = () => (
+  <hr className="my-4 border-0 border-t border-solid border-border/80 dark:border-white/10" />
+);
+
+const MarkdownParagraph = ({
+  text,
+  index,
+  caret,
+}: {
+  text: string;
+  index: number;
+  caret: ReactNode;
+}) => (
+  <p className="my-2.5 text-[14.5px] leading-[1.78] text-foreground/92 first:mt-0 last:mb-0">
+    {renderInline(text, `p-${index}`)}
+    {caret}
+  </p>
+);
+
 const renderBlock = (block: MarkdownBlock, index: number, showCaret: boolean): ReactNode => {
   const caret = showCaret ? <StreamingCaret /> : null;
-  if (block.type === "code") {
+  if (block.type === "code")
     return <MarkdownCodeBlock key={index} lang={block.lang} code={block.code} />;
-  }
-  if (block.type === "hr") {
+  if (block.type === "hr") return <MarkdownHr key={index} />;
+  if (block.type === "heading")
     return (
-      <hr
+      <MarkdownHeadingBlock
         key={index}
-        className="my-4 border-0 border-t border-solid border-border/80 dark:border-white/10"
+        level={block.level}
+        text={block.text}
+        index={index}
+        caret={caret}
       />
     );
-  }
-  if (block.type === "heading") {
-    return (
-      <p key={index} className={HEADING_CLASSES[block.level - 1] ?? HEADING_CLASSES[2]}>
-        {renderInline(block.text, `h-${index}`)}
-        {caret}
-      </p>
-    );
-  }
-  if (block.type === "quote") {
+  if (block.type === "quote")
     return <MarkdownQuoteBlock key={index} text={block.text} index={index} caret={caret} />;
-  }
-  if (block.type === "list") {
+  if (block.type === "list")
     return (
       <MarkdownListBlock
         key={index}
@@ -238,21 +283,11 @@ const renderBlock = (block: MarkdownBlock, index: number, showCaret: boolean): R
         caret={caret}
       />
     );
-  }
-  if (block.type === "table") {
+  if (block.type === "table")
     return (
       <MarkdownTableBlock key={index} headers={block.headers} rows={block.rows} index={index} />
     );
-  }
-  return (
-    <p
-      key={index}
-      className="my-2.5 text-[14.5px] leading-[1.78] text-foreground/92 first:mt-0 last:mb-0"
-    >
-      {renderInline(block.text, `p-${index}`)}
-      {caret}
-    </p>
-  );
+  return <MarkdownParagraph key={index} text={block.text} index={index} caret={caret} />;
 };
 
 export const MarkdownStreamView = ({

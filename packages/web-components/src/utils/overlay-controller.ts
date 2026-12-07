@@ -1,5 +1,7 @@
-/** 非模态浮层的外部点击与 Escape 关闭控制器。 */
+/** 非模态浮层的外部点击与 Escape 关闭控制器（维护打开栈，确保 Escape 只关闭栈顶浮层）。 */
 export type OverlayCloseReason = "outside" | "escape";
+
+const activeStack: OverlayController[] = [];
 
 export class OverlayController {
   private active = false;
@@ -11,6 +13,7 @@ export class OverlayController {
 
   start(): void {
     if (this.active) return;
+    activeStack.push(this);
     document.addEventListener("click", this.handleClick, true);
     document.addEventListener("keydown", this.handleKeydown, true);
     this.active = true;
@@ -18,6 +21,8 @@ export class OverlayController {
 
   stop(): void {
     if (!this.active) return;
+    const index = activeStack.lastIndexOf(this);
+    if (index >= 0) activeStack.splice(index, 1);
     document.removeEventListener("click", this.handleClick, true);
     document.removeEventListener("keydown", this.handleKeydown, true);
     this.active = false;
@@ -28,6 +33,9 @@ export class OverlayController {
   };
 
   private handleKeydown = (event: KeyboardEvent): void => {
-    if (event.key === "Escape") this.close("escape");
+    if (event.key !== "Escape") return;
+    if (activeStack.at(-1) !== this) return;
+    event.stopPropagation();
+    this.close("escape");
   };
 }

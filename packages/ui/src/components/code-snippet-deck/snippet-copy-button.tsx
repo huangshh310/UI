@@ -40,7 +40,11 @@ export const SnippetCopyButton = ({
   );
 
   const copy = async () => {
-    await navigator.clipboard.writeText(text);
+    try {
+      await navigator.clipboard?.writeText(text);
+    } catch {
+      return;
+    }
     onCopied?.();
     setCopied(true);
     if (timerRef.current) clearTimeout(timerRef.current);

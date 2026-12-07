@@ -90,3 +90,13 @@ test("DragToConfirm 样式生效，键盘 Enter 可确认并触发回调", async
   await expect(track).toHaveAttribute("data-confirmed", "");
   await expect(scope.getByTestId("confirmed-count")).toHaveText("1");
 });
+
+test("StretchSwitch 在浅深双主题下均可正常切换状态", async ({ page }) => {
+  for (const theme of ["light", "dark"] as const) {
+    const scope = panel(page, theme);
+    const sw = scope.getByRole("switch", { name: /auto deploy/i });
+    await expect(sw).toHaveAttribute("aria-checked", "true");
+    await sw.click();
+    await expect(sw).toHaveAttribute("aria-checked", "false");
+  }
+});

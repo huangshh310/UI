@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 /**
@@ -11,8 +11,52 @@
 
 import { cn } from "@/lib/utils";
 import { animate, motion, useReducedMotion } from "motion/react";
-import { type ComponentProps, type MouseEvent, useRef, useState } from "react";
+import { type ComponentProps, type MouseEvent, type RefObject, useRef, useState } from "react";
 
+export const TOGGLE_TRACK_BASE =
+  "relative m-0 box-border inline-flex shrink-0 cursor-pointer appearance-none items-center rounded-full border-0 transition-[background-color,box-shadow] duration-(--ui-duration-normal) ease-out outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-45";
+
+export const TOGGLE_VARIANT_CLASSES: Record<LiquidToggleVariant, string> = {
+  filled: "bg-input shadow-[inset_0_1px_2px_rgba(0,0,0,0.16)]",
+  subtle:
+    "bg-secondary shadow-[inset_0_0_0_1px_var(--ui-input,var(--input))] data-[state=on]:shadow-[inset_0_1px_2px_rgba(0,0,0,0.14)]",
+};
+
+export interface LiquidToggleSizeTokens {
+  track: string;
+  thumb: string;
+  travelPx: number;
+}
+
+export const TOGGLE_SIZE_CONFIG: Record<LiquidToggleSize, LiquidToggleSizeTokens> = {
+  sm: { track: "h-6 w-11 p-0.5", thumb: "size-5", travelPx: 20 },
+  md: { track: "h-8 w-14 p-1", thumb: "size-6", travelPx: 24 },
+  lg: { track: "h-9 w-16 p-1", thumb: "size-7", travelPx: 28 },
+};
+
+export interface LiquidToggleToneTokens {
+  trackOn: string;
+  thumb: string;
+}
+
+export const TOGGLE_TONE_CONFIG: Record<LiquidToggleTone, LiquidToggleToneTokens> = {
+  signal: {
+    trackOn: "data-[state=on]:bg-signal",
+    thumb: "bg-signal-foreground",
+  },
+  primary: {
+    trackOn: "data-[state=on]:bg-primary",
+    thumb: "bg-white in-data-[state=on]:bg-primary-foreground",
+  },
+  emerald: {
+    trackOn: "data-[state=on]:bg-emerald-600 dark:data-[state=on]:bg-emerald-500",
+    thumb: "bg-white",
+  },
+  destructive: {
+    trackOn: "data-[state=on]:bg-destructive",
+    thumb: "bg-white in-data-[state=on]:bg-destructive-foreground",
+  },
+};
 /** 开关尺寸 */
 export type LiquidToggleSize = "sm" | "md" | "lg";
 
@@ -36,50 +80,6 @@ export interface LiquidToggleProps extends Omit<ComponentProps<"button">, "child
   /** 轨道外观变体，默认 filled */
   variant?: LiquidToggleVariant;
 }
-const TOGGLE_TRACK_BASE =
-  "relative m-0 box-border inline-flex shrink-0 cursor-pointer appearance-none items-center rounded-full border-0 transition-[background-color,box-shadow] duration-(--ui-duration-normal) ease-out outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-45";
-
-const TOGGLE_VARIANT_CLASSES: Record<LiquidToggleVariant, string> = {
-  filled: "bg-input shadow-[inset_0_1px_2px_rgba(0,0,0,0.16)]",
-  subtle:
-    "bg-secondary shadow-[inset_0_0_0_1px_var(--ui-input)] data-[state=on]:shadow-[inset_0_1px_2px_rgba(0,0,0,0.14)]",
-};
-
-interface LiquidToggleSizeTokens {
-  track: string;
-  thumb: string;
-  travelPx: number;
-}
-
-const TOGGLE_SIZE_CONFIG: Record<LiquidToggleSize, LiquidToggleSizeTokens> = {
-  sm: { track: "h-6 w-11 p-0.5", thumb: "size-5", travelPx: 20 },
-  md: { track: "h-8 w-14 p-1", thumb: "size-6", travelPx: 24 },
-  lg: { track: "h-9 w-16 p-1", thumb: "size-7", travelPx: 28 },
-};
-
-interface LiquidToggleToneTokens {
-  trackOn: string;
-  thumb: string;
-}
-
-const TOGGLE_TONE_CONFIG: Record<LiquidToggleTone, LiquidToggleToneTokens> = {
-  signal: {
-    trackOn: "data-[state=on]:bg-signal",
-    thumb: "bg-signal-foreground",
-  },
-  primary: {
-    trackOn: "data-[state=on]:bg-primary",
-    thumb: "bg-white in-data-[state=on]:bg-primary-foreground",
-  },
-  emerald: {
-    trackOn: "data-[state=on]:bg-emerald-600 dark:data-[state=on]:bg-emerald-500",
-    thumb: "bg-white",
-  },
-  destructive: {
-    trackOn: "data-[state=on]:bg-destructive",
-    thumb: "bg-white in-data-[state=on]:bg-destructive-foreground",
-  },
-};
 const THUMB_SHADOW =
   "block rounded-full shadow-[0_1px_3px_rgba(0,0,0,0.22),0_1px_1px_rgba(0,0,0,0.1)] transition-colors duration-(--ui-duration-normal)";
 
@@ -112,22 +112,60 @@ const useLiquidToggle = (p: LiquidToggleProps) => {
   return { on, thumb, reduceMotion, toggle };
 };
 
-export const LiquidToggle = (inputProps: LiquidToggleProps) => {
-  const merged = { ...DEFAULTS, ...inputProps };
-  const { on, thumb, reduceMotion, toggle } = useLiquidToggle(merged);
-  const {
-    checked: _,
-    defaultChecked: _d,
-    onCheckedChange: _o,
-    size,
-    tone,
-    variant,
+const LiquidToggleThumb = ({
+  thumbRef,
+  on,
+  sizeTokens,
+  toneTokens,
+  reduceMotion,
+}: {
+  thumbRef: RefObject<HTMLSpanElement | null>;
+  on: boolean;
+  sizeTokens: (typeof TOGGLE_SIZE_CONFIG)["md"];
+  toneTokens: (typeof TOGGLE_TONE_CONFIG)["signal"];
+  reduceMotion: boolean | null;
+}) => (
+  <motion.span
+    aria-hidden="true"
+    data-slot="liquid-toggle-thumb"
+    className={cn(THUMB_SHADOW, sizeTokens.thumb, toneTokens.thumb)}
+    ref={thumbRef}
+    initial={false}
+    animate={{ x: on ? sizeTokens.travelPx : 0 }}
+    transition={{ duration: reduceMotion ? 0 : 0.38, ease: [0.34, 1.56, 0.64, 1] }}
+  />
+);
+
+const resolveToggleConfig = ({
+  checked,
+  defaultChecked = DEFAULTS.defaultChecked,
+  onCheckedChange,
+  size = DEFAULTS.size,
+  tone = DEFAULTS.tone,
+  variant = DEFAULTS.variant,
+  className,
+  onClick,
+  ...rest
+}: LiquidToggleProps) => ({
+  hookArgs: { checked, defaultChecked, onCheckedChange, onClick },
+  size,
+  tone,
+  variant,
+  sizeTokens: TOGGLE_SIZE_CONFIG[size],
+  toneTokens: TOGGLE_TONE_CONFIG[tone],
+  trackClass: cn(
+    TOGGLE_TRACK_BASE,
+    TOGGLE_VARIANT_CLASSES[variant],
+    TOGGLE_SIZE_CONFIG[size].track,
+    TOGGLE_TONE_CONFIG[tone].trackOn,
     className,
-    onClick: _c,
-    ...rest
-  } = merged;
-  const sizeTokens = TOGGLE_SIZE_CONFIG[size];
-  const toneTokens = TOGGLE_TONE_CONFIG[tone];
+  ),
+  rest,
+});
+
+export const LiquidToggle = (inputProps: LiquidToggleProps) => {
+  const cfg = resolveToggleConfig(inputProps);
+  const { on, thumb, reduceMotion, toggle } = useLiquidToggle(cfg.hookArgs);
 
   return (
     <button
@@ -136,27 +174,19 @@ export const LiquidToggle = (inputProps: LiquidToggleProps) => {
       aria-checked={on}
       data-slot="liquid-toggle"
       data-state={on ? "on" : "off"}
-      data-size={size}
-      data-tone={tone}
-      data-variant={variant}
-      className={cn(
-        TOGGLE_TRACK_BASE,
-        TOGGLE_VARIANT_CLASSES[variant],
-        sizeTokens.track,
-        toneTokens.trackOn,
-        className,
-      )}
+      data-size={cfg.size}
+      data-tone={cfg.tone}
+      data-variant={cfg.variant}
+      className={cfg.trackClass}
       onClick={toggle}
-      {...rest}
+      {...cfg.rest}
     >
-      <motion.span
-        aria-hidden="true"
-        data-slot="liquid-toggle-thumb"
-        className={cn(THUMB_SHADOW, sizeTokens.thumb, toneTokens.thumb)}
-        ref={thumb}
-        initial={false}
-        animate={{ x: on ? sizeTokens.travelPx : 0 }}
-        transition={{ duration: reduceMotion ? 0 : 0.38, ease: [0.34, 1.56, 0.64, 1] }}
+      <LiquidToggleThumb
+        thumbRef={thumb}
+        on={on}
+        sizeTokens={cfg.sizeTokens}
+        toneTokens={cfg.toneTokens}
+        reduceMotion={reduceMotion}
       />
     </button>
   );

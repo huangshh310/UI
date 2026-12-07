@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 /**
@@ -24,19 +24,19 @@ export const SHIMMER_SPEED_MS: Record<ShimmerSpeed, number> = {
   fast: 1400,
 };
 
-/** 单层光学扫光渐变：柔和宽羽化高光带，避免字符发虚 */
+/** 单层光学扫光渐变：柔和宽羽化高光带，避免字符发虚；同时兼容 --ui-* 与消费方标准 --* 变量 */
 export const SHIMMER_SWEEP_GRADIENT: Record<ShimmerTone, string> = {
   muted:
-    "linear-gradient(100deg, var(--ui-muted-foreground) 30%, var(--ui-foreground) 50%, var(--ui-muted-foreground) 70%)",
+    "linear-gradient(100deg, var(--ui-muted-foreground, var(--muted-foreground)) 30%, var(--ui-foreground, var(--foreground)) 50%, var(--ui-muted-foreground, var(--muted-foreground)) 70%)",
   foreground:
-    "linear-gradient(100deg, var(--ui-foreground) 30%, color-mix(in oklab, var(--ui-foreground) 32%, var(--ui-background)) 50%, var(--ui-foreground) 70%)",
+    "linear-gradient(100deg, var(--ui-foreground, var(--foreground)) 30%, color-mix(in oklab, var(--ui-foreground, var(--foreground)) 32%, var(--ui-background, var(--background))) 50%, var(--ui-foreground, var(--foreground)) 70%)",
   signal:
-    "linear-gradient(100deg, var(--ui-muted-foreground) 28%, var(--ui-foreground) 50%, var(--ui-muted-foreground) 72%)",
+    "linear-gradient(100deg, var(--ui-signal, var(--signal)) 28%, var(--ui-foreground, var(--foreground)) 50%, var(--ui-signal, var(--signal)) 72%)",
 };
 
 /** 段落骨架条水平流光渐变 */
 export const SHIMMER_LINE_SWEEP_GRADIENT =
-  "linear-gradient(108deg, transparent 22%, color-mix(in oklab, var(--ui-background) 78%, transparent) 50%, transparent 78%)";
+  "linear-gradient(108deg, transparent 22%, color-mix(in oklab, var(--ui-background, var(--background)) 78%, transparent) 50%, transparent 78%)";
 
 export const SHIMMER_LINE_WIDTHS = ["w-[90%]", "w-[76%]", "w-[62%]", "w-[82%]", "w-[48%]"] as const;
 
@@ -52,7 +52,7 @@ export const shimmerTextVariants = cva(
       tone: {
         muted: "text-muted-foreground",
         foreground: "text-foreground",
-        signal: "text-foreground",
+        signal: "text-signal",
       },
       variant: {
         default: "",
@@ -172,7 +172,11 @@ const buildShimmerStyle = (active: boolean, tone: ShimmerProps["tone"] = "muted"
   active
     ? {
         backgroundColor:
-          tone === "foreground" ? "var(--ui-foreground)" : "var(--ui-muted-foreground)",
+          tone === "foreground"
+            ? "var(--ui-foreground, var(--foreground))"
+            : tone === "signal"
+              ? "var(--ui-signal, var(--signal))"
+              : "var(--ui-muted-foreground, var(--muted-foreground))",
         backgroundImage: SHIMMER_SWEEP_GRADIENT[tone],
         backgroundSize: "240% 100%",
         backgroundRepeat: "no-repeat",

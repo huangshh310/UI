@@ -1,7 +1,7 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 import { cn } from "@/lib/utils";
 import { cva } from "class-variance-authority";
-import { type HTMLAttributes } from "react";
+import { type ComponentProps } from "react";
 
 export const cardVariants = cva(
   "relative flex flex-col rounded-2xl border border-solid text-card-foreground",
@@ -23,12 +23,12 @@ export const cardVariants = cva(
 );
 export type CardVariant = "default" | "elevated" | "interactive" | "glass" | "subtle";
 
-export interface CardProps extends HTMLAttributes<HTMLDivElement> {
+export interface CardProps extends ComponentProps<"div"> {
   /** 视觉层级变体 */
   variant?: CardVariant;
 }
 
-export interface CardFooterProps extends HTMLAttributes<HTMLDivElement> {
+export interface CardFooterProps extends ComponentProps<"div"> {
   /** 是否使用浅灰底托盘样式并带顶部发丝分隔线 */
   muted?: boolean;
 }
@@ -41,7 +41,7 @@ export const Card = ({ variant = "default", className, ...props }: CardProps) =>
   />
 );
 
-export const CardHeader = ({ className, ...props }: HTMLAttributes<HTMLDivElement>) => (
+export const CardHeader = ({ className, ...props }: ComponentProps<"div">) => (
   <div
     data-slot="card-header"
     className={cn(
@@ -52,7 +52,7 @@ export const CardHeader = ({ className, ...props }: HTMLAttributes<HTMLDivElemen
   />
 );
 
-export const CardTitle = ({ className, ...props }: HTMLAttributes<HTMLParagraphElement>) => (
+export const CardTitle = ({ className, ...props }: ComponentProps<"p">) => (
   <p
     data-slot="card-title"
     className={cn(
@@ -63,7 +63,7 @@ export const CardTitle = ({ className, ...props }: HTMLAttributes<HTMLParagraphE
   />
 );
 
-export const CardDescription = ({ className, ...props }: HTMLAttributes<HTMLParagraphElement>) => (
+export const CardDescription = ({ className, ...props }: ComponentProps<"p">) => (
   <p
     data-slot="card-description"
     className={cn("m-0 text-[13px] leading-relaxed text-muted-foreground", className)}
@@ -71,7 +71,7 @@ export const CardDescription = ({ className, ...props }: HTMLAttributes<HTMLPara
   />
 );
 
-export const CardAction = ({ className, ...props }: HTMLAttributes<HTMLDivElement>) => (
+export const CardAction = ({ className, ...props }: ComponentProps<"div">) => (
   <div
     data-slot="card-action"
     className={cn("col-start-2 row-span-2 row-start-1 self-start justify-self-end", className)}
@@ -79,7 +79,7 @@ export const CardAction = ({ className, ...props }: HTMLAttributes<HTMLDivElemen
   />
 );
 
-export const CardContent = ({ className, ...props }: HTMLAttributes<HTMLDivElement>) => (
+export const CardContent = ({ className, ...props }: ComponentProps<"div">) => (
   <div data-slot="card-content" className={cn("px-6 py-3 text-sm", className)} {...props} />
 );
 
@@ -88,7 +88,7 @@ export const CardFooter = ({ muted = false, className, ...props }: CardFooterPro
     data-slot="card-footer"
     className={cn(
       "mt-auto flex items-center justify-between gap-2 px-6 py-4",
-      muted && "rounded-b-2xl bg-muted/50 py-3.5",
+      muted && "rounded-b-2xl border-t border-solid border-border bg-muted/50 py-3.5",
       className,
     )}
     {...props}

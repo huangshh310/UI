@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 /**
@@ -15,7 +15,15 @@ import {
   type Transition,
   useReducedMotion,
 } from "motion/react";
-import { Children, isValidElement, type ReactNode, useEffect, useRef, useState } from "react";
+import {
+  Children,
+  isValidElement,
+  type ReactNode,
+  type Ref,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 
 export const STAGGERED_ITEM_SPRING: Transition = {
   type: "spring",
@@ -87,7 +95,9 @@ const STAGGERED_LIST_DEFAULTS = {
 
 const useScrollReveal = (revealOnScroll: boolean) => {
   const ref = useRef<HTMLDivElement>(null);
-  const [visible, setVisible] = useState(!revealOnScroll);
+  const [visible, setVisible] = useState(
+    () => !revealOnScroll || typeof IntersectionObserver === "undefined",
+  );
 
   useEffect(() => {
     if (!revealOnScroll || !ref.current || typeof IntersectionObserver === "undefined") {
@@ -114,6 +124,7 @@ const getChildKey = (child: ReactNode, idx: number): string =>
   isValidElement(child) && child.key !== null ? String(child.key) : `item-${idx}`;
 
 interface StaggeredRowProps {
+  ref?: Ref<HTMLDivElement>;
   child: ReactNode;
   delay: number;
   layout: boolean;
@@ -123,6 +134,7 @@ interface StaggeredRowProps {
 }
 
 const StaggeredRow = ({
+  ref,
   child,
   delay,
   layout,
@@ -131,6 +143,7 @@ const StaggeredRow = ({
   hiddenState,
 }: StaggeredRowProps) => (
   <motion.div
+    ref={ref}
     layout={layout && !reduced ? "position" : false}
     initial={hiddenState}
     animate={visible || reduced ? STAGGERED_VISIBLE_STATE : hiddenState}
@@ -145,11 +158,21 @@ const StaggeredRow = ({
   </motion.div>
 );
 
+const resolveStaggeredOpts = (p: StaggeredListProps) => ({
+  variant: p.variant ?? STAGGERED_LIST_DEFAULTS.variant,
+  staggerMs: p.staggerMs ?? STAGGERED_LIST_DEFAULTS.staggerMs,
+  distance: p.distance ?? STAGGERED_LIST_DEFAULTS.distance,
+  maxDelayMs: p.maxDelayMs ?? STAGGERED_LIST_DEFAULTS.maxDelayMs,
+  layout: p.layout ?? STAGGERED_LIST_DEFAULTS.layout,
+  revealOnScroll: p.revealOnScroll ?? STAGGERED_LIST_DEFAULTS.revealOnScroll,
+  animateOnMount: p.animateOnMount ?? STAGGERED_LIST_DEFAULTS.animateOnMount,
+});
+
 export const StaggeredList = (inputProps: StaggeredListProps) => {
-  const p = { ...STAGGERED_LIST_DEFAULTS, ...inputProps };
+  const p = resolveStaggeredOpts(inputProps);
   const reduced = Boolean(useReducedMotion());
   const { ref, visible } = useScrollReveal(p.revealOnScroll);
-  const items = Children.toArray(p.children);
+  const items = Children.toArray(inputProps.children);
   const hiddenState = resolveStaggeredHiddenState(p.variant, p.distance, reduced);
   const shouldAnimateInitial = (p.revealOnScroll || p.animateOnMount) && !reduced;
 
@@ -160,7 +183,7 @@ export const StaggeredList = (inputProps: StaggeredListProps) => {
         data-slot="staggered-list"
         data-variant={p.variant}
         data-layout={p.layout ? "true" : "false"}
-        className={cn("flex w-full flex-col gap-2", p.className)}
+        className={cn("flex w-full flex-col gap-2", inputProps.className)}
       >
         <AnimatePresence mode="popLayout" initial={shouldAnimateInitial}>
           {items.map((child, idx) => (

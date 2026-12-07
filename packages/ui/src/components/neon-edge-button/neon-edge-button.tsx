@@ -27,26 +27,29 @@ export const NeonEdgeButton = ({
   children,
   type = "button",
   ...props
-}: NeonEdgeButtonProps) => (
-  <button
-    type={type}
-    data-slot="neon-edge-button"
-    data-variant={variant}
-    data-tone={tone}
-    data-size={size}
-    data-radius={radius}
-    className={cn(neonEdgeShellVariants({ radius, tone, glow }), className)}
-    {...props}
-  >
-    <span
-      aria-hidden="true"
-      data-slot="neon-edge-light"
-      style={{ animationDuration: `${BASE_DURATION_S / Math.max(speed, 0.1)}s` }}
-      className={cn(
-        "absolute inset-[-150%] -z-10 animate-spin bg-conic from-transparent from-76% motion-reduce:animate-none",
-        NEON_BEAM_CLASSES[tone],
-      )}
-    />
-    <span className={neonEdgeInnerVariants({ variant, size, radius })}>{children}</span>
-  </button>
-);
+}: NeonEdgeButtonProps) => {
+  const safeSpeed = Number.isFinite(speed) && speed > 0 ? speed : 1;
+  return (
+    <button
+      type={type}
+      data-slot="neon-edge-button"
+      data-variant={variant}
+      data-tone={tone}
+      data-size={size}
+      data-radius={radius}
+      className={cn("group", neonEdgeShellVariants({ radius, tone, glow }), className)}
+      {...props}
+    >
+      <span
+        aria-hidden="true"
+        data-slot="neon-edge-light"
+        style={{ animationDuration: `${BASE_DURATION_S / Math.max(safeSpeed, 0.1)}s` }}
+        className={cn(
+          "absolute top-1/2 left-1/2 -z-10 aspect-square w-[250%] -translate-x-1/2 -translate-y-1/2 animate-spin bg-conic from-transparent from-76% group-disabled:animate-none motion-reduce:animate-none",
+          NEON_BEAM_CLASSES[tone],
+        )}
+      />
+      <span className={neonEdgeInnerVariants({ variant, size, radius })}>{children}</span>
+    </button>
+  );
+};

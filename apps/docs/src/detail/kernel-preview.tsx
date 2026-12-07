@@ -2,17 +2,59 @@
 
 /**
  * 共享 Web Components 内核的真实实时预览。
- * markup 来自本站受控的 registry 数据；客户端导入公开入口后元素自动升级。
+ * markup 来自本站受控的 registry 数据；核心元素与扩展画廊元素按需分流注册，避免首屏加载全量 480 个规格。
  */
 import { useEffect } from "react";
 
-const ensureWebComponents = () => {
-  if (typeof window !== "undefined") {
-    void import("@matt-ui/web-components");
+const CORE_TAGS = new Set([
+  "matt-accordion",
+  "matt-accordion-item",
+  "matt-avatar",
+  "matt-button",
+  "matt-checkbox",
+  "matt-collapsible",
+  "matt-combobox",
+  "matt-data-table",
+  "matt-data-column",
+  "matt-data-row",
+  "matt-data-cell",
+  "matt-dialog",
+  "matt-input",
+  "matt-menu",
+  "matt-menu-item",
+  "matt-meter",
+  "matt-number-input",
+  "matt-option",
+  "matt-popover",
+  "matt-radio",
+  "matt-radio-group",
+  "matt-reasoning-effort",
+  "matt-select",
+  "matt-slider",
+  "matt-switch",
+  "matt-tab",
+  "matt-tab-list",
+  "matt-tab-panel",
+  "matt-tabs",
+  "matt-textarea",
+  "matt-toggle",
+]);
+
+const needsUxKernel = (markup: string): boolean => {
+  for (const match of markup.matchAll(/<(matt-[a-z0-9-]+)/g)) {
+    const tag = match[1];
+    if (tag && !CORE_TAGS.has(tag)) return true;
   }
+  return false;
 };
 
-ensureWebComponents();
+const ensureWebComponents = (markup: string) => {
+  if (typeof window === "undefined") return;
+  void import("@matt-ui/web-components");
+  if (needsUxKernel(markup)) {
+    void import("@matt-ui/web-components/ux").then((mod) => mod.registerMattUxElements());
+  }
+};
 
 export const KernelPreview = ({
   markup,
@@ -22,8 +64,8 @@ export const KernelPreview = ({
   showLabel?: boolean;
 }) => {
   useEffect(() => {
-    ensureWebComponents();
-  }, []);
+    ensureWebComponents(markup);
+  }, [markup]);
 
   return (
     <div data-testid="kernel-preview" className="w-full max-w-2xl">

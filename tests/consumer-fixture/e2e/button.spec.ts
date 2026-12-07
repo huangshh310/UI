@@ -142,10 +142,36 @@ test("用户要求减少动态效果时，加载指示器停止旋转", async ({
   expect(await computed(spinner, "animation-name")).toBe("none");
 });
 
+test("Tabs 可在消费方无 Tailwind 环境切换面板，Dialog 浮层具有有效 --ui-z-modal 层级", async ({
+  page,
+}) => {
+  const scope = panel(page, "light");
+  await scope.getByRole("tab", { name: "Security" }).click();
+  await expect(scope.getByText("light security tab")).toBeVisible();
+
+  await scope.getByRole("button", { name: "open light dialog" }).click();
+  const dialog = page.getByRole("dialog", { name: "light settings" });
+  await expect(dialog).toBeVisible();
+  const modalZIndex = Number(
+    await page.evaluate(() =>
+      getComputedStyle(document.documentElement).getPropertyValue("--ui-z-modal"),
+    ),
+  );
+  expect(modalZIndex).toBeGreaterThanOrEqual(400);
+  expect(Number(await computed(dialog, "z-index"))).toBe(modalZIndex);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+});
+
 test("整页在两个主题下都没有 axe 违规（含色彩对比度）", async ({ page }) => {
   const { violations } = await new AxeBuilder({ page }).analyze();
 
-  expect(violations.map(({ id, help }) => `${id}: ${help}`)).toEqual([]);
+  expect(
+    violations.map(
+      ({ id, help, nodes }) =>
+        `${id}: ${help} -> ${nodes.map((node) => `${node.html} [${node.failureSummary ?? ""}]`).join("; ")}`,
+    ),
+  ).toEqual([]);
 });
 
 test("保存整页截图，供人工检查视觉效果", async ({ page }) => {

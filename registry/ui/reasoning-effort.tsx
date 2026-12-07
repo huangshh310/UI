@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 /**
@@ -14,6 +14,7 @@ import { cva } from "class-variance-authority";
 import { Check, ChevronDown } from "lucide-react";
 import {
   type ComponentProps,
+  type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent,
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
@@ -439,6 +440,102 @@ const observeCanvasBox = (canvas: HTMLCanvasElement, fallbackW: number, fallback
   };
 };
 
+const attachLoopPauseObservers = (
+  canvas: HTMLCanvasElement,
+  onVisibilityChange: (inView: boolean, docVisible: boolean) => void,
+) => {
+  let inView = true;
+  let docVisible = typeof document === "undefined" || !document.hidden;
+  const io =
+    typeof IntersectionObserver === "function"
+      ? new IntersectionObserver(([entry]) => {
+          inView = entry ? entry.isIntersecting || entry.intersectionRatio > 0 : true;
+          onVisibilityChange(inView, docVisible);
+        })
+      : null;
+  io?.observe(canvas);
+  const onDoc = () => {
+    docVisible = !document.hidden;
+    onVisibilityChange(inView, docVisible);
+  };
+  if (typeof document !== "undefined") document.addEventListener("visibilitychange", onDoc);
+  return () => {
+    io?.disconnect();
+    if (typeof document !== "undefined") document.removeEventListener("visibilitychange", onDoc);
+  };
+};
+
+const startEffortCanvasLoop = (
+  canvas: HTMLCanvasElement,
+  onFrame: (dt: number, now: number, reduced: boolean) => void,
+) => {
+  const reduced = prefersReducedMotion();
+  let active = true;
+  let raf = 0;
+  let visible = typeof document === "undefined" || !document.hidden;
+  let last = performance.now();
+
+  const stop = () => {
+    if (raf !== 0) {
+      window.cancelAnimationFrame(raf);
+      raf = 0;
+    }
+  };
+  const schedule = () => {
+    if (active && !reduced && visible && raf === 0) raf = window.requestAnimationFrame(tick);
+  };
+  const tick = (now: number) => {
+    raf = 0;
+    if (!active) return;
+    const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+    last = now;
+    onFrame(dt, now, reduced);
+    schedule();
+  };
+
+  const detach = attachLoopPauseObservers(canvas, (inView, docVisible) => {
+    visible = inView && docVisible;
+    if (visible) {
+      last = performance.now();
+      schedule();
+    } else {
+      stop();
+    }
+  });
+  tick(last);
+  return () => {
+    active = false;
+    stop();
+    detach();
+  };
+};
+
+const resolveRadioArrowIndex = (key: string, idx: number, len: number): number | null => {
+  if (len <= 0) return null;
+  if (key === "ArrowRight" || key === "ArrowDown") return (idx + 1) % len;
+  if (key === "ArrowLeft" || key === "ArrowUp") return (idx - 1 + len) % len;
+  if (key === "Home") return 0;
+  if (key === "End") return len - 1;
+  return null;
+};
+
+const handleRadioArrowKey = <T extends { value: V }, V>(
+  event: { key: string; preventDefault: () => void },
+  idx: number,
+  options: readonly T[],
+  disabled: boolean,
+  onSelect: (value: V) => void,
+  refs: { current: (HTMLButtonElement | null)[] },
+) => {
+  if (disabled) return;
+  const nextIdx = resolveRadioArrowIndex(event.key, idx, options.length);
+  if (nextIdx === null) return;
+  event.preventDefault();
+  const next = options[nextIdx];
+  if (next) onSelect(next.value);
+  refs.current[nextIdx]?.focus();
+};
+
 const DIAL_CENTER = 86;
 const DIAL_ARC_R = 68;
 const DIAL_MIN_DEG = -135;
@@ -798,25 +895,15 @@ const useSpectrumLoop = (
     springRef.current.target = targetIdx;
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const reduced = prefersReducedMotion();
     const box = observeCanvasBox(canvas, 340, 86);
-    let raf = 0;
-    let last = performance.now();
-
-    const tick = (now: number) => {
-      const dt = Math.min(0.05, (now - last) / 1000);
-      last = now;
+    const stopLoop = startEffortCanvasLoop(canvas, (dt, now, reduced) => {
       stepSpring(springRef.current, dt, 240, 21, reduced);
       const { w, h } = box.get();
       const ctx = setupHidpiCanvas(canvas, w, h);
       if (ctx) paintSpectrumCanvas(ctx, w, h, springRef.current.value, count, now / 1000, reduced);
-      if (!reduced) raf = window.requestAnimationFrame(tick);
-    };
-
-    tick(last);
-    if (!reduced) raf = window.requestAnimationFrame(tick);
+    });
     return () => {
-      window.cancelAnimationFrame(raf);
+      stopLoop();
       box.disconnect();
     };
   }, [canvasRef, targetIdx, count]);
@@ -836,48 +923,21 @@ interface SpectrumStripProps {
   onSelect: (value: ReasoningEffortLevel) => void;
 }
 
-const SpectrumTouchStrip = ({ options, activeIdx, disabled, onSelect }: SpectrumStripProps) => {
-  const accent = sampleEffortRgb(activeIdx, options.length);
-  return (
-    <div className="relative grid grid-cols-4 border-t border-solid border-white/10 bg-[#0c0e14]">
-      <span
-        aria-hidden="true"
-        style={{
-          width: `${100 / Math.max(1, options.length)}%`,
-          transform: `translateX(${activeIdx * 100}%)`,
-          backgroundColor: rgbCss(accent),
-          boxShadow: `0 0 12px ${rgbCss(accent, 0.85)}`,
-        }}
-        className="pointer-events-none absolute top-0 left-0 h-[2px] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
-      />
-      {options.map((opt, idx) => {
-        const active = idx === activeIdx;
-        return (
-          <button
-            key={opt.value}
-            type="button"
-            aria-label={`${opt.label} ${opt.tokenBudget ?? opt.latency}`}
-            aria-pressed={active}
-            data-engaged={idx <= activeIdx ? "true" : "false"}
-            disabled={disabled}
-            onClick={() => onSelect(opt.value)}
-            className={cn(
-              `flex cursor-pointer flex-col items-center gap-0.5 border-0 border-r border-solid border-white/[0.06] bg-transparent px-2 py-2.5 font-sans transition-colors last:border-r-0 disabled:cursor-not-allowed disabled:opacity-45 ${REASONING_EFFORT_FOCUS_RING}`,
-              active
-                ? "bg-white/[0.06] text-white"
-                : "text-[#b6bdd2] hover:bg-white/[0.03] hover:text-white",
-            )}
-          >
-            <span className="text-[11.5px] font-medium">{opt.label}</span>
-            <span className="font-mono text-[10px] text-[#a5adc4] tabular-nums">
-              {opt.tokenBudget ?? opt.latency}
-            </span>
-          </button>
-        );
-      })}
-    </div>
-  );
-};
+const SpectrumTouchStrip = ({ options, activeIdx, disabled, onSelect }: SpectrumStripProps) => (
+  <EffortRadioStrip
+    options={options}
+    activeIdx={activeIdx}
+    disabled={disabled}
+    label="共振频谱档位"
+    showTopGlow
+    surfaceClass="relative grid grid-cols-4 border-t border-solid border-white/10 bg-[#0c0e14]"
+    buttonClass="flex cursor-pointer flex-col items-center gap-0.5 border-0 border-r border-solid border-white/[0.06] bg-transparent px-2 py-2.5 font-sans transition-colors last:border-r-0 disabled:cursor-not-allowed disabled:opacity-45"
+    activeClass="bg-white/[0.06] text-white"
+    idleClass="text-[#b6bdd2] hover:bg-white/[0.03] hover:text-white"
+    metaClass="font-mono text-[10px] text-[#a5adc4] tabular-nums"
+    onSelect={onSelect}
+  />
+);
 
 const SpectrumScrubCanvas = (p: ReasoningExpressiveProps & { activeIdx: number }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -949,23 +1009,62 @@ const useOrbitLoop = (canvasRef: React.RefObject<HTMLCanvasElement | null>, targ
     springRef.current.target = targetIdx;
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const reduced = prefersReducedMotion();
-    let raf = 0;
-    let last = performance.now();
-
-    const tick = (now: number) => {
-      const dt = Math.min(0.05, (now - last) / 1000);
-      last = now;
+    return startEffortCanvasLoop(canvas, (dt, now, reduced) => {
       stepSpring(springRef.current, dt, 220, 20, reduced);
       const ctx = setupHidpiCanvas(canvas, 156, 156);
       if (ctx) paintOrbitCanvas(ctx, 156, springRef.current.value, now / 1000, reduced);
-      if (!reduced) raf = window.requestAnimationFrame(tick);
-    };
-
-    tick(last);
-    if (!reduced) raf = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(raf);
+    });
   }, [canvasRef, targetIdx]);
+};
+
+interface OrbitNotchItemProps {
+  opt: ReasoningEffortOption;
+  idx: number;
+  count: number;
+  active: boolean;
+  disabled: boolean;
+  buttonRef: (el: HTMLButtonElement | null) => void;
+  onSelect: () => void;
+  onKeyDown: (e: React.KeyboardEvent<HTMLButtonElement>) => void;
+}
+
+const OrbitNotchItem = ({ buttonRef, ...p }: OrbitNotchItemProps) => {
+  const rgb = sampleEffortRgb(p.idx, p.count);
+  return (
+    <button
+      ref={buttonRef}
+      type="button"
+      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
+      role="radio"
+      aria-checked={p.active}
+      tabIndex={p.active ? 0 : -1}
+      disabled={p.disabled}
+      onClick={p.onSelect}
+      onKeyDown={p.onKeyDown}
+      className={cn(
+        `relative flex w-full cursor-pointer items-center justify-between gap-2 overflow-hidden rounded-xl border border-solid px-3 py-2 text-left font-sans transition-[background-color,border-color] duration-(--ui-duration-fast) disabled:cursor-not-allowed disabled:opacity-45 ${REASONING_EFFORT_FOCUS_RING}`,
+        p.active
+          ? "border-white/18 bg-white/[0.09] text-white"
+          : "border-transparent bg-transparent text-[#b6bdd2] hover:bg-white/[0.04] hover:text-white",
+      )}
+    >
+      <span
+        aria-hidden="true"
+        style={{
+          backgroundColor: p.active ? rgbCss(rgb) : "rgba(255,255,255,0.16)",
+          boxShadow: p.active ? `0 0 10px ${rgbCss(rgb, 0.9)}` : undefined,
+        }}
+        className="h-4 w-1 shrink-0 rounded-full transition-colors"
+      />
+      <span className="inline-flex min-w-0 flex-1 items-center gap-2">
+        <span className="font-mono text-[10px] text-[#b6bdd2] tabular-nums">0{p.idx + 1}</span>
+        <span className="text-xs font-medium text-white">{p.opt.label}</span>
+      </span>
+      <span className="font-mono text-[10.5px] text-[#c2c8dc] tabular-nums">
+        {p.opt.tokenBudget ?? "—"} · {p.opt.latency}
+      </span>
+    </button>
+  );
 };
 
 const OrbitNotchRail = ({
@@ -978,45 +1077,32 @@ const OrbitNotchRail = ({
   activeIdx: number;
   disabled: boolean;
   onSelect: (value: ReasoningEffortLevel) => void;
-}) => (
-  <div className="flex w-full min-w-0 flex-1 flex-col gap-1">
-    {options.map((opt, idx) => {
-      const active = idx === activeIdx;
-      const rgb = sampleEffortRgb(idx, options.length);
-      return (
-        <button
+}) => {
+  const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  return (
+    <div
+      role="radiogroup"
+      aria-label="星轨跃迁档位"
+      className="flex w-full min-w-0 flex-1 flex-col gap-1"
+    >
+      {options.map((opt, idx) => (
+        <OrbitNotchItem
           key={opt.value}
-          type="button"
-          aria-pressed={active}
+          opt={opt}
+          idx={idx}
+          count={options.length}
+          active={idx === activeIdx}
           disabled={disabled}
-          onClick={() => onSelect(opt.value)}
-          className={cn(
-            `relative flex w-full cursor-pointer items-center justify-between gap-2 overflow-hidden rounded-xl border border-solid px-3 py-2 text-left font-sans transition-[background-color,border-color] duration-(--ui-duration-fast) disabled:cursor-not-allowed disabled:opacity-45 ${REASONING_EFFORT_FOCUS_RING}`,
-            active
-              ? "border-white/18 bg-white/[0.09] text-white"
-              : "border-transparent bg-transparent text-[#b6bdd2] hover:bg-white/[0.04] hover:text-white",
-          )}
-        >
-          <span
-            aria-hidden="true"
-            style={{
-              backgroundColor: active ? rgbCss(rgb) : "rgba(255,255,255,0.16)",
-              boxShadow: active ? `0 0 10px ${rgbCss(rgb, 0.9)}` : undefined,
-            }}
-            className="h-4 w-1 shrink-0 rounded-full transition-colors"
-          />
-          <span className="inline-flex min-w-0 flex-1 items-center gap-2">
-            <span className="font-mono text-[10px] text-[#b6bdd2] tabular-nums">0{idx + 1}</span>
-            <span className="text-xs font-medium text-white">{opt.label}</span>
-          </span>
-          <span className="font-mono text-[10.5px] text-[#c2c8dc] tabular-nums">
-            {opt.tokenBudget ?? "—"} · {opt.latency}
-          </span>
-        </button>
-      );
-    })}
-  </div>
-);
+          buttonRef={(el) => {
+            refs.current[idx] = el;
+          }}
+          onSelect={() => onSelect(opt.value)}
+          onKeyDown={(e) => handleRadioArrowKey(e, idx, options, disabled, onSelect, refs)}
+        />
+      ))}
+    </div>
+  );
+};
 
 const ReasoningEffortOrbit = (p: ReasoningExpressiveProps) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -1238,6 +1324,7 @@ const SegmentedButton = ({
   disabled,
   buttonRef,
   onSelect,
+  onKeyDown,
 }: {
   opt: ReasoningEffortOption;
   active: boolean;
@@ -1245,13 +1332,18 @@ const SegmentedButton = ({
   disabled: boolean;
   buttonRef: (node: HTMLButtonElement | null) => void;
   onSelect: () => void;
+  onKeyDown: (e: ReactKeyboardEvent<HTMLButtonElement>) => void;
 }) => (
   <button
     ref={buttonRef}
     type="button"
-    aria-pressed={active}
+    // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
+    role="radio"
+    aria-checked={active}
+    tabIndex={active ? 0 : -1}
     disabled={disabled}
     onClick={onSelect}
+    onKeyDown={onKeyDown}
     className={cn(
       `relative z-10 inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full border-0 bg-transparent px-3 font-sans text-xs font-medium transition-colors duration-(--ui-duration-normal) disabled:cursor-not-allowed disabled:opacity-45 ${REASONING_EFFORT_FOCUS_RING}`,
       active ? "text-foreground" : "text-muted-foreground hover:text-foreground",
@@ -1267,21 +1359,44 @@ const SegmentedButton = ({
   </button>
 );
 
-const ReasoningEffortSegmented = (p: SegmentedProps) => {
-  const refs = useRef<(HTMLButtonElement | null)[]>([]);
+const useSegmentedPill = (
+  trackRef: React.RefObject<HTMLDivElement | null>,
+  refs: React.RefObject<(HTMLButtonElement | null)[]>,
+  activeIdx: number,
+) => {
   const [pill, setPill] = useState({ left: 0, width: 0, ready: false });
+  useEffect(() => {
+    const sync = () => {
+      const el = refs.current[activeIdx];
+      if (el) setPill({ left: el.offsetLeft, width: el.offsetWidth, ready: true });
+    };
+    sync();
+    if (typeof ResizeObserver !== "function") return;
+    const ro = new ResizeObserver(sync);
+    if (trackRef.current) ro.observe(trackRef.current);
+    const activeEl = refs.current[activeIdx];
+    if (activeEl) ro.observe(activeEl);
+    return () => ro.disconnect();
+  }, [trackRef, refs, activeIdx]);
+  return pill;
+};
+
+const ReasoningEffortSegmented = (p: SegmentedProps) => {
+  const trackRef = useRef<HTMLDivElement>(null);
+  const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const activeIdx = Math.max(
     0,
     p.options.findIndex((o) => o.value === p.current),
   );
-
-  useEffect(() => {
-    const el = refs.current[activeIdx];
-    if (el) setPill({ left: el.offsetLeft, width: el.offsetWidth, ready: true });
-  }, [activeIdx]);
+  const pill = useSegmentedPill(trackRef, refs, activeIdx);
 
   return (
-    <div className="relative inline-flex items-center rounded-full border border-solid border-border/90 bg-muted/75 p-1 shadow-[inset_0_1px_2px_rgba(15,23,42,0.05)] dark:border-white/10 dark:bg-white/[0.05]">
+    <div
+      ref={trackRef}
+      role="radiogroup"
+      aria-label="推理深度分段选项"
+      className="relative inline-flex items-center rounded-full border border-solid border-border/90 bg-muted/75 p-1 shadow-[inset_0_1px_2px_rgba(15,23,42,0.05)] dark:border-white/10 dark:bg-white/[0.05]"
+    >
       {pill.ready && (
         <span
           aria-hidden="true"
@@ -1300,6 +1415,7 @@ const ReasoningEffortSegmented = (p: SegmentedProps) => {
             refs.current[idx] = node;
           }}
           onSelect={() => p.onSelect(opt.value)}
+          onKeyDown={(e) => handleRadioArrowKey(e, idx, p.options, p.disabled, p.onSelect, refs)}
         />
       ))}
     </div>
@@ -1893,6 +2009,93 @@ const ReasoningEffortStepped = (p: ReasoningSteppedProps) => {
     </div>
   );
 };
+interface EffortRadioStripProps {
+  options: ReasoningEffortOption[];
+  activeIdx: number;
+  disabled: boolean;
+  label: string;
+  surfaceClass: string;
+  buttonClass: string;
+  activeClass: string;
+  idleClass: string;
+  metaClass: string;
+  showTopGlow?: boolean;
+  onSelect: (value: ReasoningEffortLevel) => void;
+}
+
+const MatrixTickerBar = ({
+  activeIdx,
+  opt,
+  rgb,
+}: {
+  activeIdx: number;
+  opt: ReasoningEffortOption;
+  rgb: [number, number, number];
+}) => (
+  <div className="flex items-center justify-between border-b border-solid border-white/[0.08] px-4 py-2.5 font-mono text-[10.5px] tabular-nums">
+    <span className="inline-flex items-center gap-2 font-medium text-white">
+      <span
+        aria-hidden="true"
+        style={{ backgroundColor: rgbCss(rgb), boxShadow: `0 0 8px ${rgbCss(rgb, 0.9)}` }}
+        className="size-1.5 rounded-full"
+      />
+      EFFORT // 0{activeIdx + 1} {opt.label}
+    </span>
+    <span className="text-[#b8bfd4]">
+      {opt.tokenBudget ?? "—"} · {opt.latency}
+    </span>
+  </div>
+);
+
+const EffortRadioStrip = (p: EffortRadioStripProps) => {
+  const accent = sampleEffortRgb(p.activeIdx, p.options.length);
+  const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  return (
+    <div role="radiogroup" aria-label={p.label} className={p.surfaceClass}>
+      {p.showTopGlow && (
+        <span
+          aria-hidden="true"
+          style={{
+            width: `${100 / Math.max(1, p.options.length)}%`,
+            transform: `translateX(${p.activeIdx * 100}%)`,
+            backgroundColor: rgbCss(accent),
+            boxShadow: `0 0 12px ${rgbCss(accent, 0.85)}`,
+          }}
+          className="pointer-events-none absolute top-0 left-0 h-[2px] transition-transform duration-(--ui-duration-normal) ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+        />
+      )}
+      {p.options.map((opt, idx) => {
+        const active = idx === p.activeIdx;
+        return (
+          <button
+            key={opt.value}
+            ref={(el) => {
+              refs.current[idx] = el;
+            }}
+            type="button"
+            // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
+            role="radio"
+            aria-label={`${opt.label} ${opt.tokenBudget ?? opt.latency}`}
+            aria-checked={active}
+            tabIndex={active ? 0 : -1}
+            data-engaged={idx <= p.activeIdx ? "true" : "false"}
+            disabled={p.disabled}
+            onClick={() => p.onSelect(opt.value)}
+            onKeyDown={(e) => handleRadioArrowKey(e, idx, p.options, p.disabled, p.onSelect, refs)}
+            className={cn(
+              p.buttonClass,
+              REASONING_EFFORT_FOCUS_RING,
+              active ? p.activeClass : p.idleClass,
+            )}
+          >
+            <span className="text-[11px] font-medium">{opt.label}</span>
+            <span className={p.metaClass}>{opt.tokenBudget ?? opt.latency}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+};
 const RACK_NUMERALS = ["I", "II", "III", "IV"] as const;
 
 const RackRockerHardware = ({
@@ -1916,7 +2119,7 @@ const RackRockerHardware = ({
             }
           : { transitionDelay: `${delayMs}ms` }
       }
-      className="size-2.5 rounded-full bg-black/20 transition-[background-color,box-shadow] duration-200 dark:bg-white/15"
+      className="size-2.5 rounded-full bg-black/20 transition-[background-color,box-shadow] duration-(--ui-duration-normal) dark:bg-white/15"
     />
     <span
       aria-hidden="true"
@@ -1925,7 +2128,7 @@ const RackRockerHardware = ({
       <span
         style={{ transitionDelay: `${delayMs}ms` }}
         className={cn(
-          "flex h-6 w-full flex-col items-center justify-center gap-0.5 rounded-[5px] border border-solid transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] motion-reduce:transition-none",
+          "flex h-6 w-full flex-col items-center justify-center gap-0.5 rounded-[5px] border border-solid transition-transform duration-(--ui-duration-normal) ease-[cubic-bezier(0.34,1.56,0.64,1)] motion-reduce:transition-none",
           engaged
             ? "-translate-y-2 border-white/60 bg-[linear-gradient(180deg,#ffffff_0%,#d8dce6_100%)] shadow-[0_6px_10px_-3px_rgba(0,0,0,0.65)] dark:border-white/35 dark:bg-[linear-gradient(180deg,#444a5e_0%,#252936_100%)]"
             : "translate-y-2 border-white/15 bg-[linear-gradient(180deg,#2d313e_0%,#1c1f29_100%)] opacity-85",
@@ -1944,14 +2147,18 @@ const RackBevelToggle = ({
   count,
   activeIdx,
   disabled,
+  buttonRef,
   onSelect,
+  onKeyDown,
 }: {
   opt: ReasoningEffortOption;
   idx: number;
   count: number;
   activeIdx: number;
   disabled: boolean;
+  buttonRef: (el: HTMLButtonElement | null) => void;
   onSelect: () => void;
+  onKeyDown: (e: ReactKeyboardEvent<HTMLButtonElement>) => void;
 }) => {
   const active = idx === activeIdx;
   const engaged = idx <= activeIdx;
@@ -1960,12 +2167,17 @@ const RackBevelToggle = ({
 
   return (
     <button
+      ref={buttonRef}
       type="button"
+      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
+      role="radio"
       aria-label={`阶段 ${RACK_NUMERALS[idx] ?? idx + 1}：${opt.label}`}
-      aria-pressed={active}
+      aria-checked={active}
+      tabIndex={active ? 0 : -1}
       data-engaged={engaged ? "true" : "false"}
       disabled={disabled}
       onClick={onSelect}
+      onKeyDown={onKeyDown}
       className={cn(
         `group/toggle flex cursor-pointer flex-col items-center gap-2 rounded-xl border border-solid px-2 py-2.5 font-sans transition-colors duration-(--ui-duration-fast) disabled:cursor-not-allowed disabled:opacity-45 ${REASONING_EFFORT_FOCUS_RING}`,
         "border-black/[0.08] bg-black/[0.03] hover:bg-black/[0.06] dark:border-white/[0.08] dark:bg-white/[0.03] dark:hover:bg-white/[0.06]",
@@ -1990,6 +2202,7 @@ interface ReasoningTactileProps {
 }
 
 const ReasoningEffortRack = (p: ReasoningTactileProps) => {
+  const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const activeIdx = Math.max(
     0,
     p.options.findIndex((o) => o.value === p.current),
@@ -2012,7 +2225,7 @@ const ReasoningEffortRack = (p: ReasoningTactileProps) => {
           {opt.label} · {opt.tokenBudget ?? "—"} · {opt.latency}
         </span>
       </div>
-      <div className="grid grid-cols-4 gap-2">
+      <div role="radiogroup" aria-label="航空拨片档位" className="grid grid-cols-4 gap-2">
         {p.options.map((item, idx) => (
           <RackBevelToggle
             key={item.value}
@@ -2021,7 +2234,11 @@ const ReasoningEffortRack = (p: ReasoningTactileProps) => {
             count={p.options.length}
             activeIdx={activeIdx}
             disabled={p.disabled}
+            buttonRef={(el) => {
+              refs.current[idx] = el;
+            }}
             onSelect={() => p.onSelect(item.value)}
+            onKeyDown={(e) => handleRadioArrowKey(e, idx, p.options, p.disabled, p.onSelect, refs)}
           />
         ))}
       </div>
@@ -2040,25 +2257,15 @@ const useMatrixLoop = (
     springRef.current.target = targetIdx;
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const reduced = prefersReducedMotion();
     const box = observeCanvasBox(canvas, 344, 78);
-    let raf = 0;
-    let last = performance.now();
-
-    const tick = (now: number) => {
-      const dt = Math.min(0.05, (now - last) / 1000);
-      last = now;
+    const stopLoop = startEffortCanvasLoop(canvas, (dt, now, reduced) => {
       stepSpring(springRef.current, dt, 240, 22, reduced);
       const { w, h } = box.get();
       const ctx = setupHidpiCanvas(canvas, w, h);
       if (ctx) paintMatrixCanvas(ctx, w, h, springRef.current.value, count, now / 1000, reduced);
-      if (!reduced) raf = window.requestAnimationFrame(tick);
-    };
-
-    tick(last);
-    if (!reduced) raf = window.requestAnimationFrame(tick);
+    });
     return () => {
-      window.cancelAnimationFrame(raf);
+      stopLoop();
       box.disconnect();
     };
   }, [canvasRef, targetIdx, count]);
@@ -2075,57 +2282,18 @@ const MatrixZoneStrip = ({
   disabled: boolean;
   onSelect: (value: ReasoningEffortLevel) => void;
 }) => (
-  <div className="grid grid-cols-4 border-t border-solid border-white/[0.08] bg-[#10131c]">
-    {options.map((item, idx) => {
-      const active = idx === activeIdx;
-      return (
-        <button
-          key={item.value}
-          type="button"
-          aria-label={`${item.label} ${item.tokenBudget ?? item.latency}`}
-          aria-pressed={active}
-          data-engaged={idx <= activeIdx ? "true" : "false"}
-          disabled={disabled}
-          onClick={() => onSelect(item.value)}
-          className={cn(
-            `flex cursor-pointer flex-col items-center gap-0.5 border-0 border-r border-solid border-white/[0.06] bg-transparent px-2 py-2 font-mono transition-colors last:border-r-0 disabled:cursor-not-allowed disabled:opacity-45 ${REASONING_EFFORT_FOCUS_RING}`,
-            active
-              ? "bg-white/[0.09] text-white"
-              : "text-[#b6bdd2] hover:bg-white/[0.04] hover:text-white",
-          )}
-        >
-          <span className="text-[11px] font-medium">{item.label}</span>
-          <span className="text-[9.5px] text-[#a5adc4] tabular-nums">
-            {item.tokenBudget ?? item.latency}
-          </span>
-        </button>
-      );
-    })}
-  </div>
-);
-
-const MatrixTickerBar = ({
-  activeIdx,
-  opt,
-  rgb,
-}: {
-  activeIdx: number;
-  opt: ReasoningEffortOption;
-  rgb: [number, number, number];
-}) => (
-  <div className="flex items-center justify-between border-b border-solid border-white/[0.08] px-4 py-2.5 font-mono text-[10.5px] tabular-nums">
-    <span className="inline-flex items-center gap-2 font-medium text-white">
-      <span
-        aria-hidden="true"
-        style={{ backgroundColor: rgbCss(rgb), boxShadow: `0 0 8px ${rgbCss(rgb, 0.9)}` }}
-        className="size-1.5 rounded-full"
-      />
-      EFFORT // 0{activeIdx + 1} {opt.label}
-    </span>
-    <span className="text-[#b8bfd4]">
-      {opt.tokenBudget ?? "—"} · {opt.latency}
-    </span>
-  </div>
+  <EffortRadioStrip
+    options={options}
+    activeIdx={activeIdx}
+    disabled={disabled}
+    label="点阵脉冲档位"
+    surfaceClass="grid grid-cols-4 border-t border-solid border-white/[0.08] bg-[#10131c]"
+    buttonClass="flex cursor-pointer flex-col items-center gap-0.5 border-0 border-r border-solid border-white/[0.06] bg-transparent px-2 py-2 font-mono transition-colors last:border-r-0 disabled:cursor-not-allowed disabled:opacity-45"
+    activeClass="bg-white/[0.09] text-white"
+    idleClass="text-[#b6bdd2] hover:bg-white/[0.04] hover:text-white"
+    metaClass="text-[9.5px] text-[#a5adc4] tabular-nums"
+    onSelect={onSelect}
+  />
 );
 
 const MatrixScrubCanvas = (p: ReasoningTactileProps & { activeIdx: number }) => {
@@ -2235,25 +2403,39 @@ const CardsGrid = ({
   current: ReasoningEffortLevel;
   disabled: boolean;
   onSelect: (value: ReasoningEffortLevel) => void;
-}) => (
-  <>
-    {options.map((opt) => {
-      const active = opt.value === current;
-      return (
-        <button
-          key={opt.value}
-          type="button"
-          aria-pressed={active}
-          disabled={disabled}
-          onClick={() => onSelect(opt.value)}
-          className={cn(reasoningEffortItemVariants({ active }), REASONING_EFFORT_FOCUS_RING)}
-        >
-          <CardOptionContent opt={opt} active={active} />
-        </button>
-      );
-    })}
-  </>
-);
+}) => {
+  const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  return (
+    <div
+      role="radiogroup"
+      aria-label="推理深度对比卡片"
+      className="grid w-full grid-cols-2 gap-2.5 sm:grid-cols-4"
+    >
+      {options.map((opt, idx) => {
+        const active = opt.value === current;
+        return (
+          <button
+            key={opt.value}
+            ref={(el) => {
+              refs.current[idx] = el;
+            }}
+            type="button"
+            // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
+            role="radio"
+            aria-checked={active}
+            tabIndex={active ? 0 : -1}
+            disabled={disabled}
+            onClick={() => onSelect(opt.value)}
+            onKeyDown={(e) => handleRadioArrowKey(e, idx, options, disabled, onSelect, refs)}
+            className={cn(reasoningEffortItemVariants({ active }), REASONING_EFFORT_FOCUS_RING)}
+          >
+            <CardOptionContent opt={opt} active={active} />
+          </button>
+        );
+      })}
+    </div>
+  );
+};
 
 const FIELDSET_LAYOUT: Record<ReasoningEffortVariant, string> = {
   stepped: "inline-flex",
@@ -2261,7 +2443,7 @@ const FIELDSET_LAYOUT: Record<ReasoningEffortVariant, string> = {
   popover: "inline-flex",
   icon: "inline-flex",
   budget: "flex w-full justify-center",
-  cards: "grid w-full grid-cols-2 gap-2.5 sm:grid-cols-4",
+  cards: "flex w-full",
   dial: "flex w-full justify-center",
   spectrum: "flex w-full justify-center",
   orbit: "flex w-full justify-center",

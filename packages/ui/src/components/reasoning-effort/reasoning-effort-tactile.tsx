@@ -6,17 +6,25 @@
  * - matrix：黑曜石 20×5 OLED 流光点阵屏，60fps Canvas 扫掠波形与横向擦洗操控
  */
 import { cn } from "@matt-ui/utils";
-import { type PointerEvent as ReactPointerEvent, useEffect, useRef, useState } from "react";
+import {
+  type KeyboardEvent as ReactKeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { paintMatrixCanvas } from "./reasoning-effort-canvas.js";
 import {
   createEffortSpring,
+  handleRadioArrowKey,
   observeCanvasBox,
-  prefersReducedMotion,
   rgbCss,
   sampleEffortRgb,
   setupHidpiCanvas,
+  startEffortCanvasLoop,
   stepSpring,
 } from "./reasoning-effort-core-spring.js";
+import { EffortRadioStrip, MatrixTickerBar } from "./reasoning-effort-strip.js";
 import type { ReasoningEffortLevel, ReasoningEffortOption } from "./reasoning-effort.types.js";
 import { REASONING_EFFORT_FOCUS_RING } from "./reasoning-effort.variants.js";
 
@@ -43,7 +51,7 @@ const RackRockerHardware = ({
             }
           : { transitionDelay: `${delayMs}ms` }
       }
-      className="size-2.5 rounded-full bg-black/20 transition-[background-color,box-shadow] duration-200 dark:bg-white/15"
+      className="size-2.5 rounded-full bg-black/20 transition-[background-color,box-shadow] duration-(--ui-duration-normal) dark:bg-white/15"
     />
     <span
       aria-hidden="true"
@@ -52,7 +60,7 @@ const RackRockerHardware = ({
       <span
         style={{ transitionDelay: `${delayMs}ms` }}
         className={cn(
-          "flex h-6 w-full flex-col items-center justify-center gap-0.5 rounded-[5px] border border-solid transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] motion-reduce:transition-none",
+          "flex h-6 w-full flex-col items-center justify-center gap-0.5 rounded-[5px] border border-solid transition-transform duration-(--ui-duration-normal) ease-[cubic-bezier(0.34,1.56,0.64,1)] motion-reduce:transition-none",
           engaged
             ? "-translate-y-2 border-white/60 bg-[linear-gradient(180deg,#ffffff_0%,#d8dce6_100%)] shadow-[0_6px_10px_-3px_rgba(0,0,0,0.65)] dark:border-white/35 dark:bg-[linear-gradient(180deg,#444a5e_0%,#252936_100%)]"
             : "translate-y-2 border-white/15 bg-[linear-gradient(180deg,#2d313e_0%,#1c1f29_100%)] opacity-85",
@@ -71,14 +79,18 @@ const RackBevelToggle = ({
   count,
   activeIdx,
   disabled,
+  buttonRef,
   onSelect,
+  onKeyDown,
 }: {
   opt: ReasoningEffortOption;
   idx: number;
   count: number;
   activeIdx: number;
   disabled: boolean;
+  buttonRef: (el: HTMLButtonElement | null) => void;
   onSelect: () => void;
+  onKeyDown: (e: ReactKeyboardEvent<HTMLButtonElement>) => void;
 }) => {
   const active = idx === activeIdx;
   const engaged = idx <= activeIdx;
@@ -87,12 +99,17 @@ const RackBevelToggle = ({
 
   return (
     <button
+      ref={buttonRef}
       type="button"
+      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
+      role="radio"
       aria-label={`阶段 ${RACK_NUMERALS[idx] ?? idx + 1}：${opt.label}`}
-      aria-pressed={active}
+      aria-checked={active}
+      tabIndex={active ? 0 : -1}
       data-engaged={engaged ? "true" : "false"}
       disabled={disabled}
       onClick={onSelect}
+      onKeyDown={onKeyDown}
       className={cn(
         `group/toggle flex cursor-pointer flex-col items-center gap-2 rounded-xl border border-solid px-2 py-2.5 font-sans transition-colors duration-(--ui-duration-fast) disabled:cursor-not-allowed disabled:opacity-45 ${REASONING_EFFORT_FOCUS_RING}`,
         "border-black/[0.08] bg-black/[0.03] hover:bg-black/[0.06] dark:border-white/[0.08] dark:bg-white/[0.03] dark:hover:bg-white/[0.06]",
@@ -117,6 +134,7 @@ export interface ReasoningTactileProps {
 }
 
 export const ReasoningEffortRack = (p: ReasoningTactileProps) => {
+  const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const activeIdx = Math.max(
     0,
     p.options.findIndex((o) => o.value === p.current),
@@ -139,7 +157,7 @@ export const ReasoningEffortRack = (p: ReasoningTactileProps) => {
           {opt.label} · {opt.tokenBudget ?? "—"} · {opt.latency}
         </span>
       </div>
-      <div className="grid grid-cols-4 gap-2">
+      <div role="radiogroup" aria-label="航空拨片档位" className="grid grid-cols-4 gap-2">
         {p.options.map((item, idx) => (
           <RackBevelToggle
             key={item.value}
@@ -148,7 +166,11 @@ export const ReasoningEffortRack = (p: ReasoningTactileProps) => {
             count={p.options.length}
             activeIdx={activeIdx}
             disabled={p.disabled}
+            buttonRef={(el) => {
+              refs.current[idx] = el;
+            }}
             onSelect={() => p.onSelect(item.value)}
+            onKeyDown={(e) => handleRadioArrowKey(e, idx, p.options, p.disabled, p.onSelect, refs)}
           />
         ))}
       </div>
@@ -167,25 +189,15 @@ const useMatrixLoop = (
     springRef.current.target = targetIdx;
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const reduced = prefersReducedMotion();
     const box = observeCanvasBox(canvas, 344, 78);
-    let raf = 0;
-    let last = performance.now();
-
-    const tick = (now: number) => {
-      const dt = Math.min(0.05, (now - last) / 1000);
-      last = now;
+    const stopLoop = startEffortCanvasLoop(canvas, (dt, now, reduced) => {
       stepSpring(springRef.current, dt, 240, 22, reduced);
       const { w, h } = box.get();
       const ctx = setupHidpiCanvas(canvas, w, h);
       if (ctx) paintMatrixCanvas(ctx, w, h, springRef.current.value, count, now / 1000, reduced);
-      if (!reduced) raf = window.requestAnimationFrame(tick);
-    };
-
-    tick(last);
-    if (!reduced) raf = window.requestAnimationFrame(tick);
+    });
     return () => {
-      window.cancelAnimationFrame(raf);
+      stopLoop();
       box.disconnect();
     };
   }, [canvasRef, targetIdx, count]);
@@ -202,57 +214,18 @@ const MatrixZoneStrip = ({
   disabled: boolean;
   onSelect: (value: ReasoningEffortLevel) => void;
 }) => (
-  <div className="grid grid-cols-4 border-t border-solid border-white/[0.08] bg-[#10131c]">
-    {options.map((item, idx) => {
-      const active = idx === activeIdx;
-      return (
-        <button
-          key={item.value}
-          type="button"
-          aria-label={`${item.label} ${item.tokenBudget ?? item.latency}`}
-          aria-pressed={active}
-          data-engaged={idx <= activeIdx ? "true" : "false"}
-          disabled={disabled}
-          onClick={() => onSelect(item.value)}
-          className={cn(
-            `flex cursor-pointer flex-col items-center gap-0.5 border-0 border-r border-solid border-white/[0.06] bg-transparent px-2 py-2 font-mono transition-colors last:border-r-0 disabled:cursor-not-allowed disabled:opacity-45 ${REASONING_EFFORT_FOCUS_RING}`,
-            active
-              ? "bg-white/[0.09] text-white"
-              : "text-[#b6bdd2] hover:bg-white/[0.04] hover:text-white",
-          )}
-        >
-          <span className="text-[11px] font-medium">{item.label}</span>
-          <span className="text-[9.5px] text-[#a5adc4] tabular-nums">
-            {item.tokenBudget ?? item.latency}
-          </span>
-        </button>
-      );
-    })}
-  </div>
-);
-
-const MatrixTickerBar = ({
-  activeIdx,
-  opt,
-  rgb,
-}: {
-  activeIdx: number;
-  opt: ReasoningEffortOption;
-  rgb: [number, number, number];
-}) => (
-  <div className="flex items-center justify-between border-b border-solid border-white/[0.08] px-4 py-2.5 font-mono text-[10.5px] tabular-nums">
-    <span className="inline-flex items-center gap-2 font-medium text-white">
-      <span
-        aria-hidden="true"
-        style={{ backgroundColor: rgbCss(rgb), boxShadow: `0 0 8px ${rgbCss(rgb, 0.9)}` }}
-        className="size-1.5 rounded-full"
-      />
-      EFFORT // 0{activeIdx + 1} {opt.label}
-    </span>
-    <span className="text-[#b8bfd4]">
-      {opt.tokenBudget ?? "—"} · {opt.latency}
-    </span>
-  </div>
+  <EffortRadioStrip
+    options={options}
+    activeIdx={activeIdx}
+    disabled={disabled}
+    label="点阵脉冲档位"
+    surfaceClass="grid grid-cols-4 border-t border-solid border-white/[0.08] bg-[#10131c]"
+    buttonClass="flex cursor-pointer flex-col items-center gap-0.5 border-0 border-r border-solid border-white/[0.06] bg-transparent px-2 py-2 font-mono transition-colors last:border-r-0 disabled:cursor-not-allowed disabled:opacity-45"
+    activeClass="bg-white/[0.09] text-white"
+    idleClass="text-[#b6bdd2] hover:bg-white/[0.04] hover:text-white"
+    metaClass="text-[9.5px] text-[#a5adc4] tabular-nums"
+    onSelect={onSelect}
+  />
 );
 
 const MatrixScrubCanvas = (p: ReasoningTactileProps & { activeIdx: number }) => {

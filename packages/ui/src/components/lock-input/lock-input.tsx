@@ -53,6 +53,7 @@ const stripCustomProps = (props: LockInputProps) => {
     lockable: _lockable,
     onLockedChange: _onLockedChange,
     clearable: _clearable,
+    onValueChange: _onValueChange,
     onClear: _onClear,
     copyable: _copyable,
     onCopy: _onCopy,

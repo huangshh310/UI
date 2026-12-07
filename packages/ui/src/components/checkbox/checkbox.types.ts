@@ -37,7 +37,7 @@ export interface CheckboxControlProps extends CheckboxBehaviorProps {
 
 /** 高层 Checkbox：一个带可选标签、说明与错误提示的完整表单控制。 */
 export interface CheckboxProps extends CheckboxBehaviorProps {
-  label?: string;
+  label?: ReactNode;
   description?: string;
   error?: string;
   size?: CheckboxSize;

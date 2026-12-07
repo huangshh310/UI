@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 /**
@@ -319,11 +319,14 @@ const runUploadTask = (
 
   adapter(item.file, {
     signal: controller.signal,
-    onProgress: (percent) =>
-      commit((prev) => patchRow(prev, item.id, { status: "uploading", progress: percent })),
+    onProgress: (percent) => {
+      if (controller.signal.aborted) return;
+      commit((prev) => patchRow(prev, item.id, { status: "uploading", progress: percent }));
+    },
   })
     .then(() => {
       controllers.delete(item.id);
+      if (controller.signal.aborted) return;
       commit((prev) =>
         patchRow(prev, item.id, { status: "success", progress: 100, error: undefined }),
       );
@@ -377,14 +380,13 @@ const enqueueFiles = (incoming: File[], ctx: EnqueueContext) => {
 
 const removeRow = (
   id: string,
+  state: { files: UploadFileItem[] },
   controllers: Map<string, AbortController>,
   commit: (updater: (prev: UploadFileItem[]) => UploadFileItem[]) => void,
 ) => {
   abortItem(id, controllers);
-  commit((prev) => {
-    revokePreviewUrl(prev.find((row) => row.id === id)?.previewUrl);
-    return prev.filter((row) => row.id !== id);
-  });
+  revokePreviewUrl(state.files.find((row) => row.id === id)?.previewUrl);
+  commit((prev) => prev.filter((row) => row.id !== id));
 };
 
 const retryRow = (
@@ -411,16 +413,16 @@ const useFileUpload = (options: UseFileUploadOptions) => {
   });
 
   useEffect(() => {
-    stateRef.current = { files, onChange: options.onFilesChange, adapter: options.uploadAdapter };
-  });
+    stateRef.current.onChange = options.onFilesChange;
+    stateRef.current.adapter = options.uploadAdapter;
+  }, [options.onFilesChange, options.uploadAdapter]);
   useEffect(() => () => cleanupItems(stateRef.current.files, controllersRef.current), []);
 
   const commit = (updater: (prev: UploadFileItem[]) => UploadFileItem[]) => {
-    setFiles((prev) => {
-      const next = updater(prev);
-      stateRef.current.onChange?.(next);
-      return next;
-    });
+    const next = updater(stateRef.current.files);
+    stateRef.current.files = next;
+    setFiles(next);
+    stateRef.current.onChange?.(next);
   };
 
   const addFiles = (incoming: File[]) =>
@@ -443,7 +445,7 @@ const useFileUpload = (options: UseFileUploadOptions) => {
     files,
     errorMessage,
     addFiles,
-    removeFile: (id: string) => removeRow(id, controllersRef.current, commit),
+    removeFile: (id: string) => removeRow(id, stateRef.current, controllersRef.current, commit),
     retryFile: (id: string) => retryRow(id, stateRef.current, controllersRef.current, commit),
     clearAll,
   };
@@ -508,6 +510,15 @@ interface DropzoneButtonProps {
 
 const DropzoneButton = (props: DropzoneButtonProps) => {
   const { dragging, disabled, invalid, variant, compact, reduceMotion } = props;
+  const onLeave = (e: DragEvent<HTMLButtonElement>) => {
+    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) props.onDragState(false);
+  };
+  const onDrop = (e: DragEvent<HTMLButtonElement>) => {
+    e.preventDefault();
+    props.onDragState(false);
+    const dropped = disabled ? [] : Array.from(e.dataTransfer.files ?? []);
+    if (dropped.length > 0) props.onDropFiles(dropped);
+  };
   return (
     <button
       type="button"
@@ -515,19 +526,10 @@ const DropzoneButton = (props: DropzoneButtonProps) => {
       data-dragging={dragging ? "" : undefined}
       data-invalid={invalid ? "" : undefined}
       onClick={props.onBrowse}
-      onDragEnter={(event: DragEvent<HTMLButtonElement>) => {
-        event.preventDefault();
-        if (!disabled) props.onDragState(true);
-      }}
-      onDragOver={(event) => event.preventDefault()}
-      onDragLeave={() => props.onDragState(false)}
-      onDrop={(event: DragEvent<HTMLButtonElement>) => {
-        event.preventDefault();
-        props.onDragState(false);
-        if (disabled) return;
-        const dropped = Array.from(event.dataTransfer.files ?? []);
-        if (dropped.length > 0) props.onDropFiles(dropped);
-      }}
+      onDragEnter={(e) => (e.preventDefault(), !disabled && props.onDragState(true))}
+      onDragOver={(e) => e.preventDefault()}
+      onDragLeave={onLeave}
+      onDrop={onDrop}
       className={cn(
         DROPZONE_BASE,
         DROPZONE_VARIANT_CLASSES[variant],
@@ -645,6 +647,8 @@ const HiddenFileInput = ({
   <input
     ref={inputRef}
     type="file"
+    tabIndex={-1}
+    aria-hidden="true"
     aria-label="选择要上传的文件"
     accept={accept}
     multiple={multiple}
@@ -656,6 +660,33 @@ const HiddenFileInput = ({
     }}
     className="sr-only"
   />
+);
+
+const AnimatedUploadList = ({
+  state,
+  reduceMotion,
+}: {
+  state: ReturnType<typeof useFileUpload>;
+  reduceMotion: boolean;
+}) => (
+  <AnimatePresence initial={false}>
+    {state.files.length > 0 && (
+      <motion.div
+        key="upload-list-section"
+        initial={reduceMotion ? false : { opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0, transition: { duration: reduceMotion ? 0 : 0.16 } }}
+      >
+        <FileListSection
+          files={state.files}
+          reduceMotion={reduceMotion}
+          onClear={state.clearAll}
+          onRemove={state.removeFile}
+          onRetry={state.retryFile}
+        />
+      </motion.div>
+    )}
+  </AnimatePresence>
 );
 
 export const AnimatedFileUpload = (props: AnimatedFileUploadProps) => {
@@ -692,15 +723,7 @@ export const AnimatedFileUpload = (props: AnimatedFileUploadProps) => {
         onDropFiles={state.addFiles}
       />
       {activeError && <ErrorAlert message={activeError} />}
-      {state.files.length > 0 && (
-        <FileListSection
-          files={state.files}
-          reduceMotion={reduceMotion}
-          onClear={state.clearAll}
-          onRemove={state.removeFile}
-          onRetry={state.retryFile}
-        />
-      )}
+      <AnimatedUploadList state={state} reduceMotion={reduceMotion} />
     </div>
   );
 };

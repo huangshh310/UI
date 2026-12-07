@@ -3,7 +3,7 @@
 /**
  * 示例：AiVoiceOrb 浅色与深色并排自适应对比（fit）。
  */
-import { AiVoiceOrb } from "@matt-ui/ui";
+import { AiVoiceOrb } from "@matt-ui/ui/catalog";
 
 export function AiVoiceOrbCompactFitDemo() {
   return (

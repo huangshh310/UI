@@ -21,6 +21,10 @@ export const THEMES_DIR = join(ROOT, "packages/tokens/src/themes");
 
 export const MOTION_CSS = join(ROOT, "packages/tokens/src/scales/motion.css");
 
+export const Z_INDEX_CSS = join(ROOT, "packages/tokens/src/scales/z-index.css");
+
+export const RADIUS_CSS = join(ROOT, "packages/tokens/src/scales/radius.css");
+
 export const REGISTRY_NAME = "matt-ui";
 
 export const HOMEPAGE = "https://github.com/huangshh310/UI";
@@ -49,4 +53,4 @@ export const EXTRA_COLOR_TOKENS = [
 
 /** 生成文件顶部的提示 */
 export const GENERATED_BANNER =
-  "// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。\n";
+  "// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。\n";

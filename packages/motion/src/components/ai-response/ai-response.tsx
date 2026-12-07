@@ -130,7 +130,7 @@ export const AiResponseContent = ({ className }: AiResponseContentProps) => {
   }
 
   return (
-    <div className={className} aria-live="polite">
+    <div className={className}>
       <MarkdownStreamView content={content} streaming={status === "streaming"} />
     </div>
   );

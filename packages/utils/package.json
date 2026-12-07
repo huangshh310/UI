@@ -3,6 +3,14 @@
   "version": "0.0.0",
   "description": "matt-ui 的通用工具函数，不依赖 React 与任何具体组件。",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/huangshh310/UI.git",
+    "directory": "packages/utils"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "type": "module",
   "sideEffects": false,
   "exports": {

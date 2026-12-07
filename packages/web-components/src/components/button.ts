@@ -7,7 +7,9 @@
  * 已经具备完整样式与语义。
  */
 
-export class MattButton extends HTMLElement {
+import { SafeHTMLElement } from "../utils/dom.js";
+
+export class MattButton extends SafeHTMLElement {
   static observedAttributes = ["disabled", "loading", "variant", "size", "radius"];
 
   private button?: HTMLButtonElement;
@@ -23,6 +25,10 @@ export class MattButton extends HTMLElement {
     this.addEventListener("click", this.handleClick, true);
     this.adoptOrCreateButton();
     this.sync();
+  }
+
+  disconnectedCallback(): void {
+    this.removeEventListener("click", this.handleClick, true);
   }
 
   attributeChangedCallback(): void {

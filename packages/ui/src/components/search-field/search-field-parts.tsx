@@ -1,30 +1,38 @@
 /**
- * SearchField 的内部视觉部件：清空按钮。
+ * SearchField 的内部视觉部件：清空按钮、输入框组合与反馈信息。
  */
 import { cn } from "@matt-ui/utils";
-import { X } from "lucide-react";
+import { Search, X } from "lucide-react";
+import type { ChangeEvent, ReactNode, RefCallback } from "react";
+import { Input, InputFeedback } from "../input/index.js";
+import type { SearchFieldProps } from "./search-field.types.js";
+import {
+  SEARCH_FIELD_CLEAR_BTN_CLASS,
+  SEARCH_FIELD_ICON_CLASS,
+  SEARCH_FIELD_INPUT_CLASS,
+  SEARCH_FIELD_LABEL_CLASS,
+  SEARCH_FIELD_ROOT_CLASS,
+} from "./search-field.variants.js";
 
 export const SearchClearButton = ({ onClear }: { onClear: () => void }) => (
   <button
     type="button"
     aria-label="清空搜索"
     onClick={onClear}
-    className="absolute top-1/2 right-2 inline-flex size-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-solid"
+    className={SEARCH_FIELD_CLEAR_BTN_CLASS}
   >
     <X aria-hidden="true" className="size-3" />
   </button>
 );
 
-import { Search } from "lucide-react";
-import type { ChangeEvent, ReactNode } from "react";
-import { Input } from "../input/index.js";
-import type { SearchFieldProps } from "./search-field.types.js";
-
-const iconClass =
-  "pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-muted-foreground/80";
-
-interface SearchControlRowProps extends Omit<SearchFieldProps, "label" | "description" | "error"> {
+interface SearchControlRowProps extends Omit<
+  SearchFieldProps,
+  "label" | "description" | "error" | "clearable" | "onClear" | "onValueChange" | "ref"
+> {
   inputId: string;
+  inputRef: RefCallback<HTMLInputElement>;
+  describedBy?: string;
+  controlled: boolean;
   current: string;
   invalid: boolean;
   onInputChange: (event: ChangeEvent<HTMLInputElement>) => void;
@@ -33,51 +41,44 @@ interface SearchControlRowProps extends Omit<SearchFieldProps, "label" | "descri
 
 export const SearchControlRow = ({
   inputId,
+  inputRef,
+  describedBy,
+  controlled,
   current,
   invalid,
   onInputChange,
   clearButton,
   disabled,
-  ...props
+  value: _value,
+  defaultValue,
+  className: _className,
+  onChange: _onChange,
+  ...restProps
 }: SearchControlRowProps) => (
   <div className="relative">
-    <Search aria-hidden="true" className={iconClass} />
+    <Search aria-hidden="true" className={SEARCH_FIELD_ICON_CLASS} />
     <Input
+      {...restProps}
+      ref={inputRef}
       id={inputId}
       type="search"
-      value={current}
+      value={controlled ? current : undefined}
+      defaultValue={controlled ? undefined : defaultValue}
       disabled={disabled}
       aria-invalid={invalid || undefined}
-      className="pr-9 pl-8 [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-cancel-button]:appearance-none"
-      {...props}
+      aria-describedby={describedBy}
+      className={SEARCH_FIELD_INPUT_CLASS}
       onChange={onInputChange}
     />
     {clearButton}
   </div>
 );
 
-export const SearchFieldFeedback = ({
-  description,
-  error,
-}: {
-  description?: string;
-  error?: string;
-}) => {
-  if (error) {
-    return (
-      <p role="alert" className="m-0 text-xs text-destructive">
-        {error}
-      </p>
-    );
-  }
-  if (description) return <p className="m-0 text-xs text-muted-foreground">{description}</p>;
-  return null;
-};
-
 interface SearchFieldViewProps extends Omit<SearchControlRowProps, "clearButton" | "invalid"> {
   label?: string;
   description?: string;
   error?: string;
+  messageId: string;
   className?: string;
   clearButton?: ReactNode;
 }
@@ -86,17 +87,29 @@ export const SearchFieldView = ({
   label,
   description,
   error,
+  messageId,
   className,
   inputId,
+  "aria-describedby": ariaDescribedBy,
   ...controlProps
-}: SearchFieldViewProps) => (
-  <div data-slot="search-field" className={cn("flex w-full flex-col gap-1.5 font-sans", className)}>
-    {label && (
-      <label htmlFor={inputId} className="text-[13px] font-medium tracking-tight text-foreground">
-        {label}
-      </label>
-    )}
-    <SearchControlRow {...controlProps} inputId={inputId} invalid={Boolean(error)} />
-    <SearchFieldFeedback description={description} error={error} />
-  </div>
-);
+}: SearchFieldViewProps) => {
+  const describedBy =
+    [ariaDescribedBy, error || description ? messageId : undefined].filter(Boolean).join(" ") ||
+    undefined;
+  return (
+    <div data-slot="search-field" className={cn(SEARCH_FIELD_ROOT_CLASS, className)}>
+      {label && (
+        <label htmlFor={inputId} className={SEARCH_FIELD_LABEL_CLASS}>
+          {label}
+        </label>
+      )}
+      <SearchControlRow
+        {...controlProps}
+        inputId={inputId}
+        describedBy={describedBy}
+        invalid={Boolean(error)}
+      />
+      <InputFeedback id={messageId} description={description} error={error} />
+    </div>
+  );
+};

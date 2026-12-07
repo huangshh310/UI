@@ -13,6 +13,15 @@ import {
   MODEL_SELECTOR_KEYCAP_CLASSES,
 } from "./model-selector.variants.js";
 
+const onSearchArrowKey = (event: React.KeyboardEvent<HTMLInputElement>) => {
+  if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+  event.preventDefault();
+  const popup = event.currentTarget.closest('[data-slot="model-selector-popup"]');
+  const buttons = popup?.querySelectorAll<HTMLButtonElement>("fieldset button:not(:disabled)");
+  if (!buttons?.length) return;
+  (event.key === "ArrowDown" ? buttons[0] : buttons[buttons.length - 1])?.focus();
+};
+
 export const SearchField = ({
   query,
   onChange,
@@ -28,6 +37,7 @@ export const SearchField = ({
       value={query}
       placeholder="搜索模型、供应商或能力…"
       onChange={(event) => onChange(event.target.value)}
+      onKeyDown={onSearchArrowKey}
       className="h-5 w-full border-0 bg-transparent font-sans text-xs text-foreground outline-none placeholder:text-muted-foreground/75"
     />
     {query && (
@@ -115,14 +125,17 @@ const ModelOptionRow = ({
 );
 
 const groupModelsByProvider = (models: ModelOption[]) => {
-  const map = new Map<string, { item: ModelOption; idx: number }[]>();
-  models.forEach((item, idx) => {
+  const map = new Map<string, ModelOption[]>();
+  for (const item of models) {
     const key = item.provider ?? "其他模型";
     const list = map.get(key) ?? [];
-    list.push({ item, idx });
+    list.push(item);
     map.set(key, list);
-  });
-  return Array.from(map.entries());
+  }
+  let seq = 0;
+  return Array.from(map.entries()).map(
+    ([provider, items]) => [provider, items.map((item) => ({ item, idx: seq++ }))] as const,
+  );
 };
 
 const GroupedModelList = ({

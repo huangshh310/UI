@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 /**
@@ -25,8 +25,8 @@ export const BASKET_DOCK_SIZE: Record<SelectionBasketSize, string> = {
 };
 
 export const BASKET_POSITION_CLASS: Record<SelectionBasketPosition, string> = {
-  bottom: "fixed bottom-6 left-1/2 z-40 -translate-x-1/2",
-  top: "fixed top-6 left-1/2 z-40 -translate-x-1/2",
+  bottom: "fixed bottom-6 left-1/2 z-(--ui-z-toast) -translate-x-1/2",
+  top: "fixed top-6 left-1/2 z-(--ui-z-toast) -translate-x-1/2",
 };
 
 type ActionTone = NonNullable<SelectionBasketAction["tone"]>;

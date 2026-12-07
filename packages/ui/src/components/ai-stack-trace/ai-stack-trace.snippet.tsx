@@ -2,7 +2,7 @@
 
 import { cn } from "@matt-ui/utils";
 import { Check, ChevronDown, Copy, FileCode2 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { AiStackCause, AiStackCodeSnippet, AiStackFrame } from "./ai-stack-trace.types.js";
 import { STACK_FOCUS_RING } from "./ai-stack-trace.variants.js";
 
@@ -36,11 +36,22 @@ function SnippetCodeLine({ line }: { line: AiStackCodeSnippet["lines"][number] }
 
 export function StackCodeSnippet({ snippet }: { snippet: AiStackCodeSnippet }) {
   const [copied, setCopied] = useState(false);
+  const timerRef = useRef<number | null>(null);
+  useEffect(
+    () => () => {
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    },
+    [],
+  );
   const handleCopySnippet = () => {
     const code = snippet.lines.map((l) => l.content).join("\n");
     navigator.clipboard?.writeText(code).catch(() => undefined);
     setCopied(true);
-    window.setTimeout(() => setCopied(false), 1600);
+    if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    timerRef.current = window.setTimeout(() => {
+      timerRef.current = null;
+      setCopied(false);
+    }, 1600);
   };
 
   return (

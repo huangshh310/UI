@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 /**
@@ -264,7 +264,7 @@ const ComboboxPopup = ({
       side="bottom"
       align="start"
       sideOffset={6}
-      className="z-(--ui-z-dropdown) outline-none"
+      className="z-(--ui-z-popover) outline-none"
     >
       <BaseCombobox.Popup className={comboboxPopupVariants({ radius })}>
         {loading && (
@@ -292,7 +292,7 @@ const ACTION_BTN_CLASSES =
   "inline-flex size-5.5 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground outline-none transition-colors duration-(--ui-duration-fast) hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring";
 
 const findOption = (options: ComboboxOption[], val: string | null | undefined) =>
-  val ? (options.find((item) => item.value === val) ?? null) : null;
+  val != null ? (options.find((item) => item.value === val) ?? null) : null;
 
 const findOptions = (options: ComboboxOption[], vals: string[] | undefined) =>
   vals
@@ -308,16 +308,20 @@ const ComboboxLabel = ({ htmlFor, label }: { htmlFor: string; label?: string }) 
     </label>
   ) : null;
 
-const ComboboxFeedback = ({ hint, error }: { hint?: string; error?: string }) => {
+const ComboboxFeedback = ({ id, hint, error }: { id: string; hint?: string; error?: string }) => {
   if (error) {
     return (
-      <p role="alert" className="m-0 text-xs text-destructive">
+      <p id={id} role="alert" className="m-0 text-xs text-destructive">
         {error}
       </p>
     );
   }
   if (hint) {
-    return <p className="m-0 text-xs text-muted-foreground">{hint}</p>;
+    return (
+      <p id={id} className="m-0 text-xs text-muted-foreground">
+        {hint}
+      </p>
+    );
   }
   return null;
 };
@@ -357,6 +361,7 @@ const normalizeConfig = (props: ComboboxProps) => ({
 const SingleControl = ({
   id,
   ariaLabel,
+  describedBy,
   placeholder,
   groupClassName,
   prefix,
@@ -366,6 +371,7 @@ const SingleControl = ({
 }: {
   id: string;
   ariaLabel?: string;
+  describedBy?: string;
   placeholder: string;
   groupClassName: string;
   prefix?: ReactNode;
@@ -378,6 +384,7 @@ const SingleControl = ({
     <BaseCombobox.Input
       id={id}
       aria-label={ariaLabel}
+      aria-describedby={describedBy}
       aria-invalid={invalid ? true : undefined}
       placeholder={placeholder}
       className="h-full w-full min-w-0 appearance-none border-0 bg-transparent p-0 text-sm text-foreground outline-none placeholder:text-muted-foreground"
@@ -412,6 +419,7 @@ const SelectedChip = ({ item }: { item: ComboboxOption }) => (
 interface MultiChipsControlProps {
   id: string;
   ariaLabel?: string;
+  describedBy?: string;
   placeholder: string;
   groupClassName: string;
   prefix?: ReactNode;
@@ -424,6 +432,7 @@ interface MultiChipsControlProps {
 const MultiChipsControl = ({
   id,
   ariaLabel,
+  describedBy,
   placeholder,
   groupClassName,
   prefix,
@@ -443,6 +452,7 @@ const MultiChipsControl = ({
           <BaseCombobox.Input
             id={id}
             aria-label={ariaLabel}
+            aria-describedby={describedBy}
             aria-invalid={invalid ? true : undefined}
             placeholder={selected.length === 0 ? placeholder : ""}
             className="min-w-20 flex-1 appearance-none border-0 bg-transparent p-0 text-sm text-foreground outline-none placeholder:text-muted-foreground"
@@ -464,7 +474,7 @@ const MultiChipsControl = ({
   </BaseCombobox.Chips>
 );
 
-const SingleComboboxRoot = (props: ComboboxSingleProps) => {
+const SingleComboboxRoot = (props: ComboboxSingleProps & { describedBy?: string }) => {
   const inputId = useId();
   const [query, setQuery] = useState("");
   const config = normalizeConfig(props);
@@ -490,6 +500,7 @@ const SingleComboboxRoot = (props: ComboboxSingleProps) => {
       <SingleControl
         id={inputId}
         ariaLabel={props.label ? undefined : props["aria-label"]}
+        describedBy={props.describedBy}
         placeholder={config.placeholder}
         groupClassName={comboboxGroupVariants(config)}
         prefix={props.prefix}
@@ -508,7 +519,7 @@ const SingleComboboxRoot = (props: ComboboxSingleProps) => {
   );
 };
 
-const MultipleComboboxRoot = (props: ComboboxMultipleProps) => {
+const MultipleComboboxRoot = (props: ComboboxMultipleProps & { describedBy?: string }) => {
   const inputId = useId();
   const [anchorEl, setAnchorEl] = useState<HTMLDivElement | null>(null);
   const [query, setQuery] = useState("");
@@ -536,6 +547,7 @@ const MultipleComboboxRoot = (props: ComboboxMultipleProps) => {
       <MultiChipsControl
         id={inputId}
         ariaLabel={props.label ? undefined : props["aria-label"]}
+        describedBy={props.describedBy}
         placeholder={config.placeholder}
         groupClassName={comboboxGroupVariants(config)}
         prefix={props.prefix}
@@ -556,12 +568,20 @@ const MultipleComboboxRoot = (props: ComboboxMultipleProps) => {
   );
 };
 
-export const Combobox = (props: ComboboxProps) => (
-  <div
-    data-slot="combobox"
-    className={cn("flex w-full max-w-xs flex-col gap-1.5 font-sans", props.className)}
-  >
-    {props.multiple ? <MultipleComboboxRoot {...props} /> : <SingleComboboxRoot {...props} />}
-    <ComboboxFeedback hint={props.hint} error={props.error} />
-  </div>
-);
+export const Combobox = (props: ComboboxProps) => {
+  const messageId = useId();
+  const describedBy = props.error || props.hint ? messageId : undefined;
+  return (
+    <div
+      data-slot="combobox"
+      className={cn("flex w-full max-w-xs flex-col gap-1.5 font-sans", props.className)}
+    >
+      {props.multiple ? (
+        <MultipleComboboxRoot {...props} describedBy={describedBy} />
+      ) : (
+        <SingleComboboxRoot {...props} describedBy={describedBy} />
+      )}
+      <ComboboxFeedback id={messageId} hint={props.hint} error={props.error} />
+    </div>
+  );
+};

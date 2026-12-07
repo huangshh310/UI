@@ -1,4 +1,4 @@
-import type { HTMLAttributes, ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 export type BadgeVariant =
   "default" | "secondary" | "soft" | "outline" | "signal" | "success" | "warning" | "destructive";
@@ -6,7 +6,7 @@ export type BadgeVariant =
 export type BadgeShape = "pill" | "tag";
 export type BadgeSize = "sm" | "md";
 
-export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
+export interface BadgeProps extends ComponentProps<"span"> {
   /** 语义色调变体 */
   variant?: BadgeVariant;
   /** 圆角形态：胶囊（pill）或轻量标签（tag） */

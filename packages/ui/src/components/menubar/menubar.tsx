@@ -8,7 +8,7 @@ import type { MenubarProps } from "./menubar.types.js";
 import { menubarVariants } from "./menubar.variants.js";
 
 const triggerClass =
-  "inline-flex h-8 items-center justify-center rounded-lg px-2.5 text-sm font-medium text-foreground outline-none transition-colors duration-(--ui-duration-fast) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/50";
+  "inline-flex h-8 cursor-pointer appearance-none items-center justify-center rounded-lg border-0 bg-transparent px-2.5 font-sans text-sm font-medium text-foreground outline-none transition-colors duration-(--ui-duration-fast) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/50";
 
 export const Menubar = ({
   menus,

@@ -57,7 +57,7 @@ const StatusIcon = ({ status, obsidian }: { status: AiToolCallStatus; obsidian: 
 
 interface MetaProps {
   status: AiToolCallStatus;
-  durationLabel: string;
+  durationLabel?: string;
   tokensLabel?: string;
   obsidian: boolean;
   expanded: boolean;
@@ -68,7 +68,9 @@ const ToolHeaderMeta = ({ status, durationLabel, tokensLabel, obsidian, expanded
   return (
     <div className="flex shrink-0 items-center gap-2">
       <span className="sr-only">{TOOL_STATUS_LABEL[status]}</span>
-      <span className={cn("font-mono text-[11px] tabular-nums", muted)}>{durationLabel}</span>
+      {durationLabel && (
+        <span className={cn("font-mono text-[11px] tabular-nums", muted)}>{durationLabel}</span>
+      )}
       {tokensLabel && (
         <span className={cn("hidden font-mono text-[11px] tabular-nums sm:inline", muted)}>
           {tokensLabel}
@@ -125,8 +127,8 @@ interface HeaderBtnProps {
   provider?: string;
   status: AiToolCallStatus;
   variant: AiToolCallVariant;
-  summary: string;
-  durationLabel: string;
+  summary?: string;
+  durationLabel?: string;
   tokensLabel?: string;
   expanded: boolean;
   onToggle: () => void;
@@ -162,7 +164,7 @@ const ToolHeaderButton = (p: HeaderBtnProps) => {
           expanded={p.expanded}
         />
       </div>
-      {!compact && (
+      {!compact && p.summary && (
         <span
           className={cn(
             "pl-5.5 text-xs leading-relaxed",
@@ -177,13 +179,13 @@ const ToolHeaderButton = (p: HeaderBtnProps) => {
 };
 
 const resolveToolDefaults = (props: AiToolCallProps) => ({
-  provider: props.provider ?? "MCP",
+  provider: props.provider,
   status: props.status ?? "completed",
   variant: props.variant ?? "card",
-  durationLabel: props.durationLabel ?? "142ms",
-  summary: props.summary ?? "已读取组件元数据并完成 Schema 校验",
-  inputJson: props.inputJson ?? '{"component":"sheet","inset":true}',
-  outputJson: props.outputJson ?? '{"status":"ok","tokens":384}',
+  durationLabel: props.durationLabel,
+  summary: props.summary,
+  inputJson: props.inputJson,
+  outputJson: props.outputJson,
 });
 
 export const AiToolCall = (props: AiToolCallProps) => {

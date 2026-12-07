@@ -6,6 +6,7 @@
 import { cn } from "@matt-ui/utils";
 import {
   columnFilteringFeature,
+  columnVisibilityFeature,
   createFilteredRowModel,
   createPaginatedRowModel,
   createSortedRowModel,
@@ -22,14 +23,24 @@ import {
   type Row,
 } from "@tanstack/react-table";
 import { ArrowDown, ArrowUp, ChevronsUpDown } from "lucide-react";
-import type { MouseEvent } from "react";
+import type { KeyboardEvent, MouseEvent } from "react";
 import { DrawCheckbox } from "../draw-checkbox/index.js";
 import type { AdvancedTableColumn } from "./advanced-data-table.types.js";
 import { ADV_FOCUS_RING } from "./advanced-data-table.variants.js";
 import { AdvEmptyRow, AdvLoadingRows } from "./advanced-table-states.js";
 
+const filterFn_facetMatch = (
+  row: { getValue: (columnId: string) => unknown },
+  columnId: string,
+  filterValue: unknown,
+) => {
+  if (!Array.isArray(filterValue) || filterValue.length === 0) return true;
+  return filterValue.includes(String(row.getValue(columnId) ?? ""));
+};
+
 export const ADV_TABLE_FEATURES = tableFeatures({
   columnFilteringFeature,
+  columnVisibilityFeature,
   globalFilteringFeature,
   rowSortingFeature,
   rowPaginationFeature,
@@ -37,7 +48,7 @@ export const ADV_TABLE_FEATURES = tableFeatures({
   filteredRowModel: createFilteredRowModel(),
   sortedRowModel: createSortedRowModel(),
   paginatedRowModel: createPaginatedRowModel(),
-  filterFns: { includesString: filterFn_includesString },
+  filterFns: { includesString: filterFn_includesString, facetMatch: filterFn_facetMatch },
   sortFns: { alphanumeric: sortFn_alphanumeric, basic: sortFn_basic },
 });
 
@@ -46,7 +57,12 @@ export type AdvTableFeatures = typeof ADV_TABLE_FEATURES;
 const ALIGN_MAP = { left: "text-left", center: "text-center", right: "text-right" } as const;
 
 const isInteractiveTarget = (target: EventTarget | null) =>
-  target instanceof Element && Boolean(target.closest("button,a,input,label,[role='checkbox']"));
+  target instanceof Element &&
+  Boolean(
+    target.closest(
+      "button,a,input,select,textarea,label,[role='checkbox'],[role='switch'],[role='menuitem'],[contenteditable='true']",
+    ),
+  );
 
 const AdvHeaderCell = <TData extends object>({
   col,
@@ -99,14 +115,14 @@ const AdvHeaderCell = <TData extends object>({
 
 export const AdvHead = <TData extends object>({
   headers,
-  visibleCols,
+  colMap,
   selectable,
   allSelected,
   someSelected,
   onToggleAll,
 }: {
   headers: Header<AdvTableFeatures, TData, unknown>[];
-  visibleCols: AdvancedTableColumn<TData>[];
+  colMap: Map<string, AdvancedTableColumn<TData>>;
   selectable: boolean;
   allSelected: boolean;
   someSelected: boolean;
@@ -125,30 +141,36 @@ export const AdvHead = <TData extends object>({
           />
         </th>
       )}
-      {headers.map((header, idx) => (
-        <AdvHeaderCell
-          key={header.id}
-          col={visibleCols[idx]!}
-          sorted={header.column.getIsSorted()}
-          onSort={() => header.column.toggleSorting(header.column.getIsSorted() === "asc")}
-        />
-      ))}
+      {headers.map((header) => {
+        const col = colMap.get(header.column.id);
+        if (!col) return null;
+        return (
+          <AdvHeaderCell
+            key={header.id}
+            col={col}
+            sorted={header.column.getIsSorted()}
+            onSort={() => header.column.toggleSorting()}
+          />
+        );
+      })}
     </tr>
   </thead>
 );
 
 const AdvRowCells = <TData extends object>({
   row,
-  visibleCols,
+  colMap,
   padClass,
 }: {
   row: Row<AdvTableFeatures, TData>;
-  visibleCols: AdvancedTableColumn<TData>[];
+  colMap: Map<string, AdvancedTableColumn<TData>>;
   padClass: string;
 }) => (
   <>
-    {row.getAllCells().map((cell, idx) => {
-      const align = visibleCols[idx]?.align ?? "left";
+    {row.getVisibleCells().map((cell) => {
+      const col = colMap.get(cell.column.id);
+      if (!col) return null;
+      const align = col.align ?? "left";
       return (
         <td
           key={cell.id}
@@ -166,47 +188,64 @@ const AdvRowCells = <TData extends object>({
   </>
 );
 
+const createAdvRowHandlers = <TData,>(original: TData, onRowClick?: (row: TData) => void) => ({
+  onClick: onRowClick
+    ? (event: MouseEvent<HTMLTableRowElement>) => {
+        if (!isInteractiveTarget(event.target)) onRowClick(original);
+      }
+    : undefined,
+  onKeyDown: onRowClick
+    ? (event: KeyboardEvent<HTMLTableRowElement>) => {
+        if (!isInteractiveTarget(event.target) && (event.key === "Enter" || event.key === " ")) {
+          event.preventDefault();
+          onRowClick(original);
+        }
+      }
+    : undefined,
+});
+
 const AdvRow = <TData extends object>({
   row,
-  visibleCols,
+  rowNumber,
+  colMap,
   selectable,
   striped,
   padClass,
   onRowClick,
 }: {
   row: Row<AdvTableFeatures, TData>;
-  visibleCols: AdvancedTableColumn<TData>[];
+  rowNumber: number;
+  colMap: Map<string, AdvancedTableColumn<TData>>;
   selectable: boolean;
   striped: boolean;
   padClass: string;
   onRowClick?: (row: TData) => void;
 }) => {
-  const handleClick = (event: MouseEvent<HTMLTableRowElement>) => {
-    if (!onRowClick || isInteractiveTarget(event.target)) return;
-    onRowClick(row.original);
-  };
-
+  const { onClick, onKeyDown } = createAdvRowHandlers(row.original, onRowClick);
   return (
     <tr
       data-selected={row.getIsSelected() ? "" : undefined}
-      onClick={onRowClick ? handleClick : undefined}
+      tabIndex={onRowClick ? 0 : undefined}
+      onClick={onClick}
+      onKeyDown={onKeyDown}
       className={cn(
         "transition-colors duration-(--ui-duration-instant) hover:bg-muted/50 data-selected:bg-signal/[0.06] dark:hover:bg-white/[0.03] dark:data-selected:bg-signal/12",
         striped && "even:bg-muted/35 dark:even:bg-white/[0.02]",
-        onRowClick && "cursor-pointer",
+        onRowClick &&
+          "cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset",
       )}
     >
       {selectable && (
         <td className={cn("w-11 pr-2 pl-5", padClass)}>
           <DrawCheckbox
             tone="signal"
-            aria-label={`选择第 ${row.index + 1} 行`}
+            aria-label={`选择第 ${rowNumber} 行`}
             checked={row.getIsSelected()}
             onCheckedChange={(checked) => row.toggleSelected(checked)}
           />
         </td>
       )}
-      <AdvRowCells row={row} visibleCols={visibleCols} padClass={padClass} />
+      <AdvRowCells row={row} colMap={colMap} padClass={padClass} />
     </tr>
   );
 };
@@ -214,6 +253,7 @@ const AdvRow = <TData extends object>({
 interface AdvRowsProps<TData extends object> {
   rows: Row<AdvTableFeatures, TData>[];
   visibleCols: AdvancedTableColumn<TData>[];
+  colMap: Map<string, AdvancedTableColumn<TData>>;
   selectable: boolean;
   striped: boolean;
   loading: boolean;
@@ -243,11 +283,12 @@ export const AdvRows = <TData extends object>(p: AdvRowsProps<TData>) => {
   }
   return (
     <>
-      {p.rows.map((row) => (
+      {p.rows.map((row, idx) => (
         <AdvRow
           key={row.id}
           row={row}
-          visibleCols={p.visibleCols}
+          rowNumber={idx + 1}
+          colMap={p.colMap}
           selectable={p.selectable}
           striped={p.striped}
           padClass={p.padClass}

@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 /**
  * NeonEdgeButton：一束信号色的光沿着边框绕行的按钮，文字始终是主角。
  *
@@ -41,7 +41,7 @@ export const neonEdgeShellVariants = cva(SHELL_BASE, {
       tone: "signal",
       glow: true,
       class:
-        "shadow-[0_4px_16px_-4px_color-mix(in_oklab,var(--ui-signal)_34%,transparent)] hover:shadow-[0_6px_22px_-4px_color-mix(in_oklab,var(--ui-signal)_46%,transparent)] dark:shadow-[0_0_24px_-6px_var(--ui-signal)]",
+        "shadow-[0_4px_16px_-4px_color-mix(in_oklab,var(--ui-signal,var(--signal))_34%,transparent)] hover:shadow-[0_6px_22px_-4px_color-mix(in_oklab,var(--ui-signal,var(--signal))_46%,transparent)] dark:shadow-[0_0_24px_-6px_var(--ui-signal,var(--signal))]",
     },
     {
       tone: "emerald",
@@ -146,26 +146,29 @@ export const NeonEdgeButton = ({
   children,
   type = "button",
   ...props
-}: NeonEdgeButtonProps) => (
-  <button
-    type={type}
-    data-slot="neon-edge-button"
-    data-variant={variant}
-    data-tone={tone}
-    data-size={size}
-    data-radius={radius}
-    className={cn(neonEdgeShellVariants({ radius, tone, glow }), className)}
-    {...props}
-  >
-    <span
-      aria-hidden="true"
-      data-slot="neon-edge-light"
-      style={{ animationDuration: `${BASE_DURATION_S / Math.max(speed, 0.1)}s` }}
-      className={cn(
-        "absolute inset-[-150%] -z-10 animate-spin bg-conic from-transparent from-76% motion-reduce:animate-none",
-        NEON_BEAM_CLASSES[tone],
-      )}
-    />
-    <span className={neonEdgeInnerVariants({ variant, size, radius })}>{children}</span>
-  </button>
-);
+}: NeonEdgeButtonProps) => {
+  const safeSpeed = Number.isFinite(speed) && speed > 0 ? speed : 1;
+  return (
+    <button
+      type={type}
+      data-slot="neon-edge-button"
+      data-variant={variant}
+      data-tone={tone}
+      data-size={size}
+      data-radius={radius}
+      className={cn("group", neonEdgeShellVariants({ radius, tone, glow }), className)}
+      {...props}
+    >
+      <span
+        aria-hidden="true"
+        data-slot="neon-edge-light"
+        style={{ animationDuration: `${BASE_DURATION_S / Math.max(safeSpeed, 0.1)}s` }}
+        className={cn(
+          "absolute top-1/2 left-1/2 -z-10 aspect-square w-[250%] -translate-x-1/2 -translate-y-1/2 animate-spin bg-conic from-transparent from-76% group-disabled:animate-none motion-reduce:animate-none",
+          NEON_BEAM_CLASSES[tone],
+        )}
+      />
+      <span className={neonEdgeInnerVariants({ variant, size, radius })}>{children}</span>
+    </button>
+  );
+};

@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 /**
@@ -8,7 +8,7 @@
 import { cn } from "@/lib/utils";
 import { cva } from "class-variance-authority";
 import { Check, Code2, Copy, Download, Eye, FileCode2 } from "lucide-react";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 
 export const artifactShellVariants = cva(
   "w-full overflow-hidden rounded-[22px] border border-solid",
@@ -28,7 +28,7 @@ export const artifactShellVariants = cva(
 
 export const ARTIFACT_PREVIEW_SURFACE: Record<AiArtifactPreviewSurface, string> = {
   plain: "bg-card",
-  grid: "bg-muted/20 bg-[radial-gradient(color-mix(in_srgb,var(--ui-foreground)_12%,transparent)_1px,transparent_1px)] [background-size:16px_16px] dark:bg-zinc-950/50 dark:bg-[radial-gradient(rgba(255,255,255,0.1)_1px,transparent_1px)]",
+  grid: "bg-muted/20 bg-[radial-gradient(color-mix(in_srgb,var(--ui-foreground,var(--foreground))_12%,transparent)_1px,transparent_1px)] [background-size:16px_16px] dark:bg-card/50 dark:bg-[radial-gradient(rgba(255,255,255,0.1)_1px,transparent_1px)]",
   obsidian: "bg-zinc-950 text-zinc-100",
 };
 export type AiArtifactTab = "preview" | "code";
@@ -356,6 +356,40 @@ const ArtifactToolbar = (p: ArtifactToolbarProps) => {
     </div>
   );
 };
+const CodeLineRow = ({
+  tokens,
+  lineNumber,
+  showLineNumbers,
+  obsidian,
+}: {
+  tokens: React.ReactNode;
+  lineNumber: number;
+  showLineNumbers: boolean;
+  obsidian: boolean;
+}) => (
+  <span
+    className={cn(
+      "flex items-baseline px-4 transition-colors",
+      obsidian ? "hover:bg-white/[0.03]" : "hover:bg-foreground/[0.03]",
+    )}
+  >
+    {showLineNumbers && (
+      <span
+        aria-hidden="true"
+        className={cn(
+          "mr-4 w-7 shrink-0 select-none border-r border-solid pr-3 text-right text-[11px] tabular-nums",
+          obsidian
+            ? "border-zinc-800/90 text-zinc-400"
+            : "border-border/70 text-zinc-600 dark:border-white/10 dark:text-zinc-400",
+        )}
+      >
+        {lineNumber}
+      </span>
+    )}
+    <span className="whitespace-pre">{tokens}</span>
+  </span>
+);
+
 const CodePane = ({
   lines,
   showLineNumbers,
@@ -364,48 +398,40 @@ const CodePane = ({
   lines: string[];
   showLineNumbers: boolean;
   obsidian: boolean;
-}) => (
-  <div
-    className={cn(
-      "flex h-full min-h-52 flex-col",
-      obsidian
-        ? "bg-zinc-950 text-zinc-100"
-        : "bg-zinc-50/80 text-zinc-800 dark:bg-zinc-950/90 dark:text-zinc-100",
-    )}
-  >
-    <pre className="m-0 flex-1 overflow-x-auto py-3.5 font-mono text-xs leading-6">
-      <code className="flex min-w-max flex-col">
-        {lines.map((line, idx) => (
-          <span
-            key={idx}
-            className={cn(
-              "flex items-baseline px-4 transition-colors",
-              obsidian ? "hover:bg-white/[0.03]" : "hover:bg-foreground/[0.03]",
-            )}
-          >
-            {showLineNumbers && (
-              <span
-                aria-hidden="true"
-                className={cn(
-                  "mr-4 w-7 shrink-0 select-none border-r border-solid pr-3 text-right text-[11px] tabular-nums",
-                  obsidian
-                    ? "border-zinc-800/90 text-zinc-400"
-                    : "border-border/70 text-zinc-600 dark:border-white/10 dark:text-zinc-400",
-                )}
-              >
-                {idx + 1}
-              </span>
-            )}
-            {line && <span className="sr-only select-none">{line}</span>}
-            <span aria-hidden="true" className="whitespace-pre">
-              {highlightCodeLine(line, obsidian)}
-            </span>
-          </span>
-        ))}
-      </code>
-    </pre>
-  </div>
-);
+}) => {
+  const highlighted = useMemo(
+    () => lines.map((line) => highlightCodeLine(line, obsidian)),
+    [lines, obsidian],
+  );
+  return (
+    <div
+      className={cn(
+        "flex h-full min-h-52 flex-col",
+        obsidian
+          ? "bg-zinc-950 text-zinc-100"
+          : "bg-zinc-50/80 text-zinc-800 dark:bg-zinc-950/90 dark:text-zinc-100",
+      )}
+    >
+      <pre
+        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- WCAG scrollable-region-focusable 要求横向滚动代码区支持键盘聚焦
+        tabIndex={0}
+        className="m-0 flex-1 overflow-x-auto py-3.5 font-mono text-xs leading-6 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+      >
+        <code className="flex min-w-max flex-col">
+          {highlighted.map((tokens, idx) => (
+            <CodeLineRow
+              key={idx}
+              tokens={tokens}
+              lineNumber={idx + 1}
+              showLineNumbers={showLineNumbers}
+              obsidian={obsidian}
+            />
+          ))}
+        </code>
+      </pre>
+    </div>
+  );
+};
 
 const PreviewPane = ({
   preview,
@@ -423,7 +449,7 @@ const PreviewPane = ({
     {previewSurface === "grid" && (
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_40%,color-mix(in_srgb,var(--ui-card)_82%,transparent)_100%)]"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_40%,color-mix(in_srgb,var(--ui-card,var(--card))_82%,transparent)_100%)]"
       />
     )}
     <div className="relative z-10 flex w-full items-center justify-center">{preview}</div>

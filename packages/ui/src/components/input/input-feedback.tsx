@@ -1,14 +1,28 @@
 /**
  * InputFeedback：输入类控制件共用的辅助说明与错误反馈。
  */
-export const InputFeedback = ({ description, error }: { description?: string; error?: string }) => {
+export const InputFeedback = ({
+  id,
+  description,
+  error,
+}: {
+  id?: string;
+  description?: string;
+  error?: string;
+}) => {
   if (error) {
     return (
-      <p role="alert" className="m-0 text-xs text-destructive">
+      <p id={id} role="alert" className="m-0 text-xs text-destructive">
         {error}
       </p>
     );
   }
-  if (description) return <p className="m-0 text-xs text-muted-foreground">{description}</p>;
+  if (description) {
+    return (
+      <p id={id} className="m-0 text-xs text-muted-foreground">
+        {description}
+      </p>
+    );
+  }
   return null;
 };

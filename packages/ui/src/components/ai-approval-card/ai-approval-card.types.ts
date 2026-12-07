@@ -1,5 +1,6 @@
 export type AiApprovalRisk = "low" | "medium" | "high";
 export type AiApprovalCardVariant = "card" | "compact";
+export type AiApprovalDecision = "pending" | "approved" | "rejected";
 
 export interface AiApprovalOption {
   id: string;
@@ -24,12 +25,20 @@ export interface AiApprovalCardProps {
   riskLevel?: AiApprovalRisk;
   /** 密度与布局变体 */
   variant?: AiApprovalCardVariant;
+  /** 受控审批状态（传入时交由外部决定是否进入已批准/已拒绝态） */
+  decision?: AiApprovalDecision;
+  /** 是否禁用操作（例如流式生成中或审批提交中） */
+  disabled?: boolean;
+  /** 已决定状态下是否显示“重审”按钮，默认 true */
+  allowReset?: boolean;
   /** 授权策略可选项 */
   options?: AiApprovalOption[];
   /** 批准回调 */
   onApprove?: (selectedOptionId: string) => void;
   /** 拒绝回调 */
   onReject?: () => void;
+  /** 重审回调 */
+  onReset?: () => void;
   /** 自定义类名 */
   className?: string;
 }

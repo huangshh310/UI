@@ -28,9 +28,14 @@ export const Tooltip = ({
     defaultOpen={defaultOpen}
     onOpenChange={(next) => onOpenChange?.(next)}
   >
-    <BaseTooltip.Trigger delay={delay} render={trigger} />
+    {trigger && <BaseTooltip.Trigger delay={delay} render={trigger} />}
     <BaseTooltip.Portal>
-      <BaseTooltip.Positioner side={side} align={align} sideOffset={sideOffset} className="z-50">
+      <BaseTooltip.Positioner
+        side={side}
+        align={align}
+        sideOffset={sideOffset}
+        className="z-(--ui-z-tooltip)"
+      >
         <BaseTooltip.Popup
           data-slot="tooltip"
           {...popupDataAttributes}

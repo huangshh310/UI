@@ -3,7 +3,7 @@
 /**
  * 示例：AgentTaskSteps 嵌入 C 端对话流中的执行卡片与深色模式展示。
  */
-import { AgentTaskSteps } from "@matt-ui/ui";
+import { AgentTaskSteps } from "@matt-ui/ui/catalog";
 
 export function AgentTaskStepsEmbeddedDemo() {
   return (

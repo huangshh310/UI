@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 /**
@@ -39,7 +39,9 @@ import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { Progress } from "@/components/ui/progress";
 import { Tree, type TreeNode } from "@/components/ui/tree";
 import { cn } from "@/lib/utils";
+import { cva } from "class-variance-authority";
 
+export const aiSurfaceAgentVariants = cva("w-full min-w-0");
 export interface AiSurfaceAgentProps extends AiSurfaceProps {}
 
 export type AiAgentSurfaceProps = AiSurfaceAgentProps;
@@ -57,7 +59,13 @@ const resolveApprovalActions = (node: SurfaceApprovalNode) => ({
   rejectId: node.rejectActionId ?? "reject",
 });
 
-const AgentApprovalView = ({ node, nodeId, onTriggerAction }: SurfaceRendererProps) => {
+const AgentApprovalView = ({
+  node,
+  nodeId,
+  disabled,
+  streaming,
+  onTriggerAction,
+}: SurfaceRendererProps) => {
   if (node.kind !== "approval") return null;
   const ids = resolveApprovalActions(node);
   return (
@@ -70,6 +78,7 @@ const AgentApprovalView = ({ node, nodeId, onTriggerAction }: SurfaceRendererPro
         workingDir={node.workingDir}
         impact={node.impact}
         riskLevel={node.riskLevel}
+        disabled={disabled || streaming}
         options={node.approvalOptions}
         onApprove={(selectedOptionId) =>
           onTriggerAction(ids.approveId, nodeId, "submit", { approvalOption: selectedOptionId })
@@ -85,7 +94,13 @@ const resolveDiffTheme = (node: SurfaceDiffNode): AiDiffReviewTheme =>
 
 const resolveDiffApplyId = (node: SurfaceDiffNode) => node.applyActionId ?? "apply-diff";
 
-const AgentDiffView = ({ node, nodeId, onTriggerAction }: SurfaceRendererProps) => {
+const AgentDiffView = ({
+  node,
+  nodeId,
+  disabled,
+  streaming,
+  onTriggerAction,
+}: SurfaceRendererProps) => {
   if (node.kind !== "diff") return null;
   const applyId = resolveDiffApplyId(node);
   const rejectId = node.rejectActionId;
@@ -96,6 +111,7 @@ const AgentDiffView = ({ node, nodeId, onTriggerAction }: SurfaceRendererProps) 
         summary={node.summary}
         language={node.language}
         theme={resolveDiffTheme(node)}
+        disabled={disabled || streaming}
         lines={node.lines}
         onApply={(acceptedLineIds) =>
           onTriggerAction(applyId, nodeId, undefined, { acceptedLineIds })
@@ -109,9 +125,16 @@ const AgentDiffView = ({ node, nodeId, onTriggerAction }: SurfaceRendererProps) 
 const resolveToolStatus = (node: SurfaceToolCallNode): AiToolCallStatus =>
   node.status ? TOOL_STATUS_MAP[node.status] : "completed";
 
-const AgentToolCallView = ({ node, nodeId, onTriggerAction }: SurfaceRendererProps) => {
+const AgentToolCallView = ({
+  node,
+  nodeId,
+  disabled,
+  streaming,
+  onTriggerAction,
+}: SurfaceRendererProps) => {
   if (node.kind !== "tool-call") return null;
   const retryId = node.retryActionId;
+  const locked = disabled || streaming;
   return (
     <div data-slot="agent-surface-tool-call" data-node-id={nodeId}>
       <AiToolCall
@@ -124,7 +147,7 @@ const AgentToolCallView = ({ node, nodeId, onTriggerAction }: SurfaceRendererPro
         inputJson={node.inputJson}
         outputJson={node.outputJson}
         defaultExpanded={Boolean(node.options?.defaultExpanded)}
-        onRetry={retryId ? () => onTriggerAction(retryId, nodeId) : undefined}
+        onRetry={retryId && !locked ? () => onTriggerAction(retryId, nodeId) : undefined}
       />
     </div>
   );
@@ -163,23 +186,33 @@ const AgentArtifactView = ({ node, nodeId }: SurfaceRendererProps) => {
   );
 };
 
-const extractHostname = (url?: string): string => {
-  if (!url) return "local-knowledge";
+const toSafeExternalUrl = (raw?: string): string | undefined => {
+  if (!raw) return undefined;
   try {
-    return new URL(url).hostname || "local-knowledge";
+    const parsed = new URL(raw);
+    return parsed.protocol === "http:" || parsed.protocol === "https:" ? parsed.href : undefined;
   } catch {
-    return url;
+    return undefined;
   }
 };
 
-const toCitationSource = (node: SurfaceCitationNode, nodeId: string): AiCitationSource => ({
-  id: nodeId,
-  index: node.index ?? 1,
-  title: node.title,
-  domain: node.domain ?? extractHostname(node.url),
-  snippet: node.snippet ?? "",
-  url: node.url,
-});
+const extractHostname = (url?: string): string => {
+  const safe = toSafeExternalUrl(url);
+  if (!safe) return "local-knowledge";
+  return new URL(safe).hostname || "local-knowledge";
+};
+
+const toCitationSource = (node: SurfaceCitationNode, nodeId: string): AiCitationSource => {
+  const safeUrl = toSafeExternalUrl(node.url);
+  return {
+    id: nodeId,
+    index: node.index ?? 1,
+    title: node.title,
+    domain: node.domain ?? extractHostname(safeUrl),
+    snippet: node.snippet ?? "",
+    url: safeUrl,
+  };
+};
 
 const resolveCitationAnswer = (node: SurfaceCitationNode): string =>
   typeof node.options?.answer === "string" ? node.options.answer : "";

@@ -11,6 +11,7 @@ import { useCallback, type ChangeEvent, type Ref } from "react";
 import { InputControl } from "../input/index.js";
 import { textareaSizeVariants } from "../textarea/index.js";
 import type { TextareaAutosizeProps } from "./textarea-autosize.types.js";
+import { TEXTAREA_AUTOSIZE_CLASS } from "./textarea-autosize.variants.js";
 import { useAutosizeHeight } from "./use-autosize-height.js";
 
 const assignRef = (ref: Ref<HTMLTextAreaElement> | undefined, node: HTMLTextAreaElement | null) => {
@@ -35,6 +36,8 @@ export const TextareaAutosize = ({
   const { innerRef, updateHeight } = useAutosizeHeight({
     minRows,
     maxRows,
+    value: props.value,
+    defaultValue: props.defaultValue,
     onHeightChange,
     actionsRef,
   });
@@ -56,7 +59,7 @@ export const TextareaAutosize = ({
       variant={variant}
       size={size}
       radius={radius}
-      className={cn(textareaSizeVariants({ size }), "resize-none overflow-hidden", className)}
+      className={cn(textareaSizeVariants({ size }), TEXTAREA_AUTOSIZE_CLASS, className)}
       onValueChange={onValueChange}
       render={<textarea rows={minRows} {...props} ref={setRefs} onChange={handleChange} />}
     />

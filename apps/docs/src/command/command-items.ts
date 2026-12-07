@@ -1,17 +1,10 @@
 /**
- * 命令面板可以跳转到的条目：站点页面，以及清单中的全部组件。
+ * 命令面板可以跳转到的条目：由服务端页头生成并作为纯数据传入客户端，避免客户端打包全量 Demo。
  */
 import { COMPONENTS } from "@/registry/registry";
+import { matchesCommand, type CommandItem } from "./command-types";
 
-export interface CommandItem {
-  id: string;
-  label: string;
-  /** 右侧的分组标注 */
-  group: string;
-  href: string;
-  /** 参与搜索的文本 */
-  keywords: string;
-}
+export { matchesCommand, type CommandItem };
 
 const PAGES: CommandItem[] = [
   { id: "page-home", label: "首页", group: "页面", href: "/", keywords: "首页 home" },
@@ -41,7 +34,3 @@ export const COMMAND_ITEMS: CommandItem[] = [
   })),
   ...PAGES,
 ];
-
-/** 条目是否匹配关键字；关键字为空时全部匹配 */
-export const matchesCommand = ({ keywords }: CommandItem, query: string): boolean =>
-  keywords.toLowerCase().includes(query.trim().toLowerCase());

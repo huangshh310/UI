@@ -6,6 +6,7 @@
 import { Popover } from "@base-ui/react/popover";
 import { cn } from "@matt-ui/utils";
 import { Check, PlusCircle, X } from "lucide-react";
+import { useMemo } from "react";
 import type { AdvancedTableFacet } from "./advanced-data-table.types.js";
 import {
   ADV_FACET_BTN,
@@ -41,22 +42,22 @@ const SelectedBadges = ({
   selected: string[];
 }) => {
   if (selected.length === 0) return null;
-  const labels = options.filter((o) => selected.includes(o.value)).map((o) => o.label);
+  const picked = options.filter((o) => selected.includes(o.value));
   return (
     <>
       <span aria-hidden="true" className="mx-0.5 h-3.5 w-px bg-border dark:bg-white/15" />
-      {labels.length > 2 ? (
+      {picked.length > 2 ? (
         <span className="inline-flex items-center rounded bg-secondary px-1.5 py-0.5 text-[11px] leading-none font-medium text-secondary-foreground tabular-nums">
-          已选 {labels.length} 项
+          已选 {picked.length} 项
         </span>
       ) : (
         <span className="inline-flex items-center gap-1">
-          {labels.map((label) => (
+          {picked.map((opt) => (
             <span
-              key={label}
+              key={opt.value}
               className="inline-flex items-center rounded bg-secondary px-1.5 py-0.5 text-[11px] leading-none font-medium text-secondary-foreground"
             >
-              {label}
+              {opt.label}
             </span>
           ))}
         </span>
@@ -168,6 +169,14 @@ export const FacetFilterGroup = <TData extends object>(p: {
   onClearFacet: (facetId: string) => void;
   onResetAll: () => void;
 }) => {
+  const countsByFacet = useMemo(() => {
+    const map = new Map<string, Map<string, number>>();
+    for (const facet of p.facets) {
+      map.set(facet.id, countOptionMatches(p.data, p.facets, p.activeFacets, facet));
+    }
+    return map;
+  }, [p.data, p.facets, p.activeFacets]);
+
   if (p.facets.length === 0) return null;
   const hasActive = Object.values(p.activeFacets).some((list) => list.length > 0);
   return (
@@ -177,7 +186,7 @@ export const FacetFilterGroup = <TData extends object>(p: {
           key={facet.id}
           facet={facet}
           selected={p.activeFacets[facet.id] ?? []}
-          counts={countOptionMatches(p.data, p.facets, p.activeFacets, facet)}
+          counts={countsByFacet.get(facet.id) ?? new Map()}
           onToggle={(val) => p.onToggle(facet.id, val)}
           onClearFacet={() => p.onClearFacet(facet.id)}
         />

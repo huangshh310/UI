@@ -9,6 +9,7 @@ import { useId } from "react";
 import type { AiOrbSize, AiOrbState, AiOrbTone } from "./ai-orb.types.js";
 import {
   ORB_AURORA_MOTION,
+  ORB_CLOUD_MOTION,
   ORB_LATTICE_CELLS,
   ORB_LATTICE_DOT_SIZE,
   ORB_LATTICE_PADDING,
@@ -84,12 +85,16 @@ export const LatticeOrb = ({ state, size, tone, reduced }: OrbCoreProps) => {
                 ? { opacity: [...LATTICE_PULSE_OPACITY[tier]], scale: [0.88, 1.1, 0.88] }
                 : { opacity: LATTICE_STATIC_OPACITY[tier], scale: 1 }
             }
-            transition={{
-              duration: LATTICE_SPEED[state],
-              repeat: Number.POSITIVE_INFINITY,
-              delay: latticeDelay(state, idx),
-              ease: "easeInOut",
-            }}
+            transition={
+              active
+                ? {
+                    duration: LATTICE_SPEED[state],
+                    repeat: Number.POSITIVE_INFINITY,
+                    delay: latticeDelay(state, idx),
+                    ease: "easeInOut",
+                  }
+                : { duration: 0 }
+            }
             style={{ boxShadow: latticeGlow(tier, palette) }}
             className={cn("relative rounded-full", palette.dotClass, ORB_LATTICE_DOT_SIZE[size])}
           />
@@ -140,7 +145,11 @@ const RingOuterArc = ({ uid, palette, spin, active }: RingArcProps) => (
     viewBox="0 0 48 48"
     fill="none"
     animate={active ? { rotate: 360 } : { rotate: -30 }}
-    transition={{ duration: spin, repeat: Number.POSITIVE_INFINITY, ease: "linear" }}
+    transition={
+      active
+        ? { duration: spin, repeat: Number.POSITIVE_INFINITY, ease: "linear" }
+        : { duration: 0 }
+    }
     className="absolute inset-0 size-full"
   >
     <defs>
@@ -168,7 +177,11 @@ const RingInnerArc = ({ uid, palette, spin, active }: RingArcProps) => (
     viewBox="0 0 48 48"
     fill="none"
     animate={active ? { rotate: -360 } : { rotate: 24 }}
-    transition={{ duration: spin * 1.65, repeat: Number.POSITIVE_INFINITY, ease: "linear" }}
+    transition={
+      active
+        ? { duration: spin * 1.65, repeat: Number.POSITIVE_INFINITY, ease: "linear" }
+        : { duration: 0 }
+    }
     className="absolute inset-0 size-full"
   >
     <defs>
@@ -212,7 +225,11 @@ export const RingOrb = ({ state, size, tone, reduced }: OrbCoreProps) => {
             ? { scale: [0.92, 1.12, 0.92], opacity: [0.82, 1, 0.82] }
             : { scale: 1, opacity: 0.9 }
         }
-        transition={{ duration: cfg.beat, repeat: Number.POSITIVE_INFINITY, ease: "easeInOut" }}
+        transition={
+          active
+            ? { duration: cfg.beat, repeat: Number.POSITIVE_INFINITY, ease: "easeInOut" }
+            : { duration: 0 }
+        }
         style={{ background: palette.core, boxShadow: palette.coreShadow }}
         className="relative size-[27%] rounded-full ring-1 ring-inset ring-white/45"
       />
@@ -220,26 +237,20 @@ export const RingOrb = ({ state, size, tone, reduced }: OrbCoreProps) => {
   );
 };
 
-const CLOUD_A_ACTIVE = {
-  x: ["-14%", "16%", "-14%"],
-  y: ["-10%", "14%", "-10%"],
-  rotate: [0, 360],
-  scale: [1, 1.15, 1],
-};
-const CLOUD_A_IDLE = { x: "-10%", y: "8%", rotate: 0, scale: 1.04 };
-const CLOUD_B_ACTIVE = {
-  x: ["16%", "-15%", "16%"],
-  y: ["14%", "-14%", "14%"],
-  rotate: [360, 0],
-  scale: [1.08, 0.94, 1.08],
-};
-const CLOUD_B_IDLE = { x: "12%", y: "-10%", rotate: 0, scale: 1.02 };
-const CLOUD_C_ACTIVE = {
-  x: ["-10%", "12%", "-10%"],
-  y: ["-12%", "10%", "-12%"],
-  scale: [0.96, 1.1, 0.96],
-};
-const CLOUD_C_IDLE = { x: "-12%", y: "-14%", scale: 1 };
+const repeatLoop = (
+  active: boolean,
+  duration: number,
+  ease: "linear" | "easeInOut" = "easeInOut",
+  delay?: number,
+) =>
+  active
+    ? {
+        duration,
+        repeat: Number.POSITIVE_INFINITY,
+        ease,
+        ...(delay !== undefined ? { delay } : {}),
+      }
+    : { duration: 0 };
 
 const AuroraClouds = ({
   palette,
@@ -252,20 +263,20 @@ const AuroraClouds = ({
 }) => (
   <>
     <motion.span
-      animate={active ? CLOUD_A_ACTIVE : CLOUD_A_IDLE}
-      transition={{ duration: drift * 1.4, repeat: Number.POSITIVE_INFINITY, ease: "easeInOut" }}
+      animate={active ? ORB_CLOUD_MOTION.aActive : ORB_CLOUD_MOTION.aIdle}
+      transition={repeatLoop(active, drift * 1.4)}
       style={{ background: palette.cloudA }}
       className="pointer-events-none absolute -inset-[30%] rounded-full blur-[7px]"
     />
     <motion.span
-      animate={active ? CLOUD_B_ACTIVE : CLOUD_B_IDLE}
-      transition={{ duration: drift * 1.15, repeat: Number.POSITIVE_INFINITY, ease: "easeInOut" }}
+      animate={active ? ORB_CLOUD_MOTION.bActive : ORB_CLOUD_MOTION.bIdle}
+      transition={repeatLoop(active, drift * 1.15)}
       style={{ background: palette.cloudB }}
       className="pointer-events-none absolute -inset-[28%] rounded-full blur-[6px] mix-blend-screen"
     />
     <motion.span
-      animate={active ? CLOUD_C_ACTIVE : CLOUD_C_IDLE}
-      transition={{ duration: drift * 0.95, repeat: Number.POSITIVE_INFINITY, ease: "easeInOut" }}
+      animate={active ? ORB_CLOUD_MOTION.cActive : ORB_CLOUD_MOTION.cIdle}
+      transition={repeatLoop(active, drift * 0.95)}
       style={{ background: palette.cloudC }}
       className="pointer-events-none absolute -inset-[20%] rounded-full opacity-85 blur-[5px]"
     />
@@ -281,8 +292,8 @@ export const AuroraOrb = ({ state, size, tone, reduced }: OrbCoreProps) => {
   return (
     <motion.span
       aria-hidden="true"
-      animate={reduced ? { scale: 1 } : { scale: cfg.scale }}
-      transition={{ duration: cfg.beat, repeat: Number.POSITIVE_INFINITY, ease: "easeInOut" }}
+      animate={active ? { scale: cfg.scale } : { scale: 1 }}
+      transition={repeatLoop(active, cfg.beat)}
       style={{ background: palette.base, boxShadow: compact ? palette.shadowSm : palette.shadow }}
       className={cn(
         "relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full",

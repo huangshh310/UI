@@ -119,7 +119,7 @@ export const ComboboxPopup = ({
       side="bottom"
       align="start"
       sideOffset={6}
-      className="z-(--ui-z-dropdown) outline-none"
+      className="z-(--ui-z-popover) outline-none"
     >
       <BaseCombobox.Popup className={comboboxPopupVariants({ radius })}>
         {loading && (

@@ -90,6 +90,7 @@ interface ApprovalFooterProps {
   impact?: string;
   riskLevel: AiApprovalRisk;
   compact: boolean;
+  disabled?: boolean;
   onReject: () => void;
   onApprove: () => void;
 }
@@ -109,15 +110,15 @@ const ApprovalFooter = (p: ApprovalFooterProps) => (
       </div>
     )}
     <div className="flex items-center gap-2">
-      <Button size="sm" variant="outline" className="h-8 rounded-lg gap-1.5" onClick={p.onReject}>
+      <Button
+        size="sm"
+        variant="outline"
+        className="h-8 rounded-lg gap-1.5"
+        disabled={p.disabled}
+        onClick={p.onReject}
+      >
         <X aria-hidden="true" className="size-3.5" />
         <span>拒绝</span>
-        <kbd
-          aria-hidden="true"
-          className="hidden font-mono text-[10px] text-muted-foreground sm:inline"
-        >
-          ⌘⌫
-        </kbd>
       </Button>
       <Button
         size="sm"
@@ -126,13 +127,11 @@ const ApprovalFooter = (p: ApprovalFooterProps) => (
           "h-8 rounded-lg gap-1.5",
           p.riskLevel !== "high" && "bg-foreground text-background hover:bg-foreground/90",
         )}
+        disabled={p.disabled}
         onClick={p.onApprove}
       >
         <Check aria-hidden="true" className="size-3.5" />
         <span>批准执行</span>
-        <kbd aria-hidden="true" className="hidden font-mono text-[10px] opacity-70 sm:inline">
-          ⌘⏎
-        </kbd>
       </Button>
     </div>
   </div>
@@ -140,51 +139,49 @@ const ApprovalFooter = (p: ApprovalFooterProps) => (
 
 const resolveApprovalDefaults = (props: AiApprovalCardProps) => ({
   description: props.description ?? "Agent 请求执行受保护指令，请确认授权范围。",
-  command: props.command ?? "pnpm registry:generate && pnpm test:registry",
+  command: props.command,
   riskLevel: props.riskLevel ?? ("medium" as AiApprovalRisk),
   variant: props.variant ?? ("card" as AiApprovalCardVariant),
   impact: props.impact,
+  disabled: Boolean(props.disabled),
+  allowReset: props.allowReset ?? true,
   options: props.options ?? APPROVAL_DEFAULT_OPTIONS,
 });
 
 const useApprovalDecision = (props: AiApprovalCardProps, initialId: string) => {
   const [selectedId, setSelectedId] = useState(initialId);
-  const [decision, setDecision] = useState<"pending" | "approved" | "rejected">("pending");
+  const [internalDecision, setInternalDecision] = useState<"pending" | "approved" | "rejected">(
+    "pending",
+  );
+  const decision = props.decision ?? internalDecision;
   const reject = () => {
-    setDecision("rejected");
+    if (props.disabled) return;
+    if (props.decision === undefined) setInternalDecision("rejected");
     props.onReject?.();
   };
   const approve = () => {
-    setDecision("approved");
+    if (props.disabled) return;
+    if (props.decision === undefined) setInternalDecision("approved");
     props.onApprove?.(selectedId);
   };
-  return {
-    selectedId,
-    setSelectedId,
-    decision,
-    reset: () => setDecision("pending"),
-    reject,
-    approve,
+  const reset = () => {
+    if (props.disabled) return;
+    if (props.decision === undefined) setInternalDecision("pending");
+    props.onReset?.();
   };
+  return { selectedId, setSelectedId, decision, reset, reject, approve };
 };
 
-export const AiApprovalCard = (props: AiApprovalCardProps) => {
-  const cfg = resolveApprovalDefaults(props);
+const ApprovalPendingCard = ({
+  props,
+  cfg,
+  state,
+}: {
+  props: AiApprovalCardProps;
+  cfg: ReturnType<typeof resolveApprovalDefaults>;
+  state: ReturnType<typeof useApprovalDecision>;
+}) => {
   const compact = cfg.variant === "compact";
-  const state = useApprovalDecision(props, cfg.options[0]?.id ?? "once");
-  const selectedLabel = cfg.options.find((o) => o.id === state.selectedId)?.label ?? "";
-
-  if (state.decision !== "pending") {
-    return (
-      <ApprovalDecisionCard
-        decision={state.decision}
-        optionLabel={selectedLabel}
-        className={props.className}
-        onReset={state.reset}
-      />
-    );
-  }
-
   return (
     <div
       data-slot="ai-approval-card"
@@ -204,6 +201,7 @@ export const AiApprovalCard = (props: AiApprovalCardProps) => {
         <ApprovalOptionList
           options={cfg.options}
           selectedId={state.selectedId}
+          disabled={cfg.disabled}
           onSelect={state.setSelectedId}
         />
       </div>
@@ -211,9 +209,29 @@ export const AiApprovalCard = (props: AiApprovalCardProps) => {
         impact={cfg.impact}
         riskLevel={cfg.riskLevel}
         compact={compact}
+        disabled={cfg.disabled}
         onReject={state.reject}
         onApprove={state.approve}
       />
     </div>
   );
+};
+
+export const AiApprovalCard = (props: AiApprovalCardProps) => {
+  const cfg = resolveApprovalDefaults(props);
+  const state = useApprovalDecision(props, cfg.options[0]?.id ?? "once");
+  const selectedLabel = cfg.options.find((o) => o.id === state.selectedId)?.label ?? "";
+  if (state.decision !== "pending") {
+    return (
+      <ApprovalDecisionCard
+        decision={state.decision}
+        optionLabel={selectedLabel}
+        allowReset={cfg.allowReset}
+        disabled={cfg.disabled}
+        className={props.className}
+        onReset={state.reset}
+      />
+    );
+  }
+  return <ApprovalPendingCard props={props} cfg={cfg} state={state} />;
 };

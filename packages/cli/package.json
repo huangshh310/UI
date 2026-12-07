@@ -3,9 +3,17 @@
   "version": "0.0.0",
   "description": "matt-ui Registry 安装 CLI。",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/huangshh310/UI.git",
+    "directory": "packages/cli"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "type": "module",
   "bin": {
-    "matt-ui": "./dist/index.js"
+    "matt-ui": "./dist/bin.js"
   },
   "exports": {
     ".": {

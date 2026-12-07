@@ -9,13 +9,13 @@
  */
 import { cn } from "@matt-ui/utils";
 import { animate, motion, useReducedMotion } from "motion/react";
-import { useRef, useState, type MouseEvent } from "react";
+import { useRef, useState, type MouseEvent, type RefObject } from "react";
 import {
   TOGGLE_SIZE_CONFIG,
   TOGGLE_TONE_CONFIG,
   TOGGLE_TRACK_BASE,
   TOGGLE_VARIANT_CLASSES,
-} from "./liquid-toggle.styles.js";
+} from "./liquid-toggle.variants.js";
 import type { LiquidToggleProps } from "./liquid-toggle.types.js";
 
 const THUMB_SHADOW =
@@ -50,22 +50,60 @@ const useLiquidToggle = (p: LiquidToggleProps) => {
   return { on, thumb, reduceMotion, toggle };
 };
 
-export const LiquidToggle = (inputProps: LiquidToggleProps) => {
-  const merged = { ...DEFAULTS, ...inputProps };
-  const { on, thumb, reduceMotion, toggle } = useLiquidToggle(merged);
-  const {
-    checked: _,
-    defaultChecked: _d,
-    onCheckedChange: _o,
-    size,
-    tone,
-    variant,
+const LiquidToggleThumb = ({
+  thumbRef,
+  on,
+  sizeTokens,
+  toneTokens,
+  reduceMotion,
+}: {
+  thumbRef: RefObject<HTMLSpanElement | null>;
+  on: boolean;
+  sizeTokens: (typeof TOGGLE_SIZE_CONFIG)["md"];
+  toneTokens: (typeof TOGGLE_TONE_CONFIG)["signal"];
+  reduceMotion: boolean | null;
+}) => (
+  <motion.span
+    aria-hidden="true"
+    data-slot="liquid-toggle-thumb"
+    className={cn(THUMB_SHADOW, sizeTokens.thumb, toneTokens.thumb)}
+    ref={thumbRef}
+    initial={false}
+    animate={{ x: on ? sizeTokens.travelPx : 0 }}
+    transition={{ duration: reduceMotion ? 0 : 0.38, ease: [0.34, 1.56, 0.64, 1] }}
+  />
+);
+
+const resolveToggleConfig = ({
+  checked,
+  defaultChecked = DEFAULTS.defaultChecked,
+  onCheckedChange,
+  size = DEFAULTS.size,
+  tone = DEFAULTS.tone,
+  variant = DEFAULTS.variant,
+  className,
+  onClick,
+  ...rest
+}: LiquidToggleProps) => ({
+  hookArgs: { checked, defaultChecked, onCheckedChange, onClick },
+  size,
+  tone,
+  variant,
+  sizeTokens: TOGGLE_SIZE_CONFIG[size],
+  toneTokens: TOGGLE_TONE_CONFIG[tone],
+  trackClass: cn(
+    TOGGLE_TRACK_BASE,
+    TOGGLE_VARIANT_CLASSES[variant],
+    TOGGLE_SIZE_CONFIG[size].track,
+    TOGGLE_TONE_CONFIG[tone].trackOn,
     className,
-    onClick: _c,
-    ...rest
-  } = merged;
-  const sizeTokens = TOGGLE_SIZE_CONFIG[size];
-  const toneTokens = TOGGLE_TONE_CONFIG[tone];
+  ),
+  rest,
+});
+
+export const LiquidToggle = (inputProps: LiquidToggleProps) => {
+  const cfg = resolveToggleConfig(inputProps);
+  const { on, thumb, reduceMotion, toggle } = useLiquidToggle(cfg.hookArgs);
 
   return (
     <button
@@ -74,27 +112,19 @@ export const LiquidToggle = (inputProps: LiquidToggleProps) => {
       aria-checked={on}
       data-slot="liquid-toggle"
       data-state={on ? "on" : "off"}
-      data-size={size}
-      data-tone={tone}
-      data-variant={variant}
-      className={cn(
-        TOGGLE_TRACK_BASE,
-        TOGGLE_VARIANT_CLASSES[variant],
-        sizeTokens.track,
-        toneTokens.trackOn,
-        className,
-      )}
+      data-size={cfg.size}
+      data-tone={cfg.tone}
+      data-variant={cfg.variant}
+      className={cfg.trackClass}
       onClick={toggle}
-      {...rest}
+      {...cfg.rest}
     >
-      <motion.span
-        aria-hidden="true"
-        data-slot="liquid-toggle-thumb"
-        className={cn(THUMB_SHADOW, sizeTokens.thumb, toneTokens.thumb)}
-        ref={thumb}
-        initial={false}
-        animate={{ x: on ? sizeTokens.travelPx : 0 }}
-        transition={{ duration: reduceMotion ? 0 : 0.38, ease: [0.34, 1.56, 0.64, 1] }}
+      <LiquidToggleThumb
+        thumbRef={thumb}
+        on={on}
+        sizeTokens={cfg.sizeTokens}
+        toneTokens={cfg.toneTokens}
+        reduceMotion={reduceMotion}
       />
     </button>
   );

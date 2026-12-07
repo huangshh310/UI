@@ -6,20 +6,21 @@
 import { Autocomplete } from "@base-ui/react/autocomplete";
 import { MagnifyingGlassIcon } from "@phosphor-icons/react/dist/ssr";
 import { useState } from "react";
-import { COMMAND_ITEMS, matchesCommand, type CommandItem } from "./command-items";
+import { matchesCommand, type CommandItem } from "./command-types";
 
 interface CommandSearchProps {
+  items: CommandItem[];
   onSelect: (href: string) => void;
 }
 
-export const CommandSearch = ({ onSelect }: CommandSearchProps) => {
+export const CommandSearch = ({ items, onSelect }: CommandSearchProps) => {
   const [query, setQuery] = useState("");
 
   return (
     <Autocomplete.Root
       inline
       open
-      items={COMMAND_ITEMS}
+      items={items}
       value={query}
       onValueChange={setQuery}
       autoHighlight="always"

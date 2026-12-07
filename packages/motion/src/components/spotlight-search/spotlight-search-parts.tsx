@@ -5,7 +5,7 @@
  */
 import { cn } from "@matt-ui/utils";
 import { Clock, CornerDownLeft, Search, X } from "lucide-react";
-import type { KeyboardEvent } from "react";
+import { useEffect, useRef, type KeyboardEvent } from "react";
 import type { SpotlightSearchItem } from "./spotlight-search.types.js";
 import { SPOTLIGHT_KBD_CLASS } from "./spotlight-search.variants.js";
 
@@ -67,11 +67,15 @@ export const RecentRow = ({
 export const SpotlightInputBar = ({
   query,
   placeholder,
+  listId,
+  activeOptionId,
   onChange,
   onKeyDown,
 }: {
   query: string;
   placeholder: string;
+  listId: string;
+  activeOptionId?: string;
   onChange: (next: string) => void;
   onKeyDown: (event: KeyboardEvent<HTMLInputElement>) => void;
 }) => (
@@ -80,6 +84,8 @@ export const SpotlightInputBar = ({
     <input
       type="search"
       aria-label="聚焦搜索输入框"
+      aria-controls={listId}
+      aria-activedescendant={activeOptionId}
       value={query}
       onChange={(event) => onChange(event.target.value)}
       onKeyDown={onKeyDown}
@@ -133,73 +139,87 @@ const PreviewPane = ({ active }: { active?: SpotlightSearchItem }) =>
     </div>
   ) : null;
 
-const ResultItemRow = ({
-  item,
-  selected,
-  onHover,
-  onChoose,
-}: {
+interface ResultItemRowProps {
+  id: string;
   item: SpotlightSearchItem;
   selected: boolean;
   onHover: () => void;
   onChoose: () => void;
-}) => (
-  <button
-    type="button"
-    onMouseEnter={onHover}
-    onClick={onChoose}
-    className={cn(
-      "flex w-full cursor-pointer items-center gap-2.5 rounded-xl border border-solid px-2.5 py-2 text-left outline-none transition-colors duration-(--ui-duration-instant) focus-visible:ring-2 focus-visible:ring-ring",
-      selected
-        ? "border-border/85 bg-accent/85 text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.03)] dark:border-white/10 dark:bg-white/10"
-        : "border-transparent bg-transparent text-foreground hover:bg-accent/55 dark:hover:bg-white/6",
-    )}
-  >
-    {item.icon && (
-      <span
-        aria-hidden="true"
-        className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg border border-solid border-border/75 bg-background text-muted-foreground dark:border-white/10 dark:bg-card"
-      >
-        {item.icon}
-      </span>
-    )}
-    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-      <span className="flex items-center justify-between gap-2">
-        <span className="truncate text-sm font-medium">{item.title}</span>
-        <span className="shrink-0 rounded-full bg-secondary/85 px-2 py-0.5 text-[10px] font-medium text-muted-foreground dark:bg-white/8">
-          {item.category}
-        </span>
-      </span>
-      {item.description && (
-        <span className="truncate text-xs text-muted-foreground">{item.description}</span>
+}
+
+const ResultItemRow = ({ id, item, selected, onHover, onChoose }: ResultItemRowProps) => {
+  const rowRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (selected) rowRef.current?.scrollIntoView?.({ block: "nearest" });
+  }, [selected]);
+  return (
+    <button
+      ref={rowRef}
+      id={id}
+      type="button"
+      aria-current={selected ? "true" : undefined}
+      onMouseEnter={onHover}
+      onClick={onChoose}
+      className={cn(
+        "flex w-full cursor-pointer items-center gap-2.5 rounded-xl border border-solid px-2.5 py-2 text-left outline-none transition-colors duration-(--ui-duration-instant) focus-visible:ring-2 focus-visible:ring-ring",
+        selected
+          ? "border-border/85 bg-accent/85 text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.03)] dark:border-white/10 dark:bg-white/10"
+          : "border-transparent bg-transparent text-foreground hover:bg-accent/55 dark:hover:bg-white/6",
       )}
-    </span>
-    {selected && (
-      <CornerDownLeft aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
-    )}
-  </button>
-);
+    >
+      {item.icon && (
+        <span
+          aria-hidden="true"
+          className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg border border-solid border-border/75 bg-background text-muted-foreground dark:border-white/10 dark:bg-card"
+        >
+          {item.icon}
+        </span>
+      )}
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="flex items-center justify-between gap-2">
+          <span className="truncate text-sm font-medium">{item.title}</span>
+          <span className="shrink-0 rounded-full bg-secondary/85 px-2 py-0.5 text-[10px] font-medium text-muted-foreground dark:bg-white/8">
+            {item.category}
+          </span>
+        </span>
+        {item.description && (
+          <span className="truncate text-xs text-muted-foreground">{item.description}</span>
+        )}
+      </span>
+      {selected && (
+        <CornerDownLeft aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
+      )}
+    </button>
+  );
+};
 
 export const ResultSplitPane = ({
+  listId,
   items,
   activeIndex,
   onHover,
   onChoose,
 }: {
+  listId: string;
   items: SpotlightSearchItem[];
   activeIndex: number;
   onHover: (index: number) => void;
   onChoose: (item: SpotlightSearchItem) => void;
 }) => {
   if (items.length === 0) {
-    return <p className="m-0 py-10 text-center text-xs text-muted-foreground">未找到匹配结果</p>;
+    return (
+      <p id={listId} className="m-0 py-10 text-center text-xs text-muted-foreground">
+        未找到匹配结果
+      </p>
+    );
   }
   return (
     <div className="grid grid-cols-1 divide-border/75 dark:divide-white/8 sm:grid-cols-5 sm:divide-x">
-      <div className="max-h-72 overflow-y-auto p-1.5 sm:col-span-3">
+      <div id={listId} className="max-h-72 overflow-y-auto p-1.5 sm:col-span-3">
         {items.map((item, idx) => (
           <ResultItemRow
             key={item.id}
+            id={`${listId}-opt-${item.id}`}
             item={item}
             selected={idx === activeIndex}
             onHover={() => onHover(idx)}

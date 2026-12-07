@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 /**
@@ -23,14 +23,14 @@ import {
 } from "lucide-react";
 import {
   createContext,
-  type ButtonHTMLAttributes,
-  type HTMLAttributes,
+  type ComponentProps,
   type KeyboardEvent,
   type ReactNode,
-  type TextareaHTMLAttributes,
   useCallback,
   useContext,
   useEffect,
+  useId,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -186,14 +186,14 @@ export interface PromptInputProps {
   "aria-label"?: string;
 }
 
-export interface PromptInputHeaderProps extends HTMLAttributes<HTMLDivElement> {}
-export interface PromptInputFooterProps extends HTMLAttributes<HTMLDivElement> {}
-export interface PromptInputToolsProps extends HTMLAttributes<HTMLDivElement> {}
+export interface PromptInputHeaderProps extends ComponentProps<"div"> {}
+export interface PromptInputFooterProps extends ComponentProps<"div"> {}
+export interface PromptInputToolsProps extends ComponentProps<"div"> {}
 export interface PromptInputTextareaProps extends Omit<
-  TextareaHTMLAttributes<HTMLTextAreaElement>,
+  ComponentProps<"textarea">,
   "value" | "onChange"
 > {}
-export interface PromptInputSubmitProps extends ButtonHTMLAttributes<HTMLButtonElement> {}
+export interface PromptInputSubmitProps extends ComponentProps<"button"> {}
 const ATTACHMENT_ICON = {
   file: FileText,
   image: ImageIcon,
@@ -351,6 +351,8 @@ interface PromptContextValue {
   size: PromptInputSize;
   canSubmit: boolean;
   canQueue: boolean;
+  invalid: boolean;
+  describedBy?: string;
   maxLength?: number;
   placeholder: string;
   ariaLabel: string;
@@ -367,6 +369,7 @@ const PromptCtx = createContext<PromptContextValue>({
   size: "md",
   canSubmit: false,
   canQueue: false,
+  invalid: false,
   placeholder: "输入你的问题…",
   ariaLabel: "指令输入框",
   registerTextarea: () => {},
@@ -557,64 +560,6 @@ const DefaultToolbar = (p: {
     </div>
   </PromptInputFooter>
 );
-const MIN_HEIGHT_BY_SIZE: Record<PromptInputSize, number> = {
-  sm: 36,
-  md: 42,
-  lg: 48,
-};
-
-const syncTextareaHeight = (
-  el: HTMLTextAreaElement | null,
-  value: string,
-  size: PromptInputSize,
-) => {
-  if (!el) return;
-  const minHeight = MIN_HEIGHT_BY_SIZE[size];
-  el.style.height = "auto";
-  const nextHeight = value.length > 0 ? Math.min(el.scrollHeight, 196) : minHeight;
-  el.style.height = `${Math.max(minHeight, nextHeight)}px`;
-};
-
-export const PromptInputTextarea = ({
-  placeholder,
-  maxLength,
-  disabled,
-  className,
-  "aria-label": ariaLabel,
-  ...props
-}: PromptInputTextareaProps) => {
-  const ctx = useContext(PromptCtx);
-  const localRef = useRef<HTMLTextAreaElement | null>(null);
-
-  useEffect(() => {
-    syncTextareaHeight(localRef.current, ctx.text, ctx.size);
-  }, [ctx.text, ctx.size]);
-
-  const setRefs = useCallback(
-    (node: HTMLTextAreaElement | null) => {
-      localRef.current = node;
-      ctx.registerTextarea(node);
-    },
-    [ctx],
-  );
-
-  return (
-    <textarea
-      ref={setRefs}
-      rows={1}
-      value={ctx.text}
-      maxLength={maxLength ?? ctx.maxLength}
-      disabled={disabled ?? ctx.status === "disabled"}
-      placeholder={placeholder ?? ctx.placeholder}
-      aria-label={ariaLabel ?? ctx.ariaLabel}
-      data-slot="prompt-input-textarea"
-      onChange={(event) => ctx.updateText(event.target.value)}
-      onKeyDown={ctx.onKeyDown}
-      className={cn(promptTextareaVariants({ size: ctx.size }), className)}
-      {...props}
-    />
-  );
-};
 
 const matchSlashCommands = (text: string, commands: PromptSlashCommand[]) => {
   if (!text.startsWith("/") || text.includes(" ") || text.includes("\n") || commands.length === 0) {
@@ -628,21 +573,23 @@ const matchSlashCommands = (text: string, commands: PromptSlashCommand[]) => {
 };
 
 const handleSlashKey = (
-  event: KeyboardEvent<HTMLTextAreaElement>,
+  event: React.KeyboardEvent<HTMLTextAreaElement>,
   matched: PromptSlashCommand[],
   safeIdx: number,
   setSlashIdx: React.Dispatch<React.SetStateAction<number>>,
   applySlash: (cmd: PromptSlashCommand) => void,
+  dismissSlash: () => void,
 ): boolean => {
   if (matched.length === 0) return false;
-  if (event.key === "ArrowDown") {
+  if (event.key === "Escape") {
     event.preventDefault();
-    setSlashIdx((i) => (i + 1) % matched.length);
+    dismissSlash();
     return true;
   }
-  if (event.key === "ArrowUp") {
+  if (event.key === "ArrowDown" || event.key === "ArrowUp") {
     event.preventDefault();
-    setSlashIdx((i) => (i - 1 + matched.length) % matched.length);
+    const delta = event.key === "ArrowDown" ? 1 : -1;
+    setSlashIdx((i) => (i + delta + matched.length) % matched.length);
     return true;
   }
   if (event.key === "Tab" || (event.key === "Enter" && !event.shiftKey)) {
@@ -653,7 +600,6 @@ const handleSlashKey = (
   }
   return false;
 };
-
 const isExternalMenuHandlingKey = (event: KeyboardEvent<HTMLTextAreaElement>): boolean =>
   event.nativeEvent.isComposing ||
   event.defaultPrevented ||
@@ -677,61 +623,172 @@ const dispatchPromptAction = (
   if (props.value === undefined) clearInner();
 };
 
-const usePromptController = (props: PromptInputProps) => {
-  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
-  const [inner, setInner] = useState(props.defaultValue ?? "");
-  const [slashIdx, setSlashIdx] = useState(0);
-
+const derivePromptState = (
+  props: PromptInputProps,
+  inner: string,
+  slashIdx: number,
+  dismissedSlashText: string | null,
+) => {
   const text = props.value ?? inner;
   const status = props.status ?? "idle";
   const trimmed = text.trim();
   const canSubmit = trimmed.length > 0 && status === "idle";
   const canQueue = trimmed.length > 0 && status === "streaming" && Boolean(props.onQueue);
-  const matchedSlash = matchSlashCommands(text, props.slashCommands ?? []);
+  const rawMatched = matchSlashCommands(text, props.slashCommands ?? []);
+  const matchedSlash = dismissedSlashText === text ? [] : rawMatched;
   const safeSlashIdx = matchedSlash.length > 0 ? slashIdx % matchedSlash.length : 0;
+  return { text, status, trimmed, canSubmit, canQueue, matchedSlash, safeSlashIdx };
+};
+
+const usePromptController = (props: PromptInputProps) => {
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const [inner, setInner] = useState(props.defaultValue ?? "");
+  const [slashIdx, setSlashIdx] = useState(0);
+  const [dismissedSlashText, setDismissedSlashText] = useState<string | null>(null);
+  const s = derivePromptState(props, inner, slashIdx, dismissedSlashText);
 
   const updateText = (next: string) => {
     if (props.value === undefined) setInner(next);
     setSlashIdx(0);
+    setDismissedSlashText(null);
     props.onValueChange?.(next);
   };
-
   const applySlash = (cmd: PromptSlashCommand) => {
     updateText(cmd.template ?? `/${cmd.command} `);
     props.onSelectSlashCommand?.(cmd);
     textareaRef.current?.focus();
   };
-
   const submitOrQueue = () =>
-    dispatchPromptAction(props, trimmed, canQueue, canSubmit, () => setInner(""));
-
+    dispatchPromptAction(props, s.trimmed, s.canQueue, s.canSubmit, () => setInner(""));
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (isExternalMenuHandlingKey(event)) return;
-    if (handleSlashKey(event, matchedSlash, safeSlashIdx, setSlashIdx, applySlash)) return;
-    if (event.key === "Enter" && !event.shiftKey) {
+    const handled = handleSlashKey(
+      event,
+      s.matchedSlash,
+      s.safeSlashIdx,
+      setSlashIdx,
+      applySlash,
+      () => setDismissedSlashText(s.text),
+    );
+    if (!handled && event.key === "Enter" && !event.shiftKey) {
       event.preventDefault();
       submitOrQueue();
     }
   };
-
   const registerTextarea = useCallback((node: HTMLTextAreaElement | null) => {
     textareaRef.current = node;
   }, []);
+  const focusInput = () => textareaRef.current?.focus();
 
   return {
-    text,
-    status,
-    canSubmit,
-    canQueue,
-    matchedSlash,
-    safeSlashIdx,
+    ...s,
     registerTextarea,
-    focusInput: () => textareaRef.current?.focus(),
+    focusInput,
     updateText,
     applySlash,
     submitOrQueue,
     onKeyDown,
   };
+};
+
+const usePromptContextValue = (
+  props: PromptInputProps,
+  c: ReturnType<typeof usePromptController>,
+  size: PromptInputSize,
+  invalid: boolean,
+  describedBy?: string,
+) => {
+  const { maxLength, placeholder, onStop } = props;
+  const ariaLabel = props["aria-label"] ?? "指令输入框";
+  const resolvedPlaceholder = placeholder ?? "输入你的问题，或键入 / 呼出快捷指令…";
+  return useMemo(
+    () => ({
+      text: c.text,
+      status: c.status,
+      size,
+      canSubmit: c.canSubmit,
+      canQueue: c.canQueue,
+      invalid,
+      describedBy,
+      maxLength,
+      placeholder: resolvedPlaceholder,
+      ariaLabel,
+      registerTextarea: c.registerTextarea,
+      updateText: c.updateText,
+      submitOrQueue: c.submitOrQueue,
+      onStop,
+      onKeyDown: c.onKeyDown,
+    }),
+    [c, size, invalid, describedBy, maxLength, resolvedPlaceholder, ariaLabel, onStop],
+  );
+};
+const MIN_HEIGHT_BY_SIZE: Record<PromptInputSize, number> = {
+  sm: 36,
+  md: 42,
+  lg: 48,
+};
+
+const syncTextareaHeight = (
+  el: HTMLTextAreaElement | null,
+  value: string,
+  size: PromptInputSize,
+) => {
+  if (!el) return;
+  const minHeight = MIN_HEIGHT_BY_SIZE[size];
+  el.style.height = "auto";
+  const nextHeight = value.length > 0 ? Math.min(el.scrollHeight, 196) : minHeight;
+  el.style.height = `${Math.max(minHeight, nextHeight)}px`;
+};
+
+export const PromptInputTextarea = ({
+  placeholder,
+  maxLength,
+  disabled,
+  className,
+  onKeyDown,
+  "aria-label": ariaLabel,
+  "aria-describedby": ariaDescribedBy,
+  "aria-invalid": ariaInvalid,
+  ...props
+}: PromptInputTextareaProps) => {
+  const ctx = useContext(PromptCtx);
+  const localRef = useRef<HTMLTextAreaElement | null>(null);
+
+  useEffect(() => {
+    syncTextareaHeight(localRef.current, ctx.text, ctx.size);
+  }, [ctx.text, ctx.size]);
+
+  const setRefs = useCallback(
+    (node: HTMLTextAreaElement | null) => {
+      localRef.current = node;
+      ctx.registerTextarea(node);
+    },
+    [ctx],
+  );
+
+  const describedBy = [ariaDescribedBy, ctx.describedBy].filter(Boolean).join(" ") || undefined;
+
+  return (
+    <textarea
+      ref={setRefs}
+      rows={1}
+      value={ctx.text}
+      maxLength={maxLength ?? ctx.maxLength}
+      disabled={disabled ?? ctx.status === "disabled"}
+      placeholder={placeholder ?? ctx.placeholder}
+      aria-label={ariaLabel ?? ctx.ariaLabel}
+      aria-invalid={ariaInvalid ?? (ctx.invalid || undefined)}
+      aria-describedby={describedBy}
+      data-slot="prompt-input-textarea"
+      onChange={(event) => ctx.updateText(event.target.value)}
+      onKeyDown={(event) => {
+        onKeyDown?.(event);
+        if (!event.defaultPrevented) ctx.onKeyDown(event);
+      }}
+      className={cn(promptTextareaVariants({ size: ctx.size }), className)}
+      {...props}
+    />
+  );
 };
 
 const DefaultComposerBody = ({
@@ -772,36 +829,20 @@ const DefaultComposerBody = ({
   );
 };
 
-const PromptFeedback = ({ error, hint }: { error?: string; hint?: string }) => {
+const PromptFeedback = ({ id, error, hint }: { id: string; error?: string; hint?: string }) => {
   if (error) {
     return (
-      <p role="alert" className="m-0 px-1.5 text-xs font-medium text-destructive">
+      <p id={id} role="alert" className="m-0 px-1.5 text-xs font-medium text-destructive">
         {error}
       </p>
     );
   }
-  return hint ? <p className="m-0 px-1.5 text-[11px] text-muted-foreground">{hint}</p> : null;
+  return hint ? (
+    <p id={id} className="m-0 px-1.5 text-[11px] text-muted-foreground">
+      {hint}
+    </p>
+  ) : null;
 };
-
-const buildPromptContext = (
-  props: PromptInputProps,
-  c: ReturnType<typeof usePromptController>,
-  size: PromptInputSize,
-) => ({
-  text: c.text,
-  status: c.status,
-  size,
-  canSubmit: c.canSubmit,
-  canQueue: c.canQueue,
-  maxLength: props.maxLength,
-  placeholder: props.placeholder ?? "输入你的问题，或键入 / 呼出快捷指令…",
-  ariaLabel: props["aria-label"] ?? "指令输入框",
-  registerTextarea: c.registerTextarea,
-  updateText: c.updateText,
-  submitOrQueue: c.submitOrQueue,
-  onStop: props.onStop,
-  onKeyDown: c.onKeyDown,
-});
 
 const resolvePromptOptions = (props: PromptInputProps) => ({
   suggestions: props.suggestions ?? [],
@@ -812,8 +853,12 @@ const resolvePromptOptions = (props: PromptInputProps) => ({
 });
 
 export const PromptInput = (props: PromptInputProps) => {
+  const feedbackId = useId();
   const c = usePromptController(props);
   const opts = resolvePromptOptions(props);
+  const invalid = Boolean(props.error);
+  const describedBy = props.error || props.hint ? feedbackId : undefined;
+  const ctxValue = usePromptContextValue(props, c, opts.size, invalid, describedBy);
   const pickSuggestion = (item: string) => {
     c.updateText(item);
     props.onSelectSuggestion?.(item);
@@ -821,7 +866,7 @@ export const PromptInput = (props: PromptInputProps) => {
   };
 
   return (
-    <PromptCtx.Provider value={buildPromptContext(props, c, opts.size)}>
+    <PromptCtx.Provider value={ctxValue}>
       <div
         data-slot="prompt-input"
         data-status={c.status}
@@ -839,7 +884,7 @@ export const PromptInput = (props: PromptInputProps) => {
             variant: opts.variant,
             size: opts.size,
             radius: opts.radius,
-            invalid: Boolean(props.error),
+            invalid,
           })}
         >
           {props.children ?? (
@@ -853,7 +898,7 @@ export const PromptInput = (props: PromptInputProps) => {
         {opts.suggestions.length > 0 && opts.suggestionsPos === "bottom" && (
           <SuggestionChips suggestions={opts.suggestions} onPick={pickSuggestion} />
         )}
-        <PromptFeedback error={props.error} hint={props.hint} />
+        <PromptFeedback id={feedbackId} error={props.error} hint={props.hint} />
       </div>
     </PromptCtx.Provider>
   );

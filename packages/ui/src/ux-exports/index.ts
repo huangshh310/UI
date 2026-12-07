@@ -1,4 +1,5 @@
-/** 全部交互组件的分类聚合导出。 */
+/** 全部扩展交互画廊组件（@matt-ui/ui/catalog）的分类聚合导出。 */
+export * from "../components/ux-element/index.js";
 export * from "./buttons.js";
 export * from "./forms.js";
 export * from "./overlays.js";

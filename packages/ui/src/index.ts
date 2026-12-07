@@ -109,6 +109,4 @@ export * from "./components/ai-subagents/index.js";
 export * from "./components/ai-test-results/index.js";
 export * from "./components/reasoning-effort/index.js";
 export * from "./components/selection-actions/index.js";
-export * from "./components/ux-element/index.js";
 export * from "./components/waterfall/index.js";
-export * from "./ux-exports/index.js";

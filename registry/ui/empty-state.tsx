@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 import { cn } from "@/lib/utils";
 import { cva } from "class-variance-authority";
 import { Inbox } from "lucide-react";

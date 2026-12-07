@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 /**
@@ -283,9 +283,19 @@ const ANIMATED_TEXT_DEFAULTS = {
   staggerMs: 32,
 };
 
+const resolveAnimatedText = (p: AnimatedTextProps) => ({
+  text: p.text ?? ANIMATED_TEXT_DEFAULTS.text,
+  phrases: p.phrases ?? ANIMATED_TEXT_DEFAULTS.phrases,
+  mode: p.mode ?? ANIMATED_TEXT_DEFAULTS.mode,
+  variant: p.variant ?? ANIMATED_TEXT_DEFAULTS.variant,
+  intervalMs: p.intervalMs ?? ANIMATED_TEXT_DEFAULTS.intervalMs,
+  staggerMs: p.staggerMs ?? ANIMATED_TEXT_DEFAULTS.staggerMs,
+});
+
 export const AnimatedText = (inputProps: AnimatedTextProps) => {
-  const p = { ...ANIMATED_TEXT_DEFAULTS, ...inputProps };
-  const resolvedTone: AnimatedTextTone = p.tone ?? (p.mode === "shimmer" ? "muted" : "default");
+  const p = resolveAnimatedText(inputProps);
+  const resolvedTone: AnimatedTextTone =
+    inputProps.tone ?? (p.mode === "shimmer" ? "muted" : "default");
 
   if (p.mode === "cycle") {
     return (
@@ -295,30 +305,33 @@ export const AnimatedText = (inputProps: AnimatedTextProps) => {
           intervalMs={p.intervalMs}
           variant={p.variant}
           tone={resolvedTone}
-          size={p.size}
-          className={p.className}
+          size={inputProps.size}
+          className={inputProps.className}
         />
       </MotionConfig>
     );
   }
-
   if (p.mode === "shimmer") {
     return (
       <MotionConfig reducedMotion="user">
-        <ShimmerText text={p.text} tone={resolvedTone} size={p.size} className={p.className} />
+        <ShimmerText
+          text={p.text}
+          tone={resolvedTone}
+          size={inputProps.size}
+          className={inputProps.className}
+        />
       </MotionConfig>
     );
   }
-
   return (
     <MotionConfig reducedMotion="user">
       <RevealText
         text={p.text}
         variant={p.variant}
         tone={resolvedTone}
-        size={p.size}
+        size={inputProps.size}
         staggerMs={p.staggerMs}
-        className={p.className}
+        className={inputProps.className}
       />
     </MotionConfig>
   );

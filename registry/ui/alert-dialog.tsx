@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 /**
@@ -14,7 +14,7 @@ import { cva } from "class-variance-authority";
 import { type ReactElement, type ReactNode } from "react";
 
 export const alertDialogPopupVariants = cva(
-  "fixed top-1/2 left-1/2 z-50 flex w-[calc(100vw-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-solid border-border/80 bg-popover text-popover-foreground shadow-[0_20px_54px_-12px_rgba(0,0,0,0.18)] outline-none backdrop-blur-xl transition-[opacity,transform] duration-(--ui-duration-normal) ease-out data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-starting-style:scale-[0.97] data-starting-style:opacity-0 motion-reduce:transition-none dark:border-white/10 dark:shadow-[0_26px_68px_-14px_rgba(0,0,0,0.75)]",
+  "fixed top-1/2 left-1/2 z-(--ui-z-modal) flex w-[calc(100vw-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-solid border-border/80 bg-popover text-popover-foreground shadow-[0_20px_54px_-12px_rgba(0,0,0,0.18)] outline-none backdrop-blur-xl transition-[opacity,transform] duration-(--ui-duration-normal) ease-out data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-starting-style:scale-[0.97] data-starting-style:opacity-0 motion-reduce:transition-none dark:border-white/10 dark:shadow-[0_26px_68px_-14px_rgba(0,0,0,0.75)]",
   {
     variants: {
       tone: {
@@ -27,7 +27,7 @@ export const alertDialogPopupVariants = cva(
 );
 
 export const alertDialogActionVariants = cva(
-  "inline-flex h-9 cursor-pointer items-center justify-center rounded-lg border border-solid px-3 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
+  "inline-flex h-9 cursor-pointer items-center justify-center rounded-lg border border-solid px-3 text-sm font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50",
   {
     variants: {
       tone: {
@@ -53,6 +53,8 @@ export interface AlertDialogProps {
   description?: ReactNode;
   cancelText?: string;
   confirmText?: string;
+  /** 确认动作执行中状态：禁用确认按钮并保持弹层打开，供异步确认配合受控 open 使用 */
+  confirmLoading?: boolean;
   onCancel?: () => void;
   onConfirm?: () => void;
   tone?: AlertDialogTone;
@@ -63,6 +65,7 @@ interface AlertDialogSurfaceProps {
   description?: ReactNode;
   cancelText: string;
   confirmText: string;
+  confirmLoading?: boolean;
   onCancel?: () => void;
   onConfirm?: () => void;
   tone: AlertDialogTone;
@@ -74,6 +77,7 @@ const AlertDialogSurface = ({
   description,
   cancelText,
   confirmText,
+  confirmLoading = false,
   onCancel,
   onConfirm,
   tone,
@@ -95,12 +99,15 @@ const AlertDialogSurface = ({
     </div>
     <div className="flex items-center justify-end gap-2 border-t border-solid border-border/75 bg-secondary/30 px-5 py-3 dark:border-white/8">
       <BaseAlertDialog.Close
+        disabled={confirmLoading}
         onClick={onCancel}
         className={alertDialogActionVariants({ tone: "cancel" })}
       >
         {cancelText}
       </BaseAlertDialog.Close>
       <BaseAlertDialog.Close
+        disabled={confirmLoading}
+        aria-busy={confirmLoading || undefined}
         onClick={onConfirm}
         className={alertDialogActionVariants({
           tone: tone === "destructive" ? "destructive" : "confirm",
@@ -112,7 +119,7 @@ const AlertDialogSurface = ({
   </BaseAlertDialog.Popup>
 );
 const backdropClass =
-  "fixed inset-0 z-50 bg-black/35 backdrop-blur-[4px] transition-opacity duration-(--ui-duration-normal) data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none dark:bg-black/70";
+  "fixed inset-0 z-(--ui-z-overlay) bg-black/35 backdrop-blur-[4px] transition-opacity duration-(--ui-duration-normal) data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none dark:bg-black/70";
 
 export const AlertDialog = ({
   trigger,
@@ -120,6 +127,7 @@ export const AlertDialog = ({
   description,
   cancelText = "取消",
   confirmText = "确认",
+  confirmLoading = false,
   onCancel,
   onConfirm,
   tone = "default",
@@ -141,6 +149,7 @@ export const AlertDialog = ({
         description={description}
         cancelText={cancelText}
         confirmText={confirmText}
+        confirmLoading={confirmLoading}
         onCancel={onCancel}
         onConfirm={onConfirm}
         tone={tone}

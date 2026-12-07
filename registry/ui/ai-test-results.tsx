@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 /**
@@ -9,7 +9,7 @@
 import { cn } from "@/lib/utils";
 import { cva } from "class-variance-authority";
 import { Check, ChevronDown, CircleDashed, Copy, X } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 export const aiTestResultsContainerVariants = cva("w-full text-foreground", {
   variants: {
@@ -634,11 +634,31 @@ const DEFAULT_RESULTS_CFG = {
   variant: "card" as const,
 };
 
+const useTimedCopied = () => {
+  const [copied, setCopied] = useState(false);
+  const timerRef = useRef<number | null>(null);
+  useEffect(
+    () => () => {
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    },
+    [],
+  );
+  const markCopied = () => {
+    setCopied(true);
+    if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    timerRef.current = window.setTimeout(() => {
+      timerRef.current = null;
+      setCopied(false);
+    }, 1600);
+  };
+  return { copied, markCopied };
+};
+
 export function AiTestResults(props: AiTestResultsProps) {
   const cfg = { ...DEFAULT_RESULTS_CFG, ...props };
   const [open, setOpen] = useState(cfg.defaultOpen);
   const [filter, setFilter] = useState<AiTestFilter>(cfg.defaultFilter);
-  const [copied, setCopied] = useState(false);
+  const { copied, markCopied } = useTimedCopied();
   const { summary, counts, summaryLine } = buildMetrics(
     cfg.files,
     props.summary,
@@ -649,8 +669,7 @@ export function AiTestResults(props: AiTestResultsProps) {
   const handleCopy = () => {
     props.onCopy?.(summaryLine);
     navigator.clipboard?.writeText(summaryLine).catch(() => undefined);
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 1600);
+    markCopied();
   };
 
   return (

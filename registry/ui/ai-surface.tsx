@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 /**
@@ -26,7 +26,7 @@ import { SpringSelect } from "@/components/ui/spring-select";
 import { Tabs } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import { cva } from "class-variance-authority";
-import { type ComponentType, type ReactNode, useEffect, useId, useState } from "react";
+import { type ComponentType, type ReactNode, useEffect, useId, useMemo, useState } from "react";
 
 export const surfaceRootVariants = cva("flex w-full min-w-0 flex-col gap-3.5 text-foreground", {
   variants: {
@@ -553,7 +553,11 @@ const scopeToField = (scope: string): string =>
 const resolvePropertySchema = (
   schema: SurfaceDataSchema | undefined,
   scope: string,
-): SurfacePropertySchema | undefined => schema?.properties[scopeToField(scope)];
+): SurfacePropertySchema | undefined => {
+  if (!schema) return undefined;
+  const field = scopeToField(scope);
+  return Object.hasOwn(schema.properties, field) ? schema.properties[field] : undefined;
+};
 
 const deriveDefaultData = (
   schema: SurfaceDataSchema | undefined,
@@ -638,8 +642,15 @@ const validateStringRules = (
   if (prop.maxLength !== undefined && text.length > prop.maxLength) {
     return `${label}最多不超过 ${prop.maxLength} 个字符`;
   }
-  if (prop.pattern && !new RegExp(prop.pattern).test(text)) {
-    return `${label}格式不符合要求`;
+  if (prop.pattern) {
+    if (text.length > 4096) return `${label}超出格式校验长度上限`;
+    try {
+      if (!new RegExp(prop.pattern).test(text)) {
+        return `${label}格式不符合要求`;
+      }
+    } catch {
+      return `${label}校验规则无效`;
+    }
   }
   return null;
 };
@@ -677,9 +688,10 @@ const validateSurfaceData = (
 ): Record<string, string> => {
   if (!schema) return {};
   const requiredSet = new Set(schema.required ?? []);
-  const errors: Record<string, string> = {};
+  const errors = Object.create(null) as Record<string, string>;
   for (const [field, prop] of Object.entries(schema.properties)) {
-    const message = validateFieldValue(field, prop, data[field], requiredSet.has(field));
+    const fieldValue = Object.hasOwn(data, field) ? data[field] : undefined;
+    const message = validateFieldValue(field, prop, fieldValue, requiredSet.has(field));
     if (message) errors[field] = message;
   }
   return errors;
@@ -747,7 +759,8 @@ const matchesRuleCondition = (
   condition: SurfaceRuleCondition,
   data: Record<string, unknown>,
 ): boolean => {
-  const actual = data[scopeToField(condition.scope)];
+  const field = scopeToField(condition.scope);
+  const actual = Object.hasOwn(data, field) ? data[field] : undefined;
   if (condition.eq !== undefined && actual !== condition.eq) return false;
   if (condition.neq !== undefined && actual === condition.neq) return false;
   if (condition.truthy !== undefined && Boolean(actual) !== condition.truthy) return false;
@@ -768,7 +781,9 @@ const evaluateSurfaceRule = (
   rule: SurfaceRule | undefined,
   data: Record<string, unknown>,
 ): { visible: boolean; disabled: boolean } => {
-  if (!rule) return { visible: true, disabled: false };
+  if (!rule || !Object.hasOwn(RULE_EFFECT_RESOLVERS, rule.effect)) {
+    return { visible: true, disabled: false };
+  }
   const matched = matchesRuleCondition(rule.condition, data);
   return RULE_EFFECT_RESOLVERS[rule.effect](matched);
 };
@@ -910,6 +925,12 @@ const patchChildrenOf = (node: SurfaceNode, patch: SurfacePatch): SurfaceNode =>
       tabs: node.tabs.map((t) => ({ ...t, children: patchArray(t.children, patch) })),
     };
   }
+  if (node.kind === "actions") {
+    return {
+      ...node,
+      items: patchArray(node.items, patch) as SurfaceButtonNode[],
+    };
+  }
   return node;
 };
 
@@ -929,7 +950,7 @@ const patchRegion = (
 ): SurfaceRegionInput | undefined => {
   if (!region) return undefined;
   if (Array.isArray(region)) return patchArray(region, patch);
-  if (patch.op === "remove" && region.id === patch.targetId) return [];
+  if (patch.op === "remove" && region.id === patch.targetId) return undefined;
   return patchSingleNode(region, patch);
 };
 
@@ -937,7 +958,7 @@ const applyOnePatch = (view: SurfaceView, patch: SurfacePatch): SurfaceView => {
   const withIds = deriveSurfaceIds(view);
   return deriveSurfaceIds({
     ...withIds,
-    main: patchRegion(withIds.main, patch) as SurfaceRegionInput,
+    main: patchRegion(withIds.main, patch) ?? [],
     dock: patchRegion(withIds.dock, patch),
     layer: patchRegion(withIds.layer, patch),
   });
@@ -986,7 +1007,7 @@ const formatControlText = (node: SurfaceControlNode, ctx: TextCtx): string => {
   const field = scopeToField(node.scope);
   const prop = resolvePropertySchema(ctx.schema, node.scope);
   const label = node.label ?? prop?.title ?? field;
-  const value = ctx.data[field];
+  const value = Object.hasOwn(ctx.data, field) ? ctx.data[field] : undefined;
   return `${label}: ${value === undefined || value === null ? "" : String(value)}`;
 };
 
@@ -1020,6 +1041,7 @@ const NODE_FORMATTERS: Record<string, (node: SurfaceNode, ctx: TextCtx) => strin
       ? joinNonEmpty([
           n.title ?? "",
           n.description ?? "",
+          formatSlotText(n.end, ctx),
           ...n.children.map((c) => formatNodeText(c, ctx)),
           formatSlotText(n.foot, ctx),
         ])
@@ -1078,7 +1100,9 @@ const isExtensionNode = (node: SurfaceNode): node is SurfaceExtensionNode =>
 
 const formatNodeText = (node: SurfaceNode, ctx: TextCtx): string => {
   if (!evaluateSurfaceRule(node.rule, ctx.data).visible) return "";
-  const formatter = NODE_FORMATTERS[node.kind];
+  const formatter = Object.hasOwn(NODE_FORMATTERS, node.kind)
+    ? NODE_FORMATTERS[node.kind]
+    : undefined;
   if (formatter) return formatter(node, ctx);
   if (isExtensionNode(node)) return node.fallbackText ?? `[${node.kind}]`;
   return "";
@@ -1145,7 +1169,9 @@ const useLayerEscape = (hasLayer: boolean, onResolve: AiSurfaceProps["onResolve"
   useEffect(() => {
     if (!hasLayer || !onResolve) return undefined;
     const onKeyDown = (e: globalThis.KeyboardEvent) => {
-      if (e.key === "Escape") onResolve({ status: "cancelled", reason: "escape" });
+      if (e.key === "Escape" && !e.defaultPrevented) {
+        onResolve({ status: "cancelled", reason: "escape" });
+      }
     };
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
@@ -1163,7 +1189,7 @@ const useSurfaceController = (p: AiSurfaceProps) => {
   );
   const [internalErrors, setInternalErrors] = useState<Record<string, string>>({});
   const activeData = p.data ?? internalData;
-  const activeErrors = p.errors ?? internalErrors;
+  const activeErrors = p.errors ? { ...internalErrors, ...p.errors } : internalErrors;
 
   const onValueChange = (field: string, value: unknown) => {
     const next = { ...activeData, [field]: value };
@@ -1634,6 +1660,43 @@ const TableCellValue = ({ col, raw }: { col: SurfaceTableColumn; raw: unknown })
   );
 };
 
+const SurfaceTableRow = ({
+  row,
+  columns,
+  onActivate,
+}: {
+  row: Record<string, unknown>;
+  columns: SurfaceTableColumn[];
+  onActivate?: () => void;
+}) => (
+  <tr
+    // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+    tabIndex={onActivate ? 0 : undefined}
+    onClick={onActivate}
+    onKeyDown={
+      onActivate
+        ? (e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              onActivate();
+            }
+          }
+        : undefined
+    }
+    className={cn(
+      "transition-colors",
+      onActivate &&
+        "cursor-pointer hover:bg-accent/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+    )}
+  >
+    {columns.map((col) => (
+      <td key={col.key} className={cn("px-3.5 py-2.5", COL_ALIGN_CLASS[col.align ?? "left"])}>
+        <TableCellValue col={col} raw={row[col.key]} />
+      </td>
+    ))}
+  </tr>
+);
+
 const SurfaceTableRows = ({
   node,
   nodeId,
@@ -1659,21 +1722,16 @@ const SurfaceTableRows = ({
   return (
     <>
       {node.rows.map((row, idx) => (
-        <tr
+        <SurfaceTableRow
           key={String(row[rowKey] ?? idx)}
-          onClick={
+          row={row}
+          columns={node.columns}
+          onActivate={
             clickable && actionId
               ? () => onTriggerAction(actionId, nodeId, undefined, row)
               : undefined
           }
-          className={cn("transition-colors", clickable && "cursor-pointer hover:bg-accent/60")}
-        >
-          {node.columns.map((col) => (
-            <td key={col.key} className={cn("px-3.5 py-2.5", COL_ALIGN_CLASS[col.align ?? "left"])}>
-              <TableCellValue col={col} raw={row[col.key]} />
-            </td>
-          ))}
-        </tr>
+        />
       ))}
     </>
   );
@@ -1754,6 +1812,8 @@ const extractControlMeta = (node: SurfaceControlNode, p: SurfaceRendererProps) =
 
 const FieldWrapper = ({
   htmlFor,
+  descId,
+  errorId,
   label,
   required,
   description,
@@ -1761,6 +1821,8 @@ const FieldWrapper = ({
   children,
 }: {
   htmlFor?: string;
+  descId?: string;
+  errorId?: string;
   label: string;
   required: boolean;
   description?: string;
@@ -1774,10 +1836,12 @@ const FieldWrapper = ({
     </label>
     {children}
     {description && !error && (
-      <p className="m-0 text-[11px] text-muted-foreground">{description}</p>
+      <p id={descId} className="m-0 text-[11px] text-muted-foreground">
+        {description}
+      </p>
     )}
     {error && (
-      <p role="alert" className="m-0 text-xs text-destructive">
+      <p id={errorId} role="alert" className="m-0 text-xs text-destructive">
         {error}
       </p>
     )}
@@ -1792,6 +1856,7 @@ const SurfaceBooleanControl = (p: SurfaceRendererProps) => {
       <DrawCheckbox
         label={m.label}
         description={m.description}
+        error={m.error}
         checked={Boolean(m.rawValue)}
         disabled={m.locked}
         onCheckedChange={(checked) => p.onValueChange(m.field, checked)}
@@ -1858,9 +1923,14 @@ const SurfaceTextareaControl = (p: SurfaceRendererProps) => {
   const inputId = useId();
   if (p.node.kind !== "control") return null;
   const m = extractControlMeta(p.node, p);
+  const descId = `${inputId}-desc`;
+  const errorId = `${inputId}-err`;
+  const describedBy = m.error ? errorId : m.description ? descId : undefined;
   return (
     <FieldWrapper
       htmlFor={inputId}
+      descId={descId}
+      errorId={errorId}
       label={m.label}
       required={m.required}
       description={m.description}
@@ -1873,6 +1943,7 @@ const SurfaceTextareaControl = (p: SurfaceRendererProps) => {
         readOnly={p.node.readOnly}
         disabled={p.disabled}
         aria-invalid={Boolean(m.error) || undefined}
+        aria-describedby={describedBy}
         value={m.textValue}
         onChange={(e) => p.onValueChange(m.field, e.target.value)}
         className={cn(CONTROL_INPUT_CLASS, "resize-y")}
@@ -1885,10 +1956,15 @@ const SurfaceNumberControl = (p: SurfaceRendererProps) => {
   const inputId = useId();
   if (p.node.kind !== "control") return null;
   const m = extractControlMeta(p.node, p);
+  const descId = `${inputId}-desc`;
+  const errorId = `${inputId}-err`;
+  const describedBy = m.error ? errorId : m.description ? descId : undefined;
   const step = p.propertySchema?.type === "integer" ? 1 : "any";
   return (
     <FieldWrapper
       htmlFor={inputId}
+      descId={descId}
+      errorId={errorId}
       label={m.label}
       required={m.required}
       description={m.description}
@@ -1904,6 +1980,7 @@ const SurfaceNumberControl = (p: SurfaceRendererProps) => {
         readOnly={p.node.readOnly}
         disabled={p.disabled}
         aria-invalid={Boolean(m.error) || undefined}
+        aria-describedby={describedBy}
         value={m.textValue}
         onChange={(e) =>
           p.onValueChange(m.field, e.target.value === "" ? "" : Number(e.target.value))
@@ -1921,9 +1998,14 @@ const SurfaceTextControl = (p: SurfaceRendererProps) => {
   const inputId = useId();
   if (p.node.kind !== "control") return null;
   const m = extractControlMeta(p.node, p);
+  const descId = `${inputId}-desc`;
+  const errorId = `${inputId}-err`;
+  const describedBy = m.error ? errorId : m.description ? descId : undefined;
   return (
     <FieldWrapper
       htmlFor={inputId}
+      descId={descId}
+      errorId={errorId}
       label={m.label}
       required={m.required}
       description={m.description}
@@ -1936,6 +2018,7 @@ const SurfaceTextControl = (p: SurfaceRendererProps) => {
         readOnly={p.node.readOnly}
         disabled={p.disabled}
         aria-invalid={Boolean(m.error) || undefined}
+        aria-describedby={describedBy}
         value={m.textValue}
         onChange={(e) => p.onValueChange(m.field, e.target.value)}
         className={CONTROL_INPUT_CLASS}
@@ -2108,10 +2191,11 @@ const SurfaceRegions = ({
 export const AiSurface = (props: AiSurfaceProps) => {
   const controller = useSurfaceController(props);
   const rawView = resolveSurfaceRawView(props);
-  useLayerEscape(Boolean(rawView?.layer), props.onResolve);
+  const derivedView = useMemo(() => (rawView ? deriveSurfaceIds(rawView) : null), [rawView]);
+  const layerNodes = normalizeSurfaceNodes(derivedView?.layer);
+  useLayerEscape(layerNodes.length > 0, props.onResolve);
 
-  if (!rawView) return null;
-  const derivedView = deriveSurfaceIds(rawView);
+  if (!derivedView) return null;
   const streaming = Boolean(props.streaming);
   const renderNode = createNodeDispatcher({
     registry: [FALLBACK_RENDERER_ENTRY, ...defaultSurfaceRenderers, ...(props.renderers ?? [])],
@@ -2133,7 +2217,7 @@ export const AiSurface = (props: AiSurfaceProps) => {
         <SurfaceRegions
           mainNodes={normalizeSurfaceNodes(derivedView.main)}
           dockNodes={dockNodes}
-          layerNodes={normalizeSurfaceNodes(derivedView.layer)}
+          layerNodes={layerNodes}
           renderNode={renderNode}
         />
       </div>

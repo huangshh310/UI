@@ -11,8 +11,8 @@ export interface PopoverProps {
   open?: boolean;
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
-  /** 触发元素；会直接渲染为触发器，不额外包裹按钮 */
-  trigger: ReactElement;
+  /** 触发元素；会直接渲染为触发器，不额外包裹按钮（受控模式下可省略） */
+  trigger?: ReactElement;
   /** 弹层标题；提供时作为可访问名称 */
   label?: string;
   description?: ReactNode;

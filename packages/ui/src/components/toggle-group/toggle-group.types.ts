@@ -20,4 +20,6 @@ export interface ToggleGroupProps {
   disabled?: boolean;
   size?: "sm" | "default" | "lg";
   className?: string;
+  "aria-label"?: string;
+  "aria-labelledby"?: string;
 }

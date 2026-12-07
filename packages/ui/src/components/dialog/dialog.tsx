@@ -64,7 +64,7 @@ const DialogPopup = (props: DialogProps) => {
   const motion = props.motion ?? "standard";
   return (
     <BaseDialog.Popup
-      data-slot="dialog"
+      data-slot={props.popupSlot ?? "dialog"}
       data-tone={tone}
       data-align={align}
       className={cn(dialogPopupVariants({ size, align, tone, motion }), props.className)}

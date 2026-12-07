@@ -137,7 +137,7 @@ const NumberMessage = ({ id, error, hint }: { id: string; error?: string; hint?:
 };
 
 const resolveNumberConfig = (props: NumberInputProps) => ({
-  defaultValue: props.defaultValue ?? 0,
+  defaultValue: props.defaultValue,
   step: props.step ?? 1,
   variant: props.variant ?? "default",
   size: props.size ?? "md",
@@ -155,6 +155,9 @@ export const NumberInput = (props: NumberInputProps) => {
   return (
     <NumberField.Root
       id={inputId}
+      name={props.name}
+      required={props.required}
+      readOnly={props.readOnly}
       value={props.value}
       defaultValue={props.value === undefined ? cfg.defaultValue : undefined}
       onValueChange={(next) => props.onValueChange?.(next)}

@@ -1,6 +1,6 @@
 /**
  * 示例：ThemeModeToggle 的基本用法。
  */
-import { ThemeModeToggle } from "@matt-ui/ui";
+import { ThemeModeToggle } from "@matt-ui/ui/catalog";
 
 export const ThemeModeToggleBasic = () => <ThemeModeToggle fit />;

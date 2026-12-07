@@ -1,4 +1,4 @@
-/** 跨框架交互元素规格分片 04。 */
+/** 跨框架交互元素规格分片 04（由 scripts/sync-ux-kernel.mjs 从 packages/ui 单源同步生成）。 */
 import type { UxKernelSpec } from "../components/ux-runtime.js";
 
 export const UX_SPECS_PART_04: readonly UxKernelSpec[] = [

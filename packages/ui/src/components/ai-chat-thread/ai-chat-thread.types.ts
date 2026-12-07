@@ -68,7 +68,9 @@ export interface AiChatThreadProps {
   variant?: AiChatThreadVariant;
   /** 是否显示消息时间戳，默认 false（遵循现代 C 端留白节奏） */
   showTimestamps?: boolean;
-  /** 初始对话消息流 */
+  /** 受控对话消息流（传入时交由外部驱动，不自动插入内置演示回复） */
+  messages?: AiChatMessage[];
+  /** 初始对话消息流（非受控模式） */
   initialMessages?: AiChatMessage[];
   /** 底部情境化快捷追问建议词 */
   followUps?: string[];
@@ -92,6 +94,10 @@ export interface AiChatThreadProps {
   onFeedback?: (messageId: string, vote: "up" | "down") => void;
   /** 点击追问建议或提交输入框回调 */
   onFollowUp?: (prompt: string) => void;
+  /** 提交追问/发送消息回调（受控与非受控模式均会触发） */
+  onSend?: (prompt: string) => void;
+  /** 重新生成指定助手消息回调 */
+  onRegenerate?: (messageId: string) => void;
   /** 流式态点击停止生成按钮回调 */
   onStop?: () => void;
   /** 自定义类名 */

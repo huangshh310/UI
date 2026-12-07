@@ -9,6 +9,7 @@
 import { Field } from "@base-ui/react/field";
 import { Form as BaseForm } from "@base-ui/react/form";
 import { cn } from "@matt-ui/utils";
+import { useMemo } from "react";
 import { FormStyleContext } from "./form-context.js";
 import { FormInput, FormTextarea } from "./form-controls.js";
 import { FormRadioGroup, FormRadioItem } from "./form-radio.js";
@@ -37,21 +38,27 @@ export const Form = ({
   className,
   children,
   ...props
-}: FormProps) => (
-  <FormStyleContext.Provider value={{ controlVariant, controlSize, controlRadius }}>
-    <BaseForm
-      data-slot="form"
-      data-variant={variant}
-      validationMode={validationMode}
-      errors={errors}
-      onFormSubmit={onFormSubmit ? (values) => onFormSubmit(values) : undefined}
-      className={cn(formVariants({ variant, density }), className)}
-      {...props}
-    >
-      {children}
-    </BaseForm>
-  </FormStyleContext.Provider>
-);
+}: FormProps) => {
+  const styleValue = useMemo(
+    () => ({ controlVariant, controlSize, controlRadius }),
+    [controlVariant, controlSize, controlRadius],
+  );
+  return (
+    <FormStyleContext.Provider value={styleValue}>
+      <BaseForm
+        data-slot="form"
+        data-variant={variant}
+        validationMode={validationMode}
+        errors={errors}
+        onFormSubmit={onFormSubmit ? (values) => onFormSubmit(values) : undefined}
+        className={cn(formVariants({ variant, density }), className)}
+        {...props}
+      >
+        {children}
+      </BaseForm>
+    </FormStyleContext.Provider>
+  );
+};
 
 export const FormField = ({
   name,

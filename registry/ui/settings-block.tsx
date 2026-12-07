@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 /**
@@ -108,6 +108,10 @@ export interface SettingsBlockProps {
   title?: string;
   /** 面板副标题描述 */
   description?: string;
+  /** 受控偏好状态；传入后组件仅作为受控视图，保存/变更由外部接管 */
+  value?: WorkspaceSettingsState;
+  /** 草稿变更回调 */
+  onChange?: (state: WorkspaceSettingsState) => void;
   /** 默认部署区域 */
   defaultRegion?: string;
   /** 默认发布状态告警开关 */
@@ -247,7 +251,7 @@ const SettingsFooter = ({
   onSave: () => void;
 }) => (
   <CardFooter muted className="flex-wrap gap-3 border-border/80 dark:border-white/10">
-    <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+    <output className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
       {dirty ? (
         <>
           <span aria-hidden="true" className="size-1.5 rounded-full bg-signal" />
@@ -255,13 +259,13 @@ const SettingsFooter = ({
         </>
       ) : saved ? (
         <>
-          <Check aria-hidden="true" className="size-3.5 text-emerald-600 dark:text-emerald-400" />
+          <Check aria-hidden="true" className="size-3.5 text-success" />
           <span>设置已保存</span>
         </>
       ) : (
         <span>更改将在保存后立即生效</span>
       )}
-    </span>
+    </output>
     <div className="flex items-center gap-2">
       {dirty && (
         <Button size="sm" variant="ghost" radius="pill" onClick={onReset}>
@@ -269,7 +273,7 @@ const SettingsFooter = ({
           <span>重置</span>
         </Button>
       )}
-      <Button size="sm" variant="primary" radius="pill" onClick={onSave}>
+      <Button size="sm" variant="primary" radius="pill" disabled={!dirty} onClick={onSave}>
         保存设置
       </Button>
     </div>
@@ -329,9 +333,17 @@ const SettingsBody = ({
 
 export const SettingsBlock = (props: SettingsBlockProps) => {
   const cfg = resolveSettingsConfig(props);
-  const [draft, setDraft] = useState<WorkspaceSettingsState>(cfg.initial);
-  const [committed, setCommitted] = useState<WorkspaceSettingsState>(cfg.initial);
+  const [innerDraft, setInnerDraft] = useState<WorkspaceSettingsState>(cfg.initial);
+  const [committed, setCommitted] = useState<WorkspaceSettingsState>(props.value ?? cfg.initial);
   const [saved, setSaved] = useState(false);
+  const draft = props.value ?? innerDraft;
+
+  const handleUpdate = (patch: Partial<WorkspaceSettingsState>) => {
+    const next = { ...draft, ...patch };
+    if (props.value === undefined) setInnerDraft(next);
+    setSaved(false);
+    props.onChange?.(next);
+  };
 
   return (
     <Card
@@ -347,13 +359,15 @@ export const SettingsBlock = (props: SettingsBlockProps) => {
         draft={draft}
         variant={cfg.variant}
         compact={cfg.compact}
-        onUpdate={(patch) => setDraft((prev) => ({ ...prev, ...patch }))}
+        onUpdate={handleUpdate}
       />
       <SettingsFooter
         dirty={!isSameSettings(draft, committed)}
         saved={saved}
         onReset={() => {
-          setDraft(committed);
+          if (props.value === undefined) setInnerDraft(committed);
+          setSaved(false);
+          props.onChange?.(committed);
           props.onReset?.();
         }}
         onSave={() => {

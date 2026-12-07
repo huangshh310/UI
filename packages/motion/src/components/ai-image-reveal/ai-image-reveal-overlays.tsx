@@ -35,9 +35,7 @@ export const RevealAuroraBackdrop = ({
         exit={{ opacity: 0, transition: { duration: 0.45, ease: REVEAL_EASE_OUT } }}
         className="pointer-events-none absolute inset-0 bg-[#f4f3ef] dark:bg-[#141417]"
       >
-        {reduce && (
-          <div className="absolute inset-0 animate-pulse bg-foreground/[0.04] dark:bg-white/[0.04]" />
-        )}
+        {reduce && <div className="absolute inset-0 bg-foreground/[0.04] dark:bg-white/[0.04]" />}
       </motion.div>
     )}
   </AnimatePresence>
@@ -84,9 +82,9 @@ export const RevealShimmerHeading = ({ label, reduce }: { label: string; reduce:
       <motion.span
         className="inline-block bg-clip-text text-transparent"
         style={{
-          backgroundColor: "var(--ui-muted-foreground)",
+          backgroundColor: "var(--ui-muted-foreground, var(--muted-foreground))",
           backgroundImage:
-            "linear-gradient(105deg, var(--ui-muted-foreground) 34%, var(--ui-foreground) 50%, var(--ui-muted-foreground) 66%)",
+            "linear-gradient(105deg, var(--ui-muted-foreground, var(--muted-foreground)) 34%, var(--ui-foreground, var(--foreground)) 50%, var(--ui-muted-foreground, var(--muted-foreground)) 66%)",
           backgroundSize: "240% 100%",
           backgroundRepeat: "no-repeat",
         }}
@@ -171,12 +169,12 @@ const RevealDoneControls = ({
   >
     <div
       aria-hidden="true"
-      className="absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-black/22 to-transparent opacity-80 transition-opacity duration-300 group-hover:opacity-100"
+      className="absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-black/22 to-transparent opacity-80 transition-opacity duration-(--ui-duration-normal) group-hover:opacity-100"
     />
     {actions && (
       <div
         aria-hidden="true"
-        className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/26 to-transparent opacity-80 transition-opacity duration-300 group-hover:opacity-100"
+        className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/26 to-transparent opacity-80 transition-opacity duration-(--ui-duration-normal) group-hover:opacity-100"
       />
     )}
     {showReplayButton && (
@@ -219,7 +217,7 @@ export const RevealOverlays = (p: RevealOverlaysProps) => {
       {p.badge && (
         <span
           className={cn(
-            "pointer-events-none absolute top-2.5 left-2.5 z-10 inline-flex h-6 items-center rounded-full px-2.5 font-mono text-[10.5px] font-medium tracking-tight tabular-nums transition-colors duration-300",
+            "pointer-events-none absolute top-2.5 left-2.5 z-10 inline-flex h-6 items-center rounded-full px-2.5 font-mono text-[10.5px] font-medium tracking-tight tabular-nums transition-colors duration-(--ui-duration-normal)",
             pending ? REVEAL_WAIT_CHIP : REVEAL_MEDIA_CHIP,
           )}
         >
@@ -266,7 +264,11 @@ export const RevealCaption = ({
       </figcaption>
     )}
     <output className="sr-only" aria-live="polite">
-      {phase === "done" ? `图像已生成：${alt}` : generatingLabel}
+      {phase === "error"
+        ? "图像加载失败"
+        : phase === "done"
+          ? `图像已生成：${alt}`
+          : generatingLabel}
     </output>
   </>
 );

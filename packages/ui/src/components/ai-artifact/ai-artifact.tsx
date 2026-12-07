@@ -4,7 +4,7 @@
  * AiArtifact：智能生成产物独立画布，支持多版本切换、语法高亮源码与实时交互预览。
  */
 import { cn } from "@matt-ui/utils";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { highlightCodeLine } from "./ai-artifact.highlight.js";
 import { ArtifactToolbar } from "./ai-artifact.parts.js";
 import type {
@@ -15,6 +15,40 @@ import type {
 } from "./ai-artifact.types.js";
 import { ARTIFACT_PREVIEW_SURFACE, artifactShellVariants } from "./ai-artifact.variants.js";
 
+const CodeLineRow = ({
+  tokens,
+  lineNumber,
+  showLineNumbers,
+  obsidian,
+}: {
+  tokens: React.ReactNode;
+  lineNumber: number;
+  showLineNumbers: boolean;
+  obsidian: boolean;
+}) => (
+  <span
+    className={cn(
+      "flex items-baseline px-4 transition-colors",
+      obsidian ? "hover:bg-white/[0.03]" : "hover:bg-foreground/[0.03]",
+    )}
+  >
+    {showLineNumbers && (
+      <span
+        aria-hidden="true"
+        className={cn(
+          "mr-4 w-7 shrink-0 select-none border-r border-solid pr-3 text-right text-[11px] tabular-nums",
+          obsidian
+            ? "border-zinc-800/90 text-zinc-400"
+            : "border-border/70 text-zinc-600 dark:border-white/10 dark:text-zinc-400",
+        )}
+      >
+        {lineNumber}
+      </span>
+    )}
+    <span className="whitespace-pre">{tokens}</span>
+  </span>
+);
+
 const CodePane = ({
   lines,
   showLineNumbers,
@@ -23,48 +57,40 @@ const CodePane = ({
   lines: string[];
   showLineNumbers: boolean;
   obsidian: boolean;
-}) => (
-  <div
-    className={cn(
-      "flex h-full min-h-52 flex-col",
-      obsidian
-        ? "bg-zinc-950 text-zinc-100"
-        : "bg-zinc-50/80 text-zinc-800 dark:bg-zinc-950/90 dark:text-zinc-100",
-    )}
-  >
-    <pre className="m-0 flex-1 overflow-x-auto py-3.5 font-mono text-xs leading-6">
-      <code className="flex min-w-max flex-col">
-        {lines.map((line, idx) => (
-          <span
-            key={idx}
-            className={cn(
-              "flex items-baseline px-4 transition-colors",
-              obsidian ? "hover:bg-white/[0.03]" : "hover:bg-foreground/[0.03]",
-            )}
-          >
-            {showLineNumbers && (
-              <span
-                aria-hidden="true"
-                className={cn(
-                  "mr-4 w-7 shrink-0 select-none border-r border-solid pr-3 text-right text-[11px] tabular-nums",
-                  obsidian
-                    ? "border-zinc-800/90 text-zinc-400"
-                    : "border-border/70 text-zinc-600 dark:border-white/10 dark:text-zinc-400",
-                )}
-              >
-                {idx + 1}
-              </span>
-            )}
-            {line && <span className="sr-only select-none">{line}</span>}
-            <span aria-hidden="true" className="whitespace-pre">
-              {highlightCodeLine(line, obsidian)}
-            </span>
-          </span>
-        ))}
-      </code>
-    </pre>
-  </div>
-);
+}) => {
+  const highlighted = useMemo(
+    () => lines.map((line) => highlightCodeLine(line, obsidian)),
+    [lines, obsidian],
+  );
+  return (
+    <div
+      className={cn(
+        "flex h-full min-h-52 flex-col",
+        obsidian
+          ? "bg-zinc-950 text-zinc-100"
+          : "bg-zinc-50/80 text-zinc-800 dark:bg-zinc-950/90 dark:text-zinc-100",
+      )}
+    >
+      <pre
+        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- WCAG scrollable-region-focusable 要求横向滚动代码区支持键盘聚焦
+        tabIndex={0}
+        className="m-0 flex-1 overflow-x-auto py-3.5 font-mono text-xs leading-6 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+      >
+        <code className="flex min-w-max flex-col">
+          {highlighted.map((tokens, idx) => (
+            <CodeLineRow
+              key={idx}
+              tokens={tokens}
+              lineNumber={idx + 1}
+              showLineNumbers={showLineNumbers}
+              obsidian={obsidian}
+            />
+          ))}
+        </code>
+      </pre>
+    </div>
+  );
+};
 
 const PreviewPane = ({
   preview,
@@ -82,7 +108,7 @@ const PreviewPane = ({
     {previewSurface === "grid" && (
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_40%,color-mix(in_srgb,var(--ui-card)_82%,transparent)_100%)]"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_40%,color-mix(in_srgb,var(--ui-card,var(--card))_82%,transparent)_100%)]"
       />
     )}
     <div className="relative z-10 flex w-full items-center justify-center">{preview}</div>

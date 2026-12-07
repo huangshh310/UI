@@ -68,7 +68,7 @@ export const DRAG_TONE_CONFIG: Record<DragToConfirmTone, DragToneTokens> = {
     handleIdle:
       "bg-primary text-primary-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_8px_rgba(0,0,0,0.16)]",
     handleConfirmed:
-      "bg-signal text-signal-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.24),0_2px_10px_color-mix(in_oklab,var(--ui-signal)_40%,transparent)]",
+      "bg-signal text-signal-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.24),0_2px_10px_color-mix(in_oklab,var(--ui-signal,var(--signal))_40%,transparent)]",
     confirmedBorder: "border-signal/45",
   },
   destructive: {

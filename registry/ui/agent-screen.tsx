@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 /**
@@ -162,7 +162,7 @@ const AgentScreenLoadingView = ({ label, mode }: { label: string; mode: AgentScr
 const AgentScreenCursorOverlay = ({ cursor }: { cursor: AgentScreenCursor }) => (
   <div
     aria-hidden="true"
-    className="pointer-events-none absolute z-20 transition-[left,top] duration-500 ease-out"
+    className="pointer-events-none absolute z-20 transition-[left,top] duration-(--ui-duration-slow) ease-out"
     style={{ left: `${cursor.x}%`, top: `${cursor.y}%` }}
   >
     {cursor.clicking && (

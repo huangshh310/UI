@@ -146,22 +146,30 @@ const DiffViewport = ({
 
 const useDiffSelection = (
   lines: AiDiffLine[],
+  disabled: boolean,
   onApply?: (ids: string[]) => void,
   onRejectAll?: () => void,
 ) => {
   const changeIds = lines.filter((l) => l.type !== "context").map((l) => l.id);
-  const [selected, setSelected] = useState<string[]>(changeIds);
+  const [deselected, setDeselected] = useState<string[]>([]);
   const [applied, setApplied] = useState(false);
+  const selected = changeIds.filter((id) => !deselected.includes(id));
 
-  const toggleLine = (id: string) =>
-    setSelected((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
-  const toggleAll = () =>
-    setSelected((prev) => (prev.length === changeIds.length ? [] : changeIds));
+  const toggleLine = (id: string) => {
+    if (disabled) return;
+    setDeselected((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  };
+  const toggleAll = () => {
+    if (disabled) return;
+    setDeselected(selected.length === changeIds.length ? changeIds : []);
+  };
   const rejectAll = () => {
-    setSelected([]);
+    if (disabled) return;
+    setDeselected(changeIds);
     onRejectAll?.();
   };
   const apply = () => {
+    if (disabled || selected.length === 0) return;
     setApplied(true);
     onApply?.(selected);
   };
@@ -173,8 +181,9 @@ export const AiDiffReview = (props: AiDiffReviewProps) => {
   const theme = props.theme ?? "adaptive";
   const obsidian = theme === "obsidian";
   const compact = props.compact ?? false;
+  const disabled = Boolean(props.disabled);
   const lines = props.lines ?? DIFF_DEFAULT_LINES;
-  const s = useDiffSelection(lines, props.onApply, props.onRejectAll);
+  const s = useDiffSelection(lines, disabled, props.onApply, props.onRejectAll);
 
   return (
     <div
@@ -204,6 +213,7 @@ export const AiDiffReview = (props: AiDiffReviewProps) => {
         selectedCount={s.selected.length}
         totalCount={s.changeIds.length}
         hasReject={Boolean(props.onRejectAll)}
+        disabled={disabled}
         obsidian={obsidian}
         onReset={() => s.setApplied(false)}
         onRejectAll={s.rejectAll}

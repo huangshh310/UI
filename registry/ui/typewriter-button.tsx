@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 /**
@@ -12,7 +12,7 @@
 
 import { cn } from "@/lib/utils";
 import { cva, type VariantProps } from "class-variance-authority";
-import { type ComponentProps, type MouseEvent, useEffect, useRef, useState } from "react";
+import { type ComponentProps, type MouseEvent, useEffect, useMemo, useRef, useState } from "react";
 
 const BASE_CLASSES = [
   "m-0 box-border inline-flex shrink-0 cursor-pointer appearance-none items-center justify-center gap-2 border border-solid",
@@ -30,7 +30,7 @@ export const typewriterButtonVariants = cva(BASE_CLASSES, {
       primary:
         "border-transparent bg-primary text-primary-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_1px_2px_rgba(0,0,0,0.08)] hover:bg-primary/90 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_1px_2px_rgba(0,0,0,0.3)]",
       signal:
-        "border-transparent bg-signal text-signal-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_1px_2px_rgba(101,71,212,0.28)] hover:bg-signal/92",
+        "border-transparent bg-signal text-signal-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_1px_2px_color-mix(in_oklab,var(--color-signal)_30%,transparent)] hover:bg-signal/92",
       terminal:
         "border-neutral-800 bg-neutral-950 text-neutral-50 shadow-sm hover:border-neutral-700 hover:bg-neutral-900 dark:border-neutral-700/80 dark:bg-neutral-900 dark:hover:bg-neutral-800",
     },
@@ -191,6 +191,9 @@ const createKeySound = (): KeySoundPlayer => {
     },
   };
 };
+const prefersReducedMotion = () =>
+  typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+
 interface TypewriterOptions {
   label: string;
   charDuration: number;
@@ -235,6 +238,33 @@ const useKeySoundPlayer = (enabled: boolean) => {
   return { unlock, playIfVisible };
 };
 
+const startTypingTimer = (
+  chars: string[],
+  charDuration: number,
+  playChar: (ch: string | undefined) => void,
+  onStep: (count: number) => void,
+  onDone: () => void,
+) => {
+  if (prefersReducedMotion() || chars.length === 0) {
+    const t = setTimeout(() => {
+      onStep(chars.length);
+      onDone();
+    }, 0);
+    return () => clearTimeout(t);
+  }
+  let count = 0;
+  const timer = setInterval(() => {
+    count += 1;
+    playChar(chars[count - 1]);
+    onStep(count);
+    if (count >= chars.length) {
+      clearInterval(timer);
+      onDone();
+    }
+  }, charDuration);
+  return () => clearInterval(timer);
+};
+
 const useTypewriter = ({
   label,
   charDuration,
@@ -242,7 +272,8 @@ const useTypewriter = ({
   sound,
   onComplete,
 }: TypewriterOptions) => {
-  const [visible, setVisible] = useState(autoStart ? 0 : label.length);
+  const chars = useMemo(() => Array.from(label), [label]);
+  const [visible, setVisible] = useState(autoStart ? 0 : chars.length);
   const [run, setRun] = useState(autoStart ? 1 : 0);
   const [typing, setTyping] = useState(autoStart);
   const onCompleteRef = useRef(onComplete);
@@ -256,28 +287,32 @@ const useTypewriter = ({
 
   useEffect(() => {
     if (run === 0) return undefined;
-    let count = 0;
-    const timer = setInterval(() => {
-      count += 1;
-      playCharRef.current(label[count - 1]);
-      setVisible(count);
-      if (count >= label.length) {
-        clearInterval(timer);
+    return startTypingTimer(
+      chars,
+      charDuration,
+      (ch) => playCharRef.current(ch),
+      setVisible,
+      () => {
         setTyping(false);
         onCompleteRef.current?.();
-      }
-    }, charDuration);
-    return () => clearInterval(timer);
-  }, [run, label, charDuration]);
+      },
+    );
+  }, [run, chars, charDuration]);
 
   const start = () => {
+    if (prefersReducedMotion()) {
+      setVisible(chars.length);
+      setTyping(false);
+      onCompleteRef.current?.();
+      return;
+    }
     soundPlayer.unlock();
     setVisible(0);
     setTyping(true);
     setRun((current) => current + 1);
   };
 
-  return { text: label.slice(0, visible), typing, start };
+  return { text: run === 0 ? label : chars.slice(0, visible).join(""), typing, start };
 };
 interface TypewriterContentProps {
   label: string;
@@ -308,7 +343,9 @@ const TypewriterContent = ({
       {/* 不可见的完整文字，只用来占住宽度 */}
       <span className="invisible">{label}</span>
       <span className="absolute inset-0 flex items-center">
-        <span data-testid="typewriter-text">{text}</span>
+        <span data-slot="typewriter-text" data-testid="typewriter-text">
+          {text}
+        </span>
         <span
           data-slot="typewriter-caret"
           className={cn(

@@ -6,7 +6,7 @@
  */
 import { cn } from "@matt-ui/utils";
 import { ArrowDown } from "lucide-react";
-import { createContext, useContext } from "react";
+import { createContext, useContext, useMemo } from "react";
 import {
   ConversationSlotBar,
   ConversationViewport,
@@ -50,13 +50,15 @@ export const Conversation = ({
   children,
   ...props
 }: ConversationProps) => {
-  const { viewportRef, isAtBottom, isAtTop, isScrollable, scrollToBottom, handleScroll } =
-    useStickToBottom(bottomThreshold, autoScrollOnMount, onAtBottomChange);
+  const stick = useStickToBottom(bottomThreshold, autoScrollOnMount, onAtBottomChange);
+  const { isAtBottom, isAtTop, isScrollable, scrollToBottom } = stick;
+  const ctxValue = useMemo(
+    () => ({ isAtBottom, isAtTop, isScrollable, unreadCount, scrollToBottom }),
+    [isAtBottom, isAtTop, isScrollable, unreadCount, scrollToBottom],
+  );
 
   return (
-    <ConversationCtx.Provider
-      value={{ isAtBottom, isAtTop, isScrollable, unreadCount, scrollToBottom }}
-    >
+    <ConversationCtx.Provider value={ctxValue}>
       <div
         data-slot="conversation"
         data-variant={variant}
@@ -66,13 +68,14 @@ export const Conversation = ({
       >
         <ConversationSlotBar slot="header" content={header} />
         <ConversationViewport
-          viewportRef={viewportRef}
+          viewportRef={stick.viewportRef}
+          contentRef={stick.contentRef}
           fadeEdges={fadeEdges}
           variant={variant}
           isScrollable={isScrollable}
           isAtTop={isAtTop}
           isAtBottom={isAtBottom}
-          onScroll={handleScroll}
+          onScroll={stick.handleScroll}
         >
           {children}
         </ConversationViewport>
@@ -90,7 +93,6 @@ export const ConversationContent = ({
 }: ConversationContentProps) => (
   <div
     role="log"
-    aria-live="polite"
     data-slot="conversation-content"
     className={cn(conversationContentVariants({ size }), className)}
     {...props}

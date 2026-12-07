@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 /**
@@ -22,10 +22,12 @@ import {
   type Ref,
   type RefObject,
   useCallback,
+  useEffect,
   useLayoutEffect,
   useRef,
 } from "react";
 
+export const TEXTAREA_AUTOSIZE_CLASS = "min-h-0 resize-none overflow-hidden";
 /** 暴露给调用者的命令式动作。 */
 export interface TextareaAutosizeActions {
   /** 当脚本直接改写 DOM value 后，手动重新计算高度 */
@@ -84,14 +86,20 @@ const resolveAutosizeHeight = (el: HTMLTextAreaElement, minRows: number, maxRows
     overflowed: contentHeight > maxHeight,
   };
 };
+const useIsoLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
+
 const useAutosizeHeight = ({
   minRows,
   maxRows,
+  value,
+  defaultValue,
   onHeightChange,
   actionsRef,
 }: {
   minRows: number;
   maxRows?: number;
+  value?: string | number | readonly string[];
+  defaultValue?: string | number | readonly string[];
   onHeightChange?: (height: number) => void;
   actionsRef?: RefObject<TextareaAutosizeActions | null>;
 }) => {
@@ -111,7 +119,7 @@ const useAutosizeHeight = ({
     el.style.overflowY = next.overflowed ? "auto" : "hidden";
   }, [maxRows, minRows, onHeightChange]);
 
-  useLayoutEffect(() => {
+  useIsoLayoutEffect(() => {
     if (!actionsRef) return undefined;
     actionsRef.current = { updateHeight };
     return () => {
@@ -119,7 +127,7 @@ const useAutosizeHeight = ({
     };
   }, [actionsRef, updateHeight]);
 
-  useLayoutEffect(() => {
+  useIsoLayoutEffect(() => {
     const el = innerRef.current;
     if (!el || typeof ResizeObserver === "undefined") return undefined;
     const observer = new ResizeObserver(() => updateHeight());
@@ -127,10 +135,9 @@ const useAutosizeHeight = ({
     return () => observer.disconnect();
   }, [updateHeight]);
 
-  // 每次渲染后都测量真实 DOM，覆盖受控值、字体与宽度变化；高度未变时不会重复回调。
-  useLayoutEffect(() => {
+  useIsoLayoutEffect(() => {
     updateHeight();
-  });
+  }, [updateHeight, value, defaultValue]);
 
   return { innerRef, updateHeight };
 };
@@ -156,6 +163,8 @@ export const TextareaAutosize = ({
   const { innerRef, updateHeight } = useAutosizeHeight({
     minRows,
     maxRows,
+    value: props.value,
+    defaultValue: props.defaultValue,
     onHeightChange,
     actionsRef,
   });
@@ -177,7 +186,7 @@ export const TextareaAutosize = ({
       variant={variant}
       size={size}
       radius={radius}
-      className={cn(textareaSizeVariants({ size }), "resize-none overflow-hidden", className)}
+      className={cn(textareaSizeVariants({ size }), TEXTAREA_AUTOSIZE_CLASS, className)}
       onValueChange={onValueChange}
       render={<textarea rows={minRows} {...props} ref={setRefs} onChange={handleChange} />}
     />

@@ -24,7 +24,7 @@ export const AutocompletePopup = ({ emptyText }: { emptyText: string }) => (
       side="bottom"
       align="start"
       sideOffset={6}
-      className="z-50 outline-none"
+      className="z-(--ui-z-popover) outline-none"
     >
       <BaseAutocomplete.Popup className={autocompletePopupVariants()}>
         <BaseAutocomplete.Empty className="px-3 py-5 text-center text-xs text-muted-foreground empty:hidden">

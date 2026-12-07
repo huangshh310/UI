@@ -67,11 +67,15 @@ export const LeadingIcon = ({
 };
 
 export const LabelContent = ({
+  labelId,
+  descriptionId,
   label,
   description,
   badge,
   size,
 }: {
+  labelId?: string;
+  descriptionId?: string;
   label: string;
   description?: string;
   badge?: ReactNode;
@@ -79,15 +83,20 @@ export const LabelContent = ({
 }) => (
   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
     <span className="inline-flex flex-wrap items-center gap-1.5">
-      <span className={drawCheckboxTitleVariants({ size })}>{label}</span>
+      <span id={labelId} className={drawCheckboxTitleVariants({ size })}>
+        {label}
+      </span>
       {badge && (
-        <span className="inline-flex items-center rounded-full border border-border/80 bg-secondary px-2 py-0.5 font-mono text-[10px] leading-none font-medium text-muted-foreground">
+        <span className="inline-flex items-center rounded-full border border-solid border-border/80 bg-secondary px-2 py-0.5 font-mono text-[10px] leading-none font-medium text-muted-foreground">
           {badge}
         </span>
       )}
     </span>
     {description && (
-      <span className="text-xs leading-relaxed text-muted-foreground transition-opacity duration-(--ui-duration-fast) group-data-strikethrough/item:group-has-[[data-checked]]/item:opacity-60">
+      <span
+        id={descriptionId}
+        className="text-xs leading-relaxed text-muted-foreground transition-opacity duration-(--ui-duration-fast) group-data-strikethrough/item:group-has-[[data-checked]]/item:opacity-60"
+      >
         {description}
       </span>
     )}

@@ -37,13 +37,13 @@ export const alertVariants = cva(
         appearance: ["soft", "banner"],
         variant: "success",
         class:
-          "border-transparent bg-emerald-500/10 text-foreground [&_[data-slot=alert-icon]]:text-emerald-700 dark:bg-emerald-500/14 dark:[&_[data-slot=alert-icon]]:text-emerald-400",
+          "border-transparent bg-success/10 text-foreground [&_[data-slot=alert-icon]]:text-success dark:bg-success/14",
       },
       {
         appearance: ["soft", "banner"],
         variant: "warning",
         class:
-          "border-transparent bg-amber-500/12 text-foreground [&_[data-slot=alert-icon]]:text-amber-700 dark:bg-amber-500/15 dark:[&_[data-slot=alert-icon]]:text-amber-400",
+          "border-transparent bg-warning/12 text-foreground [&_[data-slot=alert-icon]]:text-warning dark:bg-warning/15",
       },
       {
         appearance: ["soft", "banner"],
@@ -68,13 +68,13 @@ export const alertVariants = cva(
         appearance: "accent",
         variant: "success",
         class:
-          "[&_[data-slot=alert-icon]]:bg-emerald-500/10 dark:[&_[data-slot=alert-icon]]:bg-emerald-400/14 [&_[data-slot=alert-icon]]:text-emerald-700 dark:[&_[data-slot=alert-icon]]:text-emerald-400",
+          "[&_[data-slot=alert-icon]]:bg-success/10 dark:[&_[data-slot=alert-icon]]:bg-success/16 [&_[data-slot=alert-icon]]:text-success",
       },
       {
         appearance: "accent",
         variant: "warning",
         class:
-          "[&_[data-slot=alert-icon]]:bg-amber-500/12 dark:[&_[data-slot=alert-icon]]:bg-amber-400/14 [&_[data-slot=alert-icon]]:text-amber-700 dark:[&_[data-slot=alert-icon]]:text-amber-400",
+          "[&_[data-slot=alert-icon]]:bg-warning/12 dark:[&_[data-slot=alert-icon]]:bg-warning/16 [&_[data-slot=alert-icon]]:text-warning",
       },
       {
         appearance: "accent",
@@ -96,19 +96,17 @@ export const alertVariants = cva(
       {
         appearance: "solid",
         variant: "success",
-        class:
-          "border-emerald-700 bg-emerald-700 text-white dark:border-emerald-800 dark:bg-emerald-800 dark:text-emerald-50",
+        class: "border-success bg-success text-success-foreground",
       },
       {
         appearance: "solid",
         variant: "warning",
-        class: "border-amber-400 bg-amber-400 text-amber-950",
+        class: "border-warning bg-warning text-warning-foreground",
       },
       {
         appearance: "solid",
         variant: "destructive",
-        class:
-          "border-red-700 bg-red-700 text-white dark:border-red-800 dark:bg-red-800 dark:text-red-50",
+        class: "border-destructive bg-destructive text-destructive-foreground",
       },
     ],
     defaultVariants: {

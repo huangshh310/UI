@@ -13,8 +13,17 @@ import {
   escapeHtml,
   rgbCss,
   sampleEffortRgb,
+  type ReasoningEffortVariant,
 } from "./reasoning-effort-data.js";
-import type { EffortRenderContext } from "./reasoning-effort-render-core.js";
+import {
+  renderBudget,
+  renderCards,
+  renderIcon,
+  renderPopover,
+  renderSegmented,
+  renderStepped,
+  type EffortRenderContext,
+} from "./reasoning-effort-render-core.js";
 
 const dialTicksSvg = (activeDeg: number, accent: [number, number, number]): string =>
   Array.from({ length: DIAL_TICK_COUNT }, (_, i) => {
@@ -131,3 +140,22 @@ export const renderMatrix = (c: EffortRenderContext): string => {
     <div data-part="matrix-strip">${cols}</div>
   </div>`;
 };
+
+const EFFORT_RENDERERS: Record<ReasoningEffortVariant, (c: EffortRenderContext) => string> = {
+  stepped: renderStepped,
+  segmented: renderSegmented,
+  popover: renderPopover,
+  icon: renderIcon,
+  budget: renderBudget,
+  cards: renderCards,
+  dial: renderDial,
+  spectrum: renderSpectrum,
+  orbit: renderOrbit,
+  rack: renderRack,
+  matrix: renderMatrix,
+};
+
+export const renderReasoningEffortMarkup = (
+  variant: ReasoningEffortVariant,
+  ctx: EffortRenderContext,
+): string => EFFORT_RENDERERS[variant](ctx);

@@ -13,7 +13,7 @@ describe("AiAgentCockpitBlock", () => {
     render(<AiAgentCockpitBlock onRunPrompt={onRunPrompt} />);
     expect(screen.getByText("多模态智能体驾驶舱")).toBeTruthy();
 
-    await user.click(screen.getByRole("button", { name: /实时语音/ }));
+    await user.click(screen.getByRole("radio", { name: /实时语音/ }));
     expect(screen.getByText("正在聆听语音…")).toBeTruthy();
 
     await user.click(screen.getByRole("button", { name: "优化 C 端触感光影" }));

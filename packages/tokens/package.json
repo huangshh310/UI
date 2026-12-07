@@ -3,6 +3,14 @@
   "version": "0.0.0",
   "description": "matt-ui 的 Design Tokens：纯 CSS 变量，不依赖 React，也不依赖 Tailwind。",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/huangshh310/UI.git",
+    "directory": "packages/tokens"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "sideEffects": [
     "**/*.css"
   ],

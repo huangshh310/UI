@@ -12,24 +12,10 @@ import { AutocompleteFeedback } from "./autocomplete-feedback.js";
 import { AutocompletePopup } from "./autocomplete-popup.js";
 import type { AutocompleteOption, AutocompleteProps } from "./autocomplete.types.js";
 
-export const Autocomplete = ({
-  options,
-  label,
-  placeholder = "输入关键词…",
-  emptyText = "没有匹配建议",
-  value,
-  defaultValue,
-  onValueChange,
-  mode = "list",
-  disabled,
-  required,
-  hint,
-  error,
-  prefix,
-  className,
-  "aria-label": ariaLabel,
-}: AutocompleteProps) => {
+export const Autocomplete = (props: AutocompleteProps) => {
   const id = useId();
+  const messageId = `${id}-message`;
+  const { options, label, value, defaultValue, onValueChange, mode = "list", className } = props;
   return (
     <div data-slot="autocomplete" className={cn("flex w-full flex-col gap-1.5", className)}>
       {label && (
@@ -43,20 +29,23 @@ export const Autocomplete = ({
         defaultValue={defaultValue}
         onValueChange={(next) => onValueChange?.(next)}
         mode={mode}
-        disabled={disabled}
-        required={required}
+        name={props.name}
+        disabled={props.disabled}
+        readOnly={props.readOnly}
+        required={props.required}
         itemToStringValue={(item: AutocompleteOption) => item.label}
       >
         <AutocompleteControl
           id={id}
-          ariaLabel={ariaLabel}
-          placeholder={placeholder}
-          invalid={Boolean(error)}
-          prefix={prefix}
+          ariaLabel={props["aria-label"]}
+          describedBy={props.error || props.hint ? messageId : undefined}
+          placeholder={props.placeholder ?? "输入关键词…"}
+          invalid={Boolean(props.error)}
+          prefix={props.prefix}
         />
-        <AutocompletePopup emptyText={emptyText} />
+        <AutocompletePopup emptyText={props.emptyText ?? "没有匹配建议"} />
       </BaseAutocomplete.Root>
-      <AutocompleteFeedback hint={hint} error={error} />
+      <AutocompleteFeedback id={messageId} hint={props.hint} error={props.error} />
     </div>
   );
 };

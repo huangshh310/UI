@@ -6,17 +6,40 @@ import { ReasoningEffortPicker } from "../../index.js";
 afterEach(cleanup);
 
 describe("ReasoningEffortPicker", () => {
-  it("按受控与非受控模式切换分段胶囊档位", () => {
+  it("按受控与非受控模式切换分段胶囊档位并支持方向键漫游", () => {
     const onValueChange = vi.fn<(value: "low" | "medium" | "high" | "max") => void>();
     render(<ReasoningEffortPicker defaultValue="medium" onValueChange={onValueChange} />);
 
     const group = screen.getByRole("group", { name: "推理深度" });
     expect(group.getAttribute("data-slot")).toBe("reasoning-effort");
-    expect(screen.getByRole("button", { name: /均衡/ }).getAttribute("aria-pressed")).toBe("true");
+    const mediumRadio = screen.getByRole("radio", { name: /均衡/ });
+    expect(mediumRadio.getAttribute("aria-checked")).toBe("true");
 
-    fireEvent.click(screen.getByRole("button", { name: /极致/ }));
+    fireEvent.keyDown(mediumRadio, { key: "ArrowRight" });
+    expect(onValueChange).toHaveBeenCalledWith("high");
+
+    fireEvent.click(screen.getByRole("radio", { name: /极致/ }));
     expect(onValueChange).toHaveBeenCalledWith("max");
-    expect(screen.getByRole("button", { name: /极致/ }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("radio", { name: /极致/ }).getAttribute("aria-checked")).toBe("true");
+  });
+
+  it("spectrum/orbit/matrix 渲染循环每帧仅调度单条 rAF 且卸载时完整清理", () => {
+    const rafSpy = vi.spyOn(window, "requestAnimationFrame").mockImplementation(() => 42);
+    const cafSpy = vi.spyOn(window, "cancelAnimationFrame").mockImplementation(() => {});
+
+    const { unmount } = render(
+      <>
+        <ReasoningEffortPicker value="medium" variant="spectrum" />
+        <ReasoningEffortPicker value="medium" variant="orbit" />
+        <ReasoningEffortPicker value="medium" variant="matrix" />
+      </>,
+    );
+    expect(rafSpy).toHaveBeenCalledTimes(3);
+
+    unmount();
+    expect(cafSpy).toHaveBeenCalledTimes(3);
+    rafSpy.mockRestore();
+    cafSpy.mockRestore();
   });
 
   it("支持 stepped 液态肩峰步进滑块与 budget 思考预算卡片联动", () => {

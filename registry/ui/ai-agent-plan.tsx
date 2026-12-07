@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 /**
@@ -98,10 +98,14 @@ export interface AiAgentPlanProps {
   variant?: AiAgentPlanVariant;
   /** 是否显示底部步进控制栏 */
   showControls?: boolean;
-  /** 初始执行步骤 */
+  /** 受控步骤列表（传入时由外部驱动执行状态） */
+  steps?: AiPlanStep[];
+  /** 初始执行步骤（非受控模式） */
   initialSteps?: AiPlanStep[];
   /** 步骤推进回调 */
   onStepAdvance?: (completedCount: number, totalCount: number) => void;
+  /** 重置计划回调 */
+  onReset?: () => void;
   /** 自定义类名 */
   className?: string;
 }
@@ -175,7 +179,15 @@ const PlanHeader = (p: HeaderProps) => (
         {p.done} / {p.total} 步 · {p.pct}%
       </span>
     </div>
-    <div className="h-0.5 w-full overflow-hidden rounded-full bg-muted dark:bg-white/10">
+    <div
+      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
+      role="progressbar"
+      aria-label={p.title}
+      aria-valuenow={p.pct}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      className="h-0.5 w-full overflow-hidden rounded-full bg-muted dark:bg-white/10"
+    >
       <motion.div
         initial={false}
         animate={{ width: `${p.pct}%` }}
@@ -337,15 +349,21 @@ export const AiAgentPlan = (props: AiAgentPlanProps) => {
   const variant = props.variant ?? "card";
   const initialSteps = props.initialSteps ?? PLAN_DEFAULT_STEPS;
   const reduced = useReducedMotion();
-  const [steps, setSteps] = useState<AiPlanStep[]>(initialSteps);
+  const [innerSteps, setInnerSteps] = useState<AiPlanStep[]>(initialSteps);
+  const steps = props.steps ?? innerSteps;
   const done = steps.filter((s) => s.status === "completed").length;
   const pct = Math.round((done / Math.max(1, steps.length)) * 100);
   const finished = done === steps.length;
 
   const handleAdvance = () => {
     const next = advancePlan(steps);
-    setSteps(next);
+    if (props.steps === undefined) setInnerSteps(next);
     props.onStepAdvance?.(next.filter((s) => s.status === "completed").length, next.length);
+  };
+
+  const handleReset = () => {
+    if (props.steps === undefined) setInnerSteps(initialSteps);
+    props.onReset?.();
   };
 
   return (
@@ -373,7 +391,7 @@ export const AiAgentPlan = (props: AiAgentPlanProps) => {
         <PlanFooter
           variant={variant}
           finished={finished}
-          onReset={() => setSteps(initialSteps)}
+          onReset={handleReset}
           onAdvance={handleAdvance}
         />
       )}

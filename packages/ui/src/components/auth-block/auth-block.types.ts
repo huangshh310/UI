@@ -17,8 +17,14 @@ export interface AuthPayload {
 }
 
 export interface AuthBlockProps {
+  /** 受控模式 */
+  mode?: AuthMode;
+  /** 模式切换回调 */
+  onModeChange?: (mode: AuthMode) => void;
   /** 默认模式 */
   defaultMode?: AuthMode;
+  /** 是否允许切换到注册模式，默认 true */
+  allowSignup?: boolean;
   /** 布局样式：单卡居中或双栏品牌分屏 */
   layout?: AuthLayout;
   /** 容器视觉变体：标准发丝描边、浮层阴影或柔和内嵌 */
@@ -29,8 +35,12 @@ export interface AuthBlockProps {
   brandName?: string;
   /** 副标题或品牌标语；省略时随模式自动切换 */
   tagline?: string;
-  /** 自定义第三方 / 企业单点登录入口列表 */
+  /** 自定义第三方 / 企业单点登录入口列表；传入空数组 [] 时隐藏 SSO 区块 */
   ssoProviders?: AuthSsoProvider[];
+  /** split 布局左侧自定义品牌展示槽 */
+  showcaseSlot?: ReactNode;
+  /** split 布局左下角可选合规或安全说明，默认不虚构第三方认证 */
+  complianceNote?: string;
   /** 登录模式下是否在密码栏右侧显示「忘记密码？」入口 */
   showForgotPassword?: boolean;
   /** 表单级错误提示，传入后高亮输入边框并播报 alert */

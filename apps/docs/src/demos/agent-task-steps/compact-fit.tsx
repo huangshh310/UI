@@ -3,7 +3,7 @@
 /**
  * 示例：AgentTaskSteps 紧凑窄卡自适应缩放模式（fit + reducedMotion），适合侧栏或移动端消息流。
  */
-import { AgentTaskSteps } from "@matt-ui/ui";
+import { AgentTaskSteps } from "@matt-ui/ui/catalog";
 
 export function AgentTaskStepsCompactFitDemo() {
   return (

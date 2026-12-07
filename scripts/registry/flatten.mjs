@@ -13,6 +13,7 @@ import { join } from "node:path";
 import { IMPORT_REWRITES } from "./constants.mjs";
 
 const IMPORT_PATTERN = /^import\s+(type\s+)?([\s\S]*?)\s+from\s+"([^"]+)";\n/gm;
+const INTERNAL_REEXPORT_PATTERN = /^export\s+(?:type\s+)?\{[\s\S]*?\}\s+from\s+"\.\/[^"]+";\n?/gm;
 const HEADER_COMMENT = /^\/\*\*[\s\S]*?\*\/\n/;
 const USE_CLIENT = /^"use client";\n+/;
 
@@ -34,17 +35,23 @@ const sourceFiles = (dir, name) =>
     .toSorted((a, b) => rank(a, name) - rank(b, name));
 
 /** 把一条导入语句的具名部分拆成单个标识符，类型导入加上 type 前缀 */
-const namedSpecifiers = (isType, clause) =>
-  clause
-    .replace(/^\{|\}$/g, "")
+const namedSpecifiers = (isType, clause, specifier) => {
+  const trimmed = clause.trim();
+  if (!trimmed.startsWith("{") || !trimmed.endsWith("}")) {
+    throw new Error(`Registry 扁平化暂仅支持具名导入，发现非常规导入：${trimmed} (${specifier})`);
+  }
+  return trimmed
+    .slice(1, -1)
     .split(",")
     .map((item) => item.trim())
     .filter(Boolean)
     .map((item) => (isType && !item.startsWith("type ") ? `type ${item}` : item));
+};
 
 /**
  * 一条导入在合并后的文件里应当指向哪里。
  * 兄弟组件改为使用者项目中的组件路径；同目录内的相对导入返回 null，表示直接去掉。
+ * 非法跨目录相对导入立即报错，避免静默丢弃。
  */
 const resolveTarget = (specifier, siblings) => {
   const sibling = specifier.match(SIBLING_COMPONENT)?.[1];
@@ -52,26 +59,40 @@ const resolveTarget = (specifier, siblings) => {
     siblings.add(sibling);
     return `@/components/ui/${sibling}`;
   }
+  if (specifier.startsWith("../")) {
+    throw new Error(`跨组件相对导入必须从兄弟目录出口引入（../<name>/index.js）：${specifier}`);
+  }
   if (specifier.startsWith(".")) return null;
   return IMPORT_REWRITES[specifier] ?? specifier;
 };
 
 /** 取出一个文件的导入，返回去掉导入后的正文 */
 const extractImports = (code, imports, siblings) =>
-  code.replace(IMPORT_PATTERN, (statement, isType, clause, specifier) => {
-    const target = resolveTarget(specifier, siblings);
-    if (target === null) return "";
-    const names = imports.get(target) ?? new Set();
-    namedSpecifiers(Boolean(isType), clause).forEach((item) => names.add(item));
-    imports.set(target, names);
-    return "";
-  });
+  code
+    .replace(INTERNAL_REEXPORT_PATTERN, "")
+    .replace(IMPORT_PATTERN, (statement, isType, clause, specifier) => {
+      const target = resolveTarget(specifier, siblings);
+      if (target === null) return "";
+      const names = imports.get(target) ?? new Set();
+      namedSpecifiers(Boolean(isType), clause, specifier).forEach((item) => names.add(item));
+      imports.set(target, names);
+      return "";
+    });
+
+/** 合并同模块下同时存在的值导入与 type 导入（保留值导入，去掉重复的 type X） */
+const dedupeSpecifiers = (names) => {
+  const values = new Set([...names].filter((item) => !item.startsWith("type ")));
+  return [...names]
+    .filter((item) => !item.startsWith("type ") || !values.has(item.slice(5)))
+    .toSorted();
+};
 
 const renderImports = (imports) =>
   [...imports.entries()]
     .toSorted(([a], [b]) => a.localeCompare(b))
     .map(
-      ([specifier, names]) => `import { ${[...names].toSorted().join(", ")} } from "${specifier}";`,
+      ([specifier, names]) =>
+        `import { ${dedupeSpecifiers(names).join(", ")} } from "${specifier}";`,
     )
     .join("\n");
 

@@ -51,7 +51,9 @@ const TypewriterContent = ({
       {/* 不可见的完整文字，只用来占住宽度 */}
       <span className="invisible">{label}</span>
       <span className="absolute inset-0 flex items-center">
-        <span data-testid="typewriter-text">{text}</span>
+        <span data-slot="typewriter-text" data-testid="typewriter-text">
+          {text}
+        </span>
         <span
           data-slot="typewriter-caret"
           className={cn(

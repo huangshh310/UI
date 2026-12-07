@@ -44,6 +44,8 @@ export interface LockInputProps extends Omit<
   onLockedChange?: (locked: boolean) => void;
   /** 可编辑且存在内容时显示一键清空按钮 */
   clearable?: boolean;
+  /** 输入值变化时的简化回调（包含点击一键清空触发的空串更新） */
+  onValueChange?: (value: string) => void;
   /** 点击清空按钮后的回调 */
   onClear?: () => void;
   /** 显示一键复制按钮（尤其适用于锁定态密钥或项目标识） */

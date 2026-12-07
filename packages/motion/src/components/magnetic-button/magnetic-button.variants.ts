@@ -14,7 +14,7 @@ export const MAGNETIC_VARIANT_CLASSES: Record<MagneticButtonVariant, string> = {
   primary:
     "border-transparent bg-primary text-primary-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_2px_8px_-2px_rgba(0,0,0,0.14)] hover:bg-primary/92 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_2px_10px_-2px_rgba(0,0,0,0.45)]",
   signal:
-    "border-transparent bg-signal text-signal-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.24),0_4px_14px_-4px_color-mix(in_oklab,var(--ui-signal)_45%,transparent)] hover:bg-signal/92",
+    "border-transparent bg-signal text-signal-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.24),0_4px_14px_-4px_color-mix(in_oklab,var(--ui-signal,var(--signal))_45%,transparent)] hover:bg-signal/92",
   secondary:
     "border-border/70 bg-secondary text-secondary-foreground shadow-xs hover:border-border hover:bg-accent",
   outline:

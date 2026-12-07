@@ -5,7 +5,7 @@ import { cva } from "class-variance-authority";
 
 export const directionalTooltipPopupVariants = cva(
   [
-    "z-50 inline-flex max-w-xs items-center gap-2 rounded-lg border border-solid font-sans font-medium leading-snug outline-none",
+    "inline-flex max-w-xs items-center gap-2 rounded-lg border border-solid font-sans font-medium leading-snug outline-none",
     "transition-[opacity,transform] duration-(--ui-duration-fast) ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
     "data-starting-style:scale-[0.96] data-starting-style:opacity-0 data-ending-style:scale-[0.97] data-ending-style:opacity-0",
     "data-[side=top]:data-starting-style:translate-y-1.5 data-[side=top]:data-ending-style:translate-y-1",

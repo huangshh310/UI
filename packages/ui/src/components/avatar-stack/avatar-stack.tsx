@@ -4,6 +4,7 @@
  * AvatarStack：支持在线状态指示、溢出计数与方向感知悬停提示的叠放头像组。
  */
 import { cn } from "@matt-ui/utils";
+import { useId } from "react";
 import { Avatar } from "../avatar/index.js";
 import { DirectionalTooltip, DirectionalTooltipProvider } from "../directional-tooltip/index.js";
 import type {
@@ -38,6 +39,13 @@ const AvatarGraphic = ({ item, tone }: { item: AvatarStackItem; tone?: string })
   />
 );
 
+const STATUS_LABELS: Record<NonNullable<AvatarStackItem["status"]>, string> = {
+  online: "在线",
+  busy: "忙碌",
+  away: "离开",
+  offline: "离线",
+};
+
 const AvatarCell = ({
   item,
   index,
@@ -55,22 +63,30 @@ const AvatarCell = ({
   tooltipDelay: number;
   onItemClick?: (item: AvatarStackItem) => void;
 }) => {
+  const statusId = useId();
   const tone = AVATAR_TONES[index % AVATAR_TONES.length];
+  const statusText = item.status ? STATUS_LABELS[item.status] : undefined;
   const tip = item.role ? `${item.name} · ${item.role}` : item.name;
   return (
     <DirectionalTooltip content={tip} side="top" delay={tooltipDelay}>
       <button
         type="button"
         aria-label={item.name}
+        aria-describedby={statusText ? statusId : undefined}
         onClick={() => onItemClick?.(item)}
         className={avatarStackItemVariants({ size, ring, interactive })}
       >
         <AvatarGraphic item={item} tone={tone} />
         {item.status && (
-          <span
-            aria-hidden="true"
-            className={avatarStackStatusVariants({ status: item.status, size, ring })}
-          />
+          <>
+            <span id={statusId} className="sr-only">
+              {statusText}
+            </span>
+            <span
+              aria-hidden="true"
+              className={avatarStackStatusVariants({ status: item.status, size, ring })}
+            />
+          </>
         )}
       </button>
     </DirectionalTooltip>

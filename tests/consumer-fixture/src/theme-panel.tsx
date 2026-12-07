@@ -7,9 +7,10 @@ import {
   LiquidToggle,
   MagneticButton,
   MorphingButton,
+  StretchSwitch,
   type MorphingButtonStatus,
 } from "@matt-ui/motion";
-import { Button } from "@matt-ui/ui";
+import { Badge, Button, Dialog, Tabs } from "@matt-ui/ui";
 import { useState } from "react";
 import { TEXT_SIZES, VARIANTS, type Theme } from "./constants";
 
@@ -39,9 +40,35 @@ const MotionRow = ({ onAction, onConfirm }: { onAction: () => void; onConfirm: (
         onConfirm={onConfirm}
       />
       <LiquidToggle aria-label="notifications" />
+      <StretchSwitch label="auto deploy" defaultChecked />
     </div>
   );
 };
+
+const CompositeRow = ({ theme }: { theme: Theme }) => (
+  <div className="row" style={{ flexDirection: "column", alignItems: "flex-start" }}>
+    <div className="row">
+      <Badge variant="signal">Signal</Badge>
+      <Badge variant="success">Success</Badge>
+      <Badge variant="warning">Warning</Badge>
+      <Badge variant="destructive">Destructive</Badge>
+    </div>
+    <Tabs
+      defaultValue="general"
+      items={[
+        { value: "general", label: "General", content: <p>{theme} general tab</p> },
+        { value: "security", label: "Security", content: <p>{theme} security tab</p> },
+      ]}
+    />
+    <Dialog
+      title={`${theme} settings`}
+      description="Consumer modal verification"
+      trigger={<Button variant="outline">open {theme} dialog</Button>}
+    >
+      <p>{theme} modal body</p>
+    </Dialog>
+  </div>
+);
 
 export const ThemePanel = ({ theme }: { theme: Theme }) => {
   const [count, setCount] = useState(0);
@@ -83,6 +110,7 @@ export const ThemePanel = ({ theme }: { theme: Theme }) => {
         onAction={increment}
         onConfirm={() => setConfirmedCount((previous) => previous + 1)}
       />
+      <CompositeRow theme={theme} />
       <output data-testid="count">{count}</output>
       <output data-testid="confirmed-count">{confirmedCount}</output>
     </section>

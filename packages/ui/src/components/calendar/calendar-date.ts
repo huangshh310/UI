@@ -82,3 +82,37 @@ export const isBetweenRange = (date: Date, range: DateRange) => {
   const time = startOfDay(date).getTime();
   return time > startOfDay(range.start).getTime() && time < startOfDay(range.end).getTime();
 };
+
+/** 寻找某个月份中首个未禁用的日期，供翻月时同步 roving tabindex 防止焦点死锁 */
+export const findFirstEnabledDayOfMonth = (
+  month: Date,
+  minDate?: Date,
+  maxDate?: Date,
+  isDateDisabled?: (d: Date) => boolean,
+): Date => {
+  const first = startOfMonth(month);
+  for (let offset = 0; offset < 31; offset += 1) {
+    const candidate = addDays(first, offset);
+    if (!isSameMonth(candidate, first)) break;
+    if (!isDateBlocked(candidate, minDate, maxDate, isDateDisabled)) return candidate;
+  }
+  return first;
+};
+
+/** 在方向键导航遇到禁用日期时沿方向跳过最多 31 步 */
+export const resolveNavigableDate = (
+  origin: Date,
+  target: Date,
+  minDate?: Date,
+  maxDate?: Date,
+  isDateDisabled?: (d: Date) => boolean,
+): Date | null => {
+  if (!isDateBlocked(target, minDate, maxDate, isDateDisabled)) return startOfDay(target);
+  const delta = target.getTime() >= origin.getTime() ? 1 : -1;
+  let cursor = startOfDay(target);
+  for (let i = 0; i < 31; i += 1) {
+    cursor = addDays(cursor, delta);
+    if (!isDateBlocked(cursor, minDate, maxDate, isDateDisabled)) return cursor;
+  }
+  return null;
+};

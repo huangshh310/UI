@@ -1,17 +1,8 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 import { cn } from "@/lib/utils";
-import { type HTMLAttributes } from "react";
+import { type ComponentProps } from "react";
 
-export type SkeletonVariant = "pulse" | "shimmer";
-export type SkeletonShape = "line" | "text" | "circle" | "card" | "rounded";
-
-export interface SkeletonProps extends HTMLAttributes<HTMLDivElement> {
-  /** 动画形态 */
-  variant?: SkeletonVariant;
-  /** 预设几何形态 */
-  shape?: SkeletonShape;
-}
-const SHAPE_CLASS: Record<SkeletonShape, string> = {
+export const SKELETON_SHAPE_CLASS: Record<SkeletonShape, string> = {
   line: "h-4 w-full rounded-md",
   text: "h-3.5 w-full rounded-md",
   circle: "size-10 rounded-full",
@@ -19,12 +10,20 @@ const SHAPE_CLASS: Record<SkeletonShape, string> = {
   rounded: "h-10 w-full rounded-xl",
 };
 
-const VARIANT_CLASS: Record<SkeletonVariant, string> = {
+export const SKELETON_VARIANT_CLASS: Record<SkeletonVariant, string> = {
   pulse: "bg-foreground/[0.08] animate-pulse motion-reduce:animate-none dark:bg-foreground/[0.12]",
   shimmer:
     "bg-foreground/[0.07] dark:bg-foreground/[0.10] after:pointer-events-none after:absolute after:inset-0 after:animate-[pulse_1.5s_ease-in-out_infinite] after:bg-gradient-to-r after:from-transparent after:via-card/85 after:to-transparent dark:after:via-foreground/[0.14] motion-reduce:after:animate-none",
 };
+export type SkeletonVariant = "pulse" | "shimmer";
+export type SkeletonShape = "line" | "text" | "circle" | "card" | "rounded";
 
+export interface SkeletonProps extends ComponentProps<"div"> {
+  /** 动画形态 */
+  variant?: SkeletonVariant;
+  /** 预设几何形态 */
+  shape?: SkeletonShape;
+}
 export const Skeleton = ({
   variant = "pulse",
   shape = "line",
@@ -38,8 +37,8 @@ export const Skeleton = ({
     data-shape={shape}
     className={cn(
       "relative overflow-hidden",
-      SHAPE_CLASS[shape],
-      VARIANT_CLASS[variant],
+      SKELETON_SHAPE_CLASS[shape],
+      SKELETON_VARIANT_CLASS[variant],
       className,
     )}
     {...props}

@@ -65,6 +65,7 @@ export const ColumnVisibilityPopover = <TData extends object>({
   const toggleable = columns.filter((col) => col.hideable !== false);
   if (toggleable.length === 0) return null;
   const hiddenCount = toggleable.filter((col) => hiddenIds[col.id]).length;
+  const visibleTotal = columns.filter((col) => !hiddenIds[col.id]).length;
 
   return (
     <Popover.Root>
@@ -82,15 +83,20 @@ export const ColumnVisibilityPopover = <TData extends object>({
           <Popover.Popup className={cn(ADV_POPOVER_CLASSES, "p-2.5")}>
             <p className="m-0 mb-2 px-0.5 text-[11px] font-medium text-muted-foreground">显示列</p>
             <div className="flex flex-col gap-2">
-              {toggleable.map((col) => (
-                <DrawCheckbox
-                  key={col.id}
-                  tone="signal"
-                  label={col.header}
-                  checked={!hiddenIds[col.id]}
-                  onCheckedChange={(checked) => onToggle(col.id, checked)}
-                />
-              ))}
+              {toggleable.map((col) => {
+                const isVisible = !hiddenIds[col.id];
+                const isLastVisible = isVisible && visibleTotal <= 1;
+                return (
+                  <DrawCheckbox
+                    key={col.id}
+                    tone="signal"
+                    label={col.header}
+                    checked={isVisible}
+                    disabled={isLastVisible}
+                    onCheckedChange={(checked) => onToggle(col.id, checked)}
+                  />
+                );
+              })}
             </div>
           </Popover.Popup>
         </Popover.Positioner>

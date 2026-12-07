@@ -1,22 +1,49 @@
 import { useState } from "react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/dialog";
+import { Tabs } from "@/components/ui/tabs";
 
 export function App() {
   const [count, setCount] = useState(0);
   const increment = () => setCount((previous) => previous + 1);
 
   return (
-    <main style={{ padding: 32, display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
-      <Button variant="signal" onClick={increment}>
-        signal
-      </Button>
-      <Button onClick={increment}>primary</Button>
-      <Button variant="outline">outline</Button>
-      <Button variant="destructive">destructive</Button>
-      <Button loading onClick={increment}>
-        loading
-      </Button>
-      <output data-testid="count">{count}</output>
+    <main style={{ padding: 32, display: "flex", flexDirection: "column", gap: 20 }}>
+      <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
+        <Button variant="signal" onClick={increment}>
+          signal
+        </Button>
+        <Button onClick={increment}>primary</Button>
+        <Button variant="outline">outline</Button>
+        <Button variant="destructive">destructive</Button>
+        <Button loading onClick={increment}>
+          loading
+        </Button>
+        <output data-testid="count">{count}</output>
+      </div>
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+        <Badge variant="signal">Signal</Badge>
+        <Badge variant="success">Success</Badge>
+        <Badge variant="warning">Warning</Badge>
+        <Badge variant="destructive">Destructive</Badge>
+      </div>
+      <Tabs
+        defaultValue="overview"
+        items={[
+          { value: "overview", label: "Overview", content: <p>Overview panel</p> },
+          { value: "details", label: "Details", content: <p>Details panel</p> },
+        ]}
+      />
+      <div>
+        <Dialog
+          title="Registry Dialog"
+          description="Verify modal stacking z-index token in standalone consumer."
+          trigger={<Button variant="outline">Open Dialog</Button>}
+        >
+          <p>Dialog content ready</p>
+        </Dialog>
+      </div>
     </main>
   );
 }

@@ -9,9 +9,12 @@
 import { Popover as BasePopover } from "@base-ui/react/popover";
 import { cn } from "@matt-ui/utils";
 import type { PopoverProps } from "./popover.types.js";
-
-const popupClass =
-  "z-(--ui-z-dropdown) w-72 overflow-hidden rounded-xl border border-solid border-border/80 bg-popover p-3 text-popover-foreground shadow-[0_12px_32px_-10px_rgba(0,0,0,0.16)] outline-none backdrop-blur-xl transition-[opacity,transform] duration-(--ui-duration-fast) ease-out data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-starting-style:scale-[0.98] data-starting-style:opacity-0 motion-reduce:transition-none dark:border-white/10 dark:shadow-[0_18px_42px_-12px_rgba(0,0,0,0.7)]";
+import {
+  POPOVER_DESCRIPTION_CLASS,
+  POPOVER_POPUP_CLASS,
+  POPOVER_POSITIONER_CLASS,
+  POPOVER_TITLE_CLASS,
+} from "./popover.variants.js";
 
 export const Popover = ({
   trigger,
@@ -31,22 +34,18 @@ export const Popover = ({
     defaultOpen={defaultOpen}
     onOpenChange={(next) => onOpenChange?.(next)}
   >
-    <BasePopover.Trigger render={trigger} />
+    {trigger && <BasePopover.Trigger render={trigger} />}
     <BasePopover.Portal>
       <BasePopover.Positioner
         side={side}
         align={align}
         sideOffset={sideOffset}
-        className="outline-none"
+        className={POPOVER_POSITIONER_CLASS}
       >
-        <BasePopover.Popup data-slot="popover" className={cn(popupClass, className)}>
-          {label && (
-            <BasePopover.Title className="m-0 mb-1 text-sm font-semibold tracking-tight text-foreground">
-              {label}
-            </BasePopover.Title>
-          )}
+        <BasePopover.Popup data-slot="popover" className={cn(POPOVER_POPUP_CLASS, className)}>
+          {label && <BasePopover.Title className={POPOVER_TITLE_CLASS}>{label}</BasePopover.Title>}
           {description && (
-            <BasePopover.Description className="m-0 mb-2 text-xs leading-relaxed text-muted-foreground">
+            <BasePopover.Description className={POPOVER_DESCRIPTION_CLASS}>
               {description}
             </BasePopover.Description>
           )}

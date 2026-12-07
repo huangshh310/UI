@@ -8,10 +8,11 @@ import { cn } from "@matt-ui/utils";
 import {
   useTable,
   type ColumnDef,
+  type PaginationState,
   type RowSelectionState,
   type SortingState,
 } from "@tanstack/react-table";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   DATA_TABLE_FEATURES,
   DataTableBody,
@@ -27,16 +28,25 @@ const toColumnDefs = <TData extends object>(
 ): ColumnDef<DataTableFeatures, TData, unknown>[] =>
   columns.map((col) => ({
     id: col.id,
-    accessorFn: (row) => col.accessor?.(row) ?? "",
+    accessorFn: (row) => col.accessor?.(row),
     enableSorting: Boolean(col.sortable),
+    sortDescFirst: false,
     cell: ({ row }) =>
       col.cell ? col.cell(row.original) : String(col.accessor?.(row.original) ?? ""),
   }));
 
 const useTableState = <TData extends object>(props: DataTableProps<TData>) => {
+  const pageSize = props.pageSize ?? 5;
   const [sorting, setSorting] = useState<SortingState>([]);
   const [globalFilter, setGlobalFilter] = useState("");
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
+  const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize });
+  const selectionRef = useRef(rowSelection);
+  useEffect(() => {
+    selectionRef.current = rowSelection;
+  }, [rowSelection]);
+  const effectivePagination =
+    pagination.pageSize === pageSize ? pagination : { pageIndex: 0, pageSize };
   const columnDefs = useMemo(() => toColumnDefs(props.columns), [props.columns]);
 
   const table = useTable<DataTableFeatures, TData>({
@@ -44,12 +54,13 @@ const useTableState = <TData extends object>(props: DataTableProps<TData>) => {
     data: props.data,
     columns: columnDefs,
     getRowId: props.getRowId ? (row, idx) => props.getRowId!(row, idx) : undefined,
-    state: { sorting, globalFilter, rowSelection },
-    initialState: { pagination: { pageIndex: 0, pageSize: props.pageSize ?? 5 } },
+    state: { sorting, globalFilter, rowSelection, pagination: effectivePagination },
     onSortingChange: setSorting,
     onGlobalFilterChange: setGlobalFilter,
+    onPaginationChange: setPagination,
     onRowSelectionChange: (updater) => {
-      const next = typeof updater === "function" ? updater(rowSelection) : updater;
+      const next = typeof updater === "function" ? updater(selectionRef.current) : updater;
+      selectionRef.current = next;
       setRowSelection(next);
       if (props.onSelectionChange) {
         const picked = props.data.filter(

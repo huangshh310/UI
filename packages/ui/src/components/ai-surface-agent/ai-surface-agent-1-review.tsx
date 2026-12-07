@@ -28,7 +28,13 @@ const resolveApprovalActions = (node: SurfaceApprovalNode) => ({
   rejectId: node.rejectActionId ?? "reject",
 });
 
-export const AgentApprovalView = ({ node, nodeId, onTriggerAction }: SurfaceRendererProps) => {
+export const AgentApprovalView = ({
+  node,
+  nodeId,
+  disabled,
+  streaming,
+  onTriggerAction,
+}: SurfaceRendererProps) => {
   if (node.kind !== "approval") return null;
   const ids = resolveApprovalActions(node);
   return (
@@ -41,6 +47,7 @@ export const AgentApprovalView = ({ node, nodeId, onTriggerAction }: SurfaceRend
         workingDir={node.workingDir}
         impact={node.impact}
         riskLevel={node.riskLevel}
+        disabled={disabled || streaming}
         options={node.approvalOptions}
         onApprove={(selectedOptionId) =>
           onTriggerAction(ids.approveId, nodeId, "submit", { approvalOption: selectedOptionId })
@@ -56,7 +63,13 @@ const resolveDiffTheme = (node: SurfaceDiffNode): AiDiffReviewTheme =>
 
 const resolveDiffApplyId = (node: SurfaceDiffNode) => node.applyActionId ?? "apply-diff";
 
-export const AgentDiffView = ({ node, nodeId, onTriggerAction }: SurfaceRendererProps) => {
+export const AgentDiffView = ({
+  node,
+  nodeId,
+  disabled,
+  streaming,
+  onTriggerAction,
+}: SurfaceRendererProps) => {
   if (node.kind !== "diff") return null;
   const applyId = resolveDiffApplyId(node);
   const rejectId = node.rejectActionId;
@@ -67,6 +80,7 @@ export const AgentDiffView = ({ node, nodeId, onTriggerAction }: SurfaceRenderer
         summary={node.summary}
         language={node.language}
         theme={resolveDiffTheme(node)}
+        disabled={disabled || streaming}
         lines={node.lines}
         onApply={(acceptedLineIds) =>
           onTriggerAction(applyId, nodeId, undefined, { acceptedLineIds })
@@ -80,9 +94,16 @@ export const AgentDiffView = ({ node, nodeId, onTriggerAction }: SurfaceRenderer
 const resolveToolStatus = (node: SurfaceToolCallNode): AiToolCallStatus =>
   node.status ? TOOL_STATUS_MAP[node.status] : "completed";
 
-export const AgentToolCallView = ({ node, nodeId, onTriggerAction }: SurfaceRendererProps) => {
+export const AgentToolCallView = ({
+  node,
+  nodeId,
+  disabled,
+  streaming,
+  onTriggerAction,
+}: SurfaceRendererProps) => {
   if (node.kind !== "tool-call") return null;
   const retryId = node.retryActionId;
+  const locked = disabled || streaming;
   return (
     <div data-slot="agent-surface-tool-call" data-node-id={nodeId}>
       <AiToolCall
@@ -95,7 +116,7 @@ export const AgentToolCallView = ({ node, nodeId, onTriggerAction }: SurfaceRend
         inputJson={node.inputJson}
         outputJson={node.outputJson}
         defaultExpanded={Boolean(node.options?.defaultExpanded)}
-        onRetry={retryId ? () => onTriggerAction(retryId, nodeId) : undefined}
+        onRetry={retryId && !locked ? () => onTriggerAction(retryId, nodeId) : undefined}
       />
     </div>
   );

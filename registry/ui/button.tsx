@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 /**
@@ -57,7 +57,7 @@ export const buttonVariants = cva(BASE_CLASSES, {
       link: "bg-transparent text-foreground underline decoration-input decoration-1 underline-offset-4 hover:decoration-foreground",
       // 信号：全系统统一的深邃紫信号色，带微光顶边与轻盈投影
       signal:
-        "bg-signal text-signal-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_1px_2px_rgba(101,71,212,0.28)] hover:bg-signal/92",
+        "bg-signal text-signal-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_1px_2px_color-mix(in_oklab,var(--color-signal)_30%,transparent)] hover:bg-signal/92",
     },
     size: {
       sm: "h-8 px-3 text-xs",

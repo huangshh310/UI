@@ -7,8 +7,8 @@ export const meterIndicatorVariants = cva(
     variants: {
       tone: {
         default: "bg-primary",
-        success: "bg-emerald-600 dark:bg-emerald-400",
-        warning: "bg-amber-500 dark:bg-amber-400",
+        success: "bg-success",
+        warning: "bg-warning",
         destructive: "bg-destructive",
       },
     },

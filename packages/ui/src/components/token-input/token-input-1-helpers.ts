@@ -10,8 +10,23 @@ import type {
   TokenTriggerSource,
 } from "./token-input.types.js";
 
+const resolveTriggerChar = (type: string, triggerChars?: Map<string, string>): string => {
+  const mapped = triggerChars?.get(type);
+  if (mapped) return mapped;
+  return type === "skill" || type === "command" ? "/" : "@";
+};
+
+export const buildTriggerCharMap = (triggers?: TokenTriggerSource[]): Map<string, string> => {
+  const map = new Map<string, string>();
+  for (const src of triggers ?? []) {
+    if (!map.has(src.type)) map.set(src.type, src.char);
+  }
+  return map;
+};
+
 export const toSdkValue = (
   segments: TokenInputSegment[] | undefined,
+  triggerChars?: Map<string, string>,
 ): TokenInputValue | undefined =>
   segments?.map((seg) =>
     typeof seg === "string"
@@ -24,7 +39,7 @@ export const toSdkValue = (
           data: {
             tone: seg.tone,
             status: seg.status,
-            trigger: seg.type === "skill" || seg.type === "command" ? "/" : "@",
+            trigger: resolveTriggerChar(seg.type, triggerChars),
           },
         },
   );

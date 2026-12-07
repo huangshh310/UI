@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 /**
@@ -28,7 +28,7 @@ export const SEGMENTED_THUMB_VARIANTS: Record<SegmentedControlVariant, string> =
   glass:
     "pointer-events-none absolute inset-0 rounded-full bg-background/95 shadow-[0_2px_8px_rgba(0,0,0,0.08),inset_0_1px_0_rgba(255,255,255,0.7)] ring-1 ring-border/75 dark:bg-card/90 dark:ring-white/18 dark:shadow-[0_2px_10px_rgba(0,0,0,0.35)]",
   signal:
-    "pointer-events-none absolute inset-0 rounded-full bg-signal shadow-[0_1px_3px_rgba(101,71,212,0.35),inset_0_1px_0_rgba(255,255,255,0.22)]",
+    "pointer-events-none absolute inset-0 rounded-full bg-signal shadow-[0_1px_3px_color-mix(in_oklab,var(--color-signal)_35%,transparent),inset_0_1px_0_rgba(255,255,255,0.22)]",
 };
 
 export const SEGMENTED_BUTTON_BASE =
@@ -142,8 +142,11 @@ const SegmentButton = ({
   <button
     ref={registerButton}
     type="button"
+    // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
+    role="radio"
     disabled={item.disabled}
-    aria-pressed={active}
+    aria-checked={active}
+    tabIndex={active ? 0 : -1}
     data-slot="segmented-item"
     data-state={active ? "active" : "inactive"}
     onClick={onSelect}
@@ -236,7 +239,8 @@ export const SegmentedControl = (props: SegmentedControlProps) => {
   const { setButtonRef, handleKeyDown } = useSegmentedFocus(items, current, select);
 
   return (
-    <fieldset
+    <div
+      role="radiogroup"
       aria-label={props.ariaLabel ?? "分段切换器"}
       data-slot="segmented-control"
       data-variant={variant}
@@ -263,6 +267,6 @@ export const SegmentedControl = (props: SegmentedControlProps) => {
           onKeyDown={handleKeyDown}
         />
       ))}
-    </fieldset>
+    </div>
   );
 };

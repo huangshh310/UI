@@ -1,4 +1,4 @@
-// 本文件由 scripts/generate-registry.mjs 从 packages/ui 的源码生成，请勿手工修改。
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
 /**
@@ -207,6 +207,32 @@ const renderRows = (
     return item ? <ReorderItemCard key={id} item={item} index={idx} {...opts} /> : null;
   });
 
+const describeMove = (
+  prev: string[],
+  next: string[],
+  itemMap: Map<string, ReorderListItem>,
+): string => {
+  for (let i = 0; i < next.length; i += 1) {
+    if (next[i] !== prev[i]) {
+      const movedId = next[i]!;
+      const title = itemMap.get(movedId)?.title ?? movedId;
+      return `已将「${title}」移动到第 ${i + 1} 位`;
+    }
+  }
+  return `列表顺序已更新，共 ${next.length} 项`;
+};
+
+const syncItemOrder = (
+  innerOrder: string[],
+  items: ReorderListItem[],
+  itemMap: Map<string, ReorderListItem>,
+) => {
+  const valid = innerOrder.filter((id) => itemMap.has(id));
+  const seen = new Set(valid);
+  const added = items.filter((item) => !seen.has(item.id)).map((item) => item.id);
+  return [...valid, ...added];
+};
+
 export const ReorderList = ({
   items,
   value,
@@ -221,11 +247,15 @@ export const ReorderList = ({
   const [innerOrder, setInnerOrder] = useState<string[]>(() => items.map((item) => item.id));
   const [announcement, setAnnouncement] = useState("");
   const itemMap = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
-  const order = value ?? innerOrder;
+  const syncedInner = useMemo(
+    () => syncItemOrder(innerOrder, items, itemMap),
+    [innerOrder, itemMap, items],
+  );
+  const order = value ?? syncedInner;
 
   const handleOrderChange = (next: string[]) => {
     if (value === undefined) setInnerOrder(next);
-    setAnnouncement(`列表顺序已更新，共 ${next.length} 项`);
+    setAnnouncement(describeMove(order, next, itemMap));
     onValueChange?.(next);
   };
 
@@ -240,9 +270,7 @@ export const ReorderList = ({
         <p id={helpId} className="sr-only">
           按空格键拿起条目，方向键移动位置，再次按空格放下，按 Escape 取消。
         </p>
-        <div aria-live="polite" className="sr-only">
-          {announcement}
-        </div>
+        <output className="sr-only">{announcement}</output>
         <SortableRoot
           aria-label={ariaLabel}
           value={order}

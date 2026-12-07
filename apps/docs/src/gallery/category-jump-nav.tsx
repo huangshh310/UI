@@ -6,7 +6,7 @@
  */
 import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react/dist/ssr";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CATEGORIES } from "@/registry/registry";
+import { CATEGORIES } from "@/registry/helpers";
 import type { ComponentDoc } from "@/registry/registry.types";
 
 const LINK_CLASSES =

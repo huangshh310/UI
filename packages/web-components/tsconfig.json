@@ -5,5 +5,5 @@
     "target": "es2023",
     "lib": ["es2023", "dom", "dom.iterable"]
   },
-  "include": ["src"]
+  "include": ["src", "type-stubs/frameworks.d.ts"]
 }

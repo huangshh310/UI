@@ -69,13 +69,13 @@ export const ChatFollowUpComposer = (p: ChatFollowUpComposerProps) => {
         {p.modelName && (
           <span className="hidden shrink-0 items-center gap-1 rounded-full bg-muted/70 px-2 py-0.5 text-[11px] text-muted-foreground sm:inline-flex dark:bg-white/[0.06]">
             <span>{p.modelName}</span>
-            {p.effortLabel && <span className="opacity-75">· {p.effortLabel}</span>}
+            {p.effortLabel && <span>· {p.effortLabel}</span>}
           </span>
         )}
         <ComposerActionBtn streaming={p.streaming} disabled={!p.streaming && !draft.trim()} />
       </form>
       {p.footerNote && (
-        <p className="m-0 px-1 text-center text-[11px] text-muted-foreground/75">{p.footerNote}</p>
+        <p className="m-0 px-1 text-center text-[11px] text-muted-foreground">{p.footerNote}</p>
       )}
     </div>
   );

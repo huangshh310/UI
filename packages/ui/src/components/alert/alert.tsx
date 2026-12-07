@@ -63,23 +63,35 @@ const AlertDismissButton = ({ isSolid, onClick }: { isSolid: boolean; onClick: (
   </button>
 );
 
-export const Alert = (props: AlertProps) => {
-  const { variant = "info", appearance = "soft" } = props;
-  const [dismissed, setDismissed] = useState(false);
-  if (dismissed) return null;
+const resolveAlertMeta = (props: AlertProps) => {
+  const variant = props.variant ?? "info";
+  const appearance = props.appearance ?? "soft";
+  return {
+    variant,
+    appearance,
+    isUrgent: variant === "destructive" || variant === "warning",
+    isSolid: appearance === "solid",
+    showDismiss: props.dismissible ?? Boolean(props.onDismiss || props.onOpenChange),
+  };
+};
 
-  const Icon = DEFAULT_ICON[variant];
-  const isUrgent = variant === "destructive" || variant === "warning";
-  const isSolid = appearance === "solid";
-  const showDismiss = props.dismissible ?? Boolean(props.onDismiss);
+export const Alert = (props: AlertProps) => {
+  const meta = resolveAlertMeta(props);
+  const [dismissed, setDismissed] = useState(false);
+  if (props.open !== undefined ? !props.open : dismissed) return null;
+
+  const Icon = DEFAULT_ICON[meta.variant];
 
   return (
     <div
       data-slot="alert"
-      data-variant={variant}
-      data-appearance={appearance}
-      role={isUrgent ? "alert" : undefined}
-      className={cn(alertVariants({ appearance, variant }), props.className)}
+      data-variant={meta.variant}
+      data-appearance={meta.appearance}
+      role={meta.isUrgent ? "alert" : undefined}
+      className={cn(
+        alertVariants({ appearance: meta.appearance, variant: meta.variant }),
+        props.className,
+      )}
     >
       <span
         data-slot="alert-icon"
@@ -88,13 +100,14 @@ export const Alert = (props: AlertProps) => {
       >
         {props.icon ?? <Icon className="size-4" />}
       </span>
-      <AlertBody title={props.title} description={props.description} isSolid={isSolid} />
+      <AlertBody title={props.title} description={props.description} isSolid={meta.isSolid} />
       {props.action && <div className="shrink-0 self-center">{props.action}</div>}
-      {showDismiss && (
+      {meta.showDismiss && (
         <AlertDismissButton
-          isSolid={isSolid}
+          isSolid={meta.isSolid}
           onClick={() => {
-            setDismissed(true);
+            if (props.open === undefined) setDismissed(true);
+            props.onOpenChange?.(false);
             props.onDismiss?.();
           }}
         />
