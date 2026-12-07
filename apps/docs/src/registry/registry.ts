@@ -50,11 +50,11 @@ export const DIRECTORY: DirectoryEntry[] = COMPONENTS.flatMap((component) =>
 const FEATURED_SLUGS = [
   "thinking-orb",
   "lock-input",
-  "origin-dropdown",
-  "pagination",
+  "number-flow",
+  "slider",
   "spring-select",
-  "liquid-toggle",
-  "ai-image-reveal",
+  "segmented-control",
+  "number-input",
   "ai-agent-activity",
   "button",
 ];

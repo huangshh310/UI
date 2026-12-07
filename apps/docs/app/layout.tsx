@@ -13,8 +13,9 @@ import { SiteHeader } from "@/site/site-header";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: `${SITE_NAME} · React 组件库`, template: `%s · ${SITE_NAME}` },
-  description: "一套讲究细节的 React 组件：可访问、可主题化、源码可读。",
+  title: { default: `${SITE_NAME} · 开源跨框架 UI 组件库`, template: `%s · ${SITE_NAME}` },
+  description:
+    "开源跨框架 UI 组件库：涵盖基础控件、物理动效与 AI 交互，React 支持 CLI 源码直装，Vue、Svelte、Solid 与 Angular 共享零依赖 Web Components 内核。",
   icons: {
     icon: [
       { url: "/icons/light.svg", type: "image/svg+xml", media: "(prefers-color-scheme: light)" },

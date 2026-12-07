@@ -15,8 +15,8 @@ interface LinkButtonProps {
 }
 
 const TONE_CLASSES: Record<LinkButtonProps["tone"], string> = {
-  solid: "bg-primary text-primary-foreground shadow-sm hover:bg-primary/90",
-  outline: "bg-(--site-surface) text-foreground shadow-xs hover:bg-accent",
+  solid: "bg-foreground text-background shadow-xs hover:bg-foreground/90",
+  outline: "bg-(--site-surface) text-foreground ring-1 ring-border shadow-2xs hover:bg-accent",
 };
 
 export const LinkButton = ({ href, tone, children }: LinkButtonProps) => (

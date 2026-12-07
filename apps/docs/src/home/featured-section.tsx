@@ -1,23 +1,101 @@
 /**
- * 首页精选画廊：直接承接首屏的 3×3 无边框单体组件网格，底部以克制的居中文字链引导浏览全量组件。
+ * 首页精选画廊：以 1px 细线索引条衔接首屏与 3×3 实时组件网格，
+ * 左侧呈现目录分类入口，右侧呈现跨框架内核快捷入口，底部引导浏览全量组件。
  */
 import { ArrowRightIcon } from "@phosphor-icons/react/dist/ssr";
 import Link from "next/link";
 import { SpecimenCard } from "@/gallery/specimen-card";
+import { FRAMEWORKS, hasFullParityKernel } from "@/registry/framework-support";
 import { COMPONENTS, FEATURED_DIRECTORY, recentComponentSlugs } from "@/registry/registry";
 
+const QUICK_CATEGORIES = [
+  { href: "/components#ai", label: "AI 与智能体" },
+  { href: "/components#motion", label: "动效" },
+  { href: "/components#forms", label: "表单" },
+  { href: "/components#display", label: "展示" },
+  { href: "/components#charts", label: "数据与图表" },
+] as const;
+
+const frameworkHref = (id: string) =>
+  id === "react" ? "/components/reasoning-effort" : `/components/reasoning-effort?framework=${id}`;
+
+const FeaturedToolbar = () => (
+  <div className="mb-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-2.5 border-y border-border py-3.5">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+      <div className="flex items-baseline gap-2.5">
+        <h2
+          id="featured-title"
+          className="m-0 text-[13px] font-semibold tracking-tight text-foreground"
+        >
+          精选组件
+        </h2>
+        <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
+          {String(FEATURED_DIRECTORY.length).padStart(2, "0")} / {COMPONENTS.length}
+        </span>
+      </div>
+
+      <span aria-hidden="true" className="hidden h-3.5 w-px bg-border sm:block" />
+
+      <nav aria-label="快捷分类" className="flex flex-wrap items-center gap-x-3.5 gap-y-1">
+        {QUICK_CATEGORIES.map(({ href, label }) => (
+          <Link
+            key={href}
+            href={href}
+            className="text-xs font-medium text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            {label}
+          </Link>
+        ))}
+      </nav>
+    </div>
+
+    <nav aria-label="支持框架" className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <span className="font-mono text-[11px] text-muted-foreground">框架</span>
+      {FRAMEWORKS.map(({ id, label }) => (
+        <Link
+          key={id}
+          href={frameworkHref(id)}
+          className="font-mono text-xs text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >
+          {label}
+        </Link>
+      ))}
+    </nav>
+  </div>
+);
+
+const FULL_PARITY_COUNT = COMPONENTS.filter(({ slug }) => hasFullParityKernel(slug)).length;
+
+const CatalogFooter = () => (
+  <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-border pt-6">
+    <p className="m-0 text-xs leading-relaxed text-muted-foreground">
+      当前展示 {FEATURED_DIRECTORY.length} 个实时交互实例，目录共收录 {COMPONENTS.length}{" "}
+      个组件，其中 {FULL_PARITY_COUNT} 个支持 6 大框架共享内核。
+    </p>
+
+    <Link
+      href="/components"
+      className="group inline-flex items-center gap-2 rounded-full bg-(--site-surface) px-4 py-2 text-xs font-medium text-foreground shadow-2xs ring-1 ring-border transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+    >
+      <span>查看全部 {COMPONENTS.length} 个组件</span>
+      <ArrowRightIcon
+        weight="bold"
+        aria-hidden="true"
+        className="size-3.5 transition-transform duration-(--ui-duration-fast) group-hover:translate-x-0.5"
+      />
+    </Link>
+  </div>
+);
+
 export const FeaturedSection = () => {
-  // 「最近」以构建时间为准
   const recentSlugs = recentComponentSlugs();
 
   return (
     <section
       aria-labelledby="featured-title"
-      className="mx-auto max-w-[1400px] px-5 pt-2 pb-20 md:px-9 md:pb-24"
+      className="mx-auto max-w-[1400px] px-5 pb-18 md:px-9 md:pb-22"
     >
-      <h2 id="featured-title" className="sr-only">
-        精选组件
-      </h2>
+      <FeaturedToolbar />
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
         {FEATURED_DIRECTORY.map((entry, index) => (
@@ -31,19 +109,7 @@ export const FeaturedSection = () => {
         ))}
       </div>
 
-      <div className="mt-12 flex justify-center">
-        <Link
-          href="/components"
-          className="group inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-medium text-muted-foreground outline-none transition-colors duration-(--ui-duration-fast) hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-        >
-          <span>查看全部 {COMPONENTS.length} 个组件</span>
-          <ArrowRightIcon
-            weight="bold"
-            aria-hidden="true"
-            className="size-3.5 transition-transform duration-(--ui-duration-fast) group-hover:translate-x-1"
-          />
-        </Link>
-      </div>
+      <CatalogFooter />
     </section>
   );
 };

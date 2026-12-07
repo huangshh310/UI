@@ -44,6 +44,14 @@ html {
   background-color: var(--site-stage);
 }
 
+/* 首页首屏细微制图点阵背景：边缘径向渐隐，避免喧宾夺主 */
+.hero-drafting-grid {
+  background-image: radial-gradient(circle, var(--ui-input) 1px, transparent 1px);
+  background-size: 24px 24px;
+  mask-image: radial-gradient(ellipse 68% 72% at 50% 42%, black 20%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 68% 72% at 50% 42%, black 20%, transparent 100%);
+}
+
 /*
  * 入场动效：自下而上淡入，按 --i 依次延迟。
  * 时长取自 Token。
