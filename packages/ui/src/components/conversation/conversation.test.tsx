@@ -1,5 +1,6 @@
 /**
- * Conversation 行为规约：验证贴底滚动检测、离开底部浮现回到底部按钮、图标变体与空状态渲染。
+ * Conversation 行为规约：验证贴底滚动检测、方向性边缘遮罩、header/footer 插槽、
+ * 离开底部浮现回到底部按钮、图标变体与空状态渲染。
  */
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
@@ -60,11 +61,50 @@ describe("Conversation", () => {
     expect(scrollToSpy).toHaveBeenCalledWith({ top: 600, behavior: "smooth" });
   });
 
-  it("ConversationEmptyState 支持 badge 与插槽子内容，ScrollButton 支持 icon 极简圆形态", () => {
+  it("fadeEdges 按滚动方向智能显隐，且支持固定 header 与 footer 插槽", () => {
+    render(
+      <Conversation
+        variant="surface"
+        fadeEdges
+        header={<div>对话标题栏</div>}
+        footer={<div>底部输入区</div>}
+      >
+        <ConversationContent>
+          <div>消息内容</div>
+        </ConversationContent>
+      </Conversation>,
+    );
+
+    expect(screen.getByText("对话标题栏")).toBeTruthy();
+    expect(screen.getByText("底部输入区")).toBeTruthy();
+    expect(document.querySelector('[data-slot="conversation-header"]')).toBeTruthy();
+    expect(document.querySelector('[data-slot="conversation-footer"]')).toBeTruthy();
+
+    const topFade = document.querySelector('[data-slot="conversation-fade-top"]');
+    const bottomFade = document.querySelector('[data-slot="conversation-fade-bottom"]');
+    expect(topFade?.getAttribute("data-visible")).toBe("false");
+    expect(bottomFade?.getAttribute("data-visible")).toBe("false");
+
+    const viewport = document.querySelector('[data-slot="conversation-viewport"]') as HTMLElement;
+    mockScrollMetrics(viewport, { scrollTop: 120, scrollHeight: 800, clientHeight: 300 });
+    fireEvent.scroll(viewport);
+
+    expect(topFade?.getAttribute("data-visible")).toBe("true");
+    expect(bottomFade?.getAttribute("data-visible")).toBe("true");
+
+    mockScrollMetrics(viewport, { scrollTop: 500, scrollHeight: 800, clientHeight: 300 });
+    fireEvent.scroll(viewport);
+
+    expect(topFade?.getAttribute("data-visible")).toBe("true");
+    expect(bottomFade?.getAttribute("data-visible")).toBe("false");
+  });
+
+  it("ConversationEmptyState 支持 align、badge 与插槽子内容，ScrollButton 支持 icon 极简圆形态", () => {
     render(
       <Conversation variant="glass" unreadCount={3}>
         <ConversationContent>
           <ConversationEmptyState
+            align="left"
             badge="Matt Pro 4 · 200K"
             title="你好，今天想构建什么？"
             description="支持流式推理与代码审阅"
@@ -76,6 +116,8 @@ describe("Conversation", () => {
       </Conversation>,
     );
 
+    const emptyEl = document.querySelector('[data-slot="conversation-empty-state"]');
+    expect(emptyEl?.getAttribute("data-align")).toBe("left");
     expect(screen.getByText("Matt Pro 4 · 200K")).toBeTruthy();
     expect(screen.getByText("你好，今天想构建什么？")).toBeTruthy();
     expect(screen.getByRole("button", { name: "示例提示词" })).toBeTruthy();

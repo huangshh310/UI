@@ -1,5 +1,5 @@
 /**
- * Conversation 的样式定义：极简/利落画布/柔光视口、阅读栏宽阶梯与克制悬浮归位触发器。
+ * Conversation 的样式定义：抬升卡片/柔光毛玻璃视口、方向性边缘遮罩、阅读栏宽阶梯与悬浮归位按钮。
  */
 import { cva } from "class-variance-authority";
 
@@ -7,15 +7,15 @@ export const CONVERSATION_FOCUS_RING =
   "outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset";
 
 export const conversationRootVariants = cva(
-  "relative flex min-h-0 w-full flex-1 flex-col overflow-hidden",
+  "relative flex min-h-0 w-full flex-col overflow-hidden",
   {
     variants: {
       variant: {
-        minimal: "",
+        minimal: "bg-transparent",
         surface:
-          "rounded-[24px] border border-solid border-border/85 bg-background shadow-[0_14px_38px_-20px_rgba(15,23,42,0.16),0_1px_3px_rgba(15,23,42,0.04)] dark:border-white/10 dark:shadow-[0_18px_46px_-20px_rgba(0,0,0,0.68)]",
+          "rounded-[24px] border border-solid border-border bg-card shadow-[0_14px_38px_-22px_rgba(15,23,42,0.14),0_1px_2px_rgba(15,23,42,0.04)] dark:border-white/10 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.05),0_20px_48px_-22px_rgba(0,0,0,0.72)]",
         glass:
-          "rounded-[24px] border border-solid border-border/80 bg-card/82 shadow-[0_16px_42px_-22px_rgba(15,23,42,0.18)] backdrop-blur-xl dark:border-white/12 dark:bg-card/70 dark:shadow-[0_20px_48px_-20px_rgba(0,0,0,0.72)]",
+          "rounded-[24px] border border-solid border-border/85 bg-card/82 shadow-[0_16px_42px_-22px_rgba(15,23,42,0.16)] backdrop-blur-xl dark:border-white/12 dark:bg-card/72 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_20px_48px_-22px_rgba(0,0,0,0.74)]",
       },
     },
     defaultVariants: {
@@ -24,12 +24,38 @@ export const conversationRootVariants = cva(
   },
 );
 
+export const conversationFadeVariants = cva(
+  "pointer-events-none absolute inset-x-0 z-10 h-14 transition-opacity duration-(--ui-duration-normal)",
+  {
+    variants: {
+      edge: {
+        top: "top-0 bg-gradient-to-b to-transparent",
+        bottom: "bottom-0 bg-gradient-to-t to-transparent",
+      },
+      surface: {
+        minimal: "from-background via-background/85",
+        surface: "from-card via-card/85",
+        glass: "from-card via-card/85",
+      },
+      visible: {
+        true: "opacity-100",
+        false: "opacity-0",
+      },
+    },
+    defaultVariants: {
+      edge: "top",
+      surface: "minimal",
+      visible: false,
+    },
+  },
+);
+
 export const conversationContentVariants = cva("mx-auto flex w-full flex-1 flex-col", {
   variants: {
     size: {
       sm: "max-w-xl gap-4 px-4 py-4",
-      md: "max-w-2xl gap-6 px-5 py-6",
-      lg: "max-w-3xl gap-7 px-6 py-7",
+      md: "max-w-2xl gap-5 px-5 py-5",
+      lg: "max-w-3xl gap-6 px-6 py-6",
     },
   },
   defaultVariants: {
@@ -37,14 +63,32 @@ export const conversationContentVariants = cva("mx-auto flex w-full flex-1 flex-
   },
 });
 
-export const conversationEmptyVariants = cva(
-  "my-auto flex flex-col items-center justify-center text-center",
+export const conversationEmptyVariants = cva("my-auto flex w-full flex-col justify-center", {
+  variants: {
+    size: {
+      sm: "gap-2.5 py-5",
+      md: "gap-3 py-8",
+      lg: "gap-4 py-12",
+    },
+    align: {
+      center: "items-center text-center",
+      left: "items-start text-left",
+    },
+  },
+  defaultVariants: {
+    size: "md",
+    align: "center",
+  },
+});
+
+export const conversationEmptyTitleVariants = cva(
+  "m-0 font-sans font-semibold tracking-[-0.03em] text-foreground",
   {
     variants: {
       size: {
-        sm: "gap-3 py-6",
-        md: "gap-4 py-10",
-        lg: "gap-5 py-14",
+        sm: "text-lg leading-snug",
+        md: "text-[24px] leading-[1.22] sm:text-[26px]",
+        lg: "text-[28px] leading-[1.18] sm:text-[32px]",
       },
     },
     defaultVariants: {
@@ -54,12 +98,12 @@ export const conversationEmptyVariants = cva(
 );
 
 export const conversationScrollButtonVariants = cva(
-  `pointer-events-auto inline-flex cursor-pointer items-center justify-center rounded-full border border-solid border-border bg-popover/98 font-sans text-xs font-medium text-popover-foreground shadow-[0_6px_20px_-6px_rgba(0,0,0,0.12),0_2px_4px_-1px_rgba(0,0,0,0.04)] backdrop-blur-xl transition-colors duration-(--ui-duration-fast) hover:border-foreground/20 hover:bg-accent/60 dark:border-white/10 dark:shadow-[0_12px_28px_-8px_rgba(0,0,0,0.6)] dark:hover:border-white/20 ${CONVERSATION_FOCUS_RING}`,
+  `pointer-events-auto inline-flex cursor-pointer items-center justify-center rounded-full border border-solid border-border bg-popover/95 font-sans text-xs font-medium text-popover-foreground shadow-[0_8px_24px_-8px_rgba(15,23,42,0.22),0_2px_6px_-2px_rgba(15,23,42,0.08)] backdrop-blur-md transition-[transform,border-color,background-color,box-shadow] duration-(--ui-duration-fast) hover:-translate-y-0.5 hover:border-foreground/22 hover:bg-popover active:translate-y-0 dark:border-white/14 dark:shadow-[0_14px_30px_-8px_rgba(0,0,0,0.72)] dark:hover:border-white/24 ${CONVERSATION_FOCUS_RING}`,
   {
     variants: {
       variant: {
-        pill: "h-8 gap-1.5 px-3",
-        icon: "relative size-8",
+        pill: "h-8 gap-1.5 px-3.5",
+        icon: "relative size-8.5",
       },
     },
     defaultVariants: {

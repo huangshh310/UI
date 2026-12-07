@@ -9,6 +9,7 @@ export type {
   ConversationContentProps,
   ConversationContentSize,
   ConversationContextValue,
+  ConversationEmptyStateAlign,
   ConversationEmptyStateProps,
   ConversationEmptyStateSize,
   ConversationProps,
