@@ -26,6 +26,7 @@ import type {
   MattPopoverAttributes,
   MattRadioAttributes,
   MattRadioGroupAttributes,
+  MattReasoningEffortAttributes,
   MattSwitchAttributes,
   MattTabAttributes,
   MattTabListAttributes,
@@ -56,6 +57,7 @@ import type { MattOption } from "./components/option.js";
 import type { MattPopover } from "./components/popover.js";
 import type { MattRadio } from "./components/radio.js";
 import type { MattRadioGroup } from "./components/radio-group.js";
+import type { MattReasoningEffort } from "./components/reasoning-effort.js";
 import type { MattSwitch } from "./components/switch.js";
 import type { MattTab } from "./components/tab.js";
 import type { MattTabList } from "./components/tab-list.js";
@@ -102,6 +104,10 @@ declare module "@solidjs/web" {
       "matt-popover": SolidCustomElement<MattPopover, MattPopoverAttributes>;
       "matt-radio": SolidCustomElement<MattRadio, MattRadioAttributes>;
       "matt-radio-group": SolidCustomElement<MattRadioGroup, MattRadioGroupAttributes>;
+      "matt-reasoning-effort": SolidCustomElement<
+        MattReasoningEffort,
+        MattReasoningEffortAttributes
+      >;
       "matt-select": SolidCustomElement<MattSelect, MattSelectAttributes>;
       "matt-slider": SolidCustomElement<MattSlider, MattSliderAttributes>;
       "matt-switch": SolidCustomElement<MattSwitch, MattSwitchAttributes>;

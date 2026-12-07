@@ -13,6 +13,7 @@ const BasicControls = () => (
     <matt-input value="matt" placeholder="名称" onInput={() => undefined} />
     <matt-textarea value="多行" placeholder="说明" rows={4} />
     <matt-slider value={30} min={0} max={100} step={1} label="音量" />
+    <matt-reasoning-effort variant="orbit" value="high" model-label="4.7" />
     <matt-checkbox checked onChange={() => undefined} />
     <matt-switch checked={false} />
     <matt-toggle pressed>加粗</matt-toggle>

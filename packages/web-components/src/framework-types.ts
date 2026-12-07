@@ -118,6 +118,27 @@ export interface MattRadioGroupAttributes {
   variant?: "default" | "card" | "minimal";
 }
 
+export interface MattReasoningEffortAttributes {
+  "budget-label"?: string;
+  disabled?: boolean | string;
+  label?: string;
+  "model-label"?: string;
+  "show-meta"?: boolean | string;
+  value?: "low" | "medium" | "high" | "max";
+  variant?:
+    | "stepped"
+    | "segmented"
+    | "popover"
+    | "icon"
+    | "budget"
+    | "cards"
+    | "dial"
+    | "spectrum"
+    | "orbit"
+    | "rack"
+    | "matrix";
+}
+
 export interface MattTabAttributes {
   disabled?: boolean | string;
   selected?: boolean | string;

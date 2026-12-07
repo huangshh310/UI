@@ -4,14 +4,24 @@
 /**
  * ReasoningEffort：精密触感推理深度选择器。
  * 支持液态肩峰步进滑块（stepped）、滑动胶囊分段器（segmented）、输入栏下拉（popover）、
- * 极简图标循环钮（icon）、思考预算遥测卡（budget）与四档对比卡片（cards）六种形态。
+ * 极简图标循环钮（icon）、思考预算遥测卡（budget）、四档对比卡片（cards），
+ * 以及精密旋钮（dial）、共振频谱（spectrum）、星轨跃迁（orbit）、航空拨片（rack）与点阵脉冲（matrix）。
  */
 
 import { cn } from "@/lib/utils";
 import { Popover as BasePopover } from "@base-ui/react/popover";
 import { cva } from "class-variance-authority";
 import { Check, ChevronDown } from "lucide-react";
-import { type ComponentProps, type PointerEvent, useEffect, useId, useRef, useState } from "react";
+import {
+  type ComponentProps,
+  type PointerEvent,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
 
 export const REASONING_EFFORT_FOCUS_RING =
   "outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset";
@@ -72,7 +82,17 @@ export type ReasoningEffortLevel = "low" | "medium" | "high" | "max";
 
 /** 展示变体 */
 export type ReasoningEffortVariant =
-  "stepped" | "segmented" | "popover" | "icon" | "budget" | "cards";
+  | "stepped"
+  | "segmented"
+  | "popover"
+  | "icon"
+  | "budget"
+  | "cards"
+  | "dial"
+  | "spectrum"
+  | "orbit"
+  | "rack"
+  | "matrix";
 
 export interface ReasoningEffortOption {
   value: ReasoningEffortLevel;
@@ -109,6 +129,940 @@ export interface ReasoningEffortProps extends Omit<
   /** 档位变更回调 */
   onValueChange?: (value: ReasoningEffortLevel) => void;
 }
+const fillRoundedBar = (
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number,
+) => {
+  const rr = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, rr);
+  ctx.fill();
+};
+
+const paintSpectrumCanvas = (
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  pos: number,
+  count: number,
+  time: number,
+  reduced: boolean,
+) => {
+  ctx.clearRect(0, 0, w, h);
+  const bars = 24;
+  const padX = 12;
+  const gap = 5;
+  const barW = (w - padX * 2 - gap * (bars - 1)) / bars;
+  const fillRatio = (pos + 1) / Math.max(1, count);
+  const maxBarIdx = fillRatio * bars;
+  const activeRgb = sampleEffortRgb(pos, count);
+
+  for (let i = 0; i < bars; i += 1) {
+    const t = i / (bars - 1);
+    const lit = Math.max(0, Math.min(1, maxBarIdx - i));
+    const wave = reduced ? 0 : Math.sin(time * (2.6 + pos * 0.9) - i * 0.42) * 0.12;
+    const harmonic = 0.24 + t * 0.68 + wave * lit;
+    const barH = Math.max(
+      8,
+      (h - 14) * Math.min(1, Math.max(0.14, lit > 0.05 ? harmonic : 0.16 + t * 0.24)),
+    );
+    const x = padX + i * (barW + gap);
+    const y = h - 4 - barH;
+    const colRgb = sampleEffortRgb(t * 3);
+
+    if (lit > 0.04) {
+      const grad = ctx.createLinearGradient(0, h, 0, y);
+      grad.addColorStop(0, rgbCss(colRgb, 0.32 * lit));
+      grad.addColorStop(0.55, rgbCss(colRgb, 0.85 * lit));
+      grad.addColorStop(1, rgbCss(activeRgb, lit));
+      ctx.fillStyle = grad;
+      fillRoundedBar(ctx, x, y, barW, barH, barW / 2);
+      ctx.fillStyle = `rgba(255,255,255,${(0.75 * lit).toFixed(2)})`;
+      fillRoundedBar(ctx, x, Math.max(2, y - 3.5), barW, 2.2, 1.1);
+    } else {
+      ctx.fillStyle = "rgba(255,255,255,0.1)";
+      fillRoundedBar(ctx, x, y, barW, barH, barW / 2);
+    }
+  }
+};
+
+const drawOrbitSatellite = (
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  radius: number,
+  angle: number,
+  rgb: [number, number, number],
+  emphasis: number,
+) => {
+  const trailLen = 0.85 + emphasis * 0.7;
+  for (let s = 14; s >= 1; s -= 1) {
+    const a = angle - (s / 14) * trailLen;
+    const alpha = (1 - s / 15) * (0.28 + emphasis * 0.42);
+    ctx.beginPath();
+    ctx.arc(
+      cx + Math.cos(a) * radius,
+      cy + Math.sin(a) * radius,
+      1.4 + (1 - s / 14) * 1.8,
+      0,
+      Math.PI * 2,
+    );
+    ctx.fillStyle = rgbCss(rgb, alpha);
+    ctx.fill();
+  }
+  const sx = cx + Math.cos(angle) * radius;
+  const sy = cy + Math.sin(angle) * radius;
+  const glow = ctx.createRadialGradient(sx, sy, 0, sx, sy, 12 + emphasis * 6);
+  glow.addColorStop(0, rgbCss(rgb, 0.95));
+  glow.addColorStop(0.45, rgbCss(rgb, 0.32));
+  glow.addColorStop(1, rgbCss(rgb, 0));
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.arc(sx, sy, 12 + emphasis * 6, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath();
+  ctx.arc(sx, sy, 2.6 + emphasis * 1.1, 0, Math.PI * 2);
+  ctx.fill();
+};
+
+const paintOrbitCanvas = (
+  ctx: CanvasRenderingContext2D,
+  size: number,
+  pos: number,
+  time: number,
+  reduced: boolean,
+) => {
+  ctx.clearRect(0, 0, size, size);
+  const cx = size / 2;
+  const cy = size / 2;
+  const rgb = sampleEffortRgb(pos);
+  const coronaR = 24 + pos * 11;
+  const coreGlow = ctx.createRadialGradient(cx, cy, 2, cx, cy, coronaR);
+  coreGlow.addColorStop(0, rgbCss(rgb, 0.78));
+  coreGlow.addColorStop(0.45, rgbCss(rgb, 0.22));
+  coreGlow.addColorStop(1, rgbCss(rgb, 0));
+  ctx.fillStyle = coreGlow;
+  ctx.beginPath();
+  ctx.arc(cx, cy, coronaR, 0, Math.PI * 2);
+  ctx.fill();
+
+  ORBIT_SHELL_RADII.forEach((r, idx) => {
+    const dist = Math.abs(pos - idx);
+    const activeGlow = Math.max(0, 1 - dist);
+    const engaged = idx <= pos + 0.15;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.lineWidth = 1 + activeGlow * 1.25;
+    ctx.strokeStyle =
+      activeGlow > 0.08
+        ? rgbCss(rgb, 0.35 + activeGlow * 0.6)
+        : engaged
+          ? rgbCss(rgb, 0.28)
+          : "rgba(255,255,255,0.1)";
+    ctx.stroke();
+
+    if (engaged) {
+      const speed = (1.35 - idx * 0.22) * (idx % 2 === 0 ? 1 : -1);
+      const angle = (reduced ? 0 : time * speed) + idx * 1.65 - Math.PI / 2;
+      drawOrbitSatellite(ctx, cx, cy, r, angle, sampleEffortRgb(idx), activeGlow);
+    }
+  });
+
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath();
+  ctx.arc(cx, cy, 4.5 + pos * 0.5, 0, Math.PI * 2);
+  ctx.fill();
+};
+
+const drawMatrixDot = (
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  rowLit: number,
+  shimmer: number,
+  dotRgb: [number, number, number],
+  activeRgb: [number, number, number],
+) => {
+  ctx.beginPath();
+  ctx.arc(x, y, rowLit > 0.15 ? 2.8 + shimmer * 1.1 : 2.1, 0, Math.PI * 2);
+  if (rowLit <= 0.08) {
+    ctx.fillStyle = "rgba(255,255,255,0.1)";
+    ctx.fill();
+    return;
+  }
+  ctx.fillStyle = rgbCss(
+    shimmer > 0.18 ? activeRgb : dotRgb,
+    Math.min(1, 0.35 + rowLit * 0.65 + shimmer),
+  );
+  ctx.fill();
+  if (rowLit > 0.65) {
+    ctx.beginPath();
+    ctx.arc(x, y, 5.2, 0, Math.PI * 2);
+    ctx.fillStyle = rgbCss(dotRgb, 0.18 * rowLit);
+    ctx.fill();
+  }
+};
+
+const paintMatrixCanvas = (
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  pos: number,
+  count: number,
+  time: number,
+  reduced: boolean,
+) => {
+  ctx.clearRect(0, 0, w, h);
+  const cols = 20;
+  const rows = 5;
+  const padX = 12;
+  const padY = 10;
+  const stepX = (w - padX * 2) / (cols - 1);
+  const stepY = (h - padY * 2) / (rows - 1);
+  const reachCol = ((pos + 1) / Math.max(1, count)) * cols;
+  const sweep = reduced ? -10 : ((time * 12) % (cols + 8)) - 4;
+  const activeRgb = sampleEffortRgb(pos, count);
+
+  for (let c = 0; c < cols; c += 1) {
+    const colProgress = c / (cols - 1);
+    const engaged = Math.max(0, Math.min(1, reachCol - c));
+    const waveOffset = reduced ? 0 : Math.sin(time * 3.1 - c * 0.35) * 0.45 * engaged;
+    const heightRows = 1.15 + colProgress * 3.85 + waveOffset;
+    const dotRgb = sampleEffortRgb(colProgress * 3);
+
+    for (let r = 0; r < rows; r += 1) {
+      const fromBottom = rows - 1 - r;
+      const rowLit = Math.max(0, Math.min(1, heightRows - fromBottom)) * engaged;
+      const shimmer = Math.max(0, 1 - Math.abs(c - sweep) * 0.42) * 0.38 * rowLit;
+      drawMatrixDot(ctx, padX + c * stepX, padY + r * stepY, rowLit, shimmer, dotRgb, activeRgb);
+    }
+  }
+};
+interface EffortSpring {
+  value: number;
+  velocity: number;
+  target: number;
+}
+
+const createEffortSpring = (initial: number): EffortSpring => ({
+  value: initial,
+  velocity: 0,
+  target: initial,
+});
+
+const stepSpring = (
+  s: EffortSpring,
+  dt: number,
+  stiffness = 260,
+  damping = 22,
+  reduced = false,
+): boolean => {
+  if (reduced) {
+    s.value = s.target;
+    s.velocity = 0;
+    return true;
+  }
+  const accel = (s.target - s.value) * stiffness - s.velocity * damping;
+  s.velocity += accel * dt;
+  s.value += s.velocity * dt;
+  return Math.abs(s.target - s.value) < 0.001 && Math.abs(s.velocity) < 0.002;
+};
+
+const EFFORT_RGB_STOPS: readonly [number, number, number][] = [
+  [56, 189, 248],
+  [59, 130, 246],
+  [139, 92, 246],
+  [217, 70, 239],
+];
+
+const sampleEffortRgb = (pos: number, count = 4): [number, number, number] => {
+  const maxStop = EFFORT_RGB_STOPS.length - 1;
+  const scaled = count <= 1 ? 0 : (pos / (count - 1)) * maxStop;
+  const clamped = Math.max(0, Math.min(maxStop, scaled));
+  const lo = Math.floor(clamped);
+  const hi = Math.min(maxStop, lo + 1);
+  const t = clamped - lo;
+  const a = EFFORT_RGB_STOPS[lo]!;
+  const b = EFFORT_RGB_STOPS[hi]!;
+  return [
+    Math.round(a[0] + (b[0] - a[0]) * t),
+    Math.round(a[1] + (b[1] - a[1]) * t),
+    Math.round(a[2] + (b[2] - a[2]) * t),
+  ];
+};
+
+const rgbCss = (rgb: [number, number, number], alpha = 1): string =>
+  alpha >= 1
+    ? `rgb(${rgb[0]}, ${rgb[1]}, ${rgb[2]})`
+    : `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${alpha.toFixed(3)})`;
+
+const prefersReducedMotion = (): boolean =>
+  typeof window !== "undefined" &&
+  (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false);
+
+const setupHidpiCanvas = (canvas: HTMLCanvasElement, w: number, h: number) => {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+  }
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return ctx;
+};
+
+const observeCanvasBox = (canvas: HTMLCanvasElement, fallbackW: number, fallbackH: number) => {
+  const measure = () => {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      w: Math.max(240, Math.round(rect.width || fallbackW)),
+      h: Math.max(64, Math.round(rect.height || fallbackH)),
+    };
+  };
+  let box = measure();
+  const ro =
+    typeof ResizeObserver === "function"
+      ? new ResizeObserver(() => {
+          box = measure();
+        })
+      : null;
+  ro?.observe(canvas);
+  return {
+    get: () => box,
+    disconnect: () => ro?.disconnect(),
+  };
+};
+
+const DIAL_CENTER = 86;
+const DIAL_ARC_R = 68;
+const DIAL_MIN_DEG = -135;
+const DIAL_MAX_DEG = 135;
+const DIAL_SPAN_DEG = DIAL_MAX_DEG - DIAL_MIN_DEG;
+const DIAL_ARC_LEN = (DIAL_ARC_R * Math.PI * DIAL_SPAN_DEG) / 180;
+const DIAL_TICK_COUNT = 37;
+
+const dialPolar = (deg: number, radius: number) => {
+  const rad = ((deg - 90) * Math.PI) / 180;
+  return { x: DIAL_CENTER + radius * Math.cos(rad), y: DIAL_CENTER + radius * Math.sin(rad) };
+};
+
+const DIAL_FULL_ARC = (() => {
+  const start = dialPolar(DIAL_MIN_DEG, DIAL_ARC_R);
+  const end = dialPolar(DIAL_MAX_DEG, DIAL_ARC_R);
+  return `M ${start.x.toFixed(2)} ${start.y.toFixed(2)} A ${DIAL_ARC_R} ${DIAL_ARC_R} 0 1 1 ${end.x.toFixed(2)} ${end.y.toFixed(2)}`;
+})();
+
+const ORBIT_SHELL_RADII = [20, 35, 50, 65] as const;
+
+const orbitIndexFromPointer = (
+  rect: DOMRect,
+  clientX: number,
+  clientY: number,
+  count: number,
+): number => {
+  const dist = Math.hypot(
+    clientX - (rect.left + rect.width / 2),
+    clientY - (rect.top + rect.height / 2),
+  );
+  const scale = rect.width > 0 ? 156 / rect.width : 1;
+  const r = dist * scale;
+  let best = 0;
+  let bestDiff = Infinity;
+  const n = Math.min(count, ORBIT_SHELL_RADII.length);
+  for (let i = 0; i < n; i += 1) {
+    const diff = Math.abs(r - ORBIT_SHELL_RADII[i]!);
+    if (diff < bestDiff) {
+      bestDiff = diff;
+      best = i;
+    }
+  }
+  return best;
+};
+
+const dialPosFromPointer = (rect: DOMRect, clientX: number, clientY: number, count: number) => {
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+  const rawDeg = (Math.atan2(clientY - cy, clientX - cx) * 180) / Math.PI + 90;
+  const normalized = rawDeg > 180 ? rawDeg - 360 : rawDeg;
+  const clamped = Math.min(DIAL_MAX_DEG, Math.max(DIAL_MIN_DEG, normalized));
+  const ratio = (clamped - DIAL_MIN_DEG) / DIAL_SPAN_DEG;
+  return ratio * Math.max(1, count - 1);
+};
+const useDialSpring = (targetIdx: number, dragPos: number | null) => {
+  const [pos, setPos] = useState(targetIdx);
+  const springRef = useRef(createEffortSpring(targetIdx));
+  const dragRef = useRef(false);
+  const rafRef = useRef(0);
+  const lastRef = useRef(0);
+
+  useEffect(() => {
+    const s = springRef.current;
+    s.target = dragPos ?? targetIdx;
+    dragRef.current = dragPos !== null;
+    if (rafRef.current) return;
+    const reduced = prefersReducedMotion();
+    lastRef.current = performance.now();
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastRef.current) / 1000));
+      lastRef.current = now;
+      const dragging = dragRef.current;
+      const settled = stepSpring(s, dt, dragging ? 420 : 250, dragging ? 32 : 21, reduced);
+      setPos(s.value);
+      rafRef.current = settled ? 0 : window.requestAnimationFrame(tick);
+    };
+    rafRef.current = window.requestAnimationFrame(tick);
+  }, [targetIdx, dragPos]);
+
+  useEffect(() => () => window.cancelAnimationFrame(rafRef.current), []);
+
+  return pos;
+};
+
+const DialTickLines = ({
+  activeDeg,
+  accent,
+}: {
+  activeDeg: number;
+  accent: [number, number, number];
+}) => (
+  <>
+    {Array.from({ length: DIAL_TICK_COUNT }).map((_, i) => {
+      const deg = DIAL_MIN_DEG + (i / (DIAL_TICK_COUNT - 1)) * DIAL_SPAN_DEG;
+      const major = i % 12 === 0;
+      const p1 = dialPolar(deg, major ? 74 : 76);
+      const p2 = dialPolar(deg, major ? 82 : 80);
+      const lit = deg <= activeDeg + 1;
+      return (
+        <line
+          key={deg}
+          x1={p1.x}
+          y1={p1.y}
+          x2={p2.x}
+          y2={p2.y}
+          strokeWidth={major ? 1.8 : 1}
+          strokeLinecap="round"
+          stroke={lit ? rgbCss(accent, major ? 1 : 0.75) : "rgba(255,255,255,0.2)"}
+        />
+      );
+    })}
+  </>
+);
+
+const DialGaugeRing = ({
+  pos,
+  count,
+  accent,
+}: {
+  pos: number;
+  count: number;
+  accent: [number, number, number];
+}) => {
+  const ratio = count <= 1 ? 0 : Math.max(0, Math.min(1, pos / (count - 1)));
+  const activeDeg = DIAL_MIN_DEG + ratio * DIAL_SPAN_DEG;
+  const dashOffset = DIAL_ARC_LEN * (1 - ratio);
+
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 172 172"
+      className="pointer-events-none absolute inset-0 size-full overflow-visible"
+    >
+      <path
+        d={DIAL_FULL_ARC}
+        fill="none"
+        strokeWidth={4.5}
+        strokeLinecap="round"
+        className="stroke-white/10"
+      />
+      <path
+        d={DIAL_FULL_ARC}
+        fill="none"
+        strokeWidth={4.5}
+        strokeLinecap="round"
+        stroke={rgbCss(accent)}
+        strokeDasharray={DIAL_ARC_LEN}
+        strokeDashoffset={dashOffset}
+        style={{ filter: `drop-shadow(0 0 6px ${rgbCss(accent, 0.72)})` }}
+      />
+      <DialTickLines activeDeg={activeDeg} accent={accent} />
+    </svg>
+  );
+};
+
+const DialMachinedCap = ({
+  deg,
+  accent,
+  opt,
+}: {
+  deg: number;
+  accent: [number, number, number];
+  opt: ReasoningEffortOption;
+}) => (
+  <div className="relative flex size-[104px] items-center justify-center rounded-full border border-solid border-white/15 bg-[conic-gradient(from_210deg,#2a2e3b,#171a23,#323747,#151821,#2a2e3b)] shadow-[0_14px_28px_-10px_rgba(0,0,0,0.8),inset_0_1px_1px_rgba(255,255,255,0.22)]">
+    <span
+      aria-hidden="true"
+      style={{ transform: `rotate(${deg.toFixed(2)}deg)` }}
+      className="pointer-events-none absolute inset-1.5 rounded-full"
+    >
+      <span
+        style={{
+          backgroundColor: rgbCss(accent),
+          boxShadow: `0 0 10px ${rgbCss(accent, 0.9)}`,
+        }}
+        className="absolute top-1 left-1/2 h-3 w-1 -translate-x-1/2 rounded-full"
+      />
+    </span>
+    <div className="flex size-[66px] flex-col items-center justify-center rounded-full border border-solid border-white/10 bg-[#0b0d13] shadow-[inset_0_2px_8px_rgba(0,0,0,0.85)]">
+      <span className="text-xs font-semibold tracking-tight text-white">{opt.label}</span>
+      <span className="font-mono text-[10px] text-[#c3c8da] tabular-nums">
+        {opt.tokenBudget ?? opt.latency}
+      </span>
+    </div>
+  </div>
+);
+
+interface DialDetentsProps {
+  options: ReasoningEffortOption[];
+  current: ReasoningEffortLevel;
+  accent: [number, number, number];
+  disabled: boolean;
+  onSelect: (value: ReasoningEffortLevel) => void;
+}
+
+const DialDetentPills = ({ options, current, accent, disabled, onSelect }: DialDetentsProps) => (
+  <div className="inline-flex items-center gap-1 rounded-full border border-solid border-white/10 bg-[#12141c] p-1 shadow-[0_10px_24px_-12px_rgba(15,23,42,0.45)]">
+    {options.map((item) => {
+      const active = item.value === current;
+      return (
+        <button
+          key={item.value}
+          type="button"
+          aria-pressed={active}
+          disabled={disabled}
+          onClick={() => onSelect(item.value)}
+          style={active ? { boxShadow: `inset 0 0 0 1px ${rgbCss(accent, 0.55)}` } : undefined}
+          className={cn(
+            `inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full border-0 px-3 font-sans text-[11px] font-medium transition-colors duration-(--ui-duration-fast) disabled:cursor-not-allowed disabled:opacity-45 ${REASONING_EFFORT_FOCUS_RING}`,
+            active ? "bg-white/14 text-white" : "bg-transparent text-[#b8bfd4] hover:text-white",
+          )}
+        >
+          <span>{item.label}</span>
+        </button>
+      );
+    })}
+  </div>
+);
+
+interface ReasoningDialProps {
+  current: ReasoningEffortLevel;
+  options: ReasoningEffortOption[];
+  disabled: boolean;
+  onSelect: (value: ReasoningEffortLevel) => void;
+}
+
+const DialHiddenRange = ({
+  opt,
+  activeIdx,
+  options,
+  disabled,
+  onSelect,
+}: {
+  opt: ReasoningEffortOption;
+  activeIdx: number;
+  options: ReasoningEffortOption[];
+  disabled: boolean;
+  onSelect: (value: ReasoningEffortLevel) => void;
+}) => (
+  <input
+    type="range"
+    aria-label="推理深度旋钮"
+    aria-valuetext={`${opt.label} ${opt.tokenBudget ?? ""}`.trim()}
+    min={0}
+    max={Math.max(0, options.length - 1)}
+    step={1}
+    value={activeIdx}
+    disabled={disabled}
+    onChange={(e) => {
+      const next = options[Number(e.target.value)]?.value;
+      if (next) onSelect(next);
+    }}
+    className="pointer-events-none absolute inset-0 m-0 size-full appearance-none rounded-full opacity-0"
+  />
+);
+
+interface DialSurfaceProps extends ReasoningDialProps {
+  activeIdx: number;
+  springPos: number;
+  opt: ReasoningEffortOption;
+  deg: number;
+  accent: [number, number, number];
+  dragPos: number | null;
+  setDragPos: (next: number | null) => void;
+}
+
+const DialWheelSurface = (p: DialSurfaceProps) => {
+  const updatePointer = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const nextPos = dialPosFromPointer(
+      e.currentTarget.getBoundingClientRect(),
+      e.clientX,
+      e.clientY,
+      p.options.length,
+    );
+    p.setDragPos(nextPos);
+    const snapped = p.options[Math.round(nextPos)]?.value;
+    if (snapped && snapped !== p.current) p.onSelect(snapped);
+  };
+
+  return (
+    <div
+      onPointerDown={(e) => {
+        if (p.disabled) return;
+        e.currentTarget.setPointerCapture?.(e.pointerId);
+        updatePointer(e);
+      }}
+      onPointerMove={(e) => p.dragPos !== null && updatePointer(e)}
+      onPointerUp={() => p.setDragPos(null)}
+      onPointerCancel={() => p.setDragPos(null)}
+      className={cn(
+        "relative flex size-[172px] touch-none items-center justify-center rounded-full border border-solid border-white/12 bg-[radial-gradient(circle_at_35%_25%,#222634,#0e1017_72%)] shadow-[0_22px_48px_-18px_rgba(15,23,42,0.55),inset_0_1px_1px_rgba(255,255,255,0.14)] select-none focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2",
+        p.disabled
+          ? "cursor-not-allowed opacity-50"
+          : p.dragPos !== null
+            ? "cursor-grabbing"
+            : "cursor-grab",
+      )}
+    >
+      <DialGaugeRing pos={p.springPos} count={p.options.length} accent={p.accent} />
+      <DialMachinedCap deg={p.deg} accent={p.accent} opt={p.opt} />
+      <DialHiddenRange
+        opt={p.opt}
+        activeIdx={p.activeIdx}
+        options={p.options}
+        disabled={p.disabled}
+        onSelect={p.onSelect}
+      />
+    </div>
+  );
+};
+
+const ReasoningEffortDial = (p: ReasoningDialProps) => {
+  const [dragPos, setDragPos] = useState<number | null>(null);
+  const activeIdx = Math.max(
+    0,
+    p.options.findIndex((o) => o.value === p.current),
+  );
+  const springPos = useDialSpring(activeIdx, dragPos);
+  const clampedIdx = Math.max(0, Math.min(p.options.length - 1, Math.round(springPos)));
+  const opt = p.options[clampedIdx] ?? p.options[0]!;
+  const ratio =
+    p.options.length <= 1 ? 0 : Math.max(0, Math.min(1, springPos / (p.options.length - 1)));
+  const deg = DIAL_MIN_DEG + ratio * DIAL_SPAN_DEG;
+  const accent = sampleEffortRgb(springPos, p.options.length);
+
+  return (
+    <div className="flex flex-col items-center gap-4">
+      <DialWheelSurface
+        {...p}
+        activeIdx={activeIdx}
+        springPos={springPos}
+        opt={opt}
+        deg={deg}
+        accent={accent}
+        dragPos={dragPos}
+        setDragPos={setDragPos}
+      />
+      <DialDetentPills
+        options={p.options}
+        current={p.current}
+        accent={accent}
+        disabled={p.disabled}
+        onSelect={p.onSelect}
+      />
+    </div>
+  );
+};
+const useSpectrumLoop = (
+  canvasRef: React.RefObject<HTMLCanvasElement | null>,
+  targetIdx: number,
+  count: number,
+) => {
+  const springRef = useRef(createEffortSpring(targetIdx));
+
+  useEffect(() => {
+    springRef.current.target = targetIdx;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const reduced = prefersReducedMotion();
+    const box = observeCanvasBox(canvas, 340, 86);
+    let raf = 0;
+    let last = performance.now();
+
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      stepSpring(springRef.current, dt, 240, 21, reduced);
+      const { w, h } = box.get();
+      const ctx = setupHidpiCanvas(canvas, w, h);
+      if (ctx) paintSpectrumCanvas(ctx, w, h, springRef.current.value, count, now / 1000, reduced);
+      if (!reduced) raf = window.requestAnimationFrame(tick);
+    };
+
+    tick(last);
+    if (!reduced) raf = window.requestAnimationFrame(tick);
+    return () => {
+      window.cancelAnimationFrame(raf);
+      box.disconnect();
+    };
+  }, [canvasRef, targetIdx, count]);
+};
+
+interface ReasoningExpressiveProps {
+  current: ReasoningEffortLevel;
+  options: ReasoningEffortOption[];
+  disabled: boolean;
+  onSelect: (value: ReasoningEffortLevel) => void;
+}
+
+interface SpectrumStripProps {
+  options: ReasoningEffortOption[];
+  activeIdx: number;
+  disabled: boolean;
+  onSelect: (value: ReasoningEffortLevel) => void;
+}
+
+const SpectrumTouchStrip = ({ options, activeIdx, disabled, onSelect }: SpectrumStripProps) => {
+  const accent = sampleEffortRgb(activeIdx, options.length);
+  return (
+    <div className="relative grid grid-cols-4 border-t border-solid border-white/10 bg-[#0c0e14]">
+      <span
+        aria-hidden="true"
+        style={{
+          width: `${100 / Math.max(1, options.length)}%`,
+          transform: `translateX(${activeIdx * 100}%)`,
+          backgroundColor: rgbCss(accent),
+          boxShadow: `0 0 12px ${rgbCss(accent, 0.85)}`,
+        }}
+        className="pointer-events-none absolute top-0 left-0 h-[2px] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+      />
+      {options.map((opt, idx) => {
+        const active = idx === activeIdx;
+        return (
+          <button
+            key={opt.value}
+            type="button"
+            aria-label={`${opt.label} ${opt.tokenBudget ?? opt.latency}`}
+            aria-pressed={active}
+            data-engaged={idx <= activeIdx ? "true" : "false"}
+            disabled={disabled}
+            onClick={() => onSelect(opt.value)}
+            className={cn(
+              `flex cursor-pointer flex-col items-center gap-0.5 border-0 border-r border-solid border-white/[0.06] bg-transparent px-2 py-2.5 font-sans transition-colors last:border-r-0 disabled:cursor-not-allowed disabled:opacity-45 ${REASONING_EFFORT_FOCUS_RING}`,
+              active
+                ? "bg-white/[0.06] text-white"
+                : "text-[#b6bdd2] hover:bg-white/[0.03] hover:text-white",
+            )}
+          >
+            <span className="text-[11.5px] font-medium">{opt.label}</span>
+            <span className="font-mono text-[10px] text-[#a5adc4] tabular-nums">
+              {opt.tokenBudget ?? opt.latency}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+};
+
+const SpectrumScrubCanvas = (p: ReasoningExpressiveProps & { activeIdx: number }) => {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [scrubbing, setScrubbing] = useState(false);
+  useSpectrumLoop(canvasRef, p.activeIdx, p.options.length);
+
+  const pickByX = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const ratio = Math.min(0.999, Math.max(0, (e.clientX - rect.left) / Math.max(1, rect.width)));
+    const next = p.options[Math.floor(ratio * p.options.length)]?.value;
+    if (next && next !== p.current) p.onSelect(next);
+  };
+
+  return (
+    <div
+      onPointerDown={(e) => {
+        if (p.disabled) return;
+        e.currentTarget.setPointerCapture?.(e.pointerId);
+        setScrubbing(true);
+        pickByX(e);
+      }}
+      onPointerMove={(e) => scrubbing && pickByX(e)}
+      onPointerUp={() => setScrubbing(false)}
+      onPointerCancel={() => setScrubbing(false)}
+      className={cn(
+        "relative h-[88px] w-full touch-none select-none",
+        p.disabled
+          ? "cursor-not-allowed opacity-50"
+          : scrubbing
+            ? "cursor-grabbing"
+            : "cursor-ew-resize",
+      )}
+    >
+      <canvas ref={canvasRef} aria-hidden="true" className="block size-full" />
+    </div>
+  );
+};
+
+const ReasoningEffortSpectrum = (p: ReasoningExpressiveProps) => {
+  const activeIdx = Math.max(
+    0,
+    p.options.findIndex((o) => o.value === p.current),
+  );
+  const opt = p.options[activeIdx] ?? p.options[0]!;
+
+  return (
+    <div className="w-full max-w-[376px] overflow-hidden rounded-2xl border border-solid border-white/12 bg-[linear-gradient(180deg,#161923_0%,#0f1118_100%)] shadow-[0_22px_48px_-18px_rgba(15,23,42,0.55),inset_0_1px_0_rgba(255,255,255,0.12)]">
+      <div className="flex items-center justify-between px-4 pt-3 pb-1 text-[11px]">
+        <span className="font-mono tracking-wider text-[#b6bdd2] uppercase">RESONANCE EQ</span>
+        <span className="font-mono text-white tabular-nums">
+          {opt.label} · {opt.tokenBudget ?? "—"} · {opt.latency}
+        </span>
+      </div>
+      <SpectrumScrubCanvas {...p} activeIdx={activeIdx} />
+      <SpectrumTouchStrip
+        options={p.options}
+        activeIdx={activeIdx}
+        disabled={p.disabled}
+        onSelect={p.onSelect}
+      />
+    </div>
+  );
+};
+
+const useOrbitLoop = (canvasRef: React.RefObject<HTMLCanvasElement | null>, targetIdx: number) => {
+  const springRef = useRef(createEffortSpring(targetIdx));
+
+  useEffect(() => {
+    springRef.current.target = targetIdx;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const reduced = prefersReducedMotion();
+    let raf = 0;
+    let last = performance.now();
+
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      stepSpring(springRef.current, dt, 220, 20, reduced);
+      const ctx = setupHidpiCanvas(canvas, 156, 156);
+      if (ctx) paintOrbitCanvas(ctx, 156, springRef.current.value, now / 1000, reduced);
+      if (!reduced) raf = window.requestAnimationFrame(tick);
+    };
+
+    tick(last);
+    if (!reduced) raf = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(raf);
+  }, [canvasRef, targetIdx]);
+};
+
+const OrbitNotchRail = ({
+  options,
+  activeIdx,
+  disabled,
+  onSelect,
+}: {
+  options: ReasoningEffortOption[];
+  activeIdx: number;
+  disabled: boolean;
+  onSelect: (value: ReasoningEffortLevel) => void;
+}) => (
+  <div className="flex w-full min-w-0 flex-1 flex-col gap-1">
+    {options.map((opt, idx) => {
+      const active = idx === activeIdx;
+      const rgb = sampleEffortRgb(idx, options.length);
+      return (
+        <button
+          key={opt.value}
+          type="button"
+          aria-pressed={active}
+          disabled={disabled}
+          onClick={() => onSelect(opt.value)}
+          className={cn(
+            `relative flex w-full cursor-pointer items-center justify-between gap-2 overflow-hidden rounded-xl border border-solid px-3 py-2 text-left font-sans transition-[background-color,border-color] duration-(--ui-duration-fast) disabled:cursor-not-allowed disabled:opacity-45 ${REASONING_EFFORT_FOCUS_RING}`,
+            active
+              ? "border-white/18 bg-white/[0.09] text-white"
+              : "border-transparent bg-transparent text-[#b6bdd2] hover:bg-white/[0.04] hover:text-white",
+          )}
+        >
+          <span
+            aria-hidden="true"
+            style={{
+              backgroundColor: active ? rgbCss(rgb) : "rgba(255,255,255,0.16)",
+              boxShadow: active ? `0 0 10px ${rgbCss(rgb, 0.9)}` : undefined,
+            }}
+            className="h-4 w-1 shrink-0 rounded-full transition-colors"
+          />
+          <span className="inline-flex min-w-0 flex-1 items-center gap-2">
+            <span className="font-mono text-[10px] text-[#b6bdd2] tabular-nums">0{idx + 1}</span>
+            <span className="text-xs font-medium text-white">{opt.label}</span>
+          </span>
+          <span className="font-mono text-[10.5px] text-[#c2c8dc] tabular-nums">
+            {opt.tokenBudget ?? "—"} · {opt.latency}
+          </span>
+        </button>
+      );
+    })}
+  </div>
+);
+
+const ReasoningEffortOrbit = (p: ReasoningExpressiveProps) => {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const activeIdx = Math.max(
+    0,
+    p.options.findIndex((o) => o.value === p.current),
+  );
+  useOrbitLoop(canvasRef, activeIdx);
+
+  const pickOrbit = (e: ReactPointerEvent<HTMLCanvasElement>) => {
+    if (p.disabled) return;
+    const idx = orbitIndexFromPointer(
+      e.currentTarget.getBoundingClientRect(),
+      e.clientX,
+      e.clientY,
+      p.options.length,
+    );
+    const next = p.options[idx]?.value;
+    if (next && next !== p.current) p.onSelect(next);
+  };
+
+  return (
+    <div className="flex w-full max-w-[404px] flex-col items-center gap-4 rounded-2xl border border-solid border-white/12 bg-[radial-gradient(circle_at_24%_50%,#191d2b_0%,#0c0e15_70%)] p-4 shadow-[0_22px_48px_-18px_rgba(15,23,42,0.58),inset_0_1px_0_rgba(255,255,255,0.12)] sm:flex-row">
+      <div className="flex flex-col items-center gap-1">
+        <canvas
+          ref={canvasRef}
+          aria-hidden="true"
+          onPointerDown={pickOrbit}
+          className={cn(
+            "block size-[156px] shrink-0",
+            p.disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer",
+          )}
+        />
+        <span className="font-mono text-[10px] tracking-widest text-[#b6bdd2] uppercase tabular-nums">
+          ORBIT 0{activeIdx + 1} / 0{p.options.length}
+        </span>
+      </div>
+      <OrbitNotchRail
+        options={p.options}
+        activeIdx={activeIdx}
+        disabled={p.disabled}
+        onSelect={p.onSelect}
+      />
+    </div>
+  );
+};
 const BAR_HEIGHTS = ["h-1.5", "h-2", "h-2.5", "h-3"] as const;
 
 const ReasoningSignalBars = ({ bars, active }: { bars: number; active: boolean }) => (
@@ -939,6 +1893,302 @@ const ReasoningEffortStepped = (p: ReasoningSteppedProps) => {
     </div>
   );
 };
+const RACK_NUMERALS = ["I", "II", "III", "IV"] as const;
+
+const RackRockerHardware = ({
+  engaged,
+  delayMs,
+  ledRgb,
+}: {
+  engaged: boolean;
+  delayMs: number;
+  ledRgb: [number, number, number];
+}) => (
+  <>
+    <span
+      aria-hidden="true"
+      style={
+        engaged
+          ? {
+              backgroundColor: rgbCss(ledRgb),
+              boxShadow: `0 0 10px ${rgbCss(ledRgb, 0.9)}, inset 0 1px 1px rgba(255,255,255,0.65)`,
+              transitionDelay: `${delayMs}ms`,
+            }
+          : { transitionDelay: `${delayMs}ms` }
+      }
+      className="size-2.5 rounded-full bg-black/20 transition-[background-color,box-shadow] duration-200 dark:bg-white/15"
+    />
+    <span
+      aria-hidden="true"
+      className="relative flex h-12 w-9 items-center justify-center rounded-lg border border-solid border-black/15 bg-[#12141c] p-1 shadow-[inset_0_3px_6px_rgba(0,0,0,0.65)] dark:border-white/10 dark:bg-[#090b10]"
+    >
+      <span
+        style={{ transitionDelay: `${delayMs}ms` }}
+        className={cn(
+          "flex h-6 w-full flex-col items-center justify-center gap-0.5 rounded-[5px] border border-solid transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] motion-reduce:transition-none",
+          engaged
+            ? "-translate-y-2 border-white/60 bg-[linear-gradient(180deg,#ffffff_0%,#d8dce6_100%)] shadow-[0_6px_10px_-3px_rgba(0,0,0,0.65)] dark:border-white/35 dark:bg-[linear-gradient(180deg,#444a5e_0%,#252936_100%)]"
+            : "translate-y-2 border-white/15 bg-[linear-gradient(180deg,#2d313e_0%,#1c1f29_100%)] opacity-85",
+        )}
+      >
+        <span className="h-[1px] w-3.5 rounded-full bg-black/30 dark:bg-white/40" />
+        <span className="h-[1px] w-3.5 rounded-full bg-black/30 dark:bg-white/40" />
+      </span>
+    </span>
+  </>
+);
+
+const RackBevelToggle = ({
+  opt,
+  idx,
+  count,
+  activeIdx,
+  disabled,
+  onSelect,
+}: {
+  opt: ReasoningEffortOption;
+  idx: number;
+  count: number;
+  activeIdx: number;
+  disabled: boolean;
+  onSelect: () => void;
+}) => {
+  const active = idx === activeIdx;
+  const engaged = idx <= activeIdx;
+  const ledRgb = sampleEffortRgb(idx, count);
+  const delayMs = engaged ? idx * 32 : Math.max(0, count - 1 - idx) * 24;
+
+  return (
+    <button
+      type="button"
+      aria-label={`阶段 ${RACK_NUMERALS[idx] ?? idx + 1}：${opt.label}`}
+      aria-pressed={active}
+      data-engaged={engaged ? "true" : "false"}
+      disabled={disabled}
+      onClick={onSelect}
+      className={cn(
+        `group/toggle flex cursor-pointer flex-col items-center gap-2 rounded-xl border border-solid px-2 py-2.5 font-sans transition-colors duration-(--ui-duration-fast) disabled:cursor-not-allowed disabled:opacity-45 ${REASONING_EFFORT_FOCUS_RING}`,
+        "border-black/[0.08] bg-black/[0.03] hover:bg-black/[0.06] dark:border-white/[0.08] dark:bg-white/[0.03] dark:hover:bg-white/[0.06]",
+      )}
+    >
+      <RackRockerHardware engaged={engaged} delayMs={delayMs} ledRgb={ledRgb} />
+      <span className="flex flex-col items-center gap-0.5">
+        <span className="font-mono text-[10px] font-semibold text-muted-foreground">
+          {RACK_NUMERALS[idx] ?? idx + 1}
+        </span>
+        <span className="text-[11px] font-semibold text-foreground">{opt.label}</span>
+      </span>
+    </button>
+  );
+};
+
+interface ReasoningTactileProps {
+  current: ReasoningEffortLevel;
+  options: ReasoningEffortOption[];
+  disabled: boolean;
+  onSelect: (value: ReasoningEffortLevel) => void;
+}
+
+const ReasoningEffortRack = (p: ReasoningTactileProps) => {
+  const activeIdx = Math.max(
+    0,
+    p.options.findIndex((o) => o.value === p.current),
+  );
+  const opt = p.options[activeIdx] ?? p.options[0]!;
+  const rgb = sampleEffortRgb(activeIdx, p.options.length);
+
+  return (
+    <div className="flex w-full max-w-[356px] flex-col gap-3 rounded-2xl border border-solid border-black/12 bg-[linear-gradient(180deg,#f7f8fb_0%,#e7eaf1_100%)] p-3.5 shadow-[0_18px_40px_-18px_rgba(15,23,42,0.28),inset_0_1px_0_rgba(255,255,255,0.95)] dark:border-white/12 dark:bg-[linear-gradient(180deg,#232631_0%,#151720_100%)] dark:shadow-[0_22px_48px_-18px_rgba(0,0,0,0.8),inset_0_1px_0_rgba(255,255,255,0.12)]">
+      <div className="flex items-center justify-between px-1 font-mono text-[10.5px] tabular-nums">
+        <span className="inline-flex items-center gap-1.5 font-semibold text-foreground">
+          <span
+            aria-hidden="true"
+            style={{ backgroundColor: rgbCss(rgb), boxShadow: `0 0 8px ${rgbCss(rgb, 0.8)}` }}
+            className="size-1.5 rounded-full"
+          />
+          STAGE 0{activeIdx + 1}/0{p.options.length}
+        </span>
+        <span className="text-muted-foreground">
+          {opt.label} · {opt.tokenBudget ?? "—"} · {opt.latency}
+        </span>
+      </div>
+      <div className="grid grid-cols-4 gap-2">
+        {p.options.map((item, idx) => (
+          <RackBevelToggle
+            key={item.value}
+            opt={item}
+            idx={idx}
+            count={p.options.length}
+            activeIdx={activeIdx}
+            disabled={p.disabled}
+            onSelect={() => p.onSelect(item.value)}
+          />
+        ))}
+      </div>
+    </div>
+  );
+};
+
+const useMatrixLoop = (
+  canvasRef: React.RefObject<HTMLCanvasElement | null>,
+  targetIdx: number,
+  count: number,
+) => {
+  const springRef = useRef(createEffortSpring(targetIdx));
+
+  useEffect(() => {
+    springRef.current.target = targetIdx;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const reduced = prefersReducedMotion();
+    const box = observeCanvasBox(canvas, 344, 78);
+    let raf = 0;
+    let last = performance.now();
+
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      stepSpring(springRef.current, dt, 240, 22, reduced);
+      const { w, h } = box.get();
+      const ctx = setupHidpiCanvas(canvas, w, h);
+      if (ctx) paintMatrixCanvas(ctx, w, h, springRef.current.value, count, now / 1000, reduced);
+      if (!reduced) raf = window.requestAnimationFrame(tick);
+    };
+
+    tick(last);
+    if (!reduced) raf = window.requestAnimationFrame(tick);
+    return () => {
+      window.cancelAnimationFrame(raf);
+      box.disconnect();
+    };
+  }, [canvasRef, targetIdx, count]);
+};
+
+const MatrixZoneStrip = ({
+  options,
+  activeIdx,
+  disabled,
+  onSelect,
+}: {
+  options: ReasoningEffortOption[];
+  activeIdx: number;
+  disabled: boolean;
+  onSelect: (value: ReasoningEffortLevel) => void;
+}) => (
+  <div className="grid grid-cols-4 border-t border-solid border-white/[0.08] bg-[#10131c]">
+    {options.map((item, idx) => {
+      const active = idx === activeIdx;
+      return (
+        <button
+          key={item.value}
+          type="button"
+          aria-label={`${item.label} ${item.tokenBudget ?? item.latency}`}
+          aria-pressed={active}
+          data-engaged={idx <= activeIdx ? "true" : "false"}
+          disabled={disabled}
+          onClick={() => onSelect(item.value)}
+          className={cn(
+            `flex cursor-pointer flex-col items-center gap-0.5 border-0 border-r border-solid border-white/[0.06] bg-transparent px-2 py-2 font-mono transition-colors last:border-r-0 disabled:cursor-not-allowed disabled:opacity-45 ${REASONING_EFFORT_FOCUS_RING}`,
+            active
+              ? "bg-white/[0.09] text-white"
+              : "text-[#b6bdd2] hover:bg-white/[0.04] hover:text-white",
+          )}
+        >
+          <span className="text-[11px] font-medium">{item.label}</span>
+          <span className="text-[9.5px] text-[#a5adc4] tabular-nums">
+            {item.tokenBudget ?? item.latency}
+          </span>
+        </button>
+      );
+    })}
+  </div>
+);
+
+const MatrixTickerBar = ({
+  activeIdx,
+  opt,
+  rgb,
+}: {
+  activeIdx: number;
+  opt: ReasoningEffortOption;
+  rgb: [number, number, number];
+}) => (
+  <div className="flex items-center justify-between border-b border-solid border-white/[0.08] px-4 py-2.5 font-mono text-[10.5px] tabular-nums">
+    <span className="inline-flex items-center gap-2 font-medium text-white">
+      <span
+        aria-hidden="true"
+        style={{ backgroundColor: rgbCss(rgb), boxShadow: `0 0 8px ${rgbCss(rgb, 0.9)}` }}
+        className="size-1.5 rounded-full"
+      />
+      EFFORT // 0{activeIdx + 1} {opt.label}
+    </span>
+    <span className="text-[#b8bfd4]">
+      {opt.tokenBudget ?? "—"} · {opt.latency}
+    </span>
+  </div>
+);
+
+const MatrixScrubCanvas = (p: ReasoningTactileProps & { activeIdx: number }) => {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [scrubbing, setScrubbing] = useState(false);
+  useMatrixLoop(canvasRef, p.activeIdx, p.options.length);
+
+  const pickByX = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const ratio = Math.min(0.999, Math.max(0, (e.clientX - rect.left) / Math.max(1, rect.width)));
+    const next = p.options[Math.floor(ratio * p.options.length)]?.value;
+    if (next && next !== p.current) p.onSelect(next);
+  };
+
+  return (
+    <div
+      onPointerDown={(e) => {
+        if (p.disabled) return;
+        e.currentTarget.setPointerCapture?.(e.pointerId);
+        setScrubbing(true);
+        pickByX(e);
+      }}
+      onPointerMove={(e) => scrubbing && pickByX(e)}
+      onPointerUp={() => setScrubbing(false)}
+      onPointerCancel={() => setScrubbing(false)}
+      className={cn(
+        "relative h-[80px] w-full touch-none bg-[radial-gradient(circle_at_50%_100%,rgba(124,94,228,0.12),transparent_70%)] select-none",
+        p.disabled
+          ? "cursor-not-allowed opacity-50"
+          : scrubbing
+            ? "cursor-grabbing"
+            : "cursor-ew-resize",
+      )}
+    >
+      <canvas ref={canvasRef} aria-hidden="true" className="block size-full" />
+    </div>
+  );
+};
+
+const ReasoningEffortMatrix = (p: ReasoningTactileProps) => {
+  const activeIdx = Math.max(
+    0,
+    p.options.findIndex((o) => o.value === p.current),
+  );
+  const opt = p.options[activeIdx] ?? p.options[0]!;
+
+  return (
+    <div className="w-full max-w-[376px] overflow-hidden rounded-2xl border border-solid border-white/12 bg-[#0b0d13] shadow-[0_22px_48px_-18px_rgba(15,23,42,0.58),inset_0_1px_0_rgba(255,255,255,0.12)]">
+      <MatrixTickerBar
+        activeIdx={activeIdx}
+        opt={opt}
+        rgb={sampleEffortRgb(activeIdx, p.options.length)}
+      />
+      <MatrixScrubCanvas {...p} activeIdx={activeIdx} />
+      <MatrixZoneStrip
+        options={p.options}
+        activeIdx={activeIdx}
+        disabled={p.disabled}
+        onSelect={p.onSelect}
+      />
+    </div>
+  );
+};
 const CardOptionContent = ({ opt, active }: { opt: ReasoningEffortOption; active: boolean }) => (
   <>
     <div className="flex w-full items-center justify-between gap-2">
@@ -1012,6 +2262,11 @@ const FIELDSET_LAYOUT: Record<ReasoningEffortVariant, string> = {
   icon: "inline-flex",
   budget: "flex w-full justify-center",
   cards: "grid w-full grid-cols-2 gap-2.5 sm:grid-cols-4",
+  dial: "flex w-full justify-center",
+  spectrum: "flex w-full justify-center",
+  orbit: "flex w-full justify-center",
+  rack: "flex w-full justify-center",
+  matrix: "flex w-full justify-center",
 };
 
 const extractEffortOpts = (props: ReasoningEffortProps) => {
@@ -1045,24 +2300,33 @@ const extractEffortOpts = (props: ReasoningEffortProps) => {
 
 type ExtractedOpts = ReturnType<typeof extractEffortOpts>;
 
+type VariantBase = {
+  current: ReasoningEffortLevel;
+  options: ReasoningEffortOption[];
+  disabled: boolean;
+  onSelect: (next: ReasoningEffortLevel) => void;
+};
+
 const renderVariantBody = (
   o: ExtractedOpts,
   current: ReasoningEffortLevel,
   select: (next: ReasoningEffortLevel) => void,
 ) => {
-  const base = { current, options: o.options, disabled: o.disabled, onSelect: select };
-  if (o.variant === "stepped") {
-    return <ReasoningEffortStepped {...base} modelLabel={o.modelLabel} />;
-  }
-  if (o.variant === "segmented") {
-    return <ReasoningEffortSegmented {...base} showMeta={o.showMeta} />;
-  }
-  if (o.variant === "popover") return <ReasoningEffortPopover {...base} showMeta={o.showMeta} />;
-  if (o.variant === "icon") return <ReasoningEffortIcon {...base} />;
-  if (o.variant === "budget") {
-    return <ReasoningEffortBudget {...base} budgetLabel={o.budgetLabel} />;
-  }
-  return <CardsGrid {...base} />;
+  const base: VariantBase = { current, options: o.options, disabled: o.disabled, onSelect: select };
+  const map: Record<ReasoningEffortVariant, () => ReactNode> = {
+    stepped: () => <ReasoningEffortStepped {...base} modelLabel={o.modelLabel} />,
+    segmented: () => <ReasoningEffortSegmented {...base} showMeta={o.showMeta} />,
+    popover: () => <ReasoningEffortPopover {...base} showMeta={o.showMeta} />,
+    icon: () => <ReasoningEffortIcon {...base} />,
+    budget: () => <ReasoningEffortBudget {...base} budgetLabel={o.budgetLabel} />,
+    cards: () => <CardsGrid {...base} />,
+    dial: () => <ReasoningEffortDial {...base} />,
+    spectrum: () => <ReasoningEffortSpectrum {...base} />,
+    orbit: () => <ReasoningEffortOrbit {...base} />,
+    rack: () => <ReasoningEffortRack {...base} />,
+    matrix: () => <ReasoningEffortMatrix {...base} />,
+  };
+  return map[o.variant]();
 };
 
 export const ReasoningEffortPicker = (props: ReasoningEffortProps) => {

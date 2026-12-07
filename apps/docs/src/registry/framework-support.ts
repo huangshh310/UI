@@ -32,6 +32,7 @@ export const WEB_COMPONENT_KERNEL_SLUGS = [
   "number-input",
   "popover",
   "radio-group",
+  "reasoning-effort",
   "select",
   "slider",
   "switch",
@@ -49,6 +50,7 @@ export type WebComponentKernelSlug = (typeof WEB_COMPONENT_KERNEL_SLUGS)[number]
 export const FULL_PARITY_KERNEL_SLUGS = [
   "button",
   "number-input",
+  "reasoning-effort",
 ] as const satisfies readonly WebComponentKernelSlug[];
 
 export type KernelSupportLevel = "react-only" | "behavior-kernel" | "full-parity";

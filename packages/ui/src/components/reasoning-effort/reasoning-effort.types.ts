@@ -1,6 +1,7 @@
 /**
  * ReasoningEffort 的类型定义：支持液态肩峰步进滑块、滑动胶囊分段器、
- * 输入栏下拉、图标循环按钮、思考预算遥测卡与四档对比卡片六种形态。
+ * 输入栏下拉、图标循环按钮、思考预算遥测卡、四档对比卡片，以及精密旋钮、
+ * 共振频谱、星轨跃迁、航空拨片排与点阵脉冲屏十一种形态。
  */
 import type { ComponentProps } from "react";
 
@@ -9,7 +10,17 @@ export type ReasoningEffortLevel = "low" | "medium" | "high" | "max";
 
 /** 展示变体 */
 export type ReasoningEffortVariant =
-  "stepped" | "segmented" | "popover" | "icon" | "budget" | "cards";
+  | "stepped"
+  | "segmented"
+  | "popover"
+  | "icon"
+  | "budget"
+  | "cards"
+  | "dial"
+  | "spectrum"
+  | "orbit"
+  | "rack"
+  | "matrix";
 
 export interface ReasoningEffortOption {
   value: ReasoningEffortLevel;

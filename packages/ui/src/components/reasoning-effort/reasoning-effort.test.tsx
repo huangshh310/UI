@@ -65,4 +65,75 @@ describe("ReasoningEffortPicker", () => {
     await user.click(await screen.findByRole("button", { name: /^深度/ }));
     expect(onPick).toHaveBeenCalledWith("high");
   });
+
+  it("支持 dial 精密旋钮的滑块与档位直选交互", () => {
+    const onDial = vi.fn<(value: "low" | "medium" | "high" | "max") => void>();
+    render(<ReasoningEffortPicker value="low" variant="dial" onValueChange={onDial} />);
+
+    const group = screen.getByRole("group", { name: "推理深度" });
+    expect(group.getAttribute("data-variant")).toBe("dial");
+
+    const slider = screen.getByRole("slider", { name: "推理深度旋钮" });
+    fireEvent.change(slider, { target: { value: "2" } });
+    expect(onDial).toHaveBeenCalledWith("high");
+
+    fireEvent.click(screen.getByRole("button", { name: /极致/ }));
+    expect(onDial).toHaveBeenCalledWith("max");
+  });
+
+  it("支持 spectrum 共振频谱与 orbit 星轨跃迁形态切换", () => {
+    const onSpectrum = vi.fn<(value: "low" | "medium" | "high" | "max") => void>();
+    const onOrbit = vi.fn<(value: "low" | "medium" | "high" | "max") => void>();
+
+    render(
+      <>
+        <ReasoningEffortPicker
+          defaultValue="medium"
+          variant="spectrum"
+          onValueChange={onSpectrum}
+        />
+        <ReasoningEffortPicker value="low" variant="orbit" onValueChange={onOrbit} />
+      </>,
+    );
+
+    const groups = screen.getAllByRole("group", { name: "推理深度" });
+    expect(groups[0]?.getAttribute("data-variant")).toBe("spectrum");
+    expect(groups[1]?.getAttribute("data-variant")).toBe("orbit");
+
+    const spectrumButtons = groups[0]!.querySelectorAll("button");
+    fireEvent.click(spectrumButtons[3]!);
+    expect(onSpectrum).toHaveBeenCalledWith("max");
+    expect(groups[0]?.getAttribute("data-value")).toBe("max");
+
+    const orbitButtons = groups[1]!.querySelectorAll("button");
+    fireEvent.click(orbitButtons[2]!);
+    expect(onOrbit).toHaveBeenCalledWith("high");
+  });
+
+  it("支持 rack 航空拨片排与 matrix 点阵脉冲屏形态及禁用拦截", () => {
+    const onRack = vi.fn<(value: "low" | "medium" | "high" | "max") => void>();
+    const onMatrix = vi.fn<(value: "low" | "medium" | "high" | "max") => void>();
+
+    render(
+      <>
+        <ReasoningEffortPicker value="medium" variant="rack" onValueChange={onRack} />
+        <ReasoningEffortPicker value="high" variant="matrix" disabled onValueChange={onMatrix} />
+      </>,
+    );
+
+    const groups = screen.getAllByRole("group", { name: "推理深度" });
+    expect(groups[0]?.getAttribute("data-variant")).toBe("rack");
+    expect(groups[1]?.getAttribute("data-variant")).toBe("matrix");
+
+    const rackButtons = groups[0]!.querySelectorAll("button");
+    expect(rackButtons[0]?.getAttribute("data-engaged")).toBe("true");
+    expect(rackButtons[1]?.getAttribute("data-engaged")).toBe("true");
+    expect(rackButtons[2]?.getAttribute("data-engaged")).toBe("false");
+    fireEvent.click(rackButtons[3]!);
+    expect(onRack).toHaveBeenCalledWith("max");
+
+    const matrixButtons = groups[1]!.querySelectorAll("button");
+    fireEvent.click(matrixButtons[0]!);
+    expect(onMatrix).not.toHaveBeenCalled();
+  });
 });

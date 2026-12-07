@@ -7,9 +7,11 @@ import { disclosureNavigationDocs } from "./disclosure-navigation";
 import { inputDocs } from "./inputs";
 import { overlayDocs } from "./overlays";
 import { primitiveDocs } from "./primitives";
+import { reasoningEffortDoc } from "./reasoning-effort";
 
 export const KERNEL_COMPONENT_DOCS: Record<WebComponentKernelSlug, KernelComponentDoc> = {
   accordion: accordionDoc,
+  "reasoning-effort": reasoningEffortDoc,
   ...primitiveDocs,
   ...inputDocs,
   ...disclosureNavigationDocs,

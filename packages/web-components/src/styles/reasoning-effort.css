@@ -1,0 +1,1142 @@
+/*
+ * matt-reasoning-effort 的 SSR-first 静态样式契约。
+ * 覆盖全部 11 种推理选择器形态（stepped / segmented / popover / icon / budget / cards /
+ * dial / spectrum / orbit / rack / matrix），全部消费宿主 --ui-* Token，兼容浅色与深色主题。
+ */
+@layer matt-ui.components {
+  matt-reasoning-effort {
+    display: inline-flex;
+    max-width: 100%;
+    font-family: var(--ui-font-sans);
+    color: var(--ui-foreground);
+    --matt-effort-ratio: 0.3333;
+  }
+
+  matt-reasoning-effort[variant="cards"],
+  matt-reasoning-effort[variant="budget"],
+  matt-reasoning-effort[variant="dial"],
+  matt-reasoning-effort[variant="spectrum"],
+  matt-reasoning-effort[variant="orbit"],
+  matt-reasoning-effort[variant="rack"],
+  matt-reasoning-effort[variant="matrix"] {
+    display: flex;
+    width: 100%;
+    justify-content: center;
+  }
+
+  matt-reasoning-effort > fieldset {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+    display: flex;
+    width: 100%;
+    justify-content: center;
+  }
+
+  matt-reasoning-effort button {
+    font-family: inherit;
+    cursor: pointer;
+    outline: none;
+  }
+
+  matt-reasoning-effort button:focus-visible {
+    outline: none;
+    box-shadow:
+      inset 0 0 0 1px var(--ui-ring),
+      0 0 0 1px var(--ui-ring);
+  }
+
+  matt-reasoning-effort button:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+  }
+
+  matt-reasoning-effort [data-mono],
+  matt-reasoning-effort [data-meta] {
+    font-family: var(--ui-font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  matt-reasoning-effort [data-meta] {
+    font-size: 0.65625rem;
+    color: var(--ui-muted-foreground);
+  }
+
+  matt-reasoning-effort [data-badge] {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.125rem 0.375rem;
+    border-radius: 0.375rem;
+    background: var(--ui-secondary);
+    color: var(--ui-muted-foreground);
+    font-size: 0.625rem;
+    font-weight: 500;
+  }
+
+  /* 信号深度柱 */
+  matt-reasoning-effort [data-signal-bars] {
+    display: inline-flex;
+    align-items: flex-end;
+    gap: 2px;
+    height: 0.75rem;
+  }
+
+  matt-reasoning-effort [data-signal-bars] > span {
+    width: 2.5px;
+    border-radius: var(--ui-radius-full);
+    background: color-mix(in oklab, var(--ui-foreground) 15%, transparent);
+    transition: background-color var(--ui-duration-fast) var(--ui-ease-out);
+  }
+
+  matt-reasoning-effort [data-signal-bars] > [data-bar="1"] {
+    height: 0.375rem;
+  }
+  matt-reasoning-effort [data-signal-bars] > [data-bar="2"] {
+    height: 0.5rem;
+  }
+  matt-reasoning-effort [data-signal-bars] > [data-bar="3"] {
+    height: 0.625rem;
+  }
+  matt-reasoning-effort [data-signal-bars] > [data-bar="4"] {
+    height: 0.75rem;
+  }
+
+  matt-reasoning-effort [data-signal-bars] > [data-lit="true"] {
+    background: color-mix(in oklab, var(--ui-muted-foreground) 75%, transparent);
+  }
+
+  matt-reasoning-effort [data-signal-bars][data-active="true"] > [data-lit="true"],
+  matt-reasoning-effort button[aria-pressed="true"] [data-signal-bars] > [data-lit="true"] {
+    background: var(--ui-foreground);
+  }
+
+  /* 1. segmented 分段胶囊 */
+  matt-reasoning-effort [data-part="segmented-track"] {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.125rem;
+    padding: 0.25rem;
+    border-radius: var(--ui-radius-full);
+    border: 1px solid var(--ui-border);
+    background: color-mix(in oklab, var(--ui-muted) 80%, transparent);
+    box-shadow: inset 0 1px 2px rgb(15 23 42 / 0.05);
+  }
+
+  matt-reasoning-effort [data-part="segmented-track"] > button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    height: 1.75rem;
+    padding: 0 0.75rem;
+    border: 1px solid transparent;
+    border-radius: var(--ui-radius-full);
+    background: transparent;
+    color: var(--ui-muted-foreground);
+    font-size: 0.75rem;
+    font-weight: 500;
+    transition:
+      background-color var(--ui-duration-fast) var(--ui-ease-out),
+      color var(--ui-duration-fast) var(--ui-ease-out),
+      box-shadow var(--ui-duration-fast) var(--ui-ease-out);
+  }
+
+  matt-reasoning-effort [data-part="segmented-track"] > button:hover {
+    color: var(--ui-foreground);
+  }
+
+  matt-reasoning-effort [data-part="segmented-track"] > button[aria-pressed="true"] {
+    border-color: rgb(0 0 0 / 0.06);
+    background: var(--ui-card);
+    color: var(--ui-foreground);
+    box-shadow: 0 1px 3px rgb(15 23 42 / 0.12);
+  }
+
+  /* 2. stepped 液态肩峰步进滑块 */
+  matt-reasoning-effort [data-part="stepped-shell"] {
+    position: relative;
+    width: 248px;
+    padding-top: 24px;
+    user-select: none;
+  }
+
+  matt-reasoning-effort [data-part="stepped-shoulder"] {
+    position: absolute;
+    top: 0;
+    left: calc((100% - 34px) * var(--matt-effort-ratio) + 17px);
+    transform: translateX(-50%) translateY(4px);
+    opacity: 0.88;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.125rem 0.625rem;
+    border-radius: var(--ui-radius-full);
+    border: 1px solid var(--ui-border);
+    background: var(--ui-card);
+    font-size: 0.6875rem;
+    font-weight: 500;
+    white-space: nowrap;
+    box-shadow: var(--ui-shadow-xs);
+    transition:
+      left var(--ui-duration-normal) var(--ui-ease-out),
+      transform var(--ui-duration-fast) var(--ui-ease-out),
+      opacity var(--ui-duration-fast) var(--ui-ease-out);
+  }
+
+  matt-reasoning-effort [data-part="stepped-shell"]:hover [data-part="stepped-shoulder"],
+  matt-reasoning-effort [data-part="stepped-shell"]:focus-within [data-part="stepped-shoulder"] {
+    transform: translateX(-50%) translateY(0);
+    opacity: 1;
+  }
+
+  matt-reasoning-effort [data-part="stepped-shoulder"] > [data-readout-label] {
+    color: var(--ui-muted-foreground);
+  }
+
+  matt-reasoning-effort [data-part="stepped-track"] {
+    position: relative;
+    height: 34px;
+    border-radius: var(--ui-radius-full);
+    border: 1px solid var(--ui-border);
+    background: color-mix(in oklab, var(--ui-foreground) 7%, transparent);
+    overflow: hidden;
+  }
+
+  matt-reasoning-effort [data-part="stepped-track"]:focus-within {
+    box-shadow: 0 0 0 2px var(--ui-ring);
+  }
+
+  matt-reasoning-effort [data-part="stepped-fill"] {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    width: calc((100% - 34px) * var(--matt-effort-ratio) + 34px);
+    border-radius: var(--ui-radius-full);
+    background: linear-gradient(90deg, #006aff, #0059d4);
+    transition: width var(--ui-duration-normal) var(--ui-ease-out);
+  }
+
+  matt-reasoning-effort [data-part="stepped-thumb"] {
+    position: absolute;
+    top: 2.5px;
+    left: calc((100% - 34px) * var(--matt-effort-ratio) + 2.5px);
+    width: 27px;
+    height: 27px;
+    border-radius: var(--ui-radius-full);
+    background: linear-gradient(180deg, #ffffff, #f3f4f6);
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.22);
+    transition: left var(--ui-duration-normal) var(--ui-ease-out);
+  }
+
+  matt-reasoning-effort [data-part="stepped-ticks"] {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  matt-reasoning-effort [data-part="stepped-ticks"] > span {
+    position: absolute;
+    top: 50%;
+    width: 1.5px;
+    transform: translate(-50%, -50%);
+    border-radius: var(--ui-radius-full);
+    background: rgb(255 255 255 / 0.45);
+  }
+
+  matt-reasoning-effort [data-part="stepped-ticks"] > [data-tick="0"] {
+    left: 17px;
+    height: 5px;
+  }
+  matt-reasoning-effort [data-part="stepped-ticks"] > [data-tick="1"] {
+    left: calc((100% - 34px) * 0.3333 + 17px);
+    height: 7px;
+  }
+  matt-reasoning-effort [data-part="stepped-ticks"] > [data-tick="2"] {
+    left: calc((100% - 34px) * 0.6667 + 17px);
+    height: 9px;
+  }
+  matt-reasoning-effort [data-part="stepped-ticks"] > [data-tick="3"] {
+    left: calc(100% - 17px);
+    height: 11px;
+  }
+
+  matt-reasoning-effort [data-part="stepped-track"] > input[type="range"],
+  matt-reasoning-effort [data-part="budget-track"] > input[type="range"],
+  matt-reasoning-effort [data-part="dial-wheel"] > input[type="range"] {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  /* 3. popover 输入栏下拉 */
+  matt-reasoning-effort [data-part="popover-root"] {
+    position: relative;
+    display: inline-flex;
+  }
+
+  matt-reasoning-effort [data-trigger] {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    height: 2rem;
+    padding: 0 0.75rem;
+    border-radius: var(--ui-radius-full);
+    border: 1px solid var(--ui-border);
+    background: var(--ui-card);
+    color: var(--ui-foreground);
+    font-size: 0.75rem;
+    font-weight: 500;
+    box-shadow: var(--ui-shadow-xs);
+  }
+
+  matt-reasoning-effort [data-trigger]:hover {
+    background: var(--ui-secondary);
+  }
+
+  matt-reasoning-effort [data-popup] {
+    position: absolute;
+    top: calc(100% + 0.5rem);
+    left: 0;
+    z-index: var(--ui-z-popover, 40);
+    width: 18rem;
+    padding: 0.375rem;
+    border-radius: var(--ui-radius-xl);
+    border: 1px solid var(--ui-border);
+    background: var(--ui-popover);
+    color: var(--ui-popover-foreground);
+    box-shadow: 0 14px 36px -12px rgb(15 23 42 / 0.24);
+  }
+
+  matt-reasoning-effort [data-popup][hidden] {
+    display: none;
+  }
+
+  matt-reasoning-effort [data-part="popover-header"] {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.25rem 0.625rem 0.375rem;
+    font-size: 0.6875rem;
+    font-weight: 500;
+    color: var(--ui-muted-foreground);
+  }
+
+  matt-reasoning-effort [data-part="popover-list"] {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+  }
+
+  matt-reasoning-effort [data-part="popover-list"] > button {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+    width: 100%;
+    padding: 0.5rem 0.625rem;
+    border: 0;
+    border-radius: var(--ui-radius-lg);
+    background: transparent;
+    color: var(--ui-foreground);
+    text-align: left;
+  }
+
+  matt-reasoning-effort [data-part="popover-list"] > button:hover {
+    background: color-mix(in oklab, var(--ui-secondary) 65%, transparent);
+  }
+
+  matt-reasoning-effort [data-part="popover-list"] > button[aria-pressed="true"] {
+    background: var(--ui-secondary);
+  }
+
+  matt-reasoning-effort [data-part="popover-left"] {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.625rem;
+  }
+
+  matt-reasoning-effort [data-part="popover-copy"] {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+  }
+
+  matt-reasoning-effort [data-part="popover-title"] {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+  }
+
+  matt-reasoning-effort [data-part="popover-desc"] {
+    font-size: 0.6875rem;
+    color: var(--ui-muted-foreground);
+  }
+
+  matt-reasoning-effort [data-part="popover-right"] {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-shrink: 0;
+  }
+
+  /* 4. icon 单钮循环 */
+  matt-reasoning-effort [data-part="icon-wrap"] {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  matt-reasoning-effort [data-part="icon-tip"] {
+    pointer-events: none;
+    position: absolute;
+    bottom: calc(100% + 0.5rem);
+    padding: 0.25rem 0.625rem;
+    border-radius: var(--ui-radius-full);
+    border: 1px solid var(--ui-border);
+    background: var(--ui-popover);
+    color: var(--ui-popover-foreground);
+    font-size: 0.6875rem;
+    font-weight: 500;
+    white-space: nowrap;
+    box-shadow: var(--ui-shadow-sm);
+    opacity: 0;
+    transform: translateY(4px);
+    transition:
+      opacity var(--ui-duration-fast) var(--ui-ease-out),
+      transform var(--ui-duration-fast) var(--ui-ease-out);
+  }
+
+  matt-reasoning-effort [data-part="icon-wrap"]:hover [data-part="icon-tip"],
+  matt-reasoning-effort [data-part="icon-wrap"]:focus-within [data-part="icon-tip"] {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  matt-reasoning-effort [data-cycle] {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: var(--ui-radius-full);
+    border: 1px solid var(--ui-border);
+    background: var(--ui-card);
+    color: var(--ui-foreground);
+    box-shadow: var(--ui-shadow-xs);
+  }
+
+  matt-reasoning-effort [data-cycle]:hover {
+    background: var(--ui-secondary);
+  }
+
+  /* 预算卡外壳 */
+  matt-reasoning-effort [data-part="budget-card"] {
+    display: flex;
+    flex-direction: column;
+    gap: 0.875rem;
+    width: 100%;
+    max-width: 320px;
+    padding: 0.9375rem;
+    border-radius: var(--ui-radius-2xl);
+    border: 1px solid var(--ui-border);
+    background: var(--ui-card);
+    box-shadow: 0 10px 30px -16px rgb(15 23 42 / 0.16);
+  }
+
+  matt-reasoning-effort [data-part="panel-head"],
+  matt-reasoning-effort [data-part="budget-head"] {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    font-size: 0.75rem;
+    color: var(--ui-muted-foreground);
+  }
+
+  matt-reasoning-effort [data-part="panel-desc"] {
+    margin: 0;
+    font-size: 0.6875rem;
+    color: var(--ui-muted-foreground);
+  }
+
+  /* 5. budget 思考预算卡 */
+  matt-reasoning-effort [data-part="budget-card"] {
+    max-width: 320px;
+  }
+
+  matt-reasoning-effort [data-part="budget-track"] {
+    position: relative;
+    height: 20px;
+    border-radius: var(--ui-radius-full);
+    background: color-mix(in oklab, var(--ui-foreground) 8%, transparent);
+  }
+
+  matt-reasoning-effort [data-part="budget-fill"] {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    width: calc((100% - 20px) * var(--matt-effort-ratio) + 20px);
+    border-radius: var(--ui-radius-full);
+    background: linear-gradient(90deg, #006aff, #0059d4);
+    transition: width var(--ui-duration-normal) var(--ui-ease-out);
+  }
+
+  matt-reasoning-effort [data-part="budget-thumb"] {
+    position: absolute;
+    top: 2px;
+    left: calc((100% - 20px) * var(--matt-effort-ratio) + 2px);
+    width: 16px;
+    height: 16px;
+    border-radius: var(--ui-radius-full);
+    background: linear-gradient(180deg, #ffffff, #f3f4f6);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.24);
+    transition: left var(--ui-duration-normal) var(--ui-ease-out);
+  }
+
+  matt-reasoning-effort [data-part="budget-rows"] {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--ui-border);
+    font-size: 0.75rem;
+  }
+
+  matt-reasoning-effort [data-part="budget-rows"] > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  matt-reasoning-effort [data-part="budget-rows"] > div > span:first-child {
+    color: var(--ui-muted-foreground);
+  }
+
+  /* 6. cards 四档对比卡片 */
+  matt-reasoning-effort [data-part="cards-grid"] {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.625rem;
+  }
+
+  @media (min-width: 640px) {
+    matt-reasoning-effort [data-part="cards-grid"] {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  matt-reasoning-effort [data-part="cards-grid"] > button {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+    padding: 0.875rem;
+    border-radius: var(--ui-radius-xl);
+    border: 1px solid var(--ui-border);
+    background: var(--ui-card);
+    color: var(--ui-foreground);
+    text-align: left;
+    transition:
+      border-color var(--ui-duration-fast) var(--ui-ease-out),
+      box-shadow var(--ui-duration-fast) var(--ui-ease-out);
+  }
+
+  matt-reasoning-effort [data-part="cards-grid"] > button[aria-pressed="true"] {
+    border-color: color-mix(in oklab, var(--ui-foreground) 35%, transparent);
+    box-shadow: 0 8px 22px -14px rgb(15 23 42 / 0.22);
+  }
+
+  matt-reasoning-effort [data-part="card-top"],
+  matt-reasoning-effort [data-part="card-title"] {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+  }
+
+  matt-reasoning-effort [data-part="card-desc"] {
+    font-size: 0.6875rem;
+    color: var(--ui-muted-foreground);
+    line-height: 1.35;
+  }
+
+  matt-reasoning-effort [data-part="card-bar"] {
+    margin-top: auto;
+    width: 100%;
+    height: 4px;
+    border-radius: var(--ui-radius-full);
+    background: color-mix(in oklab, var(--ui-foreground) 8%, transparent);
+    overflow: hidden;
+  }
+
+  matt-reasoning-effort [data-part="card-bar"] > span {
+    display: block;
+    height: 100%;
+    border-radius: var(--ui-radius-full);
+    background: color-mix(in oklab, var(--ui-muted-foreground) 38%, transparent);
+  }
+
+  matt-reasoning-effort
+    [data-part="cards-grid"]
+    > button[aria-pressed="true"]
+    [data-part="card-bar"]
+    > span {
+    background: var(--ui-foreground);
+  }
+
+  /* 7. dial 悬浮阳极氧化金属旋钮 */
+  matt-reasoning-effort [data-part="dial-wrap"] {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  matt-reasoning-effort [data-part="dial-wheel"] {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 172px;
+    height: 172px;
+    border-radius: var(--ui-radius-full);
+    border: 1px solid rgb(255 255 255 / 0.12);
+    background: radial-gradient(circle at 35% 25%, #222634, #0e1017 72%);
+    box-shadow:
+      0 22px 48px -18px rgb(15 23 42 / 0.55),
+      inset 0 1px 1px rgb(255 255 255 / 0.14);
+    touch-action: none;
+    user-select: none;
+    cursor: grab;
+  }
+
+  matt-reasoning-effort [data-part="dial-wheel"]:focus-within {
+    box-shadow:
+      0 22px 48px -18px rgb(15 23 42 / 0.55),
+      0 0 0 2px var(--ui-ring);
+  }
+
+  matt-reasoning-effort [data-part="dial-wheel"] > svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    overflow: visible;
+  }
+
+  matt-reasoning-effort [data-dial-track] {
+    stroke: rgb(255 255 255 / 0.1);
+  }
+
+  matt-reasoning-effort [data-part="dial-cap"] {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 104px;
+    height: 104px;
+    border-radius: var(--ui-radius-full);
+    border: 1px solid rgb(255 255 255 / 0.15);
+    background: conic-gradient(from 210deg, #2a2e3b, #171a23, #323747, #151821, #2a2e3b);
+    box-shadow:
+      0 14px 28px -10px rgb(0 0 0 / 0.8),
+      inset 0 1px 1px rgb(255 255 255 / 0.22);
+    pointer-events: none;
+  }
+
+  matt-reasoning-effort [data-dial-needle] {
+    position: absolute;
+    inset: 6px;
+    border-radius: var(--ui-radius-full);
+  }
+
+  matt-reasoning-effort [data-dial-needle] > span {
+    position: absolute;
+    top: 4px;
+    left: 50%;
+    width: 4px;
+    height: 12px;
+    transform: translateX(-50%);
+    border-radius: var(--ui-radius-full);
+  }
+
+  matt-reasoning-effort [data-part="dial-lens"] {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 66px;
+    height: 66px;
+    border-radius: var(--ui-radius-full);
+    border: 1px solid rgb(255 255 255 / 0.1);
+    background: #0b0d13;
+    color: #ffffff;
+    font-size: 0.75rem;
+    box-shadow: inset 0 2px 8px rgb(0 0 0 / 0.85);
+  }
+
+  matt-reasoning-effort [data-part="dial-lens"] > span {
+    font-size: 0.625rem;
+    color: #c3c8da;
+  }
+
+  matt-reasoning-effort [data-part="dial-pills"] {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.25rem;
+    border-radius: var(--ui-radius-full);
+    border: 1px solid rgb(255 255 255 / 0.1);
+    background: #12141c;
+    box-shadow: 0 10px 24px -12px rgb(15 23 42 / 0.45);
+  }
+
+  matt-reasoning-effort [data-part="dial-pills"] > button {
+    height: 1.75rem;
+    padding: 0 0.75rem;
+    border: 0;
+    border-radius: var(--ui-radius-full);
+    background: transparent;
+    color: #b8bfd4;
+    font-size: 0.6875rem;
+    font-weight: 500;
+    transition:
+      background-color var(--ui-duration-fast) var(--ui-ease-out),
+      color var(--ui-duration-fast) var(--ui-ease-out);
+  }
+
+  matt-reasoning-effort [data-part="dial-pills"] > button:hover {
+    color: #ffffff;
+  }
+
+  matt-reasoning-effort [data-part="dial-pills"] > button[aria-pressed="true"] {
+    background: rgb(255 255 255 / 0.14);
+    color: #ffffff;
+  }
+
+  /* 8. spectrum 黑曜石声学共振频谱台 & 11. matrix OLED 流光点阵屏 */
+  matt-reasoning-effort [data-part="spectrum-console"],
+  matt-reasoning-effort [data-part="matrix-console"] {
+    width: 100%;
+    max-width: 376px;
+    overflow: hidden;
+    border-radius: var(--ui-radius-2xl);
+    border: 1px solid rgb(255 255 255 / 0.12);
+    background: linear-gradient(180deg, #161923 0%, #0d0f16 100%);
+    color: #ffffff;
+    box-shadow:
+      0 22px 48px -18px rgb(15 23 42 / 0.56),
+      inset 0 1px 0 rgb(255 255 255 / 0.12);
+  }
+
+  matt-reasoning-effort [data-part="matrix-console"] {
+    background: #0b0d13;
+  }
+
+  matt-reasoning-effort [data-part="console-head"],
+  matt-reasoning-effort [data-part="matrix-ticker"] {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.6875rem 1rem;
+    font-size: 0.6875rem;
+    color: #b6bdd2;
+  }
+
+  matt-reasoning-effort [data-part="console-head"] > [data-readout-summary] {
+    color: #ffffff;
+  }
+
+  matt-reasoning-effort [data-part="matrix-ticker"] {
+    border-bottom: 1px solid rgb(255 255 255 / 0.08);
+  }
+
+  matt-reasoning-effort [data-part="canvas-scrub"] {
+    position: relative;
+    height: 84px;
+    width: 100%;
+    touch-action: none;
+    user-select: none;
+    cursor: ew-resize;
+  }
+
+  matt-reasoning-effort [data-part="canvas-scrub"] > canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  matt-reasoning-effort [data-part="spectrum-strip"],
+  matt-reasoning-effort [data-part="matrix-strip"] {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    border-top: 1px solid rgb(255 255 255 / 0.1);
+    background: #0c0e14;
+  }
+
+  matt-reasoning-effort [data-part="strip-glow"] {
+    pointer-events: none;
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 2px;
+    transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  matt-reasoning-effort [data-part="spectrum-strip"] > button,
+  matt-reasoning-effort [data-part="matrix-strip"] > button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.125rem;
+    padding: 0.5625rem 0.5rem;
+    border: 0;
+    border-right: 1px solid rgb(255 255 255 / 0.06);
+    background: transparent;
+    color: #b6bdd2;
+    font-size: 0.71875rem;
+    font-weight: 500;
+  }
+
+  matt-reasoning-effort [data-part="spectrum-strip"] > button:last-child,
+  matt-reasoning-effort [data-part="matrix-strip"] > button:last-child {
+    border-right: 0;
+  }
+
+  matt-reasoning-effort [data-part="spectrum-strip"] > button [data-meta],
+  matt-reasoning-effort [data-part="matrix-strip"] > button [data-meta] {
+    color: #a5adc4;
+  }
+
+  matt-reasoning-effort [data-part="spectrum-strip"] > button[aria-pressed="true"],
+  matt-reasoning-effort [data-part="matrix-strip"] > button[aria-pressed="true"] {
+    background: rgb(255 255 255 / 0.08);
+    color: #ffffff;
+  }
+
+  /* 9. orbit 深空星轨引力仪 */
+  matt-reasoning-effort [data-part="orbit-console"] {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+    width: 100%;
+    max-width: 404px;
+    padding: 1rem;
+    border-radius: var(--ui-radius-2xl);
+    border: 1px solid rgb(255 255 255 / 0.12);
+    background: radial-gradient(circle at 24% 50%, #191d2b 0%, #0c0e15 70%);
+    color: #ffffff;
+    box-shadow:
+      0 22px 48px -18px rgb(15 23 42 / 0.58),
+      inset 0 1px 0 rgb(255 255 255 / 0.12);
+  }
+
+  @media (min-width: 640px) {
+    matt-reasoning-effort [data-part="orbit-console"] {
+      flex-direction: row;
+    }
+  }
+
+  matt-reasoning-effort [data-part="orbit-stage"] {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.25rem;
+    flex-shrink: 0;
+    font-size: 0.625rem;
+    letter-spacing: 0.08em;
+    color: #b6bdd2;
+  }
+
+  matt-reasoning-effort [data-part="orbit-stage"] > canvas {
+    display: block;
+    width: 156px;
+    height: 156px;
+    cursor: pointer;
+  }
+
+  matt-reasoning-effort [data-part="orbit-rail"] {
+    display: flex;
+    flex: 1;
+    width: 100%;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  matt-reasoning-effort [data-part="orbit-rail"] > button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    width: 100%;
+    padding: 0.5rem 0.75rem;
+    border-radius: var(--ui-radius-xl);
+    border: 1px solid transparent;
+    background: transparent;
+    color: #b6bdd2;
+    font-size: 0.75rem;
+    text-align: left;
+    transition:
+      background-color var(--ui-duration-fast) var(--ui-ease-out),
+      border-color var(--ui-duration-fast) var(--ui-ease-out);
+  }
+
+  matt-reasoning-effort [data-part="orbit-rail"] > button:hover {
+    background: rgb(255 255 255 / 0.04);
+    color: #ffffff;
+  }
+
+  matt-reasoning-effort [data-part="orbit-rail"] > button[aria-pressed="true"] {
+    border-color: rgb(255 255 255 / 0.18);
+    background: rgb(255 255 255 / 0.09);
+    color: #ffffff;
+  }
+
+  matt-reasoning-effort [data-part="orbit-bar"] {
+    width: 4px;
+    height: 16px;
+    border-radius: var(--ui-radius-full);
+    background: rgb(255 255 255 / 0.16);
+    flex-shrink: 0;
+  }
+
+  matt-reasoning-effort
+    [data-part="orbit-rail"]
+    > button[aria-pressed="true"]
+    [data-part="orbit-bar"] {
+    background: var(--dot-rgb, var(--ui-primary));
+    box-shadow: 0 0 10px var(--dot-rgb, var(--ui-primary));
+  }
+
+  matt-reasoning-effort [data-part="orbit-tier-left"] {
+    display: inline-flex;
+    flex: 1;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  matt-reasoning-effort [data-part="orbit-tier-left"] > strong {
+    font-weight: 500;
+    color: #ffffff;
+  }
+
+  matt-reasoning-effort [data-part="orbit-rail"] > button [data-meta] {
+    color: #c2c8dc;
+  }
+
+  /* 10. rack 阳极氧化铝航空拨片控制台 */
+  matt-reasoning-effort [data-part="rack-console"] {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    width: 100%;
+    max-width: 356px;
+    padding: 0.875rem;
+    border-radius: var(--ui-radius-2xl);
+    border: 1px solid rgb(0 0 0 / 0.12);
+    background: linear-gradient(180deg, #f7f8fb 0%, #e7eaf1 100%);
+    box-shadow:
+      0 18px 40px -18px rgb(15 23 42 / 0.28),
+      inset 0 1px 0 rgb(255 255 255 / 0.95);
+  }
+
+  matt-reasoning-effort [data-part="rack-stage"] {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    font-weight: 600;
+    color: inherit;
+  }
+
+  matt-reasoning-effort [data-part="rack-console"] [data-part="rack-stage"] {
+    color: var(--ui-foreground);
+  }
+
+  matt-reasoning-effort [data-part="matrix-console"] [data-part="rack-stage"] {
+    color: #ffffff;
+  }
+
+  matt-reasoning-effort [data-part="rack-stage"] > i {
+    width: 6px;
+    height: 6px;
+    border-radius: var(--ui-radius-full);
+    background: var(--ui-primary);
+  }
+
+  matt-reasoning-effort [data-part="rack-grid"] {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  matt-reasoning-effort [data-part="rack-grid"] > button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.625rem 0.375rem;
+    border-radius: var(--ui-radius-xl);
+    border: 1px solid rgb(0 0 0 / 0.08);
+    background: rgb(0 0 0 / 0.03);
+    color: var(--ui-foreground);
+  }
+
+  matt-reasoning-effort [data-part="rack-grid"] > button:hover {
+    background: rgb(0 0 0 / 0.06);
+  }
+
+  matt-reasoning-effort [data-part="rack-led"] {
+    width: 10px;
+    height: 10px;
+    border-radius: var(--ui-radius-full);
+    background: rgb(0 0 0 / 0.2);
+    transition:
+      background-color 200ms ease,
+      box-shadow 200ms ease;
+    transition-delay: var(--cascade-delay, 0ms);
+  }
+
+  matt-reasoning-effort
+    [data-part="rack-grid"]
+    > button[data-engaged="true"]
+    [data-part="rack-led"] {
+    background: var(--led-color, var(--ui-primary));
+    box-shadow:
+      0 0 10px var(--led-color, var(--ui-primary)),
+      inset 0 1px 1px rgb(255 255 255 / 0.65);
+  }
+
+  matt-reasoning-effort [data-part="rack-well"] {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 48px;
+    padding: 4px;
+    border-radius: var(--ui-radius-lg);
+    border: 1px solid rgb(0 0 0 / 0.15);
+    background: #12141c;
+    box-shadow: inset 0 3px 6px rgb(0 0 0 / 0.65);
+  }
+
+  matt-reasoning-effort [data-part="rack-cap"] {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    width: 100%;
+    height: 24px;
+    border-radius: 5px;
+    border: 1px solid rgb(255 255 255 / 0.15);
+    background: linear-gradient(180deg, #2d313e 0%, #1c1f29 100%);
+    transform: translateY(8px);
+    transition: transform 300ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    transition-delay: var(--cascade-delay, 0ms);
+  }
+
+  matt-reasoning-effort [data-part="rack-cap"] > i {
+    display: block;
+    width: 14px;
+    height: 1px;
+    background: rgb(255 255 255 / 0.38);
+  }
+
+  matt-reasoning-effort
+    [data-part="rack-grid"]
+    > button[data-engaged="true"]
+    [data-part="rack-cap"] {
+    border-color: rgb(255 255 255 / 0.6);
+    background: linear-gradient(180deg, #ffffff 0%, #d8dce6 100%);
+    transform: translateY(-8px);
+    box-shadow: 0 6px 10px -3px rgb(0 0 0 / 0.65);
+  }
+
+  matt-reasoning-effort
+    [data-part="rack-grid"]
+    > button[data-engaged="true"]
+    [data-part="rack-cap"]
+    > i {
+    background: rgb(0 0 0 / 0.3);
+  }
+
+  matt-reasoning-effort [data-part="zone-label"] {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.125rem;
+    font-size: 0.6875rem;
+    font-weight: 600;
+  }
+
+  matt-reasoning-effort [data-part="zone-label"] > [data-mono] {
+    font-size: 0.625rem;
+    color: var(--ui-muted-foreground);
+  }
+
+  /* 深色主题微调 */
+  :where(.dark, [data-theme="dark"])
+    matt-reasoning-effort
+    [data-part="segmented-track"]
+    > button[aria-pressed="true"] {
+    border-color: rgb(255 255 255 / 0.14);
+    background: rgb(255 255 255 / 0.12);
+    box-shadow: 0 2px 6px rgb(0 0 0 / 0.45);
+  }
+
+  :where(.dark, [data-theme="dark"]) matt-reasoning-effort [data-part="rack-console"] {
+    border-color: rgb(255 255 255 / 0.12);
+    background: linear-gradient(180deg, #232631 0%, #151720 100%);
+    box-shadow:
+      0 22px 48px -18px rgb(0 0 0 / 0.8),
+      inset 0 1px 0 rgb(255 255 255 / 0.12);
+  }
+
+  :where(.dark, [data-theme="dark"]) matt-reasoning-effort [data-part="rack-grid"] > button {
+    border-color: rgb(255 255 255 / 0.08);
+    background: rgb(255 255 255 / 0.03);
+  }
+
+  :where(.dark, [data-theme="dark"]) matt-reasoning-effort [data-part="rack-led"] {
+    background: rgb(255 255 255 / 0.15);
+  }
+
+  :where(.dark, [data-theme="dark"])
+    matt-reasoning-effort
+    [data-part="rack-grid"]
+    > button[data-engaged="true"]
+    [data-part="rack-cap"] {
+    border-color: rgb(255 255 255 / 0.35);
+    background: linear-gradient(180deg, #444a5e 0%, #252936 100%);
+  }
+
+  :where(.dark, [data-theme="dark"])
+    matt-reasoning-effort
+    [data-part="rack-grid"]
+    > button[data-engaged="true"]
+    [data-part="rack-cap"]
+    > i {
+    background: rgb(255 255 255 / 0.4);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    matt-reasoning-effort * {
+      transition: none !important;
+    }
+  }
+}

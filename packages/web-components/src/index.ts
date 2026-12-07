@@ -21,6 +21,7 @@ import { MattOption } from "./components/option.js";
 import { MattPopover } from "./components/popover.js";
 import { MattRadio } from "./components/radio.js";
 import { MattRadioGroup } from "./components/radio-group.js";
+import { MattReasoningEffort } from "./components/reasoning-effort.js";
 import { MattSwitch } from "./components/switch.js";
 import { MattTab } from "./components/tab.js";
 import { MattTabList } from "./components/tab-list.js";
@@ -61,6 +62,7 @@ export {
   MattPopover,
   MattRadio,
   MattRadioGroup,
+  MattReasoningEffort,
   MattSwitch,
   MattTab,
   MattTabList,
@@ -95,6 +97,7 @@ export const registerMattElements = (): void => {
   defineElement("matt-popover", MattPopover);
   defineElement("matt-radio", MattRadio);
   defineElement("matt-radio-group", MattRadioGroup);
+  defineElement("matt-reasoning-effort", MattReasoningEffort);
   defineElement("matt-select", MattSelect);
   defineElement("matt-slider", MattSlider);
   defineElement("matt-switch", MattSwitch);

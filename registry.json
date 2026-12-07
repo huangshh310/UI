@@ -22848,7 +22848,7 @@
       "name": "reasoning-effort",
       "type": "registry:ui",
       "title": "ReasoningEffort",
-      "description": "精密触感推理深度选择器，支持液态肩峰步进滑块、滑动胶囊分段器、输入栏下拉、单钮图标循环、思考预算卡与四档对比卡。",
+      "description": "精密触感推理深度选择器，支持液态肩峰滑块、分段胶囊、输入栏下拉、单钮循环、预算卡、对比卡，以及精密旋钮、共振频谱、星轨跃迁、航空拨片与点阵脉冲十一种形态。",
       "categories": ["ai"],
       "dependencies": [
         "class-variance-authority@0.7.1",

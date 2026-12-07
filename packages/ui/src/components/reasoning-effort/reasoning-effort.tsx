@@ -3,11 +3,14 @@
 /**
  * ReasoningEffort：精密触感推理深度选择器。
  * 支持液态肩峰步进滑块（stepped）、滑动胶囊分段器（segmented）、输入栏下拉（popover）、
- * 极简图标循环钮（icon）、思考预算遥测卡（budget）与四档对比卡片（cards）六种形态。
+ * 极简图标循环钮（icon）、思考预算遥测卡（budget）、四档对比卡片（cards），
+ * 以及精密旋钮（dial）、共振频谱（spectrum）、星轨跃迁（orbit）、航空拨片（rack）与点阵脉冲（matrix）。
  */
 import { cn } from "@matt-ui/utils";
 import { Check } from "lucide-react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
+import { ReasoningEffortDial } from "./reasoning-effort-dial.js";
+import { ReasoningEffortOrbit, ReasoningEffortSpectrum } from "./reasoning-effort-expressive.js";
 import { ReasoningEffortPopover, ReasoningSignalBars } from "./reasoning-effort-popover.js";
 import {
   ReasoningEffortBudget,
@@ -15,6 +18,7 @@ import {
   ReasoningEffortSegmented,
 } from "./reasoning-effort-pro.js";
 import { ReasoningEffortStepped } from "./reasoning-effort-stepped.js";
+import { ReasoningEffortMatrix, ReasoningEffortRack } from "./reasoning-effort-tactile.js";
 import type {
   ReasoningEffortLevel,
   ReasoningEffortOption,
@@ -100,6 +104,11 @@ const FIELDSET_LAYOUT: Record<ReasoningEffortVariant, string> = {
   icon: "inline-flex",
   budget: "flex w-full justify-center",
   cards: "grid w-full grid-cols-2 gap-2.5 sm:grid-cols-4",
+  dial: "flex w-full justify-center",
+  spectrum: "flex w-full justify-center",
+  orbit: "flex w-full justify-center",
+  rack: "flex w-full justify-center",
+  matrix: "flex w-full justify-center",
 };
 
 const extractEffortOpts = (props: ReasoningEffortProps) => {
@@ -133,24 +142,33 @@ const extractEffortOpts = (props: ReasoningEffortProps) => {
 
 type ExtractedOpts = ReturnType<typeof extractEffortOpts>;
 
+type VariantBase = {
+  current: ReasoningEffortLevel;
+  options: ReasoningEffortOption[];
+  disabled: boolean;
+  onSelect: (next: ReasoningEffortLevel) => void;
+};
+
 const renderVariantBody = (
   o: ExtractedOpts,
   current: ReasoningEffortLevel,
   select: (next: ReasoningEffortLevel) => void,
 ) => {
-  const base = { current, options: o.options, disabled: o.disabled, onSelect: select };
-  if (o.variant === "stepped") {
-    return <ReasoningEffortStepped {...base} modelLabel={o.modelLabel} />;
-  }
-  if (o.variant === "segmented") {
-    return <ReasoningEffortSegmented {...base} showMeta={o.showMeta} />;
-  }
-  if (o.variant === "popover") return <ReasoningEffortPopover {...base} showMeta={o.showMeta} />;
-  if (o.variant === "icon") return <ReasoningEffortIcon {...base} />;
-  if (o.variant === "budget") {
-    return <ReasoningEffortBudget {...base} budgetLabel={o.budgetLabel} />;
-  }
-  return <CardsGrid {...base} />;
+  const base: VariantBase = { current, options: o.options, disabled: o.disabled, onSelect: select };
+  const map: Record<ReasoningEffortVariant, () => ReactNode> = {
+    stepped: () => <ReasoningEffortStepped {...base} modelLabel={o.modelLabel} />,
+    segmented: () => <ReasoningEffortSegmented {...base} showMeta={o.showMeta} />,
+    popover: () => <ReasoningEffortPopover {...base} showMeta={o.showMeta} />,
+    icon: () => <ReasoningEffortIcon {...base} />,
+    budget: () => <ReasoningEffortBudget {...base} budgetLabel={o.budgetLabel} />,
+    cards: () => <CardsGrid {...base} />,
+    dial: () => <ReasoningEffortDial {...base} />,
+    spectrum: () => <ReasoningEffortSpectrum {...base} />,
+    orbit: () => <ReasoningEffortOrbit {...base} />,
+    rack: () => <ReasoningEffortRack {...base} />,
+    matrix: () => <ReasoningEffortMatrix {...base} />,
+  };
+  return map[o.variant]();
 };
 
 export const ReasoningEffortPicker = (props: ReasoningEffortProps) => {

@@ -26,6 +26,7 @@ import type {
   MattPopoverAttributes,
   MattRadioAttributes,
   MattRadioGroupAttributes,
+  MattReasoningEffortAttributes,
   MattSwitchAttributes,
   MattTabAttributes,
   MattTabListAttributes,
@@ -56,6 +57,7 @@ import type { MattOption } from "./components/option.js";
 import type { MattPopover } from "./components/popover.js";
 import type { MattRadio } from "./components/radio.js";
 import type { MattRadioGroup } from "./components/radio-group.js";
+import type { MattReasoningEffort } from "./components/reasoning-effort.js";
 import type { MattSwitch } from "./components/switch.js";
 import type { MattTab } from "./components/tab.js";
 import type { MattTabList } from "./components/tab-list.js";
@@ -103,6 +105,10 @@ declare module "react" {
       "matt-popover": ReactCustomElement<MattPopover, MattPopoverAttributes>;
       "matt-radio": ReactCustomElement<MattRadio, MattRadioAttributes>;
       "matt-radio-group": ReactCustomElement<MattRadioGroup, MattRadioGroupAttributes>;
+      "matt-reasoning-effort": ReactCustomElement<
+        MattReasoningEffort,
+        MattReasoningEffortAttributes
+      >;
       "matt-select": ReactCustomElement<MattSelect, MattSelectAttributes>;
       "matt-slider": ReactCustomElement<MattSlider, MattSliderAttributes>;
       "matt-switch": ReactCustomElement<MattSwitch, MattSwitchAttributes>;

@@ -10,6 +10,7 @@ matt-ui 的跨框架 Web Components 内核。当前第一批包含：
 - `<matt-meter>`
 - `<matt-checkbox>`
 - `<matt-radio>` / `<matt-radio-group>`
+- `<matt-reasoning-effort>`
 - `<matt-switch>`
 - `<matt-toggle>`
 - `<matt-collapsible>`

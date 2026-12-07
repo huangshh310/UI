@@ -1,11 +1,12 @@
 import ReasoningEffortBasicDemo from "@/demos/reasoning-effort/basic";
+import ReasoningEffortCreativeDemo from "@/demos/reasoning-effort/creative";
 import type { ComponentDoc } from "./registry.types";
 
 export const REASONING_EFFORT_DOC: ComponentDoc = {
   slug: "reasoning-effort",
   name: "ReasoningEffort",
   description:
-    "精密触感推理深度选择器，提供液态肩峰步进滑块（stepped）、滑动胶囊分段器（segmented）、输入栏下拉（popover）、单钮循环（icon）、思考预算卡（budget）与对比卡片（cards）六种形态。",
+    "精密触感推理深度选择器，提供精密旋钮（dial）、共振频谱（spectrum）、星轨跃迁（orbit）、航空拨片（rack）、点阵脉冲（matrix）与液态肩峰滑块（stepped）等十一种形态，同时支持跨框架 Web Components 内核。",
   category: "ai",
   registryName: "reasoning-effort",
   dependencies: [
@@ -19,16 +20,25 @@ export const REASONING_EFFORT_DOC: ComponentDoc = {
   usage: `import { ReasoningEffortPicker } from "@/components/ui/reasoning-effort";
 
 export function Example() {
-  return <ReasoningEffortPicker defaultValue="medium" variant="stepped" modelLabel="4.7" />;
+  return <ReasoningEffortPicker defaultValue="high" variant="dial" />;
 }`,
   specimens: [
     {
       slug: "basic",
-      name: "液态肩峰步进滑块与五形态预览",
+      name: "十一种推理选择器形态预览",
       description:
-        "默认展示液态磨砂肩峰步进滑块（悬停或拖拽时模型与档位从轨道顶部平滑隆起），并可一键切换滑动分段胶囊、输入栏下拉、单钮图标循环与思考预算卡。",
+        "支持在精密旋钮、共振频谱、星轨跃迁、航空拨片、点阵脉冲、液态肩峰滑块、分段胶囊、输入栏下拉、单钮图标循环、思考预算卡与对比卡片之间一键切换。",
       file: "reasoning-effort/basic.tsx",
       Demo: ReasoningEffortBasicDemo,
+    },
+    {
+      slug: "creative",
+      name: "五种特色推理选择器联动矩阵",
+      description:
+        "将精密旋钮、共振频谱、航空拨片、点阵脉冲与星轨跃迁绑定到同一受控状态，直觉对比五种仪器化交互手感。",
+      file: "reasoning-effort/creative.tsx",
+      Demo: ReasoningEffortCreativeDemo,
+      directory: false,
     },
   ],
   api: [
@@ -40,10 +50,10 @@ export function Example() {
     },
     {
       name: "variant",
-      type: '"stepped" | "segmented" | "popover" | "icon" | "budget" | "cards"',
+      type: '"stepped" | "segmented" | "popover" | "icon" | "budget" | "cards" | "dial" | "spectrum" | "orbit" | "rack" | "matrix"',
       defaultValue: '"segmented"',
       description:
-        "展示形态：stepped 液态肩峰步进滑块、segmented 滑动拇指胶囊、popover 输入栏下拉、icon 单钮循环、budget 思考预算遥测卡、cards 四档对比卡。",
+        "十一种展示形态：包含 dial 精密旋钮、spectrum 共振频谱、orbit 星轨跃迁、rack 航空拨片、matrix 点阵脉冲，以及 stepped / segmented / popover / icon / budget / cards。",
     },
     {
       name: "modelLabel / budgetLabel",
@@ -59,8 +69,9 @@ export function Example() {
     },
   ],
   accessibility: [
-    'stepped 与 budget 形态基于原生 <input type="range"> 完整支持键盘方向键、Home / End 与辅助技术读数。',
-    "segmented / cards / icon 均采用原生 <fieldset> 与按钮语义；popover 形态基于 @base-ui/react Popover 提供焦点归位与 Escape 关闭。",
-    "液态肩峰动画与过渡均响应 prefers-reduced-motion。",
+    'stepped、budget 与 dial 形态基于原生 <input type="range"> 完整支持键盘方向键、Home / End 与辅助技术读数。',
+    "segmented / cards / icon / spectrum / orbit / rack / matrix 均采用原生 <fieldset> 与按钮语义（aria-pressed 与清晰 aria-label）。",
+    "popover 形态在 React 侧基于 @base-ui/react Popover、跨框架内核侧基于 OverlayController 提供焦点归位与 Escape 关闭。",
+    "所有指针过渡与动效均响应 prefers-reduced-motion。",
   ],
 };
