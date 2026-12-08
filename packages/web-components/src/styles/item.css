@@ -1,0 +1,159 @@
+/*
+ * matt-item / matt-item-group 的 SSR 视觉契约。
+ * 与 canonical React Item 逐项对应：flex-wrap 行容器、
+ * 媒体/内容/操作三段式分区由 data-slot 直接子代表达，
+ * header/footer 用 flex-basis:100% 折到独立整行。
+ */
+@layer matt-ui.components {
+  matt-item {
+    box-sizing: border-box;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    border: 1px solid transparent;
+    border-radius: var(--ui-radius-md);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    transition: background-color var(--ui-duration-fast, 100ms) ease;
+  }
+
+  matt-item:focus-visible {
+    border-color: var(--ui-ring);
+    outline: none;
+    box-shadow: 0 0 0 1px var(--ui-ring);
+  }
+
+  /* ---- 表面形态与尺寸规格 ---- */
+  matt-item[size="sm"] {
+    gap: 0.625rem;
+    padding: 0.75rem 1rem;
+  }
+
+  matt-item:not([size]),
+  matt-item[size="default"] {
+    gap: 1rem;
+    padding: 1rem;
+  }
+
+  matt-item[variant="outline"] {
+    border-color: var(--ui-border);
+  }
+
+  matt-item[variant="muted"] {
+    background-color: color-mix(in oklab, var(--ui-muted) 50%, transparent);
+  }
+
+  matt-item-group {
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Light DOM 分区在无 Tailwind preflight 的页面里是 content-box，
+     媒体盒的边框必须计入 2rem 尺寸契约 */
+  matt-item [data-slot^="item-"] {
+    box-sizing: border-box;
+  }
+
+  /* ---- 行内分区：直接子代限定，避免误伤嵌套控件 ---- */
+  matt-item > [data-slot="item-media"] {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+  }
+
+  matt-item > [data-slot="item-media"] svg {
+    pointer-events: none;
+  }
+
+  /* 有描述文本时媒体区对齐首行标题而不是垂直居中 */
+  matt-item:has(> [data-slot="item-content"] [data-slot="item-description"])
+    > [data-slot="item-media"] {
+    align-self: flex-start;
+    transform: translateY(0.125rem);
+  }
+
+  matt-item > [data-slot="item-media"][data-variant="icon"] {
+    width: 2rem;
+    height: 2rem;
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius-sm);
+    background-color: var(--ui-muted);
+  }
+
+  matt-item > [data-slot="item-media"][data-variant="icon"] svg:not([class*="size-"]) {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  matt-item > [data-slot="item-media"][data-variant="image"] {
+    width: 2.5rem;
+    height: 2.5rem;
+    overflow: hidden;
+    border-radius: var(--ui-radius-sm);
+  }
+
+  matt-item > [data-slot="item-media"][data-variant="image"] img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  matt-item > [data-slot="item-content"] {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  /* 相邻第二个内容块不抢占宽度（对应 [&+[data-slot=item-content]]:flex-none） */
+  matt-item > [data-slot="item-content"] + [data-slot="item-content"] {
+    flex: none;
+  }
+
+  matt-item [data-slot="item-title"] {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: fit-content;
+    font-weight: 500;
+    line-height: 1.375;
+  }
+
+  matt-item [data-slot="item-description"] {
+    margin: 0;
+    font-size: 0.875rem;
+    font-weight: 400;
+    line-height: 1.5;
+    color: var(--ui-muted-foreground);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  matt-item [data-slot="item-description"] > a {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  matt-item [data-slot="item-description"] > a:hover {
+    color: var(--ui-primary);
+  }
+
+  matt-item > [data-slot="item-actions"] {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  matt-item > [data-slot="item-header"],
+  matt-item > [data-slot="item-footer"] {
+    display: flex;
+    flex-basis: 100%;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+}

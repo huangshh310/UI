@@ -7192,6 +7192,85 @@
       }
     },
     {
+      "name": "button-group",
+      "type": "registry:ui",
+      "title": "Button Group",
+      "description": "拼接一组共享接缝的按钮与输入件：相邻边框合并、内侧圆角剥离，支持横向/纵向与哑色文本格。",
+      "categories": ["forms"],
+      "dependencies": ["class-variance-authority@0.7.1", "@base-ui/react@1.9.0"],
+      "registryDependencies": ["utils", "huangshh310/UI/separator"],
+      "files": [
+        {
+          "path": "registry/ui/button-group.tsx",
+          "type": "registry:ui",
+          "target": "@ui/button-group.tsx"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#ffffff",
+          "success": "#166534",
+          "success-foreground": "#ffffff",
+          "warning": "#92400e",
+          "warning-foreground": "#ffffff",
+          "info": "#6547d4",
+          "info-foreground": "#ffffff"
+        },
+        "dark": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#111216",
+          "success": "#34d399",
+          "success-foreground": "#111216",
+          "warning": "#fbbf24",
+          "warning-foreground": "#111216",
+          "info": "#b49eff",
+          "info-foreground": "#111216"
+        }
+      },
+      "css": {
+        "@layer base": {
+          ":root": {
+            "--ui-duration-instant": "80ms",
+            "--ui-duration-fast": "140ms",
+            "--ui-duration-normal": "220ms",
+            "--ui-duration-slow": "360ms",
+            "--ui-ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
+            "--ui-ease-out": "cubic-bezier(0.16, 1, 0.3, 1)",
+            "--ui-ease-in": "cubic-bezier(0.7, 0, 0.84, 0)",
+            "--ui-ease-in-out": "cubic-bezier(0.65, 0, 0.35, 1)",
+            "--ui-z-base": "0",
+            "--ui-z-sticky": "100",
+            "--ui-z-dropdown": "200",
+            "--ui-z-overlay": "300",
+            "--ui-z-modal": "400",
+            "--ui-z-popover": "500",
+            "--ui-z-toast": "600",
+            "--ui-z-tooltip": "700",
+            "--ui-radius": "0.5rem",
+            "--ui-radius-sm": "calc(var(--ui-radius) * 0.6)",
+            "--ui-radius-md": "calc(var(--ui-radius) * 0.8)",
+            "--ui-radius-lg": "var(--ui-radius)",
+            "--ui-radius-xl": "calc(var(--ui-radius) * 1.4)",
+            "--ui-radius-2xl": "calc(var(--ui-radius) * 1.8)",
+            "--ui-radius-3xl": "calc(var(--ui-radius) * 2.2)",
+            "--ui-radius-4xl": "calc(var(--ui-radius) * 2.6)",
+            "--ui-radius-full": "9999px"
+          }
+        },
+        "@media (prefers-reduced-motion: reduce)": {
+          ":root": {
+            "--ui-duration-instant": "0.01ms",
+            "--ui-duration-fast": "0.01ms",
+            "--ui-duration-normal": "0.01ms",
+            "--ui-duration-slow": "0.01ms"
+          }
+        }
+      }
+    },
+    {
       "name": "calendar",
       "type": "registry:ui",
       "title": "Calendar",
@@ -18788,6 +18867,85 @@
       }
     },
     {
+      "name": "frame",
+      "type": "registry:ui",
+      "title": "Frame",
+      "description": "带外壳的节段容器：同心圆角嵌套面板、header/footer 镀铬栏，支持 inverse/ghost 变体、间距分级与 stacked/dense 合并布局。",
+      "categories": ["layout"],
+      "dependencies": ["class-variance-authority@0.7.1"],
+      "registryDependencies": ["utils"],
+      "files": [
+        {
+          "path": "registry/ui/frame.tsx",
+          "type": "registry:ui",
+          "target": "@ui/frame.tsx"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#ffffff",
+          "success": "#166534",
+          "success-foreground": "#ffffff",
+          "warning": "#92400e",
+          "warning-foreground": "#ffffff",
+          "info": "#6547d4",
+          "info-foreground": "#ffffff"
+        },
+        "dark": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#111216",
+          "success": "#34d399",
+          "success-foreground": "#111216",
+          "warning": "#fbbf24",
+          "warning-foreground": "#111216",
+          "info": "#b49eff",
+          "info-foreground": "#111216"
+        }
+      },
+      "css": {
+        "@layer base": {
+          ":root": {
+            "--ui-duration-instant": "80ms",
+            "--ui-duration-fast": "140ms",
+            "--ui-duration-normal": "220ms",
+            "--ui-duration-slow": "360ms",
+            "--ui-ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
+            "--ui-ease-out": "cubic-bezier(0.16, 1, 0.3, 1)",
+            "--ui-ease-in": "cubic-bezier(0.7, 0, 0.84, 0)",
+            "--ui-ease-in-out": "cubic-bezier(0.65, 0, 0.35, 1)",
+            "--ui-z-base": "0",
+            "--ui-z-sticky": "100",
+            "--ui-z-dropdown": "200",
+            "--ui-z-overlay": "300",
+            "--ui-z-modal": "400",
+            "--ui-z-popover": "500",
+            "--ui-z-toast": "600",
+            "--ui-z-tooltip": "700",
+            "--ui-radius": "0.5rem",
+            "--ui-radius-sm": "calc(var(--ui-radius) * 0.6)",
+            "--ui-radius-md": "calc(var(--ui-radius) * 0.8)",
+            "--ui-radius-lg": "var(--ui-radius)",
+            "--ui-radius-xl": "calc(var(--ui-radius) * 1.4)",
+            "--ui-radius-2xl": "calc(var(--ui-radius) * 1.8)",
+            "--ui-radius-3xl": "calc(var(--ui-radius) * 2.2)",
+            "--ui-radius-4xl": "calc(var(--ui-radius) * 2.6)",
+            "--ui-radius-full": "9999px"
+          }
+        },
+        "@media (prefers-reduced-motion: reduce)": {
+          ":root": {
+            "--ui-duration-instant": "0.01ms",
+            "--ui-duration-fast": "0.01ms",
+            "--ui-duration-normal": "0.01ms",
+            "--ui-duration-slow": "0.01ms"
+          }
+        }
+      }
+    },
+    {
       "name": "funnel-conversion",
       "type": "registry:ui",
       "title": "Conversion funnel",
@@ -22034,6 +22192,90 @@
       }
     },
     {
+      "name": "input-group",
+      "type": "registry:ui",
+      "title": "Input Group",
+      "description": "输入组合壳：前/后缀图标、文本、Kbd 与操作按钮装进同一个边框，焦点与错误态整体呈现。",
+      "categories": ["forms"],
+      "dependencies": ["class-variance-authority@0.7.1", "@base-ui/react@1.9.0"],
+      "registryDependencies": [
+        "utils",
+        "huangshh310/UI/button",
+        "huangshh310/UI/input",
+        "huangshh310/UI/textarea"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/input-group.tsx",
+          "type": "registry:ui",
+          "target": "@ui/input-group.tsx"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#ffffff",
+          "success": "#166534",
+          "success-foreground": "#ffffff",
+          "warning": "#92400e",
+          "warning-foreground": "#ffffff",
+          "info": "#6547d4",
+          "info-foreground": "#ffffff"
+        },
+        "dark": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#111216",
+          "success": "#34d399",
+          "success-foreground": "#111216",
+          "warning": "#fbbf24",
+          "warning-foreground": "#111216",
+          "info": "#b49eff",
+          "info-foreground": "#111216"
+        }
+      },
+      "css": {
+        "@layer base": {
+          ":root": {
+            "--ui-duration-instant": "80ms",
+            "--ui-duration-fast": "140ms",
+            "--ui-duration-normal": "220ms",
+            "--ui-duration-slow": "360ms",
+            "--ui-ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
+            "--ui-ease-out": "cubic-bezier(0.16, 1, 0.3, 1)",
+            "--ui-ease-in": "cubic-bezier(0.7, 0, 0.84, 0)",
+            "--ui-ease-in-out": "cubic-bezier(0.65, 0, 0.35, 1)",
+            "--ui-z-base": "0",
+            "--ui-z-sticky": "100",
+            "--ui-z-dropdown": "200",
+            "--ui-z-overlay": "300",
+            "--ui-z-modal": "400",
+            "--ui-z-popover": "500",
+            "--ui-z-toast": "600",
+            "--ui-z-tooltip": "700",
+            "--ui-radius": "0.5rem",
+            "--ui-radius-sm": "calc(var(--ui-radius) * 0.6)",
+            "--ui-radius-md": "calc(var(--ui-radius) * 0.8)",
+            "--ui-radius-lg": "var(--ui-radius)",
+            "--ui-radius-xl": "calc(var(--ui-radius) * 1.4)",
+            "--ui-radius-2xl": "calc(var(--ui-radius) * 1.8)",
+            "--ui-radius-3xl": "calc(var(--ui-radius) * 2.2)",
+            "--ui-radius-4xl": "calc(var(--ui-radius) * 2.6)",
+            "--ui-radius-full": "9999px"
+          }
+        },
+        "@media (prefers-reduced-motion: reduce)": {
+          ":root": {
+            "--ui-duration-instant": "0.01ms",
+            "--ui-duration-fast": "0.01ms",
+            "--ui-duration-normal": "0.01ms",
+            "--ui-duration-slow": "0.01ms"
+          }
+        }
+      }
+    },
+    {
       "name": "install-command-tabs",
       "type": "registry:ui",
       "title": "Install command tabs by package manager",
@@ -22429,6 +22671,85 @@
       }
     },
     {
+      "name": "item",
+      "type": "registry:ui",
+      "title": "Item",
+      "description": "列表行组合基元：媒体、内容与操作三段式布局，支持描边/哑色表面、整行头尾与行分组分隔。",
+      "categories": ["display"],
+      "dependencies": ["class-variance-authority@0.7.1", "@base-ui/react@1.9.0"],
+      "registryDependencies": ["utils", "huangshh310/UI/separator"],
+      "files": [
+        {
+          "path": "registry/ui/item.tsx",
+          "type": "registry:ui",
+          "target": "@ui/item.tsx"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#ffffff",
+          "success": "#166534",
+          "success-foreground": "#ffffff",
+          "warning": "#92400e",
+          "warning-foreground": "#ffffff",
+          "info": "#6547d4",
+          "info-foreground": "#ffffff"
+        },
+        "dark": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#111216",
+          "success": "#34d399",
+          "success-foreground": "#111216",
+          "warning": "#fbbf24",
+          "warning-foreground": "#111216",
+          "info": "#b49eff",
+          "info-foreground": "#111216"
+        }
+      },
+      "css": {
+        "@layer base": {
+          ":root": {
+            "--ui-duration-instant": "80ms",
+            "--ui-duration-fast": "140ms",
+            "--ui-duration-normal": "220ms",
+            "--ui-duration-slow": "360ms",
+            "--ui-ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
+            "--ui-ease-out": "cubic-bezier(0.16, 1, 0.3, 1)",
+            "--ui-ease-in": "cubic-bezier(0.7, 0, 0.84, 0)",
+            "--ui-ease-in-out": "cubic-bezier(0.65, 0, 0.35, 1)",
+            "--ui-z-base": "0",
+            "--ui-z-sticky": "100",
+            "--ui-z-dropdown": "200",
+            "--ui-z-overlay": "300",
+            "--ui-z-modal": "400",
+            "--ui-z-popover": "500",
+            "--ui-z-toast": "600",
+            "--ui-z-tooltip": "700",
+            "--ui-radius": "0.5rem",
+            "--ui-radius-sm": "calc(var(--ui-radius) * 0.6)",
+            "--ui-radius-md": "calc(var(--ui-radius) * 0.8)",
+            "--ui-radius-lg": "var(--ui-radius)",
+            "--ui-radius-xl": "calc(var(--ui-radius) * 1.4)",
+            "--ui-radius-2xl": "calc(var(--ui-radius) * 1.8)",
+            "--ui-radius-3xl": "calc(var(--ui-radius) * 2.2)",
+            "--ui-radius-4xl": "calc(var(--ui-radius) * 2.6)",
+            "--ui-radius-full": "9999px"
+          }
+        },
+        "@media (prefers-reduced-motion: reduce)": {
+          ":root": {
+            "--ui-duration-instant": "0.01ms",
+            "--ui-duration-fast": "0.01ms",
+            "--ui-duration-normal": "0.01ms",
+            "--ui-duration-slow": "0.01ms"
+          }
+        }
+      }
+    },
+    {
       "name": "json-tree",
       "type": "registry:ui",
       "title": "JSON value tree",
@@ -22520,6 +22841,85 @@
           "path": "registry/ui/kanban-drag.tsx",
           "type": "registry:ui",
           "target": "@ui/kanban-drag.tsx"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#ffffff",
+          "success": "#166534",
+          "success-foreground": "#ffffff",
+          "warning": "#92400e",
+          "warning-foreground": "#ffffff",
+          "info": "#6547d4",
+          "info-foreground": "#ffffff"
+        },
+        "dark": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#111216",
+          "success": "#34d399",
+          "success-foreground": "#111216",
+          "warning": "#fbbf24",
+          "warning-foreground": "#111216",
+          "info": "#b49eff",
+          "info-foreground": "#111216"
+        }
+      },
+      "css": {
+        "@layer base": {
+          ":root": {
+            "--ui-duration-instant": "80ms",
+            "--ui-duration-fast": "140ms",
+            "--ui-duration-normal": "220ms",
+            "--ui-duration-slow": "360ms",
+            "--ui-ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
+            "--ui-ease-out": "cubic-bezier(0.16, 1, 0.3, 1)",
+            "--ui-ease-in": "cubic-bezier(0.7, 0, 0.84, 0)",
+            "--ui-ease-in-out": "cubic-bezier(0.65, 0, 0.35, 1)",
+            "--ui-z-base": "0",
+            "--ui-z-sticky": "100",
+            "--ui-z-dropdown": "200",
+            "--ui-z-overlay": "300",
+            "--ui-z-modal": "400",
+            "--ui-z-popover": "500",
+            "--ui-z-toast": "600",
+            "--ui-z-tooltip": "700",
+            "--ui-radius": "0.5rem",
+            "--ui-radius-sm": "calc(var(--ui-radius) * 0.6)",
+            "--ui-radius-md": "calc(var(--ui-radius) * 0.8)",
+            "--ui-radius-lg": "var(--ui-radius)",
+            "--ui-radius-xl": "calc(var(--ui-radius) * 1.4)",
+            "--ui-radius-2xl": "calc(var(--ui-radius) * 1.8)",
+            "--ui-radius-3xl": "calc(var(--ui-radius) * 2.2)",
+            "--ui-radius-4xl": "calc(var(--ui-radius) * 2.6)",
+            "--ui-radius-full": "9999px"
+          }
+        },
+        "@media (prefers-reduced-motion: reduce)": {
+          ":root": {
+            "--ui-duration-instant": "0.01ms",
+            "--ui-duration-fast": "0.01ms",
+            "--ui-duration-normal": "0.01ms",
+            "--ui-duration-slow": "0.01ms"
+          }
+        }
+      }
+    },
+    {
+      "name": "kbd",
+      "type": "registry:ui",
+      "title": "Kbd",
+      "description": "键盘按键提示的键帽芯片：语义 kbd 元素、键帽质感与组合键分组。",
+      "categories": ["display"],
+      "dependencies": ["class-variance-authority@0.7.1", "@base-ui/react@1.9.0"],
+      "registryDependencies": ["utils"],
+      "files": [
+        {
+          "path": "registry/ui/kbd.tsx",
+          "type": "registry:ui",
+          "target": "@ui/kbd.tsx"
         }
       ],
       "cssVars": {
@@ -33285,6 +33685,85 @@
           "path": "registry/ui/ranked-ballot.tsx",
           "type": "registry:ui",
           "target": "@ui/ranked-ballot.tsx"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#ffffff",
+          "success": "#166534",
+          "success-foreground": "#ffffff",
+          "warning": "#92400e",
+          "warning-foreground": "#ffffff",
+          "info": "#6547d4",
+          "info-foreground": "#ffffff"
+        },
+        "dark": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#111216",
+          "success": "#34d399",
+          "success-foreground": "#111216",
+          "warning": "#fbbf24",
+          "warning-foreground": "#111216",
+          "info": "#b49eff",
+          "info-foreground": "#111216"
+        }
+      },
+      "css": {
+        "@layer base": {
+          ":root": {
+            "--ui-duration-instant": "80ms",
+            "--ui-duration-fast": "140ms",
+            "--ui-duration-normal": "220ms",
+            "--ui-duration-slow": "360ms",
+            "--ui-ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
+            "--ui-ease-out": "cubic-bezier(0.16, 1, 0.3, 1)",
+            "--ui-ease-in": "cubic-bezier(0.7, 0, 0.84, 0)",
+            "--ui-ease-in-out": "cubic-bezier(0.65, 0, 0.35, 1)",
+            "--ui-z-base": "0",
+            "--ui-z-sticky": "100",
+            "--ui-z-dropdown": "200",
+            "--ui-z-overlay": "300",
+            "--ui-z-modal": "400",
+            "--ui-z-popover": "500",
+            "--ui-z-toast": "600",
+            "--ui-z-tooltip": "700",
+            "--ui-radius": "0.5rem",
+            "--ui-radius-sm": "calc(var(--ui-radius) * 0.6)",
+            "--ui-radius-md": "calc(var(--ui-radius) * 0.8)",
+            "--ui-radius-lg": "var(--ui-radius)",
+            "--ui-radius-xl": "calc(var(--ui-radius) * 1.4)",
+            "--ui-radius-2xl": "calc(var(--ui-radius) * 1.8)",
+            "--ui-radius-3xl": "calc(var(--ui-radius) * 2.2)",
+            "--ui-radius-4xl": "calc(var(--ui-radius) * 2.6)",
+            "--ui-radius-full": "9999px"
+          }
+        },
+        "@media (prefers-reduced-motion: reduce)": {
+          ":root": {
+            "--ui-duration-instant": "0.01ms",
+            "--ui-duration-fast": "0.01ms",
+            "--ui-duration-normal": "0.01ms",
+            "--ui-duration-slow": "0.01ms"
+          }
+        }
+      }
+    },
+    {
+      "name": "rating",
+      "type": "registry:ui",
+      "title": "Rating",
+      "description": "星级评分输入与展示：分数填充、半星精度、键盘步进与表单参与，支持只读与自定义图标。",
+      "categories": ["forms"],
+      "dependencies": ["class-variance-authority@0.7.1"],
+      "registryDependencies": ["utils"],
+      "files": [
+        {
+          "path": "registry/ui/rating.tsx",
+          "type": "registry:ui",
+          "target": "@ui/rating.tsx"
         }
       ],
       "cssVars": {

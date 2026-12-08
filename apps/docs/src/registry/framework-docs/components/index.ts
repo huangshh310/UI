@@ -6,6 +6,8 @@ import { dataTableDocs } from "./data-table";
 import { disclosureNavigationDocs } from "./disclosure-navigation";
 import { inputDocs } from "./inputs";
 import { overlayDocs } from "./overlays";
+import { compositionDocs } from "./composition";
+import { displayDocs } from "./display";
 import { primitiveDocs } from "./primitives";
 import { reasoningEffortDoc } from "./reasoning-effort";
 
@@ -13,6 +15,8 @@ export const KERNEL_COMPONENT_DOCS: Record<WebComponentKernelSlug, KernelCompone
   accordion: accordionDoc,
   "reasoning-effort": reasoningEffortDoc,
   ...primitiveDocs,
+  ...displayDocs,
+  ...compositionDocs,
   ...inputDocs,
   ...disclosureNavigationDocs,
   ...overlayDocs,

@@ -1,0 +1,6 @@
+{
+  "name": "item",
+  "title": "Item",
+  "description": "列表行组合基元：媒体、内容与操作三段式布局，支持描边/哑色表面、整行头尾与行分组分隔。",
+  "categories": ["display"]
+}

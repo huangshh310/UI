@@ -14,6 +14,10 @@ const NAV_SLUGS = [
   "resizable-panels",
   "breadcrumb",
   "pagination",
+  "kbd",
+  "item",
+  "frame",
+  "button-group",
 ] as const;
 
 test("Tree 支持键盘方向键展开折叠与节点选择（ADR-001 UI SDK 保护用例）", async ({ page }) => {

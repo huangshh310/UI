@@ -9,6 +9,7 @@ import type {
   MattAccordionItemAttributes,
   MattAvatarAttributes,
   MattButtonAttributes,
+  MattButtonGroupAttributes,
   MattCheckboxAttributes,
   MattCascaderAttributes,
   MattCascaderOptionAttributes,
@@ -21,7 +22,12 @@ import type {
   MattDialogAttributes,
   MattFileTypeAttributes,
   MattIconTileAttributes,
+  MattItemAttributes,
+  MattItemGroupAttributes,
+  MattKbdAttributes,
+  MattKbdGroupAttributes,
   MattInputAttributes,
+  MattInputGroupAttributes,
   MattMenuAttributes,
   MattMenuItemAttributes,
   MattMeterAttributes,
@@ -29,6 +35,8 @@ import type {
   MattOptionAttributes,
   MattPopoverAttributes,
   MattRadioAttributes,
+  MattFrameAttributes,
+  MattRatingAttributes,
   MattRadioGroupAttributes,
   MattReasoningEffortAttributes,
   MattSwitchAttributes,
@@ -46,6 +54,7 @@ import type { MattAccordion } from "./components/accordion.js";
 import type { MattAccordionItem } from "./components/accordion-item.js";
 import type { MattAvatar } from "./components/avatar.js";
 import type { MattButton } from "./components/button.js";
+import type { MattButtonGroup } from "./components/button-group.js";
 import type { MattCheckbox } from "./components/checkbox.js";
 import type { MattCollapsible } from "./components/collapsible.js";
 import type { MattCascaderOption } from "./components/cascader-option.js";
@@ -56,7 +65,10 @@ import type { MattDataCell, MattDataColumn, MattDataRow } from "./components/dat
 import type { MattDialog } from "./components/dialog.js";
 import type { MattFileType } from "./components/file-type.js";
 import type { MattIconTile } from "./components/icon-tile.js";
+import type { MattItem, MattItemGroup } from "./components/item.js";
+import type { MattKbd, MattKbdGroup } from "./components/kbd.js";
 import type { MattInput } from "./components/input.js";
+import type { MattInputGroup } from "./components/input-group.js";
 import type { MattMenu } from "./components/menu.js";
 import type { MattMenuItem } from "./components/menu-item.js";
 import type { MattMeter } from "./components/meter.js";
@@ -64,6 +76,8 @@ import type { MattNumberInput } from "./components/number-input.js";
 import type { MattOption } from "./components/option.js";
 import type { MattPopover } from "./components/popover.js";
 import type { MattRadio } from "./components/radio.js";
+import type { MattFrame } from "./components/frame.js";
+import type { MattRating } from "./components/rating.js";
 import type { MattRadioGroup } from "./components/radio-group.js";
 import type { MattReasoningEffort } from "./components/reasoning-effort.js";
 import type { MattSwitch } from "./components/switch.js";
@@ -106,6 +120,7 @@ declare module "react" {
       "matt-accordion-item": ReactCustomElement<MattAccordionItem, MattAccordionItemAttributes>;
       "matt-avatar": ReactCustomElement<MattAvatar, MattAvatarAttributes>;
       "matt-button": ReactCustomElement<MattButton, MattButtonAttributes>;
+      "matt-button-group": ReactCustomElement<MattButtonGroup, MattButtonGroupAttributes>;
       "matt-checkbox": ReactCustomElement<MattCheckbox, MattCheckboxAttributes>;
       "matt-collapsible": ReactCustomElement<MattCollapsible, MattCollapsibleAttributes>;
       "matt-cascader": ReactCustomElement<MattCascader, MattCascaderAttributes>;
@@ -118,7 +133,12 @@ declare module "react" {
       "matt-dialog": ReactCustomElement<MattDialog, MattDialogAttributes>;
       "matt-file-type": ReactCustomElement<MattFileType, MattFileTypeAttributes>;
       "matt-icon-tile": ReactCustomElement<MattIconTile, MattIconTileAttributes>;
+      "matt-item": ReactCustomElement<MattItem, MattItemAttributes>;
+      "matt-item-group": ReactCustomElement<MattItemGroup, MattItemGroupAttributes>;
+      "matt-kbd": ReactCustomElement<MattKbd, MattKbdAttributes>;
+      "matt-kbd-group": ReactCustomElement<MattKbdGroup, MattKbdGroupAttributes>;
       "matt-input": ReactCustomElement<MattInput, MattInputAttributes>;
+      "matt-input-group": ReactCustomElement<MattInputGroup, MattInputGroupAttributes>;
       "matt-menu": ReactCustomElement<MattMenu, MattMenuAttributes>;
       "matt-menu-item": ReactCustomElement<MattMenuItem, MattMenuItemAttributes>;
       "matt-meter": ReactCustomElement<MattMeter, MattMeterAttributes>;
@@ -126,6 +146,8 @@ declare module "react" {
       "matt-option": ReactCustomElement<MattOption, MattOptionAttributes>;
       "matt-popover": ReactCustomElement<MattPopover, MattPopoverAttributes>;
       "matt-radio": ReactCustomElement<MattRadio, MattRadioAttributes>;
+      "matt-frame": ReactCustomElement<MattFrame, MattFrameAttributes>;
+      "matt-rating": ReactCustomElement<MattRating, MattRatingAttributes>;
       "matt-radio-group": ReactCustomElement<MattRadioGroup, MattRadioGroupAttributes>;
       "matt-reasoning-effort": ReactCustomElement<
         MattReasoningEffort,

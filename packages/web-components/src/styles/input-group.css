@@ -1,0 +1,182 @@
+/*
+ * matt-input-group 的 SSR 视觉契约。
+ * 与 canonical React InputGroup 逐项对应：外壳是唯一画边框与焦点环的节点，
+ * 焦点/错误状态靠 :has() 从内部控件冒到外壳；控制件自身必须剥掉
+ * 边框与焦点环，matt-input / textarea 与原生控件同样豁免。
+ */
+@layer matt-ui.components {
+  matt-input-group {
+    box-sizing: border-box;
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    border: 1px solid var(--ui-input);
+    border-radius: var(--ui-radius-lg);
+    background-color: var(--ui-card);
+    box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.03);
+    transition:
+      border-color var(--ui-duration-fast) ease,
+      box-shadow var(--ui-duration-fast) ease;
+  }
+
+  [data-theme="dark"] matt-input-group,
+  .dark matt-input-group {
+    background-color: color-mix(in oklab, var(--ui-input) 30%, transparent);
+  }
+
+  /* textarea 出现时放开单行高度约束 */
+  matt-input-group:has(> textarea) {
+    height: auto;
+  }
+
+  /* block 对齐时外壳纵向堆叠，输入控件反向内边距保持视觉节奏 */
+  matt-input-group:has(> [data-align="block-start"]) {
+    flex-direction: column;
+  }
+
+  matt-input-group:has(> [data-align="block-start"]) > input {
+    padding-bottom: 0.75rem;
+  }
+
+  matt-input-group:has(> [data-align="block-end"]) {
+    flex-direction: column;
+  }
+
+  matt-input-group:has(> [data-align="block-end"]) > input {
+    padding-top: 0.75rem;
+  }
+
+  /* 焦点环画在外壳：控件聚焦时描边与光环同步出现 */
+  matt-input-group:has([data-slot="input-group-control"]:focus-visible),
+  matt-input-group:has(matt-input > input:focus-visible),
+  matt-input-group:has(matt-textarea > textarea:focus-visible),
+  matt-input-group:has(> input:focus-visible),
+  matt-input-group:has(> textarea:focus-visible) {
+    border-color: var(--ui-ring);
+    box-shadow: 0 0 0 1px var(--ui-ring);
+  }
+
+  /* 错误态：控件携带 aria-invalid 时外壳整体转红 */
+  matt-input-group:has([aria-invalid="true"]) {
+    border-color: var(--ui-destructive);
+    box-shadow: 0 0 0 1px color-mix(in oklab, var(--ui-destructive) 30%, transparent);
+  }
+
+  /* ---- 控制件剥掉自身边框/底色/焦点环，由外壳统一呈现 ---- */
+  matt-input-group input,
+  matt-input-group textarea,
+  matt-input-group matt-input > input,
+  matt-input-group matt-textarea > textarea {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    border-radius: 0;
+    background-color: transparent;
+    box-shadow: none;
+    outline: none;
+    font: inherit;
+    color: inherit;
+  }
+
+  /* 聚焦与 filled 变体的描边/底色同样由外壳接管 */
+  matt-input-group matt-input > input:focus-visible,
+  matt-input-group matt-textarea > textarea:focus-visible {
+    box-shadow: none;
+    outline: none;
+  }
+
+  matt-input-group matt-input[variant="filled"] > input,
+  matt-input-group matt-textarea[variant="filled"] > textarea {
+    background-color: transparent;
+  }
+
+  matt-input-group input {
+    height: 2.375rem;
+    padding-inline: 0.875rem;
+    font-size: 0.875rem;
+  }
+
+  matt-input-group textarea {
+    resize: none;
+    padding-block: 0.75rem;
+    padding-inline: 0.875rem;
+    font-size: 0.875rem;
+  }
+
+  matt-input-group input::placeholder,
+  matt-input-group textarea::placeholder {
+    color: color-mix(in oklab, var(--ui-muted-foreground) 70%, transparent);
+  }
+
+  matt-input-group input:disabled,
+  matt-input-group textarea:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+
+  /* ---- 附加区 ---- */
+  matt-input-group > [data-slot="input-group-addon"] {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    height: auto;
+    padding-block: 0.375rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--ui-muted-foreground);
+    cursor: text;
+    user-select: none;
+  }
+
+  matt-input-group > [data-slot="input-group-addon"] svg {
+    width: 1rem;
+    height: 1rem;
+    flex-shrink: 0;
+  }
+
+  matt-input-group > [data-slot="input-group-addon"] svg[class*="size-"] {
+    width: revert;
+    height: revert;
+  }
+
+  matt-input-group > [data-slot="input-group-addon"][data-align="inline-start"],
+  matt-input-group > [data-slot="input-group-addon"]:not([data-align]) {
+    order: -1;
+    padding-left: 0.75rem;
+  }
+
+  matt-input-group > [data-slot="input-group-addon"][data-align="inline-end"] {
+    order: 1;
+    padding-right: 0.75rem;
+  }
+
+  matt-input-group > [data-slot="input-group-addon"][data-align="block-start"] {
+    order: -1;
+    width: 100%;
+    justify-content: flex-start;
+    padding: 0.625rem 0.75rem 0;
+  }
+
+  matt-input-group > [data-slot="input-group-addon"][data-align="block-end"] {
+    order: 1;
+    width: 100%;
+    justify-content: flex-start;
+    padding: 0 0.75rem 0.625rem;
+  }
+
+  /* 附加文本 */
+  matt-input-group [data-slot="input-group-text"] {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.875rem;
+    color: var(--ui-muted-foreground);
+  }
+
+  matt-input-group [data-slot="input-group-text"] svg {
+    pointer-events: none;
+  }
+}

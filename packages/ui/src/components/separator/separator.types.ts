@@ -2,7 +2,9 @@ export type SeparatorOrientation = "horizontal" | "vertical";
 export type SeparatorLabelAlign = "center" | "left" | "right";
 export type SeparatorVariant = "solid" | "dashed" | "gradient";
 
-export interface SeparatorProps {
+import type { ComponentProps } from "react";
+
+export interface SeparatorProps extends Omit<ComponentProps<"div">, "children"> {
   /** 分隔方向 */
   orientation?: SeparatorOrientation;
   /** 仅水平模式下生效：嵌入的辅助标签文案 */
@@ -11,6 +13,4 @@ export interface SeparatorProps {
   labelAlign?: SeparatorLabelAlign;
   /** 线条视觉样式：实线 / 虚线 / 渐变消隐 */
   variant?: SeparatorVariant;
-  /** 自定义类名 */
-  className?: string;
 }

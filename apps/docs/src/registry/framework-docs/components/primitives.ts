@@ -1,10 +1,7 @@
 /** 非表单基础内核组件的跨框架文档。 */
 import type { KernelComponentDoc } from "../types";
-import { booleanAttribute, kernelExample, numberAttribute, stringAttribute } from "./api";
+import { booleanAttribute, kernelExample, stringAttribute } from "./api";
 
-const AVATAR = `<matt-avatar name="Ada Lovelace" role="img" aria-label="Ada Lovelace">
-  <span data-fallback>AL</span>
-</matt-avatar>`;
 const BUTTON = `<matt-button>
   <button type="button">保存</button>
 </matt-button>`;
@@ -30,131 +27,131 @@ const BUTTON_RADIUS = `<div style="display: flex; flex-wrap: wrap; align-items: 
 const BUTTON_LOADING = `<matt-button loading>
   <button type="button">保存中</button>
 </matt-button>`;
-const METER = `<matt-meter value="65" max="100" label="存储用量" style="--matt-meter-percent: 65%">
-  <div role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="65" aria-label="存储用量">
-    <div data-fill></div>
+const INPUT_GROUP = `<matt-input-group>
+  <div data-slot="input-group-addon" data-align="inline-start">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
   </div>
-</matt-meter>`;
-
-const ICON_TILE = `<matt-icon-tile variant="outline">
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/></svg>
-</matt-icon-tile>`;
-const ICON_TILE_VARIANTS = `<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem;">
-  <matt-icon-tile variant="outline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/></svg></matt-icon-tile>
-  <matt-icon-tile variant="elevated"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/></svg></matt-icon-tile>
-  <matt-icon-tile variant="soft"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/></svg></matt-icon-tile>
-  <matt-icon-tile variant="solid"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/></svg></matt-icon-tile>
-  <matt-icon-tile variant="frame"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/></svg></matt-icon-tile>
-</div>`;
-const FILE_TYPE = `<matt-file-type type="pdf" variant="outline" data-type="pdf" data-category="document" data-variant="outline" role="img" aria-label="PDF file">
-  <svg data-file-type-icon viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-    <path data-part="page" vector-effect="non-scaling-stroke" d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h7.586a2 2 0 0 1 1.414.586l4.414 4.414A2 2 0 0 1 20 8.414V20a2 2 0 0 1-2 2Z"/>
-    <path data-part="fold" vector-effect="non-scaling-stroke" d="M14 2v5a1 1 0 0 0 1 1h5"/>
-  </svg>
-  <span data-part="label" style="--file-type-chars: 3"><span>PDF</span></span>
-</matt-file-type>`;
-const FILE_TYPE_VARIANTS = `<div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem;">
-  <matt-file-type type="pdf" variant="outline" data-type="pdf" data-variant="outline" role="img" aria-label="PDF file"><svg data-file-type-icon viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path data-part="page" vector-effect="non-scaling-stroke" d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h7.586a2 2 0 0 1 1.414.586l4.414 4.414A2 2 0 0 1 20 8.414V20a2 2 0 0 1-2 2Z"/><path data-part="fold" vector-effect="non-scaling-stroke" d="M14 2v5a1 1 0 0 0 1 1h5"/></svg><span data-part="label" style="--file-type-chars: 3"><span>PDF</span></span></matt-file-type>
-  <matt-file-type type="pdf" variant="solid" data-type="pdf" data-variant="solid" role="img" aria-label="PDF file"><svg data-file-type-icon viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path data-part="page" vector-effect="non-scaling-stroke" d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h7.586a2 2 0 0 1 1.414.586l4.414 4.414A2 2 0 0 1 20 8.414V20a2 2 0 0 1-2 2Z"/><path data-part="flap" d="M13.586 2a2 2 0 0 1 1.414.586l4.414 4.414A2 2 0 0 1 20 8.414V8h-5a1 1 0 0 1-1-1V2Z"/><path data-part="fold" vector-effect="non-scaling-stroke" d="M14 2v5a1 1 0 0 0 1 1h5"/></svg><span data-part="label" style="--file-type-chars: 3"><span>PDF</span></span></matt-file-type>
-  <matt-file-type type="pdf" variant="light" data-type="pdf" data-variant="light" role="img" aria-label="PDF file"><svg data-file-type-icon viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path data-part="page" vector-effect="non-scaling-stroke" d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h7.586a2 2 0 0 1 1.414.586l4.414 4.414A2 2 0 0 1 20 8.414V20a2 2 0 0 1-2 2Z"/><path data-part="fold" vector-effect="non-scaling-stroke" d="M14 2v5a1 1 0 0 0 1 1h5"/></svg><span data-part="label" style="--file-type-chars: 3"><span>PDF</span></span></matt-file-type>
-  <matt-file-type type="pdf" variant="mono" data-type="pdf" data-variant="mono" role="img" aria-label="PDF file"><svg data-file-type-icon viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path data-part="page" vector-effect="non-scaling-stroke" d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h7.586a2 2 0 0 1 1.414.586l4.414 4.414A2 2 0 0 1 20 8.414V20a2 2 0 0 1-2 2Z"/><path data-part="fold" vector-effect="non-scaling-stroke" d="M14 2v5a1 1 0 0 0 1 1h5"/></svg><span data-part="label" style="--file-type-chars: 3"><span>PDF</span></span></matt-file-type>
-</div>`;
-
+  <input data-slot="input-group-control" type="text" placeholder="搜索组件…" aria-label="搜索组件">
+</matt-input-group>`;
+const INPUT_GROUP_INVALID = `<matt-input-group>
+  <input data-slot="input-group-control" type="email" value="not-an-email" aria-invalid="true" aria-label="邮箱地址" style="width: 100%">
+</matt-input-group>`;
+const BUTTON_GROUP = `<matt-button-group aria-label="文本格式">
+  <matt-button variant="outline"><button type="button" aria-label="加粗"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 4h8a4 4 0 0 1 0 8H6zM6 12h9a4 4 0 0 1 0 8H6z"/></svg></button></matt-button>
+  <matt-button variant="outline"><button type="button" aria-label="斜体"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19 4h-9M14 20H5M15 4L9 20"/></svg></button></matt-button>
+</matt-button-group>`;
+const ITEM = `<matt-item variant="outline" data-variant="outline" data-size="default">
+  <div data-slot="item-media" data-variant="icon">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+  </div>
+  <div data-slot="item-content">
+    <div data-slot="item-title">设计规范 v3.fig</div>
+    <p data-slot="item-description">昨天 14:32 更新 · 2.4 MB</p>
+  </div>
+</matt-item>`;
+const KBD = `<matt-kbd>\u2318K</matt-kbd>`;
+const KBD_GROUP = `<matt-kbd-group>
+  <matt-kbd>\u2318</matt-kbd>
+  <matt-kbd>\u21e7</matt-kbd>
+  <matt-kbd>P</matt-kbd>
+</matt-kbd-group>`;
 export const primitiveDocs = {
-  "file-type": {
-    markup: FILE_TYPE,
+  "input-group": {
+    markup: INPUT_GROUP,
     summary:
-      "跨框架文件类型图标内核。类型色由静态 CSS 按 data-type attribute 上色（随包分发的 file-type-colors.css 从共享数据表生成），客户端元素负责解析 type、生成页面 SVG 与扩展名标签，并同步 role/aria 名称。",
+      "跨框架输入组合壳。外壳是唯一画边框与焦点环的节点：焦点/错误状态靠 :has() 从内部控件冒到外壳，纯 CSS 在注册前完整；客户端元素只做附加区点击焦点转交与 svg aria-hidden 补齐。",
     examples: [
       kernelExample(
         "basic",
-        "文件类型",
-        "SSR 结构包含完整页面与标签徽章，注册前已按类型色渲染。",
-        FILE_TYPE,
+        "前缀图标搜索",
+        "SSR HTML 注册前已具备外壳边框、附加区布局与占位文本样式。",
+        INPUT_GROUP,
       ),
       kernelExample(
-        "variants",
-        "四种形态",
-        "outline / solid / light / mono 与 canonical React 对齐。",
-        FILE_TYPE_VARIANTS,
+        "invalid",
+        "错误态",
+        "控件携带 aria-invalid 时外壳整体转红，光环派生自 destructive。",
+        INPUT_GROUP_INVALID,
       ),
     ],
     api: [
       stringAttribute(
-        "matt-file-type.type",
-        '扩展名（"pdf"）或家族（"image"、"folder"）；文件名解析用内核导出的 getFileType',
+        "matt-input-group [data-align]",
+        '附加区位置："inline-start" / "inline-end" / "block-start" / "block-end"',
+        '"inline-start"',
       ),
-      stringAttribute(
-        "matt-file-type.variant",
-        '形态："outline" / "solid" / "light" / "mono"',
-        '"outline"',
-      ),
-      stringAttribute(
-        "matt-file-type.size",
-        '尺寸："mini" / "xs" / "sm" / "default" / "lg" / "xl"',
-        '"default"',
-      ),
-      stringAttribute("matt-file-type.label", "覆盖扩展名标签（版本标记等）；空串隐藏标签"),
-      booleanAttribute("matt-file-type.glyph", "显示家族字形而不是标签"),
     ],
-    sourceFiles: [
-      "file-type.ts",
-      "file-type-resolve.ts",
-      "file-type.data.ts",
-      "file-type-glyphs-data.ts",
-    ],
+    sourceFiles: ["input-group.ts"],
     accessibility: [
-      '元素使用 role="img" 并同步 aria-label；自定义字符串标签会并入名称（"V3, DOCX file"）。',
-      "元素自身不可聚焦、无键盘行为；需要操作时由外层 button 或 a 包装并提供可访问名称。",
+      "附加区图标与文本不为控件命名：input/textarea 必须自带可见标签或 aria-label。",
+      "点击附加区空白会把焦点交还输入控件；按钮区域除外。",
     ],
   },
-  "icon-tile": {
-    markup: ICON_TILE,
+  "button-group": {
+    markup: BUTTON_GROUP,
     summary:
-      "跨框架图标贴片内核。视觉契约完全由静态 CSS 与 host attribute 表达（variant/size/radius），客户端元素只做 data-* 镜像与 svg aria-hidden 补齐。",
+      "跨框架按钮拼接组。视觉契约由静态 CSS 表达：相邻子件合并边框、剥掉内侧圆角，matt-button 的内层原生按钮同步剥离；客户端元素只补齐 role=group 与 data-orientation 镜像。",
     examples: [
       kernelExample(
         "basic",
-        "图标贴片",
-        "SSR HTML 在无客户端 JS 时已经具备完整盒体尺寸与描边。",
-        ICON_TILE,
-      ),
-      kernelExample(
-        "variants",
-        "五种表面形态",
-        "outline / elevated / soft / solid / frame；soft 的填充与描边派生自 currentColor。",
-        ICON_TILE_VARIANTS,
+        "图标按钮组",
+        "SSR HTML 注册前已完成接缝合并，焦点子件 focus-within 抬升 z-index 保焦点环完整。",
+        BUTTON_GROUP,
       ),
     ],
     api: [
       stringAttribute(
-        "matt-icon-tile.variant",
-        '形态："outline" / "elevated" / "soft" / "solid" / "frame"',
-        '"outline"',
+        "matt-button-group.orientation",
+        '拼接方向："horizontal" / "vertical"',
+        '"horizontal"',
       ),
-      stringAttribute(
-        "matt-icon-tile.size",
-        '尺寸："xs" / "sm" / "default" / "lg" / "xl"',
-        '"default"',
-      ),
-      stringAttribute("matt-icon-tile.radius", '圆角："default" / "full"', '"default"'),
     ],
-    sourceFiles: ["icon-tile.ts"],
+    sourceFiles: ["button-group.ts"],
     accessibility: [
-      "light DOM 中的 svg 会被补齐 aria-hidden；贴片是装饰容器，可访问名称由包装元素提供。",
+      "自动补齐 role=group；组内控件没有公共名称时应以 aria-label 命名分组。",
+      "拼接只影响视觉，每个子件仍是独立可聚焦控件。",
     ],
   },
-
-  avatar: {
-    markup: AVATAR,
-    summary: "跨框架头像内核，负责图片加载、姓名缩写回退与 img role / aria-label 同步。",
-    examples: [kernelExample("basic", "头像回退", "图片缺失或加载失败时显示姓名缩写。", AVATAR)],
-    api: [
-      stringAttribute("matt-avatar.name", "用于生成 aria-label 与姓名缩写"),
-      stringAttribute("matt-avatar.src", "图片地址；加载成功后隐藏文本回退"),
+  item: {
+    markup: ITEM,
+    summary:
+      "跨框架列表行内核。视觉契约由静态 CSS 与 host attribute 表达（variant/size），行内分区用 data-slot 标记的普通元素承载；客户端元素只做 data-* 镜像，行与组语义中性。",
+    examples: [
+      kernelExample("basic", "描边行", "SSR HTML 注册前已具备行布局、媒体盒尺寸与截断描述。", ITEM),
     ],
-    sourceFiles: ["avatar.ts"],
-    accessibility: ['头像容器使用 role="img"，name 会同步到 aria-label；图片失败时保留文本回退。'],
+    api: [
+      stringAttribute(
+        "matt-item.variant",
+        '表面形态："default" / "outline" / "muted"',
+        '"default"',
+      ),
+      stringAttribute("matt-item.size", '尺寸规格："default" / "sm"', '"default"'),
+    ],
+    sourceFiles: ["item.ts"],
+    accessibility: [
+      "行与组语义中性：真实列表场景由作者在组上声明 role=list、行上声明 role=listitem；可点击行应渲染为 a/button。",
+      "行内分区（item-media/item-content/item-actions/item-header/item-footer）以 data-slot 标记的普通元素表达。",
+    ],
+  },
+  kbd: {
+    markup: KBD_GROUP,
+    summary:
+      "跨框架键帽芯片内核。视觉契约完全由静态 CSS 表达：底部 inset 深色边线叠出键帽厚度，顶部高光保持边缘清晰；客户端元素只补齐 svg 图标的 aria-hidden。",
+    examples: [
+      kernelExample("basic", "单键提示", "SSR HTML 注册前已具备键帽质感。", KBD),
+      kernelExample(
+        "group",
+        "组合键分组",
+        "matt-kbd-group 把组合快捷键的多个键帽排成一组。",
+        KBD_GROUP,
+      ),
+    ],
+    api: [stringAttribute("matt-kbd", "键帽文本：按键名称或组合键符号；无 attribute 配置")],
+    sourceFiles: ["kbd.ts"],
+    accessibility: [
+      "纯图标键帽在键帽内用图标 aria-hidden 加 sr-only 文本提供按键名称；已显式命名的 svg 内核不会抹掉。",
+      "快捷键提示不绑定行为；所在控件应通过 aria-keyshortcuts 声明实际快捷键。",
+    ],
   },
   button: {
     markup: BUTTON,
@@ -196,23 +193,6 @@ export const primitiveDocs = {
     accessibility: [
       "公开 SSR 结构包含原生 button，无客户端 JS 时也保留 Enter / Space 激活语义。",
       "loading 同步 aria-busy 与 aria-disabled；旋转指示器是纯装饰，并尊重 reduced motion。",
-    ],
-  },
-  meter: {
-    markup: METER,
-    summary: "跨框架计量内核，把 value/min/max 同步为 meter role 与 aria-value 状态。",
-    examples: [
-      kernelExample("basic", "计量条", "value 会按 min/max 截断并转换为 aria 值。", METER),
-    ],
-    api: [
-      numberAttribute("matt-meter.value", "当前值", '"0"'),
-      numberAttribute("matt-meter.min", "最小值", '"0"'),
-      numberAttribute("matt-meter.max", "最大值", '"100"'),
-      stringAttribute("matt-meter.label", "计量条名称", '"计量"'),
-    ],
-    sourceFiles: ["meter.ts"],
-    accessibility: [
-      '内部 meter 使用 role="meter"，同步 aria-valuemin / aria-valuemax / aria-valuenow。',
     ],
   },
 } satisfies Record<string, KernelComponentDoc>;

@@ -9,6 +9,7 @@ import type {
   MattAccordionItemAttributes,
   MattAvatarAttributes,
   MattButtonAttributes,
+  MattButtonGroupAttributes,
   MattCheckboxAttributes,
   MattCascaderAttributes,
   MattCascaderOptionAttributes,
@@ -21,7 +22,12 @@ import type {
   MattDialogAttributes,
   MattFileTypeAttributes,
   MattIconTileAttributes,
+  MattItemAttributes,
+  MattItemGroupAttributes,
+  MattKbdAttributes,
+  MattKbdGroupAttributes,
   MattInputAttributes,
+  MattInputGroupAttributes,
   MattMenuAttributes,
   MattMenuItemAttributes,
   MattMeterAttributes,
@@ -29,6 +35,8 @@ import type {
   MattOptionAttributes,
   MattPopoverAttributes,
   MattRadioAttributes,
+  MattFrameAttributes,
+  MattRatingAttributes,
   MattRadioGroupAttributes,
   MattReasoningEffortAttributes,
   MattSwitchAttributes,
@@ -46,6 +54,7 @@ import type { MattAccordion } from "./components/accordion.js";
 import type { MattAccordionItem } from "./components/accordion-item.js";
 import type { MattAvatar } from "./components/avatar.js";
 import type { MattButton } from "./components/button.js";
+import type { MattButtonGroup } from "./components/button-group.js";
 import type { MattCheckbox } from "./components/checkbox.js";
 import type { MattCollapsible } from "./components/collapsible.js";
 import type { MattCascaderOption } from "./components/cascader-option.js";
@@ -56,7 +65,10 @@ import type { MattDataCell, MattDataColumn, MattDataRow } from "./components/dat
 import type { MattDialog } from "./components/dialog.js";
 import type { MattFileType } from "./components/file-type.js";
 import type { MattIconTile } from "./components/icon-tile.js";
+import type { MattItem, MattItemGroup } from "./components/item.js";
+import type { MattKbd, MattKbdGroup } from "./components/kbd.js";
 import type { MattInput } from "./components/input.js";
+import type { MattInputGroup } from "./components/input-group.js";
 import type { MattMenu } from "./components/menu.js";
 import type { MattMenuItem } from "./components/menu-item.js";
 import type { MattMeter } from "./components/meter.js";
@@ -64,6 +76,8 @@ import type { MattNumberInput } from "./components/number-input.js";
 import type { MattOption } from "./components/option.js";
 import type { MattPopover } from "./components/popover.js";
 import type { MattRadio } from "./components/radio.js";
+import type { MattFrame } from "./components/frame.js";
+import type { MattRating } from "./components/rating.js";
 import type { MattRadioGroup } from "./components/radio-group.js";
 import type { MattReasoningEffort } from "./components/reasoning-effort.js";
 import type { MattSwitch } from "./components/switch.js";
@@ -95,6 +109,7 @@ declare module "@solidjs/web" {
       "matt-accordion-item": SolidCustomElement<MattAccordionItem, MattAccordionItemAttributes>;
       "matt-avatar": SolidCustomElement<MattAvatar, MattAvatarAttributes>;
       "matt-button": SolidCustomElement<MattButton, MattButtonAttributes>;
+      "matt-button-group": SolidCustomElement<MattButtonGroup, MattButtonGroupAttributes>;
       "matt-checkbox": SolidCustomElement<MattCheckbox, MattCheckboxAttributes>;
       "matt-collapsible": SolidCustomElement<MattCollapsible, MattCollapsibleAttributes>;
       "matt-cascader": SolidCustomElement<MattCascader, MattCascaderAttributes>;
@@ -107,7 +122,12 @@ declare module "@solidjs/web" {
       "matt-dialog": SolidCustomElement<MattDialog, MattDialogAttributes>;
       "matt-file-type": SolidCustomElement<MattFileType, MattFileTypeAttributes>;
       "matt-icon-tile": SolidCustomElement<MattIconTile, MattIconTileAttributes>;
+      "matt-item": SolidCustomElement<MattItem, MattItemAttributes>;
+      "matt-item-group": SolidCustomElement<MattItemGroup, MattItemGroupAttributes>;
+      "matt-kbd": SolidCustomElement<MattKbd, MattKbdAttributes>;
+      "matt-kbd-group": SolidCustomElement<MattKbdGroup, MattKbdGroupAttributes>;
       "matt-input": SolidCustomElement<MattInput, MattInputAttributes>;
+      "matt-input-group": SolidCustomElement<MattInputGroup, MattInputGroupAttributes>;
       "matt-menu": SolidCustomElement<MattMenu, MattMenuAttributes>;
       "matt-menu-item": SolidCustomElement<MattMenuItem, MattMenuItemAttributes>;
       "matt-meter": SolidCustomElement<MattMeter, MattMeterAttributes>;
@@ -115,6 +135,8 @@ declare module "@solidjs/web" {
       "matt-option": SolidCustomElement<MattOption, MattOptionAttributes>;
       "matt-popover": SolidCustomElement<MattPopover, MattPopoverAttributes>;
       "matt-radio": SolidCustomElement<MattRadio, MattRadioAttributes>;
+      "matt-frame": SolidCustomElement<MattFrame, MattFrameAttributes>;
+      "matt-rating": SolidCustomElement<MattRating, MattRatingAttributes>;
       "matt-radio-group": SolidCustomElement<MattRadioGroup, MattRadioGroupAttributes>;
       "matt-reasoning-effort": SolidCustomElement<
         MattReasoningEffort,

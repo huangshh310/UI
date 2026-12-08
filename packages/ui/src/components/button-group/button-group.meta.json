@@ -1,0 +1,6 @@
+{
+  "name": "button-group",
+  "title": "Button Group",
+  "description": "拼接一组共享接缝的按钮与输入件：相邻边框合并、内侧圆角剥离，支持横向/纵向与哑色文本格。",
+  "categories": ["forms"]
+}

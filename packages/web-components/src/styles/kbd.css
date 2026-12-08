@@ -1,0 +1,55 @@
+/*
+ * matt-kbd / matt-kbd-group 的 SSR 视觉契约。
+ * 与 canonical React Kbd 逐项对应：键帽厚度由底部 inset 深色边线
+ * 与顶部高光叠出，配色只消费语义 token，深浅主题随 token 切换。
+ */
+@layer matt-ui.components {
+  matt-kbd {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+    width: fit-content;
+    min-width: 1.25rem;
+    height: 1.25rem;
+    padding-inline: 0.25rem;
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius-sm);
+    background-color: var(--ui-muted);
+    font-family: var(--ui-font-sans);
+    font-size: 0.75rem;
+    font-weight: 500;
+    line-height: 1;
+    color: var(--ui-muted-foreground);
+    user-select: none;
+    box-shadow:
+      inset 0 -2px 0 0 rgb(0 0 0 / 0.06),
+      inset 0 1px 0 0 rgb(255 255 255 / 0.35);
+  }
+
+  [data-theme="dark"] matt-kbd,
+  .dark matt-kbd {
+    box-shadow:
+      inset 0 -2px 0 0 rgb(0 0 0 / 0.3),
+      inset 0 1px 0 0 rgb(255 255 255 / 0.08);
+  }
+
+  matt-kbd svg {
+    width: 0.75rem;
+    height: 0.75rem;
+    flex-shrink: 0;
+    pointer-events: none;
+  }
+
+  matt-kbd svg[class*="size-"] {
+    width: revert;
+    height: revert;
+  }
+
+  matt-kbd-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "input-group",
+  "title": "Input Group",
+  "description": "输入组合壳：前/后缀图标、文本、Kbd 与操作按钮装进同一个边框，焦点与错误态整体呈现。",
+  "categories": ["forms"]
+}

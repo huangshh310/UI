@@ -23,6 +23,8 @@ const SLUGS = [
   "prompt-input",
   "data-table",
   "advanced-data-table",
+  "rating",
+  "input-group",
 ];
 
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];

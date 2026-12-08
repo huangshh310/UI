@@ -48,6 +48,12 @@ import { HOLD_TO_CONFIRM_DOC } from "./hold-to-confirm.doc";
 import { INPUT_DOC } from "./input.doc";
 import { ICON_STACK_DOC } from "./icon-stack.doc";
 import { ICON_TILE_DOC } from "./icon-tile.doc";
+import { BUTTON_GROUP_DOC } from "./button-group.doc";
+import { INPUT_GROUP_DOC } from "./input-group.doc";
+import { ITEM_DOC } from "./item.doc";
+import { KBD_DOC } from "./kbd.doc";
+import { RATING_DOC } from "./rating.doc";
+import { FRAME_DOC } from "./frame.doc";
 import { INTRO_LOADER_DOC } from "./intro-loader.doc";
 import { LIQUID_RIPPLE_BUTTON_DOC } from "./liquid-ripple-button.doc";
 import { LIQUID_TOGGLE_DOC } from "./liquid-toggle.doc";
@@ -178,6 +184,12 @@ export const COMPONENTS: ComponentDoc[] = [
   AVATAR_STACK_DOC,
   ICON_STACK_DOC,
   ICON_TILE_DOC,
+  BUTTON_GROUP_DOC,
+  INPUT_GROUP_DOC,
+  RATING_DOC,
+  FRAME_DOC,
+  ITEM_DOC,
+  KBD_DOC,
   INTRO_LOADER_DOC,
   CARD_DOC,
   BADGE_DOC,

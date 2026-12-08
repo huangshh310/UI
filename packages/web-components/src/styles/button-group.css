@@ -1,0 +1,83 @@
+/*
+ * matt-button-group 的 SSR 视觉契约。
+ * 与 canonical React ButtonGroup 逐项对应：相邻子件合并边框、
+ * 剥掉内侧圆角，focus-visible 子件抬升 z-index 保焦点环完整。
+ */
+@layer matt-ui.components {
+  matt-button-group {
+    box-sizing: border-box;
+    display: flex;
+    align-items: stretch;
+    width: fit-content;
+  }
+
+  matt-button-group[orientation="vertical"] {
+    flex-direction: column;
+  }
+
+  /* 焦点落在 light DOM 内层控件上：focus-within 判定包裹子件，
+     抬升层级避免焦点环被相邻边框裁掉 */
+  matt-button-group > *:focus-within {
+    position: relative;
+    z-index: 10;
+  }
+
+  matt-button-group > input {
+    flex: 1;
+  }
+
+  /* ---- 横向拼接：非首个剥左圆角与左边框，非末个剥右圆角。
+     matt-button 的视觉在内层 <button> 上，两条规则成对覆盖 ---- */
+  matt-button-group:not([orientation="vertical"]) > *:not(:first-child),
+  matt-button-group:not([orientation="vertical"]) > matt-button:not(:first-child) > button {
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+    border-left-width: 0;
+  }
+
+  matt-button-group:not([orientation="vertical"]) > *:not(:last-child),
+  matt-button-group:not([orientation="vertical"]) > matt-button:not(:last-child) > button {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+
+  /* ---- 纵向拼接：非首个剥上圆角与顶边框，非末个剥下圆角 ---- */
+  matt-button-group[orientation="vertical"] > *:not(:first-child),
+  matt-button-group[orientation="vertical"] > matt-button:not(:first-child) > button {
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+    border-top-width: 0;
+  }
+
+  matt-button-group[orientation="vertical"] > *:not(:last-child),
+  matt-button-group[orientation="vertical"] > matt-button:not(:last-child) > button {
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+
+  /* 哑色前缀/后缀文本格 */
+  matt-button-group > [data-slot="button-group-text"] {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding-inline: 1rem;
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius-md);
+    background-color: var(--ui-muted);
+    font-size: 0.875rem;
+    font-weight: 500;
+  }
+
+  matt-button-group > [data-slot="button-group-text"] svg {
+    width: 1rem;
+    height: 1rem;
+    flex-shrink: 0;
+    pointer-events: none;
+  }
+
+  matt-button-group > [data-slot="button-group-text"] svg[class*="size-"] {
+    width: revert;
+    height: revert;
+  }
+}

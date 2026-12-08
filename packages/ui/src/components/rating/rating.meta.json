@@ -1,0 +1,6 @@
+{
+  "name": "rating",
+  "title": "Rating",
+  "description": "星级评分输入与展示：分数填充、半星精度、键盘步进与表单参与，支持只读与自定义图标。",
+  "categories": ["forms"]
+}

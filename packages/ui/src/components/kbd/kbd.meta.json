@@ -1,0 +1,6 @@
+{
+  "name": "kbd",
+  "title": "Kbd",
+  "description": "键盘按键提示的键帽芯片：语义 kbd 元素、键帽质感与组合键分组。",
+  "categories": ["display"]
+}

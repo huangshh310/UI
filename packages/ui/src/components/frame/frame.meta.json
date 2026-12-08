@@ -1,0 +1,6 @@
+{
+  "name": "frame",
+  "title": "Frame",
+  "description": "带外壳的节段容器：同心圆角嵌套面板、header/footer 镀铬栏，支持 inverse/ghost 变体、间距分级与 stacked/dense 合并布局。",
+  "categories": ["layout"]
+}
