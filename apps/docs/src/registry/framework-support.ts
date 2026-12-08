@@ -44,8 +44,8 @@ export const WEB_COMPONENT_KERNEL_SLUGS = [
 export type WebComponentKernelSlug = (typeof WEB_COMPONENT_KERNEL_SLUGS)[number];
 
 /**
- * 已通过 ADR-007 完整验收的内核。
- * 当前没有组件达到该标准；迁移完成后逐个登记，且必须是已有内核 slug 的子集。
+ * 已通过 ADR-007 完整验收的核心内核。
+ * 其余核心组件完成视觉与 SSR parity 迁移后逐个登记，且必须是 WEB_COMPONENT_KERNEL_SLUGS 的子集。
  */
 export const FULL_PARITY_KERNEL_SLUGS = [
   "button",

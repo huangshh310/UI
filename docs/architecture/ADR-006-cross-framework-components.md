@@ -1,7 +1,7 @@
 # ADR-006：跨框架组件以 Web Components 为内核，不采用 Mitosis 直出代码
 
-- 状态：已采纳
-- 日期：2026-12-05
+- 状态：**已采纳（Light DOM SSR 演进细则见 [ADR-007](./ADR-007-cross-framework-parity-architecture.md) 与 [跨框架内核规范](../specs/cross-framework-kernel-spec.md)）**
+- 日期：2026-12-05（最近核验：2026-12-07）
 
 ## 背景
 

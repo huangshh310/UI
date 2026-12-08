@@ -1,8 +1,8 @@
 # ADR-001：交互行为底座选型
 
-- 状态：**已采纳**（2026-11-22）。P0 用 Base UI；Base UI 未覆盖的 P1 组件用 UI SDK
-- 日期：2026-11-22
-- 关联：蓝图第 4 节；POC 方案见 `poc-plan-interaction-engine.md`
+- 状态：**已采纳并落地**（2026-11-22 决策；2026-12-07 核验）。通用交互组件采用 Base UI；Base UI 未覆盖的复杂行为原语采用精确锁版本的 UI SDK
+- 日期：2026-11-22（最近核验：2026-12-07）
+- 关联：[`docs/specs/component-delivery-spec.md`](../specs/component-delivery-spec.md)；POC 实测工程见 `poc/interaction-engine/`
 
 ## 背景
 
@@ -71,7 +71,8 @@ Radix 的逐项覆盖本次未核实，POC 阶段补齐。
 
 ## 后续影响
 
-- 采用 Base UI 后，`packages/ui` 的 React peer 范围可以自行决定（建议 `^19`，见审计文档的待确认事项）。
+- 采用 Base UI 后，`packages/ui` 的 React peer 范围锁定为 `^19.0.0`。
+- 上述 3 处 Base UI 偏差已在 `apps/docs/e2e/overlays.spec.ts`（采用浏览器捕获阶段 `focusin` 同步监听消除跨进程采样抖动）与 `apps/docs/e2e/forms.spec.ts` 中持续追踪监控。
 - 若 POC 结论是 P1 缺口由 UI SDK 填补，则 UI SDK 的版本必须精确锁定，并为每个使用它的组件准备键盘与 ARIA 的行为测试作为升级保护。
 - 若 UI SDK 进入 GA，重新评估本 ADR。
 

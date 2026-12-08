@@ -1,13 +1,11 @@
 # ADR-002：采用 TypeScript 7，并以 Oxlint 取代 ESLint
 
-- 状态：已采纳
-- 日期：2026-11-22
+- 状态：**已采纳并落地**
+- 日期：2026-11-22（最近核验：2026-12-07）
 
 ## 背景
 
-用户要求使用最新版 TypeScript。npm 上的 `latest` 是 `typescript@7.0.2`。
-
-蓝图指定的 lint 工具是 ESLint。ESLint 检查 TypeScript 源码依赖 `typescript-eslint`，而它通过 `typescript` 包的 JavaScript 编译器 API 解析代码。核实结果：
+项目采用最新版 TypeScript（`typescript@7.0.2`）。传统方案使用 ESLint + `typescript-eslint` 检查 TypeScript 源码，但其依赖 `typescript` 包的 JavaScript 编译器 API。核实结果：
 
 - `typescript-eslint@8.73.0` 的 peer 范围是 `typescript >=4.8.4 <6.1.0`，canary 版本也没有放宽。
 - `typescript@7.0.2` 的主入口只导出版本号，编译器 API 位于 `./unstable/*` 路径下。`typescript-eslint` 无法在它之上运行。

@@ -1,60 +1,53 @@
 # @matt-ui/ui
 
-matt-ui 的 React 组件。需要 React 19。
+`matt-ui` 的 canonical React 19 组件库，包含 **109 个手写核心/AI/区块组件** 与 **480 个按需规格交互组件**，零 `motion` 依赖。
 
-> 尚未发布到 npm。
+> 当前处于预发布阶段，尚未正式发布至 npm。
 
-## 使用
+## 公开入口
+
+| 入口路径                  | 内容与适用场景                                                           |
+| ------------------------- | ------------------------------------------------------------------------ |
+| `@matt-ui/ui`             | 109 个核心基础原语、数据表、浮层、AI 对话与智能体协议组件、13 个页面区块 |
+| `@matt-ui/ui/catalog`     | 480 个规格交互目录组件（`UxElement` 驱动），独立子入口避免增大主包体积   |
+| `@matt-ui/ui/<component>` | 按单组件子路径精准导入（如 `@matt-ui/ui/button`）                        |
+| `@matt-ui/ui/styles.css`  | 预编译样式与完整 Design Token（不含 Preflight，无需消费方安装 Tailwind） |
+
+## 快速使用
 
 ```tsx
-import { Button } from "@matt-ui/ui";
+import { Button, Dialog, Tabs } from "@matt-ui/ui";
 import "@matt-ui/ui/styles.css";
 
-export const Example = () => <Button variant="signal">Get started</Button>;
+export const Example = () => <Button variant="signal">立即发布</Button>;
 ```
 
-`styles.css` 包含 Design Token 和组件用到的全部样式，使用者的项目不需要安装 Tailwind。它不重置页面的全局样式。
-
-默认是浅色主题。在任意祖先元素上添加 `.dark` 类或 `data-theme="dark"` 属性切换为深色。
-
-组件带有 `"use client"` 指令，可以直接在 React Server Components 中渲染。用 Vite 等工具打包纯客户端应用时，构建日志里会出现一条「"use client" 指令被忽略」的提示，不影响运行。
-
-## Button
-
-触发一个操作。基于原生 `<button>`，接受它的全部属性。
-
-| 属性      | 类型                                                                                      | 默认值      | 说明                              |
-| --------- | ----------------------------------------------------------------------------------------- | ----------- | --------------------------------- |
-| `variant` | `"primary" \| "secondary" \| "outline" \| "ghost" \| "destructive" \| "link" \| "signal"` | `"primary"` | 视觉变体                          |
-| `size`    | `"sm" \| "md" \| "lg" \| "icon"`                                                          | `"md"`      | 尺寸；`icon` 是只含图标的方形按钮 |
-| `loading` | `boolean`                                                                                 | `false`     | 加载中，见下文                    |
-| `type`    | `"button" \| "submit" \| "reset"`                                                         | `"button"`  | 注意默认值与原生按钮不同          |
-
-`signal` 使用全系统唯一的信号色，一个页面上只应该有一个，留给最需要被看到的操作。
-
-### 与原生按钮的两处不同
-
-- **`type` 默认是 `"button"`。** 放进表单不会被意外当作提交按钮；需要提交时写 `type="submit"`。
-- **`loading` 时不可重复触发。** 点击、Enter、空格都被忽略，提交按钮也不会再次提交表单。按钮此时仍然可以聚焦，正停留在按钮上的键盘用户不会丢失焦点。
-
-### 可访问性
-
-- 焦点环只在键盘聚焦时出现，颜色取自 `--ui-ring`。
-- `loading` 时设置 `aria-busy` 与 `aria-disabled`，旋转指示器对辅助技术隐藏。
-- 用户要求减少动态效果时，旋转指示器停止旋转。
-- `size="icon"` 的按钮没有可见文字，必须提供 `aria-label`。
-
-### 图标
-
-把 SVG 图标作为子元素传入，尺寸会统一为 16px：
+按需引入扩展规格组件：
 
 ```tsx
-<Button>
-  Continue
-  <ArrowIcon aria-hidden="true" />
-</Button>
-
-<Button size="icon" variant="outline" aria-label="Search">
-  <SearchIcon aria-hidden="true" />
-</Button>
+import { LiquidGlassButton } from "@matt-ui/ui/catalog";
 ```
+
+- **双主题切换**：默认浅色主题，在任意祖先节点添加 `.dark` 类或 `data-theme="dark"` 属性即可切换为深色，支持整页或局部作用域。
+- **RSC 兼容**：所有交互组件均携带 `"use client"` 指令，可直接在 React Server Components 中引用；使用纯客户端 Vite 打包时日志中关于 `"use client"` 的忽略提示不影响运行。
+- **React 19 契约**：全部公开组件通过 `ComponentProps<...>` 透传 `ref` 与原生属性；所有浮层层级由 `--ui-z-*` 控制，动效响应 `prefers-reduced-motion`。
+
+## AI Surface 语义协议组件
+
+`@matt-ui/ui` 内置 `AiSurface`（轻量协议渲染内核、`rankWith` 优先级注册表、`applySurfacePatch`、`renderSurfaceText`）与 `AiAgentSurface`（高阶领域渲染扩展），完整协议见 [`docs/specs/ai-surface-spec.md`](../../docs/specs/ai-surface-spec.md)。
+
+## 规范组件示例：Button
+
+`Button` 基于原生 `<button>` 并透传全部原生属性与 `ref`：
+
+| 属性      | 类型                                                                                      | 默认值      | 说明                             |
+| --------- | ----------------------------------------------------------------------------------------- | ----------- | -------------------------------- |
+| `variant` | `"primary" \| "secondary" \| "outline" \| "ghost" \| "destructive" \| "link" \| "signal"` | `"primary"` | 视觉变体                         |
+| `size`    | `"sm" \| "md" \| "lg" \| "icon"`                                                          | `"md"`      | 尺寸；`icon` 为纯图标方形按钮    |
+| `radius`  | `"default" \| "pill"`                                                                     | `"default"` | 圆角形态                         |
+| `loading` | `boolean`                                                                                 | `false`     | 加载态（保留焦点，拦截重复触发） |
+| `type`    | `"button" \| "submit" \| "reset"`                                                         | `"button"`  | 默认 `"button"`，避免表单误提交  |
+
+- `signal` 使用全系统统一的深邃紫信号色（`--ui-signal`），每屏建议仅用于最核心的单一主操作。
+- `loading` 时设置 `aria-busy="true"` 与 `aria-disabled="true"`，阻断指针、Enter 与 Space 触发，同时保持键盘焦点不丢失；`prefers-reduced-motion: reduce` 时加载指示器停止旋转。
+- `size="icon"` 无可见文字时必须提供 `aria-label`。

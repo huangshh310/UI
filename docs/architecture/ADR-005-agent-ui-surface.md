@@ -1,8 +1,8 @@
 # ADR-005：面向 Agent 的语义组件契约与 Schema Renderer 架构
 
-- 状态：**已确认方案，待分阶段实施**（2026-11-24）
-- 日期：2026-11-24
-- 关联：[ADR-001](./ADR-001-interaction-engine.md)、[ADR-002](./ADR-002-typescript-7-and-oxlint.md)、[ADR-004](./ADR-004-shadcn-registry.md)、[CONTEXT.md](../../CONTEXT.md)
+- 状态：**已采纳并落地（v1.0）**（2026-11-24 决策；2026-12-07 核验完成）
+- 日期：2026-11-24（最近核验：2026-12-07）
+- 关联：[ADR-001](./ADR-001-interaction-engine.md)、[ADR-002](./ADR-002-typescript-7-and-oxlint.md)、[ADR-004](./ADR-004-shadcn-registry.md)、[AI Surface 协议规范](../specs/ai-surface-spec.md)、[CONTEXT.md](../../CONTEXT.md)
 
 ## 背景
 
@@ -109,39 +109,14 @@ Agent 输出的顶层结构为 `SurfaceView`，严禁包含 `className`、`style
 2. **所有对外承诺的组件、渲染器集合与纯函数**（如 `AiSurface`、`defaultSurfaceRenderers`、`rankWith`、`applySurfacePatch`、`renderSurfaceText`）在 `<name>.tsx` 主文件中汇总导出，并在 `index.ts` 中原样转发，确保 `@matt-ui/ui` 公开入口与 `shadcn add` 单文件产物的导出接口 100% 一致。
 3. **文件内部标识符不重名**（合并到单文件后共享同一模块作用域），且每个源文件的每个函数严格控制在 50 行以内、嵌套不超过 3 层、圈复杂度不超过 10（`rankWith` 表驱动天然消除巨型分支）。
 
-## 分阶段实施计划
+## 落地结果与验证
 
-每个阶段严格执行「测试先行（Vitest 公开入口断言）→ 实现 → 全套门禁验证 → 向用户汇报确认」的工作流：
+上述设计已分 4 阶段全部落地并纳入长期门禁：
 
-### Stage 1：语义契约、`rankWith` 内核、增量 Patch 与纯文本降级（纯逻辑层 + 最小挂载外壳）
-
-- **范围**：
-  - 使用脚手架初始化 `packages/ui/src/components/ai-surface/`，细分为契约类型、路径派生与 `applySurfacePatch`、`schema` 缺省推导与同步校验、`rankWith` 匹配器与 `rule` 求值、`renderSurfaceText` 纯文本序列化。
-  - 先编写完整的单元测试规约（覆盖稳定 ID 推导、流式增量 Patch、JSON Schema 必填/范围/枚举校验、`rankWith` 优先级覆盖与同分后注册覆盖、`rule` 显隐禁用、纯文本降级格式）。
-- **验证门禁**：`pnpm lint && pnpm format:check && pnpm typecheck && pnpm test && pnpm build`。
-
-### Stage 2：`<AiSurface />` 默认轻量渲染器与 `SurfaceAnswer` 协同闭环
-
-- **范围**：
-  - 在 `ai-surface` 中实现 `defaultSurfaceRenderers`（`main`/`dock`/`layer` 三区域布局、`stack`/`grid`/`tabs`/`group`/`card` 容器与 `head`/`end`/`foot` 槽位、`text`/`kv`/`stats`/`badge`/`progress`/`table`/`code`/`alert`/`empty` 展示节点、基于 `Form` 原语与原生/Base UI 控件的 `control` 双向绑定与错误提示、`actions`/`button` 及未知节点安全兜底）。
-  - 打通 `streaming` 流式保护态、`onDataChange` 受控/非受控模式、`onAction` 事件与 `onResolve(SurfaceAnswer)` 提交/取消闭环。
-  - 生成 Registry 产物并通过消费方与 Registry 端到端测试。
-- **验证门禁**：全套基础门禁 + `pnpm registry:generate && pnpm test:consumer && pnpm test:registry`。
-
-### Stage 3：`ai-surface-agent` 高阶领域渲染器扩展包
-
-- **范围**：
-  - 创建兄弟组件 `packages/ui/src/components/ai-surface-agent/`，导出 `agentSurfaceRenderers`（rank `5`）与便捷封装 `<AiAgentSurface />`。
-  - 对接仓库现有高阶组件：`approval` → `AiApprovalCard`（自动映射批准/拒绝为 `SurfaceAnswer`）、`diff` → `AiDiffReview`、`tool-call` → `AiToolCall`、`artifact` → `AiArtifact`、`citation` → `AiCitation`、`tree` → `Tree`、可搜索/排序 `table` → `DataTable`、可搜索枚举 `control` → `Combobox`。
-  - 编写单元规约验证高阶渲染器对默认渲染器的升权替换与事件桥接。
-- **验证门禁**：全套基础门禁 + `pnpm registry:generate && pnpm test:consumer && pnpm test:registry`。
-
-### Stage 4：展示站示例、Agent 提示词规范与端到端验收
-
-- **范围**：
-  - 在 `apps/docs` 的 `ai` 分类下完善 `AiSurface` 与 `AiAgentSurface` 的详情页文档、API 表、无障碍说明与多场景交互示例（① 流式增量 Patch 看板、② JSON Schema 自动表单与 `ask` 审批闭环、③ `rankWith` 自定义业务渲染器升权覆盖、④ 图形 Surface 与 `renderSurfaceText` 纯文本降级实时对照）。
-  - 在文档中附上可直接复制给 LLM 的紧凑语义 Schema 提示词契约说明。
-- **验证门禁**：全套基础门禁 + Registry 校验 + `pnpm --filter @matt-ui/docs e2e`。
+- **轻量核心（`packages/ui/src/components/ai-surface/`）**：已交付 `AiSurface`、`defaultSurfaceRenderers`、`rankWith` 匹配器组合子、`deriveSurfaceIds`、`applySurfacePatch`、`validateSurfaceData`（含 `Object.hasOwn` / `Object.create(null)` 原型污染防护与 `<= 4096` 正则长度限制/异常捕获）与 `renderSurfaceText` 纯文本降级引擎。
+- **高阶领域扩展（`packages/ui/src/components/ai-surface-agent/`）**：已交付 `agentSurfaceRenderers`（rank `5`）与 `<AiAgentSurface />`，完整对接 `AiApprovalCard`、`AiDiffReview`、`AiToolCall`、`AiArtifact`、`AiCitation`、`Tree`、`DataTable` 与 `Combobox`。
+- **正式协议与机器可读端点**：正式规范维护于 [`docs/specs/ai-surface-spec.md`](../specs/ai-surface-spec.md)，展示站静态构建输出 `/ai-surface-spec.txt` 并在 `/llms.txt` 与 `/sitemap.xml` 中索引。
+- **自动化验证**：Vitest 覆盖协议内核与渲染器契约，`apps/docs/e2e/ai-surface.spec.ts` 与 `site-docs.spec.ts` 在真实浏览器中持续验证流式 Patch、表单校验、协同闭环与双主题无障碍。
 
 ## 后续影响
 

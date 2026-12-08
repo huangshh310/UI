@@ -16,6 +16,7 @@
 2. **零任意代码求值（`MUST NOT`）**：所有显隐/禁用联动规则（`SurfaceRule`）与数据校验（`SurfaceDataSchema`）必须是纯数据求值，严禁调用 `eval`、`Function` 或动态脚本解释器。
 3. **未知节点零崩溃（`MUST`）**：渲染端遇到未注册的扩展节点（`x-*`）或未知 `kind` 时，必须回退至最低优先级兜底块或纯文本表示，不得抛出未捕获异常。
 4. **流式稳定与协同闭环（`MUST`）**：增量更新不得重置无关受控字段状态；流式未完结期间必须锁定主提交动作。
+5. **安全边界防护（`MUST`）**：字段查找与错误字典 `MUST` 使用自有属性检查（`Object.hasOwn`）与无原型对象（`Object.create(null)`）防止原型污染；字符串正则校验 `MUST` 限制输入长度（`<= 4096` 字符）并捕获非法正则异常防止 ReDoS 与崩溃；`citation` 等节点的外链 `MUST` 仅允许 `http:` / `https:` 协议。
 
 ### 1.2 规范关键词
 
@@ -144,7 +145,7 @@
 1. **空值判定**：`value === undefined || value === null || value === ""` 时，若在 `schema.required` 中则返回必填错误，否则通过（跳过后续校验）。
 2. **枚举校验**：若声明了 `enum` 或 `oneOf`，`String(value)` 不在允许集合内时返回枚举错误。
 3. **数值校验**（`type` 为 `"number"` 或 `"integer"`）：依次检查 `!Number.isNaN(Number(value))`、`Number.isInteger`（仅 `"integer"`）、`minimum` 下限、`maximum` 上限。
-4. **字符串校验**（`type` 为 `"string"`）：依次检查 `minLength`、`maxLength`、`new RegExp(pattern).test(String(value))`。
+4. **字符串校验**（`type` 为 `"string"`）：依次检查 `minLength`、`maxLength`；若声明 `pattern`，当输入超过 `4096` 字符时直接返回超限错误，否则在异常保护下执行 `new RegExp(pattern).test(String(value))`（非法正则返回校验规则无效错误，不得抛出未捕获异常）。
 
 ---
 

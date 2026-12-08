@@ -1,11 +1,11 @@
 # ADR-003：组件包用 tsc 逐文件构建，不使用打包器
 
-- 状态：已采纳
-- 日期：2026-11-22
+- 状态：**已采纳并落地**
+- 日期：2026-11-22（最近核验：2026-12-07）
 
 ## 背景
 
-蓝图把「Vite Library Mode 或经验证的维护中构建工具」列为包构建的候选。Phase 0 的计划写的是 Vite Library Mode，实施时改用了 `tsc`，这里记录原因。
+组件库包构建需在「打包器（如 Vite Library Mode）」与「`tsc` 逐文件编译」之间选型。初始方案考虑 Vite Library Mode，实际实施采用 `tsc`，这里记录取舍依据。
 
 组件库的产物有两个要求：
 
@@ -14,7 +14,7 @@
 
 ## 决策
 
-`@matt-ui/utils` 与 `@matt-ui/ui` 都用 `tsc -p tsconfig.build.json` 构建，同时产出 JS 与类型声明。`@matt-ui/ui` 的样式由 Tailwind CLI 单独产出 `dist/styles.css`。
+`@matt-ui/utils`、`@matt-ui/ui`、`@matt-ui/motion`、`@matt-ui/web-components` 与 `@matt-ui/cli` 全部使用 `tsc -p tsconfig.build.json` 逐文件构建，同时产出 ESM JS 与 `.d.ts` 类型声明。`@matt-ui/ui` 与 `@matt-ui/motion` 的独立样式由 `@tailwindcss/cli` 单独产出 `dist/styles.css`；`@matt-ui/web-components` 的样式由构建脚本合并输出 `dist/styles.css`。
 
 源码采用 `module: nodenext`，相对导入写 `.js` 扩展名。
 

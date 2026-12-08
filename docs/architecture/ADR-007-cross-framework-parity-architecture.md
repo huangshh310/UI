@@ -1,7 +1,7 @@
 # ADR-007：完整跨框架 parity 采用 SSR-first light DOM hydration 与薄框架适配层
 
-- 状态：已采纳
-- 日期：2026-12-06
+- 状态：**已采纳并落地执行中**（当前落地细则见 [`docs/specs/cross-framework-kernel-spec.md`](../specs/cross-framework-kernel-spec.md)）
+- 日期：2026-12-06（最近更新：2026-12-07）
 
 ## 背景
 
@@ -58,12 +58,14 @@ light DOM 比 Shadow DOM 更适合这个目标：
 - **继续复制现有 Shadow DOM 无样式内核**：不能满足完整 SSR 与视觉 parity。
 - **只提供 DSD 并要求用户手写 shadow template**：把组件内部结构泄漏成用户负担，也不能覆盖所有框架 hydration 路径。
 - **把 React 运行时嵌入其他框架**：违背零依赖内核目标，也无法提供框架语义。
-- **用 Mitosis 批量直出 140 个组件**：ADR-006 的 POC 已证明输出质量不足；批量生成只会扩大漂移。
+- **用 Mitosis 批量直出数百个组件**：ADR-006 的 POC 已证明输出质量不足；批量生成只会扩大漂移。
 - **先用 React 示例填充所有框架文档**：制造虚假支持，明确禁止。
 
-## 验证
+## 当前落地与验证
 
-架构基座必须先用一个高风险控制件与一个复合 disclosure 组件验证：Button 验证样式、加载防护与 SSR adoption，Accordion 验证组合结构、单开/多开状态、键盘漫游与面板关系。验证必须包含真实浏览器端到端测试；jsdom 只用于公开行为契约的补充。
+- **核心基座与回归保障**：已全部完成 Light DOM SSR-first 迁移（Node SSR 安全 `SafeHTMLElement`、原生表单 `FormData` 与 `form.reset()`、Top Layer 浮层与 RTL 碰撞翻转、活动浮层 `Escape` 栈、双轨无冲突事件 `matt-change`/`matt-select`、五大框架类型声明与 `@layer matt-ui.components` 作用域样式）。
+- **已达 `full-parity` 验收**：`button`（与 canonical React 双主题计算样式 100% 一致，由 `apps/docs/e2e/button-parity.spec.ts` 守护）、`number-input`、`reasoning-effort` 及通过 `@matt-ui/web-components/ux` 按需注册的 480 个规格元素。
+- **自动化验证**：`packages/web-components` 通过 24 个 Vitest 单元回归套件（75 项测试）与 14 项 Playwright 跨框架/SSR 端到端测试。
 
 ## 何时重新评估
 
