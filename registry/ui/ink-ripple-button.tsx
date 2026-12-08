@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type InkRippleButtonProps = Omit<UxElementProps, "spec">;
 const INK_RIPPLE_BUTTON_SPEC: UxElementSpec = {
   id: "006",
   slug: "ink-ripple-button",
@@ -16,6 +15,7 @@ const INK_RIPPLE_BUTTON_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var btn = root.querySelector('.u006-btn');\n  var roll = root.querySelector('.u006-roll');\n  var sr = root.querySelector('.u006-sr');\n  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n  var count = 1284;\n  var on = false;\n  var fmt = function (n) { return n.toLocaleString('en-US'); };\n\n  var curIdx = 0;\n  function rollTo(n, up) {\n    var cur = roll.children[curIdx], nxt = roll.children[1 - curIdx];\n    nxt.style.transition = 'none';\n    nxt.textContent = fmt(n);\n    nxt.style.transform = 'translateY(' + (up ? 100 : -100) + '%)';\n    nxt.style.opacity = '0';\n    void nxt.offsetWidth;\n    nxt.style.transition = '';\n    nxt.style.transform = 'none';\n    nxt.style.opacity = '1';\n    cur.style.transform = 'translateY(' + (up ? -100 : 100) + '%)';\n    cur.style.opacity = '0';\n    curIdx = 1 - curIdx;\n  }\n  function ripple(x, y) {\n    if (rm) return;\n    var r = btn.getBoundingClientRect();\n    var k = r.width / btn.offsetWidth || 1;\n    var px = (x - r.left) / k, py = (y - r.top) / k;\n    var w = btn.offsetWidth, h = btn.offsetHeight;\n    var far = Math.hypot(Math.max(px, w - px), Math.max(py, h - py));\n    var ink = document.createElement('span');\n    ink.className = 'u006-ink';\n    ink.style.left = px + 'px';\n    ink.style.top = py + 'px';\n    ink.style.setProperty('--s', (far / 10 + 0.4).toFixed(2));\n    ink.style.setProperty('--c', on ? 'var(--ux-danger)' : 'var(--ux-surface)');\n    btn.appendChild(ink);\n    setTimeout(function () { ink.remove(); }, 900);\n  }\n  btn.addEventListener('click', function (e) {\n    var x = e.clientX, y = e.clientY;\n    if (!e.detail) { var r = btn.getBoundingClientRect(); x = r.left + r.width / 2; y = r.top + r.height / 2; }\n    ripple(x, y);\n    on = !on;\n    count += on ? 1 : -1;\n    root.classList.toggle('is-on', on);\n    btn.setAttribute('aria-pressed', String(on));\n    rollTo(count, on);\n    sr.textContent = on ? 'Subscribed. ' + fmt(count) + ' subscribers' : 'Unsubscribed';\n  });\n})();",
 };
+export type InkRippleButtonProps = Omit<UxElementProps, "spec">;
 export const InkRippleButton = (props: InkRippleButtonProps) => (
   <UxElement spec={INK_RIPPLE_BUTTON_SPEC} {...props} />
 );

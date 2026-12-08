@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type DrumTimePickerProps = Omit<UxElementProps, "spec">;
 const DRUM_TIME_PICKER_SPEC: UxElementSpec = {
   id: "362",
   slug: "drum-time-picker",
@@ -16,6 +15,7 @@ const DRUM_TIME_PICKER_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var cols = Array.prototype.slice.call(root.querySelectorAll('.u362-col')), al = root.querySelector('.u362-al'), left = root.querySelector('.u362-left');\n  var AP = ['AM', 'PM'];\n  var DATA = [AP, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], []];\n  for (var m = 0; m < 60; m += 5) DATA[2].push(String(m).padStart(2, '0'));\n  var IH = 36, sel = [0, 6, 6];\n  cols.forEach(function (c, ci) {\n    var ul = c.querySelector('ul');\n    DATA[ci].forEach(function (v, k) { var li = document.createElement('li'); li.textContent = v; li.setAttribute('role', 'option'); ul.appendChild(li); });\n    var raf = 0, t = 0;\n    c.addEventListener('scroll', function () {\n      if (!raf) raf = requestAnimationFrame(function () { raf = 0; bend(c, ci); });\n      clearTimeout(t);\n      t = setTimeout(function () { pick(c, ci); }, 120);\n    }, { passive: true });\n    c.addEventListener('keydown', function (e) {\n      var d = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;\n      if (!d) return;\n      e.preventDefault();\n      c.scrollTo({ top: Math.max(0, Math.min(DATA[ci].length - 1, sel[ci] + d)) * IH, behavior: 'smooth' });\n    });\n  });\n  function bend(c, ci) {\n    var mid = c.scrollTop + 108;\n    Array.prototype.forEach.call(c.querySelectorAll('li'), function (li, k) {\n      var d = (k * IH + 90 + 18 - mid) / IH, a = Math.max(-80, Math.min(80, d * 22));\n      li.style.transform = 'rotateX(' + (-a).toFixed(1) + 'deg) translateZ(' + (-Math.abs(d) * 4).toFixed(1) + 'px)';\n      li.style.opacity = Math.max(0.15, 1 - Math.abs(d) * 0.28).toFixed(2);\n    });\n  }\n  function pick(c, ci) {\n    var k = Math.max(0, Math.min(DATA[ci].length - 1, Math.round(c.scrollTop / IH)));\n    sel[ci] = k;\n    Array.prototype.forEach.call(c.querySelectorAll('li'), function (li, j) { li.setAttribute('aria-selected', String(j === k)); });\n    text();\n  }\n  function text() {\n    var hour = DATA[1][sel[1]], mm = DATA[2][sel[2]];\n    al.textContent = 'Alarm ' + hour + ':' + mm + ' ' + AP[sel[0]];\n    var target = (hour % 12 + (sel[0] ? 12 : 0)) * 60 + (+mm), now = 22 * 60 + 40, diff = (target - now + 1440) % 1440;\n    var h = Math.floor(diff / 60), m = diff % 60;\n    left.textContent = 'Rings in ' + h + ' h ' + m + ' min';\n  }\n  [0, 6, 6].forEach(function (k, ci) { cols[ci].scrollTop = k * IH; bend(cols[ci], ci); pick(cols[ci], ci); });\n})();",
 };
+export type DrumTimePickerProps = Omit<UxElementProps, "spec">;
 export const DrumTimePicker = (props: DrumTimePickerProps) => (
   <UxElement spec={DRUM_TIME_PICKER_SPEC} {...props} />
 );

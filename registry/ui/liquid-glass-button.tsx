@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type LiquidGlassButtonProps = Omit<UxElementProps, "spec">;
 const LIQUID_GLASS_BUTTON_SPEC: UxElementSpec = {
   id: "001",
   slug: "liquid-glass-button",
@@ -16,6 +15,7 @@ const LIQUID_GLASS_BUTTON_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var btn = root.querySelector('.u001-btn');\n  var mag = root.querySelector('.u001-mag');\n  var live = root.querySelector('.u001-live');\n  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n  var timers = [];\n  function later(fn, ms) { timers.push(setTimeout(function () { if (root.isConnected) fn(); }, ms)); }\n  function clear() { timers.forEach(clearTimeout); timers = []; }\n\n  root.addEventListener('pointermove', function (e) {\n    var r = btn.getBoundingClientRect();\n    var dx = e.clientX - (r.left + r.width / 2);\n    var dy = e.clientY - (r.top + r.height / 2);\n    var pull = rm ? 0 : Math.max(0, 1 - Math.hypot(dx, dy) / 190);\n    mag.style.translate = (dx * 0.18 * pull).toFixed(1) + 'px ' + (dy * 0.18 * pull).toFixed(1) + 'px';\n    btn.style.setProperty('--mx', ((e.clientX - r.left) / r.width * 100).toFixed(1) + '%');\n    btn.style.setProperty('--my', ((e.clientY - r.top) / r.height * 100).toFixed(1) + '%');\n  });\n  root.addEventListener('pointerleave', function () { mag.style.translate = '0px 0px'; });\n\n  btn.addEventListener('click', function () {\n    if (root.dataset.state === 'load') return;\n    clear();\n    root.dataset.state = 'load';\n    btn.setAttribute('aria-busy', 'true');\n    live.textContent = 'Saving';\n    later(function () {\n      root.dataset.state = 'ok';\n      btn.removeAttribute('aria-busy');\n      live.textContent = 'Saved';\n    }, rm ? 200 : 1600);\n    later(function () { root.dataset.state = 'idle'; live.textContent = ''; }, rm ? 1200 : 3600);\n  });\n})();",
 };
+export type LiquidGlassButtonProps = Omit<UxElementProps, "spec">;
 export const LiquidGlassButton = (props: LiquidGlassButtonProps) => (
   <UxElement spec={LIQUID_GLASS_BUTTON_SPEC} {...props} />
 );

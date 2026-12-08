@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type CitationFormatterProps = Omit<UxElementProps, "spec">;
 const CITATION_FORMATTER_SPEC: UxElementSpec = {
   id: "148",
   slug: "citation-formatter",
@@ -17,6 +16,7 @@ const CITATION_FORMATTER_SPEC: UxElementSpec = {
   script:
     "(()=>{const root=document.currentScript.previousElementSibling,$=s=>root.querySelector(s),$$=s=>[...root.querySelectorAll(s)],esc=v=>String(v).replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[c]));const motion=(node,frames,opts={})=>{if(node?.animate&&!matchMedia('(prefers-reduced-motion:reduce)').matches)node.animate(frames,{duration:220,easing:'cubic-bezier(.2,.8,.2,1)',...opts})};let style='APA';const fields={author:$('[data-author]'),year:$('[data-year]'),title:$('[data-title]'),publisher:$('[data-publisher]')};function size(i){const c=document.createElement('canvas').getContext('2d');c.font=getComputedStyle(i).font;const n=c.measureText(i.value).width;i.style.width=Math.max(24,Math.min(260,Math.ceil(n)+1))+'px'}function render(){const sequence=style==='APA'?[['author','','. '],['year','(','). '],['title','','. '],['publisher','','.']]:[['author','','. '],['title','','. '],['publisher','',', '],['year','','.']];$('.citation').replaceChildren(...sequence.map(([k,pre,post])=>{const span=document.createElement('span');span.className='chunk';span.append(document.createTextNode(pre),fields[k],document.createTextNode(post));return span}));$('[data-style]').textContent=style;$('[data-style]').setAttribute('aria-label','Switch to '+(style==='APA'?'MLA':'APA'));root.dataset.format=style}Object.values(fields).forEach(i=>{size(i);i.oninput=()=>{size(i);root.dataset.citation=Object.values(fields).map(x=>x.value).join('|')}});$('[data-style]').onclick=()=>{style=style==='APA'?'MLA':'APA';render();motion($('.citation'),[{transform:'translateY(4px)'},{transform:'none'}])};render();})();",
 };
+export type CitationFormatterProps = Omit<UxElementProps, "spec">;
 export const CitationFormatter = (props: CitationFormatterProps) => (
   <UxElement spec={CITATION_FORMATTER_SPEC} {...props} />
 );

@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type WizardStepperProps = Omit<UxElementProps, "spec">;
 const WIZARD_STEPPER_SPEC: UxElementSpec = {
   id: "042",
   slug: "wizard-stepper",
@@ -16,6 +15,7 @@ const WIZARD_STEPPER_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var sts = Array.prototype.slice.call(root.querySelectorAll('.u042-st'));\n  var panes = Array.prototype.slice.call(root.querySelectorAll('.u042-pane'));\n  var line = root.querySelector('.u042-line i');\n  var prev = root.querySelector('.u042-prev'), next = root.querySelector('.u042-next');\n  var cur = -1;\n  function go(i) {\n    if (i < 0 || i > 3 || i === cur) return;\n    var dir = i > cur ? 1 : -1;\n    panes.forEach(function (p, k) {\n      p.classList.toggle('on', k === i);\n      p.setAttribute('aria-hidden', String(k !== i));\n      p.style.opacity = k === i ? '1' : '0';\n      p.style.transform = k === i ? 'none' : 'translateX(' + (k < i ? -40 : 40) + '%)';\n      if (k === i && cur >= 0) {\n        p.style.transition = 'none';\n        p.style.transform = 'translateX(' + (dir * 40) + '%)'; p.style.opacity = '0';\n        void p.offsetWidth;\n        p.style.transition = '';\n        p.style.transform = 'none'; p.style.opacity = '1';\n      }\n    });\n    cur = i;\n    sts.forEach(function (s, k) {\n      s.classList.toggle('done', k < i);\n      s.classList.toggle('cur', k === i);\n      var d = s.querySelector('.u042-dot');\n      d.tabIndex = k < i ? 0 : -1;\n      d.setAttribute('aria-label', 'Step ' + (k + 1) + ', ' + s.querySelector('small').textContent + (k < i ? ', done. Press to go back' : k === i ? ', current step' : ''));\n      if (k === i) d.setAttribute('aria-current', 'step'); else d.removeAttribute('aria-current');\n    });\n    line.parentNode.style.setProperty('--p', (i / 3).toFixed(3));\n    prev.setAttribute('aria-disabled', String(i === 0));\n    root.classList.toggle('is-last', i === 3);\n    next.textContent = i === 3 ? 'Get started' : 'Next';\n  }\n  next.addEventListener('click', function () {\n    if (cur === 3) { next.textContent = 'Welcome!'; setTimeout(function () { if (root.isConnected) go(0); }, 900); return; }\n    go(cur + 1);\n  });\n  prev.addEventListener('click', function () { go(cur - 1); });\n  sts.forEach(function (s, k) { s.querySelector('.u042-dot').addEventListener('click', function () { if (k < cur) go(k); }); });\n  go(0);\n})();",
 };
+export type WizardStepperProps = Omit<UxElementProps, "spec">;
 export const WizardStepper = (props: WizardStepperProps) => (
   <UxElement spec={WIZARD_STEPPER_SPEC} {...props} />
 );

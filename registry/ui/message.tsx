@@ -184,7 +184,7 @@ const BranchCtx = createContext<BranchContextValue>({
   setBranch: () => {},
 });
 
-const MessageBranch = ({
+export const MessageBranch = ({
   defaultBranch = 0,
   branch: controlledBranch,
   onBranchChange,
@@ -216,7 +216,11 @@ const MessageBranch = ({
   );
 };
 
-const MessageBranchContent = ({ className, children, ...props }: MessageBranchContentProps) => {
+export const MessageBranchContent = ({
+  className,
+  children,
+  ...props
+}: MessageBranchContentProps) => {
   const { branch, total, setTotal } = useContext(BranchCtx);
   const items = Children.toArray(children);
   useEffect(() => {
@@ -231,7 +235,7 @@ const MessageBranchContent = ({ className, children, ...props }: MessageBranchCo
   );
 };
 
-const MessageBranchSelector = ({ className, ...props }: MessageBranchSelectorProps) => {
+export const MessageBranchSelector = ({ className, ...props }: MessageBranchSelectorProps) => {
   const { branch, total, setBranch } = useContext(BranchCtx);
   if (total <= 1) return null;
 
@@ -306,7 +310,7 @@ const EditFormFooter = ({
   </div>
 );
 
-const MessageEditForm = ({
+export const MessageEditForm = ({
   defaultValue,
   onSave,
   onCancel,
@@ -563,5 +567,3 @@ export const MessageAction = ({
     </button>
   );
 };
-
-export { MessageBranch, MessageBranchContent, MessageBranchSelector, MessageEditForm };

@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type ReadingFocusProps = Omit<UxElementProps, "spec">;
 const READING_FOCUS_SPEC: UxElementSpec = {
   id: "368",
   slug: "reading-focus",
@@ -16,6 +15,7 @@ const READING_FOCUS_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var p = root.querySelector('.u368-p'), bar = root.querySelector('.u368-bar'), nEl = root.querySelector('.u368-n i'), off = root.querySelector('.u368-off');\n  var SENT = ['When reading long text, the eye loses its way more often than you think.', 'Keeping just one sentence sharp makes it clear where to read next.', 'Blurring the rest is not about hiding it but about showing the order.', 'The focus follows your hand smoothly.', 'Once you are done, you can see the whole thing again at any time.'];\n  var cur = 0, focusOn = true;\n  nEl.innerHTML = SENT.map(function (_, i) { return '<b style=\"display:block;font-weight:inherit\">' + (i + 1) + '</b>'; }).join('');\n  var spans = SENT.map(function (s, i) {\n    if (i) p.appendChild(document.createTextNode(' '));\n    var e = document.createElement('span');\n    e.className = 'u368-s'; e.textContent = s;\n    e.addEventListener('pointerenter', function () { set(i); });\n    p.appendChild(e);\n    return e;\n  });\n  function place() {\n    var s = spans[cur], rects = s.getClientRects(), pr = p.getBoundingClientRect(), k = p.offsetHeight / (pr.height || 1);\n    if (!rects.length) return;\n    var top = (rects[0].top - pr.top) * k, bottom = (rects[rects.length - 1].bottom - pr.top) * k;\n    bar.style.transform = 'translateY(' + (top + 3).toFixed(1) + 'px)';\n    bar.style.height = Math.max(8, bottom - top - 6).toFixed(1) + 'px';\n  }\n  function set(i) {\n    cur = Math.max(0, Math.min(SENT.length - 1, i));\n    spans.forEach(function (s, k) { s.classList.toggle('on', k === cur); });\n    nEl.style.transform = 'translateY(' + (-16 * cur) + 'px)';\n    place();\n  }\n  p.addEventListener('keydown', function (e) {\n    var d = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;\n    if (!d) return;\n    e.preventDefault();\n    set(cur + d);\n  });\n  off.addEventListener('click', function () {\n    focusOn = !focusOn;\n    root.classList.toggle('is-f', focusOn);\n    off.textContent = focusOn ? 'Focus off' : 'Focus on';\n    off.setAttribute('aria-pressed', String(!focusOn));\n  });\n  requestAnimationFrame(function () { set(0); });\n})();",
 };
+export type ReadingFocusProps = Omit<UxElementProps, "spec">;
 export const ReadingFocus = (props: ReadingFocusProps) => (
   <UxElement spec={READING_FOCUS_SPEC} {...props} />
 );

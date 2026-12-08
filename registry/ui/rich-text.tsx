@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type RichTextProps = Omit<UxElementProps, "spec">;
 const RICH_TEXT_SPEC: UxElementSpec = {
   id: "140",
   slug: "rich-text",
@@ -17,4 +16,5 @@ const RICH_TEXT_SPEC: UxElementSpec = {
   script:
     "(()=>{const root=document.currentScript.previousElementSibling,$=s=>root.querySelector(s),$$=s=>[...root.querySelectorAll(s)],esc=v=>String(v).replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[c]));const motion=(node,frames,opts={})=>{if(node?.animate&&!matchMedia('(prefers-reduced-motion:reduce)').matches)node.animate(frames,{duration:220,easing:'cubic-bezier(.2,.8,.2,1)',...opts})};const editor=$('.editable');let saved;function selectAll(){editor.focus();const r=document.createRange();r.selectNodeContents(editor);const s=getSelection();s.removeAllRanges();s.addRange(r);saved=r.cloneRange()}document.addEventListener('selectionchange',()=>{const s=getSelection();if(s.rangeCount&&editor.contains(s.anchorNode))saved=s.getRangeAt(0).cloneRange()});$$('[data-format]').forEach(b=>{b.onpointerdown=e=>e.preventDefault();b.onclick=()=>{editor.focus();if(!saved||saved.collapsed)selectAll();else{const s=getSelection();s.removeAllRanges();s.addRange(saved)}document.execCommand(b.dataset.format);b.setAttribute('aria-pressed',String(document.queryCommandState(b.dataset.format)));$('[data-state]').textContent='Formatting applied';motion(editor,[{transform:'translateY(2px)'},{transform:'none'}])}});$('[data-align]').onclick=()=>{const center=editor.style.textAlign!=='center';editor.style.textAlign=center?'center':'left';$('[data-align]').setAttribute('aria-pressed',String(center));$('[data-align]').setAttribute('aria-label',center?'Align left':'Center align');editor.focus()};})();",
 };
+export type RichTextProps = Omit<UxElementProps, "spec">;
 export const RichText = (props: RichTextProps) => <UxElement spec={RICH_TEXT_SPEC} {...props} />;

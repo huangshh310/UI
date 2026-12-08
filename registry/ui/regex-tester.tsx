@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type RegexTesterProps = Omit<UxElementProps, "spec">;
 const REGEX_TESTER_SPEC: UxElementSpec = {
   id: "147",
   slug: "regex-tester",
@@ -17,6 +16,7 @@ const REGEX_TESTER_SPEC: UxElementSpec = {
   script:
     "(()=>{const root=document.currentScript.previousElementSibling,$=s=>root.querySelector(s),$$=s=>[...root.querySelectorAll(s)],esc=v=>String(v).replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[c]));const motion=(node,frames,opts={})=>{if(node?.animate&&!matchMedia('(prefers-reduced-motion:reduce)').matches)node.animate(frames,{duration:220,easing:'cubic-bezier(.2,.8,.2,1)',...opts})};function render(){const text=$('textarea').value,pattern=$('[data-pattern]').value;try{const matches=pattern?[...text.matchAll(new RegExp(pattern,'g'))]:[],parts=[];let pos=0;for(const m of matches){parts.push(esc(text.slice(pos,m.index))+'<mark>'+esc(m[0]||'∅')+'</mark>');pos=m.index+m[0].length}parts.push(esc(text.slice(pos)));$('.matches').innerHTML=parts.join('');$('[data-error]').hidden=true;$('[data-state]').textContent=matches.length+' matches'}catch(e){$('.matches').textContent=text;$('[data-error]').hidden=false;$('[data-state]').textContent='Pattern error'}}$$('input,textarea').forEach(i=>i.oninput=()=>{render();$$('.matches mark').forEach(m=>motion(m,[{opacity:.65},{opacity:1}],{duration:160}))});render();})();",
 };
+export type RegexTesterProps = Omit<UxElementProps, "spec">;
 export const RegexTester = (props: RegexTesterProps) => (
   <UxElement spec={REGEX_TESTER_SPEC} {...props} />
 );

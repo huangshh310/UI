@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type EnvelopeAddressProps = Omit<UxElementProps, "spec">;
 const ENVELOPE_ADDRESS_SPEC: UxElementSpec = {
   id: "136",
   slug: "envelope-address",
@@ -17,6 +16,7 @@ const ENVELOPE_ADDRESS_SPEC: UxElementSpec = {
   script:
     "(()=>{const root=document.currentScript.previousElementSibling,$=s=>root.querySelector(s),$$=s=>[...root.querySelectorAll(s)],esc=v=>String(v).replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[c]));const motion=(node,frames,opts={})=>{if(node?.animate&&!matchMedia('(prefers-reduced-motion:reduce)').matches)node.animate(frames,{duration:220,easing:'cubic-bezier(.2,.8,.2,1)',...opts})};function render(){$('[data-name]').style.width=Math.max(3,$('[data-name]').value.length)+'em';root.dataset.address=JSON.stringify({post:$('[data-post]').value,name:$('[data-name]').value,street:$('[data-street]').value});}$$('input').forEach(i=>i.oninput=()=>{render();motion(i,[{transform:'translateY(2px)'},{transform:'none'}])});render();})();",
 };
+export type EnvelopeAddressProps = Omit<UxElementProps, "spec">;
 export const EnvelopeAddress = (props: EnvelopeAddressProps) => (
   <UxElement spec={ENVELOPE_ADDRESS_SPEC} {...props} />
 );

@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type HistogramRebinProps = Omit<UxElementProps, "spec">;
 const HISTOGRAM_REBIN_SPEC: UxElementSpec = {
   id: "164",
   slug: "histogram-rebin",
@@ -17,6 +16,7 @@ const HISTOGRAM_REBIN_SPEC: UxElementSpec = {
   script:
     "(()=>{const root=document.currentScript.previousElementSibling;const q=s=>root.querySelector(s),qa=s=>[...root.querySelectorAll(s)];const samples=Array.from({length:64},(_,i)=>Math.min(99,Math.round(((i*17)%31+(i*7)%47)/.77)));let n=4;function draw(){let bins=Array(n).fill(0);samples.forEach(v=>bins[Math.min(n-1,Math.floor(v/100*n))]++);const max=Math.max(...bins),top=bins.indexOf(max);q('.hist').innerHTML=bins.map((v,i)=>`<div class=\"bin\" title=\"${Math.round(i*100/n)}–${Math.round((i+1)*100/n)}ms, ${v} samples\"><div class=\"bar\" style=\"--height:${v/max*130}px\"><b>${v}</b></div></div>`).join('');qa('[data-n]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.n===n));q('.status').innerHTML=`Most common ${Math.round(top*100/n)}–${Math.round((top+1)*100/n)} ms · ${max}`;root.dataset.state=String(n)}qa('[data-n]').forEach(b=>b.onclick=()=>{n=+b.dataset.n;draw()});draw();})();",
 };
+export type HistogramRebinProps = Omit<UxElementProps, "spec">;
 export const HistogramRebin = (props: HistogramRebinProps) => (
   <UxElement spec={HISTOGRAM_REBIN_SPEC} {...props} />
 );

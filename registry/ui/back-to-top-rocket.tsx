@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type BackToTopRocketProps = Omit<UxElementProps, "spec">;
 const BACK_TO_TOP_ROCKET_SPEC: UxElementSpec = {
   id: "343",
   slug: "back-to-top-rocket",
@@ -16,6 +15,7 @@ const BACK_TO_TOP_ROCKET_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var sc = root.querySelector('.u343-sc'), up = root.querySelector('.u343-up'), ring = root.querySelector('.u343-ring'), rk = root.querySelector('.u343-rk');\n  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n  var P = ['Pick one tiny thing to do at the same time every day. A glass of water, one page of a book, a single stretch is enough.', 'For the first week, focus only on not skipping it rather than on results. Once you keep a log, you will hate leaving a gap.', 'In the second week, grow it just a little. One page becomes two, one glass becomes two.', 'After a month, your body remembers the habit before your willpower does. That is the time to add one more.', 'What matters is not starting big. Start small and it lasts.'];\n  P.forEach(function (t, i) { var p = document.createElement('p'); p.textContent = t; sc.appendChild(p); if (i === 1) { var im = document.createElement('i'); im.setAttribute('aria-hidden', 'true'); sc.appendChild(im); } });\n  var C = 2 * Math.PI * 24, raf = 0, flying = false;\n  ring.style.strokeDasharray = C;\n  function draw() {\n    raf = 0;\n    var max = sc.scrollHeight - sc.clientHeight, p = max ? sc.scrollTop / max : 0;\n    ring.style.strokeDashoffset = (C * (1 - p)).toFixed(1);\n    if (!flying) root.classList.toggle('show', sc.scrollTop > 120);\n  }\n  sc.addEventListener('scroll', function () { if (!raf) raf = requestAnimationFrame(draw); }, { passive: true });\n  up.addEventListener('click', function () {\n    if (flying) return;\n    flying = true;\n    root.classList.add('fly');\n    var from = sc.scrollTop, t0 = performance.now(), D = rm ? 1 : 900;\n    if (!rm && rk.animate) rk.animate([{ transform: 'none' }, { transform: 'translateY(4px)', offset: 0.15 }, { transform: 'translateY(-260px)' }], { duration: 900, easing: 'cubic-bezier(.6,0,.8,.4)' });\n    (function f(now) {\n      if (!root.isConnected) return;\n      var k = Math.min(1, Math.max(0, (now - t0) / D)), e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;\n      sc.scrollTop = from * (1 - e);\n      if (k < 1) { requestAnimationFrame(f); return; }\n      setTimeout(function () { flying = false; root.classList.remove('fly'); draw(); }, 200);\n    })(t0);\n  });\n  draw();\n})();",
 };
+export type BackToTopRocketProps = Omit<UxElementProps, "spec">;
 export const BackToTopRocket = (props: BackToTopRocketProps) => (
   <UxElement spec={BACK_TO_TOP_ROCKET_SPEC} {...props} />
 );

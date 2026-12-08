@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type ToolCallApprovalProps = Omit<UxElementProps, "spec">;
 const TOOL_CALL_APPROVAL_SPEC: UxElementSpec = {
   id: "455",
   slug: "tool-call-approval",
@@ -16,6 +15,7 @@ const TOOL_CALL_APPROVAL_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var q = function (s) { return root.querySelector(s); };\n  var c = q('.u455-c'), full = q('.u455-full'), line = q('.u455-line'), lt = q('.u455-lt'), tag = q('.u455-tag');\n  var cb = q('.u455-cb'), ok = q('.u455-ok'), no = q('.u455-no');\n  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n  var T = { run: 'Running…', ok: '12 tests passed', no: 'Denied', always: 'Always' };\n  var W = 296, H = 44, gen = 0;\n  tag.textContent = T.always;\n  function later(fn, ms) { var g = gen; setTimeout(function () { if (root.isConnected && g === gen) fn(); }, ms); }\n  function fitLine() { c.style.width = Math.ceil(line.offsetWidth) + 'px'; }\n  function swap(text) {\n    if (rm || !lt.animate) { lt.textContent = text; fitLine(); return; }\n    lt.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-6px)' }], { duration: 140, easing: 'ease-in' }).onfinish = function () {\n      if (!root.isConnected) return;\n      lt.textContent = text;\n      fitLine();\n      lt.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.3,1.4,.5,1)' });\n    };\n  }\n  function collapse(state) {\n    gen += 1;\n    var had = c.contains(document.activeElement);\n    c.style.width = c.offsetWidth + 'px';\n    c.style.height = c.offsetHeight + 'px';\n    void c.offsetWidth;\n    c.dataset.s = state;\n    full.inert = true;\n    lt.textContent = state === 'no' ? T.no : T.run;\n    tag.hidden = !(cb.checked && state !== 'no');\n    c.style.height = H + 'px';\n    fitLine();\n    if (had) { c.tabIndex = -1; c.focus({ preventScroll: true }); }\n  }\n  function comeBack() {\n    gen += 1;\n    var had = document.activeElement === c;\n    cb.checked = false;\n    c.dataset.s = 'ask';\n    full.inert = false;\n    c.style.width = W + 'px';\n    c.style.height = full.offsetHeight + 'px';\n    if (had) ok.focus({ preventScroll: true });\n    c.removeAttribute('tabindex');\n    later(function () { c.style.width = ''; c.style.height = ''; }, 650);\n  }\n  ok.addEventListener('click', function () {\n    if (c.dataset.s !== 'ask') return;\n    collapse('run');\n    later(function () { c.dataset.s = 'ok'; swap(T.ok); }, 1500);\n    later(comeBack, 3600);\n  });\n  no.addEventListener('click', function () {\n    if (c.dataset.s !== 'ask') return;\n    collapse('no');\n    later(comeBack, 2800);\n  });\n})();",
 };
+export type ToolCallApprovalProps = Omit<UxElementProps, "spec">;
 export const ToolCallApproval = (props: ToolCallApprovalProps) => (
   <UxElement spec={TOOL_CALL_APPROVAL_SPEC} {...props} />
 );

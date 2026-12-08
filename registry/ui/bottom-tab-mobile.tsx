@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type BottomTabMobileProps = Omit<UxElementProps, "spec">;
 const BOTTOM_TAB_MOBILE_SPEC: UxElementSpec = {
   id: "041",
   slug: "bottom-tab-mobile",
@@ -16,6 +15,7 @@ const BOTTOM_TAB_MOBILE_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var tabs = Array.prototype.slice.call(root.querySelectorAll('.u041-tab'));\n  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n  var x = 0, v = 0, target = 0, raf = 0;\n  function center(t) { return t.parentNode.offsetLeft + t.offsetWidth / 2; }\n  function step() {\n    var a = (target - x) * 0.16 - v * 0.42;\n    v += a; x += v;\n    root.style.setProperty('--x', x.toFixed(2) + 'px');\n    if (Math.abs(target - x) > 0.3 || Math.abs(v) > 0.3) raf = requestAnimationFrame(step);\n    else { x = target; v = 0; root.style.setProperty('--x', x + 'px'); raf = 0; }\n  }\n  function select(i, focus) {\n    tabs.forEach(function (t, k) { t.setAttribute('aria-selected', String(k === i)); t.tabIndex = k === i ? 0 : -1; });\n    if (focus) tabs[i].focus();\n    target = center(tabs[i]);\n    if (rm) { x = target; root.style.setProperty('--x', x + 'px'); return; }\n    if (!raf) raf = requestAnimationFrame(step);\n  }\n  tabs.forEach(function (t, i) {\n    t.addEventListener('click', function () { select(i); });\n    t.addEventListener('keydown', function (e) {\n      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;\n      if (d) { e.preventDefault(); select((i + d + tabs.length) % tabs.length, true); }\n    });\n  });\n  x = target = center(tabs[0]);\n  root.style.setProperty('--x', x + 'px');\n  select(0);\n})();",
 };
+export type BottomTabMobileProps = Omit<UxElementProps, "spec">;
 export const BottomTabMobile = (props: BottomTabMobileProps) => (
   <UxElement spec={BOTTOM_TAB_MOBILE_SPEC} {...props} />
 );

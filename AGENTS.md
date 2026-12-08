@@ -28,7 +28,7 @@ pnpm lint && pnpm format:check && pnpm typecheck && pnpm test && pnpm build
 - 依赖版本交给发布年龄策略（`minimumReleaseAge: 10080`）选择；安装被策略拦截时停下来询问用户。
 - 依赖带安装脚本时，在 `pnpm-workspace.yaml` 的 `allowBuilds` 中逐个表态并写明理由。
 - `packages/ui` 不得依赖 `motion`；需要弹簧物理、拖拽或布局动画的组件放在 `packages/motion`。
-- 包入口体积边界：`@matt-ui/ui` 主入口承载 109 个核心/AI/区块组件，480 个规格目录组件通过 `@matt-ui/ui/catalog` 独立子入口提供；`@matt-ui/web-components` 主入口注册 22 组核心自定义元素，480 个规格元素通过 `@matt-ui/web-components/ux` 按需注册。
+- 包入口体积边界：`@matt-ui/ui` 主入口承载 109 个核心/AI/区块组件，480 个规格目录组件通过 `@matt-ui/ui/catalog` 独立子入口提供；`@matt-ui/web-components` 主入口注册 24 组核心自定义元素，480 个规格元素通过 `@matt-ui/web-components/ux` 按需注册。
 
 ### 组件目录、类型与样式
 

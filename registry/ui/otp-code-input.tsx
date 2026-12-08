@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type OtpCodeInputProps = Omit<UxElementProps, "spec">;
 const OTP_CODE_INPUT_SPEC: UxElementSpec = {
   id: "026",
   slug: "otp-code-input",
@@ -16,6 +15,7 @@ const OTP_CODE_INPUT_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var input = root.querySelector('.u026-real');\n  var cells = Array.prototype.slice.call(root.querySelectorAll('.u026-c'));\n  var msg = root.querySelector('.u026-msg');\n  var live = root.querySelector('.u026-live');\n  function say(t) { msg.textContent = t; live.textContent = t; }\n  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n  var CODE = '482915', prev = '', timers = [], left = 179, tick = 0;\n  function later(fn, ms) { timers.push(setTimeout(function () { if (root.isConnected) fn(); }, ms)); }\n  function paint() {\n    var v = input.value.replace(/\\D/g, '').slice(0, 6);\n    cells.forEach(function (c, i) {\n      var ch = v[i] || '';\n      if (ch !== (prev[i] || '')) {\n        c.textContent = '';\n        if (ch) { var sp = document.createElement('span'); sp.textContent = ch; c.appendChild(sp); }\n      }\n      c.classList.toggle('has', !!ch);\n      c.classList.toggle('cur', document.activeElement === input && (i === Math.min(v.length, 5)));\n    });\n    prev = v;\n  }\n  function verify() {\n    root.classList.add('is-check');\n    say('Checking');\n    later(function () {\n      root.classList.remove('is-check');\n      if (input.value === CODE) {\n        root.classList.add('is-ok');\n        say('Verified');\n        input.blur();\n        clearInterval(tick);\n      } else {\n        root.classList.add('is-bad');\n        say('That code doesn’t match. Try again');\n        later(function () { root.classList.remove('is-bad'); input.value = ''; paint(); input.focus(); }, rm ? 600 : 900);\n      }\n    }, rm ? 60 : 640);\n  }\n  input.addEventListener('input', function () {\n    input.value = input.value.replace(/\\D/g, '').slice(0, 6);\n    if (root.classList.contains('is-ok')) root.classList.remove('is-ok');\n    paint();\n    if (input.value.length === 6) verify();\n  });\n  input.addEventListener('focus', paint);\n  input.addEventListener('blur', paint);\n  tick = setInterval(function () {\n    if (!root.isConnected) { clearInterval(tick); return; }\n    if (root.classList.contains('is-bad') || root.classList.contains('is-check') || root.classList.contains('is-ok')) return;\n    left = Math.max(0, left - 1);\n    msg.textContent = left ? 'Resend code in ' + Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0') : 'You can resend the code now';\n  }, 1000);\n  paint();\n})();",
 };
+export type OtpCodeInputProps = Omit<UxElementProps, "spec">;
 export const OtpCodeInput = (props: OtpCodeInputProps) => (
   <UxElement spec={OTP_CODE_INPUT_SPEC} {...props} />
 );

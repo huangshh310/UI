@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type PhraseAlignmentProps = Omit<UxElementProps, "spec">;
 const PHRASE_ALIGNMENT_SPEC: UxElementSpec = {
   id: "142",
   slug: "phrase-alignment",
@@ -17,6 +16,7 @@ const PHRASE_ALIGNMENT_SPEC: UxElementSpec = {
   script:
     "(()=>{const root=document.currentScript.previousElementSibling,$=s=>root.querySelector(s),$$=s=>[...root.querySelectorAll(s)],esc=v=>String(v).replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[c]));const motion=(node,frames,opts={})=>{if(node?.animate&&!matchMedia('(prefers-reduced-motion:reduce)').matches)node.animate(frames,{duration:220,easing:'cubic-bezier(.2,.8,.2,1)',...opts})};let active=0,links={};function render(){$$('[data-source]').forEach(b=>{b.classList.toggle('selected',+b.dataset.source===active);b.classList.toggle('linked',links[b.dataset.source]!==undefined);b.setAttribute('aria-pressed',String(+b.dataset.source===active))});$$('[data-target]').forEach(b=>{const found=Object.keys(links).find(s=>links[s]===+b.dataset.target);b.classList.toggle('linked',found!==undefined);b.querySelector('i').textContent=found!==undefined?+found+1:'·';b.setAttribute('aria-pressed',String(found!==undefined))});root.dataset.links=JSON.stringify(links)}$$('[data-source]').forEach(b=>b.onclick=()=>{active=+b.dataset.source;render()});$$('[data-target]').forEach(b=>b.onclick=()=>{const t=+b.dataset.target;if(links[active]===t)delete links[active];else{Object.keys(links).forEach(s=>{if(links[s]===t)delete links[s]});links[active]=t}render();motion(b,[{transform:'translateX(-4px)'},{transform:'none'}])});render();})();",
 };
+export type PhraseAlignmentProps = Omit<UxElementProps, "spec">;
 export const PhraseAlignment = (props: PhraseAlignmentProps) => (
   <UxElement spec={PHRASE_ALIGNMENT_SPEC} {...props} />
 );

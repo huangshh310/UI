@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type TimezoneProps = Omit<UxElementProps, "spec">;
 const TIMEZONE_SPEC: UxElementSpec = {
   id: "108",
   slug: "timezone",
@@ -17,4 +16,5 @@ const TIMEZONE_SPEC: UxElementSpec = {
   script:
     "(()=>{const root=document.currentScript.previousElementSibling,q=s=>root.querySelector(s),qa=s=>[...root.querySelectorAll(s)];const zones=[['Seoul','Asia/Seoul'],['London','Europe/London'],['New York','America/New_York']];q('.zones').innerHTML=zones.map(([name])=>`<div class=\"zone\"><span class=\"city\">${name}</span><div class=\"hours\"><span class=\"work\"></span><span class=\"needle\"></span></div><span class=\"clock\"></span></div>`).join('');function paint(){const h=+q('.time').value,date=new Date('2026-10-12T'+String(h).padStart(2,'0')+':00:00Z');let ok=0;qa('.zone').forEach((r,i)=>{const hour=+new Intl.DateTimeFormat('en-GB',{timeZone:zones[i][1],hour:'2-digit',hourCycle:'h23'}).format(date),good=hour>=9&&hour<18;r.querySelector('.clock').innerHTML=String(hour).padStart(2,'0')+':00<small>'+(good?'At work':'Off')+'</small>';r.style.setProperty('--h',hour/24*100+'%');if(good)ok++});q('.utc').textContent=String(h).padStart(2,'0')+':00';q('.result').textContent='Cities in work hours: '+ok+' / 3'}q('.time').oninput=paint;paint();})();",
 };
+export type TimezoneProps = Omit<UxElementProps, "spec">;
 export const Timezone = (props: TimezoneProps) => <UxElement spec={TIMEZONE_SPEC} {...props} />;

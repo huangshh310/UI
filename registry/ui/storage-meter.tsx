@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type StorageMeterProps = Omit<UxElementProps, "spec">;
 const STORAGE_METER_SPEC: UxElementSpec = {
   id: "472",
   slug: "storage-meter",
@@ -16,6 +15,7 @@ const STORAGE_METER_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var bar = root.querySelector('.u472-bar'), segs = root.querySelectorAll('.u472-s'), keys = root.querySelectorAll('.u472-lg button');\n  var si = root.querySelector('.u472-si'), dot = si.querySelector('i'), tl = root.querySelector('.u472-tl'), tv = root.querySelector('.u472-tv'), tp = root.querySelector('.u472-tp'), num = root.querySelector('.u472-n');\n  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n  var USED = 96.4, cur = -1;\n  function show(i) {\n    if (i === cur) return;\n    var was = cur;\n    cur = i;\n    segs.forEach(function (s, k) { s.classList.toggle('is-on', k === i); });\n    keys.forEach(function (b, k) { b.classList.toggle('is-on', k === i); });\n    root.classList.toggle('is-hl', i >= 0);\n    if (i < 0) return;\n    var k = keys[i];\n    dot.style.background = getComputedStyle(segs[i], '::before').backgroundColor;\n    dot.style.boxShadow = k.dataset.k === 'f' ? 'inset 0 0 0 1.5px currentColor' : '';\n    tl.textContent = k.querySelector('.u472-nm').textContent;\n    tv.textContent = k.dataset.v;\n    tp.textContent = '· ' + k.dataset.p;\n    if (was >= 0) { si.classList.remove('is-tick'); void si.offsetWidth; si.classList.add('is-tick'); }\n  }\n  segs.forEach(function (s, k) { s.addEventListener('pointerenter', function () { show(k); }); });\n  bar.addEventListener('pointerleave', function () { if (!root.querySelector('.u472-lg').contains(document.activeElement)) show(-1); });\n  keys.forEach(function (b, k) {\n    b.addEventListener('pointerenter', function () { show(k); });\n    b.addEventListener('pointerleave', function () { if (document.activeElement !== b) show(-1); });\n    b.addEventListener('focus', function () { show(k); });\n    b.addEventListener('blur', function () { show(-1); });\n    b.addEventListener('click', function () { show(k); });\n  });\n  function play() {\n    root.classList.add('is-in');\n    if (rm) { num.textContent = USED.toFixed(1); return; }\n    var t0 = performance.now(), D = 1250;\n    num.textContent = '0.0';\n    (function step(now) {\n      if (!root.isConnected) return;\n      var k = Math.min(1, Math.max(0, (now - t0 - 120) / D)), e = 1 - Math.pow(1 - k, 3);\n      num.textContent = (USED * e).toFixed(1);\n      if (k < 1) requestAnimationFrame(step);\n    })(t0);\n  }\n  num.textContent = '0.0';\n  if ('IntersectionObserver' in window) {\n    var io = new IntersectionObserver(function (es) { if (es.some(function (e) { return e.isIntersecting; })) { io.disconnect(); play(); } }, { threshold: .4 });\n    io.observe(root);\n  } else play();\n})();",
 };
+export type StorageMeterProps = Omit<UxElementProps, "spec">;
 export const StorageMeter = (props: StorageMeterProps) => (
   <UxElement spec={STORAGE_METER_SPEC} {...props} />
 );

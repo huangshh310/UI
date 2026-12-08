@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type UnitConverterProps = Omit<UxElementProps, "spec">;
 const UNIT_CONVERTER_SPEC: UxElementSpec = {
   id: "133",
   slug: "unit-converter",
@@ -17,6 +16,7 @@ const UNIT_CONVERTER_SPEC: UxElementSpec = {
   script:
     "(()=>{const root=document.currentScript.previousElementSibling,$=s=>root.querySelector(s),$$=s=>[...root.querySelectorAll(s)],esc=v=>String(v).replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[c]));const motion=(node,frames,opts={})=>{if(node?.animate&&!matchMedia('(prefers-reduced-motion:reduce)').matches)node.animate(frames,{duration:220,easing:'cubic-bezier(.2,.8,.2,1)',...opts})};const units={cm:1,in:2.54,m:100};function render(reverse=false){const a=$('[data-a]'),b=$('[data-b]'),f=$('[data-from]').value,t=$('[data-to]').value,src=reverse?b:a,dst=reverse?a:b;dst.value=+(Number(src.value)*(reverse?units[t]/units[f]:units[f]/units[t])).toFixed(4);motion(dst,[{transform:'translateY(3px)'},{transform:'none'}])}$$('[data-a],[data-from],[data-to]').forEach(i=>i.oninput=()=>render());$('[data-b]').oninput=()=>render(true);render();})();",
 };
+export type UnitConverterProps = Omit<UxElementProps, "spec">;
 export const UnitConverter = (props: UnitConverterProps) => (
   <UxElement spec={UNIT_CONVERTER_SPEC} {...props} />
 );

@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type StickyBuySheetProps = Omit<UxElementProps, "spec">;
 const STICKY_BUY_SHEET_SPEC: UxElementSpec = {
   id: "221",
   slug: "sticky-buy-sheet",
@@ -16,6 +15,7 @@ const STICKY_BUY_SHEET_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var sc = root.querySelector('.u221-sc'), mb = root.querySelector('.u221-mb'), by = root.querySelector('.u221-by'), op = root.querySelector('.u221-op'), ss = root.querySelector('.u221-ss'), ad = root.querySelector('.u221-ad'), adl = ad.querySelector('span'), x = root.querySelector('.u221-x'), ov = root.querySelector('.u221-ov'), br = root.querySelector('.u221-br');\n  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n  var SZ = [['250', 0], ['260', 0], ['270', 0], ['280', 1]], size = -1, sheet = false, gone = false, T = 0;\n  var B = SZ.map(function (z, i) {\n    var b = document.createElement('button'); b.type = 'button'; b.className = 'u221-sz'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', 'false'); b.textContent = z[0];\n    if (z[1]) { b.disabled = true; var s = document.createElement('small'); s.textContent = 'Sold out'; b.appendChild(s); }\n    b.addEventListener('click', function () { size = i; B.forEach(function (o, k) { o.setAttribute('aria-checked', k === i); }); sync(); });\n    ss.appendChild(b); return b;\n  });\n  function sync() { ad.disabled = size < 0; if (!ad.classList.contains('is-ok')) adl.textContent = size < 0 ? 'Choose a size' : 'Add to cart'; }\n  function bar() { root.classList.toggle('is-bar', gone || sheet); }\n  function setSheet(v) {\n    sheet = v; root.classList.toggle('is-sheet', v); op.setAttribute('aria-hidden', !v); bar();\n    if (v) setTimeout(function () { (B[size >= 0 ? size : 0]).focus({ preventScroll: true }); }, rm ? 0 : 320);\n  }\n  if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { gone = !es[0].isIntersecting; bar(); }, { root: sc }).observe(mb);\n  by.addEventListener('click', function () { setSheet(true); });\n  mb.addEventListener('click', function () { setSheet(true); });\n  x.addEventListener('click', function () { setSheet(false); });\n  ov.addEventListener('click', function () { setSheet(false); });\n  root.addEventListener('keydown', function (e) { if (e.key === 'Escape' && sheet) setSheet(false); });\n  ad.addEventListener('click', function () {\n    if (size < 0) return;\n    ad.classList.add('is-ok'); adl.textContent = 'Added'; clearTimeout(T);\n    T = setTimeout(function () { setSheet(false); setTimeout(function () { ad.classList.remove('is-ok'); size = -1; B.forEach(function (o) { o.setAttribute('aria-checked', 'false'); }); sync(); }, 450); }, rm ? 600 : 1100);\n  });\n  sync();\n})();",
 };
+export type StickyBuySheetProps = Omit<UxElementProps, "spec">;
 export const StickyBuySheet = (props: StickyBuySheetProps) => (
   <UxElement spec={STICKY_BUY_SHEET_SPEC} {...props} />
 );

@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type ControlHandoffProps = Omit<UxElementProps, "spec">;
 const CONTROL_HANDOFF_SPEC: UxElementSpec = {
   id: "196",
   slug: "control-handoff",
@@ -17,6 +16,7 @@ const CONTROL_HANDOFF_SPEC: UxElementSpec = {
   script:
     "(()=>{const root=document.currentScript.previousElementSibling;const q=s=>root.querySelector(s),qa=s=>[...root.querySelectorAll(s)];const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;const state=s=>root.dataset.state=s;const pulse=(el,frames,duration=450)=>{if(!reduced)el.animate(frames,{duration,easing:'cubic-bezier(.2,.8,.2,1)'});};const names=['Me','Seoyeon','Minho'];function choose(n){qa('.cursor').forEach((c,i)=>{c.classList.toggle('active',i===n);c.setAttribute('aria-pressed',i===n);c.querySelector('b').textContent=names[i]+(i===n?' · editing':'')});q('.art').style.transform=['rotate(0deg)','rotate(-7deg)','rotate(7deg)'][n];q('.art').style.background=['#d7dfce','#e6d1dd','#e6dfc5'][n];state('owner-'+n)}qa('.cursor').forEach(b=>b.onclick=()=>choose(+b.dataset.person));})();",
 };
+export type ControlHandoffProps = Omit<UxElementProps, "spec">;
 export const ControlHandoff = (props: ControlHandoffProps) => (
   <UxElement spec={CONTROL_HANDOFF_SPEC} {...props} />
 );

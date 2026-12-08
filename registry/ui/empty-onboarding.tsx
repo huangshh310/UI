@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type EmptyOnboardingProps = Omit<UxElementProps, "spec">;
 const EMPTY_ONBOARDING_SPEC: UxElementSpec = {
   id: "440",
   slug: "empty-onboarding",
@@ -16,6 +15,7 @@ const EMPTY_ONBOARDING_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var hs = root.querySelectorAll('.u440-h b'), go = root.querySelector('.u440-go'), live = root.querySelector('.u440-live');\n  var T = { empty: 'No projects yet', done: 'Your first project is here', create: 'Create first project', open: 'Create another' };\n  var PLUS = '<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 5v14M5 12h14\"/></svg>';\n  hs[0].textContent = T.empty; hs[1].textContent = T.done;\n  var done = false;\n  function sync() {\n    root.classList.toggle('is-done', done);\n    hs[0].setAttribute('aria-hidden', done ? 'true' : 'false'); hs[1].setAttribute('aria-hidden', done ? 'false' : 'true');\n    go.innerHTML = PLUS + '<span>' + (done ? T.open : T.create) + '</span>';\n  }\n  go.addEventListener('click', function () {\n    if (done) { root.classList.remove('is-done'); void root.offsetWidth; }\n    done = true;\n    sync();\n    live.textContent = T.done;\n  });\n  sync();\n})();",
 };
+export type EmptyOnboardingProps = Omit<UxElementProps, "spec">;
 export const EmptyOnboarding = (props: EmptyOnboardingProps) => (
   <UxElement spec={EMPTY_ONBOARDING_SPEC} {...props} />
 );

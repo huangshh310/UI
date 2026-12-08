@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type PadlockToggleProps = Omit<UxElementProps, "spec">;
 const PADLOCK_TOGGLE_SPEC: UxElementSpec = {
   id: "350",
   slug: "padlock-toggle",
@@ -16,6 +15,7 @@ const PADLOCK_TOGGLE_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var lk = root.querySelector('.u350-lk'), sh = root.querySelector('.u350-sh'), bd = root.querySelector('.u350-bd'), kh = root.querySelector('.u350-kh');\n  var tag = root.querySelector('.u350-tag'), ds = root.querySelector('.u350-ds');\n  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n  var open = false, A = [];\n  var UP = 'translateY(-15px)';\n  function play(el, frames, opt) { if (rm || !el.animate) { el.style.transform = frames[frames.length - 1].transform; return; } var a = el.animate(frames, Object.assign({ fill: 'forwards' }, opt)); A.push(a); }\n  lk.addEventListener('click', function () {\n    open = !open;\n    A.forEach(function (a) { a.commitStyles && a.commitStyles(); a.cancel(); }); A = [];\n    root.classList.toggle('is-open', open);\n    lk.setAttribute('aria-pressed', String(!open));\n    tag.textContent = open ? 'Shared' : 'Private';\n    ds.textContent = open ? 'Anyone with the link can view' : 'Only you can view';\n    if (open) {\n      play(kh, [{ transform: getComputedStyle(kh).transform === 'none' ? 'none' : getComputedStyle(kh).transform }, { transform: 'rotate(-90deg)' }], { duration: 220, easing: 'cubic-bezier(.4,0,.2,1)' });\n      play(sh, [{ transform: 'none' }, { transform: 'translateY(-19px)', offset: 0.55 }, { transform: UP }], { duration: 480, delay: 200, easing: 'cubic-bezier(.2,.9,.3,1)' });\n      play(bd, [{ transform: 'none' }, { transform: 'translateY(2px) scale(1.02,.97)', offset: 0.3 }, { transform: 'none' }], { duration: 360, delay: 200, easing: 'ease-out' });\n      if (!rm) { root.classList.remove('is-pulse'); void root.offsetWidth; root.classList.add('is-pulse'); }\n    } else {\n      play(sh, [{ transform: UP }, { transform: 'translateY(-21px)', offset: 0.25 }, { transform: 'translateY(1.5px)', offset: 0.75 }, { transform: 'none' }], { duration: 440, easing: 'cubic-bezier(.5,0,.4,1)' });\n      play(bd, [{ transform: 'none', offset: 0 }, { transform: 'none', offset: 0.62 }, { transform: 'translateY(2px) scale(1.04,.94)', offset: 0.78 }, { transform: 'none' }], { duration: 560 });\n      play(kh, [{ transform: 'rotate(-90deg)' }, { transform: 'none' }], { duration: 220, delay: 380, easing: 'cubic-bezier(.4,0,.2,1)' });\n    }\n  });\n  root.addEventListener('animationend', function () { root.classList.remove('is-pulse'); });\n})();",
 };
+export type PadlockToggleProps = Omit<UxElementProps, "spec">;
 export const PadlockToggle = (props: PadlockToggleProps) => (
   <UxElement spec={PADLOCK_TOGGLE_SPEC} {...props} />
 );

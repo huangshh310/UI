@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type TraceSpansProps = Omit<UxElementProps, "spec">;
 const TRACE_SPANS_SPEC: UxElementSpec = {
   id: "167",
   slug: "trace-spans",
@@ -17,6 +16,7 @@ const TRACE_SPANS_SPEC: UxElementSpec = {
   script:
     "(()=>{const root=document.currentScript.previousElementSibling;const q=s=>root.querySelector(s),qa=s=>[...root.querySelectorAll(s)];const d=[['gateway',0,420,0,'#6989C0','GET /answer · 200'],['auth',18,52,1,'#65988B','token.verify · cache hit'],['search',82,170,1,'#8F74B4','vector.query · 12 results'],['rerank',115,92,2,'#B78458','rank.score · model small'],['compose',260,132,1,'#548E91','response.render · 884 bytes']];q('.spans').innerHTML=d.map((x,i)=>`<button class=\"span\" data-k=\"${i}\" style=\"--depth:${x[3]};--left:${x[1]/420*100}%;--width:${x[2]/420*100}%;--col:${x[4]}\" aria-label=\"${x[0]}, ${x[2]} milliseconds\"><span class=\"label\">${x[3]?'↳ ':''}${x[0]}</span><span class=\"track\"><i></i></span></button>`).join('');function choose(k){qa('.span').forEach((b,i)=>b.setAttribute('aria-pressed',i===k));q('.status').innerHTML=k<0?'GET /answer':`${d[k][0]} ${d[k][2]} ms · ${d[k][5]}`;root.dataset.state=String(k)}qa('.span').forEach((b,i)=>b.onclick=()=>choose(root.dataset.state===String(i)?-1:i));choose(-1);})();",
 };
+export type TraceSpansProps = Omit<UxElementProps, "spec">;
 export const TraceSpans = (props: TraceSpansProps) => (
   <UxElement spec={TRACE_SPANS_SPEC} {...props} />
 );

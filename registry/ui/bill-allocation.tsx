@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type BillAllocationProps = Omit<UxElementProps, "spec">;
 const BILL_ALLOCATION_SPEC: UxElementSpec = {
   id: "134",
   slug: "bill-allocation",
@@ -17,6 +16,7 @@ const BILL_ALLOCATION_SPEC: UxElementSpec = {
   script:
     "(()=>{const root=document.currentScript.previousElementSibling,$=s=>root.querySelector(s),$$=s=>[...root.querySelectorAll(s)],esc=v=>String(v).replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[c]));const motion=(node,frames,opts={})=>{if(node?.animate&&!matchMedia('(prefers-reduced-motion:reduce)').matches)node.animate(frames,{duration:220,easing:'cubic-bezier(.2,.8,.2,1)',...opts})};function render(){const total=Math.max(0,Math.round(+$('[data-total]').value)),w=$$('[data-weight]').map(i=>Math.max(1,Math.min(9,+i.value||1))),sum=w.reduce((a,b)=>a+b,0),alloc=w.map(n=>Math.floor(total*n/sum));alloc[0]+=total-alloc.reduce((a,b)=>a+b,0);$$('[data-amount]').forEach((o,i)=>o.textContent=alloc[i].toLocaleString());root.dataset.alloc=JSON.stringify(alloc)}$$('input').forEach(i=>i.oninput=()=>{render();$$('output').forEach(o=>motion(o,[{transform:'translateY(3px)'},{transform:'none'}]))});render();})();",
 };
+export type BillAllocationProps = Omit<UxElementProps, "spec">;
 export const BillAllocation = (props: BillAllocationProps) => (
   <UxElement spec={BILL_ALLOCATION_SPEC} {...props} />
 );

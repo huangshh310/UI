@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type GiftBoxProps = Omit<UxElementProps, "spec">;
 const GIFT_BOX_SPEC: UxElementSpec = {
   id: "342",
   slug: "gift-box",
@@ -16,4 +15,5 @@ const GIFT_BOX_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var box = root.querySelector('.u342-box'), re = root.querySelector('.u342-re');\n  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n  function sparkle() {\n    if (rm) return;\n    for (var i = 0; i < 18; i++) {\n      var s = document.createElement('span'); s.className = 'u342-sp'; var a = -Math.PI / 2 + (Math.random() - 0.5) * 2.6, d = 70 + Math.random() * 90;\n      s.style.setProperty('--dx', (Math.cos(a) * d).toFixed(0) + 'px'); s.style.setProperty('--dy', (Math.sin(a) * d).toFixed(0) + 'px');\n      s.style.background = ['#FCC419', '#fff', '#F783AC', '#74C0FC'][i % 4]; s.style.animationDelay = (0.7 + Math.random() * 0.2).toFixed(2) + 's';\n      root.appendChild(s); setTimeout(function (n) { n.remove(); }.bind(null, s), 2200);\n    }\n  }\n  box.addEventListener('click', function () {\n    if (root.classList.contains('is-open')) return;\n    root.classList.add('is-open'); box.setAttribute('aria-expanded', 'true'); sparkle();\n  });\n  re.addEventListener('click', function () { root.classList.remove('is-open'); box.setAttribute('aria-expanded', 'false'); box.focus({ preventScroll: true }); });\n})();",
 };
+export type GiftBoxProps = Omit<UxElementProps, "spec">;
 export const GiftBox = (props: GiftBoxProps) => <UxElement spec={GIFT_BOX_SPEC} {...props} />;

@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type MobileDrillMenuProps = Omit<UxElementProps, "spec">;
 const MOBILE_DRILL_MENU_SPEC: UxElementSpec = {
   id: "286",
   slug: "mobile-drill-menu",
@@ -16,6 +15,7 @@ const MOBILE_DRILL_MENU_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var bg = root.querySelector('.u286-bg'), vw = root.querySelector('.u286-vw'), bk = root.querySelector('.u286-bk'), tt = root.querySelector('.u286-tt'), mn = root.querySelector('.u286-mn');\n  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n  var TREE = {t: 'Menu', c: [{t: 'Product', c: [{t: 'Collaboration'}, {t: 'AI tools', c: [{t: 'Summaries'}, {t: 'Translation'}, {t: 'Meeting notes'}]}, {t: 'Integrations'}]}, {t: 'Pricing'}, {t: 'Customers', c: [{t: 'Startups'}, {t: 'Enterprise'}]}, {t: 'Blog'}, {t: 'Support'}]};\n  var stack = [TREE], open = false;\n  var ARW = '<svg viewBox=\"0 0 14 14\" aria-hidden=\"true\"><path d=\"M5 2.5L9.5 7 5 11.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>';\n  function render(dir) {\n    var node = stack[stack.length - 1], old = vw.querySelector('.u286-ls:not(.is-out)');\n    var ul = document.createElement('ul'); ul.className = 'u286-ls';\n    node.c.forEach(function (ch, i) {\n      var li = document.createElement('li'), b = document.createElement('button');\n      b.type = 'button'; b.className = 'u286-it'; b.style.transitionDelay = (0.04 * i + 0.05) + 's';\n      b.innerHTML = '<span></span>' + (ch.c ? ARW : ''); b.firstChild.textContent = ch.t;\n      if (ch.c) b.setAttribute('aria-label', ch.t + ' submenu');\n      b.addEventListener('click', function () { if (ch.c) { stack.push(ch); render(1); } });\n      li.appendChild(b); ul.appendChild(li);\n    });\n    if (dir && !rm) ul.style.transform = 'translateX(' + (dir * 100) + '%)';\n    vw.appendChild(ul);\n    if (old) {\n      old.classList.add('is-out');\n      if (rm) old.remove(); else { old.style.transform = 'translateX(' + (-dir * 30) + '%)'; old.style.opacity = 0; setTimeout(function () { old.remove(); }, 400); }\n    }\n    requestAnimationFrame(function () { requestAnimationFrame(function () { ul.style.transform = ''; ul.classList.add('is-in'); }); });\n    tt.textContent = node.t; bk.hidden = stack.length < 2;\n  }\n  bk.addEventListener('click', function () { if (stack.length > 1) { stack.pop(); render(-1); } });\n  bg.addEventListener('click', function () {\n    open = !open; root.classList.toggle('is-open', open);\n    bg.setAttribute('aria-expanded', open); bg.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');\n    if (open) { stack = [TREE]; vw.innerHTML = ''; render(0); }\n  });\n  bg.setAttribute('aria-label', 'Open menu');\n})();",
 };
+export type MobileDrillMenuProps = Omit<UxElementProps, "spec">;
 export const MobileDrillMenu = (props: MobileDrillMenuProps) => (
   <UxElement spec={MOBILE_DRILL_MENU_SPEC} {...props} />
 );

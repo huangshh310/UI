@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type PixelDissolveSliderProps = Omit<UxElementProps, "spec">;
 const PIXEL_DISSOLVE_SLIDER_SPEC: UxElementSpec = {
   id: "349",
   slug: "pixel-dissolve-slider",
@@ -16,6 +15,7 @@ const PIXEL_DISSOLVE_SLIDER_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var fr = root.querySelector('.u349-fr'), cells = root.querySelector('.u349-cells'), cap = root.querySelector('.u349-cap');\n  var ms = Array.prototype.slice.call(root.querySelectorAll('.u349-m'));\n  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n  var NAMES = ['Dawn lake', 'Desert afternoon', 'Violet night', 'Green forest'];\n  var IMG = [\n    'radial-gradient(30% 22% at 70% 35%,#FFF3BF,transparent 70%),linear-gradient(#A5D8FF 0,#FFD8A8 45%,#4DABF7 46%,#1864AB 100%)',\n    'radial-gradient(22% 18% at 25% 30%,#FFF9DB,transparent 70%),linear-gradient(#FFA94D,#F76707 50%,#E8590C 51%,#C2410C 75%,#9A3412)',\n    'radial-gradient(1.5px 1.5px at 30% 30%,#fff,transparent),radial-gradient(1.5px 1.5px at 70% 20%,#fff,transparent),radial-gradient(40% 30% at 50% 100%,#E64980,transparent 70%),linear-gradient(#1B1035,#5F3DC4 70%,#9C36B5)',\n    'radial-gradient(50% 30% at 50% 10%,#D3F9D8,transparent 70%),linear-gradient(#69DB7C,#2F9E44 55%,#1B4332)'\n  ];\n  var cur = 0, mode = 0, busy = false, C = 12, R = 9, list = [];\n  for (var y = 0; y < R; y++) for (var x = 0; x < C; x++) {\n    var i = document.createElement('i');\n    i.style.backgroundPosition = (x / (C - 1) * 100) + '% ' + (y / (R - 1) * 100) + '%';\n    cells.appendChild(i); list.push({ el: i, x: x, y: y });\n  }\n  function show(n) { fr.style.setProperty('--bg', IMG[n]); cap.textContent = NAMES[n]; fr.setAttribute('aria-label', NAMES[n]); }\n  function go(n) {\n    if (busy) return;\n    n = (n + IMG.length) % IMG.length;\n    busy = true;\n    cells.style.setProperty('--nx', IMG[n]);\n    list.forEach(function (c) {\n      var d = mode === 0 ? c.x * 45 + c.y * 12 + Math.random() * 60 : mode === 1 ? Math.hypot(c.x - 5.5, (c.y - 4) * 1.2) * 70 + Math.random() * 40 : Math.random() * 650;\n      c.el.style.setProperty('--d', Math.round(d) + 'ms');\n    });\n    cells.classList.remove('go'); void cells.offsetWidth; cells.classList.add('go');\n    setTimeout(function () {\n      if (!root.isConnected) return;\n      show(n); cur = n;\n      cells.classList.remove('go');\n      busy = false;\n    }, rm ? 50 : 1080);\n  }\n  root.querySelector('.u349-nx').addEventListener('click', function () { go(cur + 1); });\n  root.querySelector('.u349-pv').addEventListener('click', function () { go(cur - 1); });\n  ms.forEach(function (b, i) { b.addEventListener('click', function () { mode = i; ms.forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); }); });\n  show(0);\n})();",
 };
+export type PixelDissolveSliderProps = Omit<UxElementProps, "spec">;
 export const PixelDissolveSlider = (props: PixelDissolveSliderProps) => (
   <UxElement spec={PIXEL_DISSOLVE_SLIDER_SPEC} {...props} />
 );

@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type SchemaRelationshipsProps = Omit<UxElementProps, "spec">;
 const SCHEMA_RELATIONSHIPS_SPEC: UxElementSpec = {
   id: "169",
   slug: "schema-relationships",
@@ -17,6 +16,7 @@ const SCHEMA_RELATIONSHIPS_SPEC: UxElementSpec = {
   script:
     "(()=>{const root=document.currentScript.previousElementSibling;const q=s=>root.querySelector(s),qa=s=>[...root.querySelectorAll(s)];const text=['users.id → orders.user_id · 1:N','orders → users / order_items · 2 relations','orders.id → order_items.order_id · 1:N'];function choose(k){qa('.table').forEach((b,i)=>b.setAttribute('aria-pressed',i===k));qa('.schema path').forEach((p,i)=>p.classList.toggle('active',k===1||k===0&&i===0||k===2&&i===1));q('.status').innerHTML=k<0?'1:N · foreign key relations':text[k];root.dataset.state=String(k)}qa('.table').forEach((b,i)=>b.onclick=()=>choose(root.dataset.state===String(i)?-1:i));choose(-1);})();",
 };
+export type SchemaRelationshipsProps = Omit<UxElementProps, "spec">;
 export const SchemaRelationships = (props: SchemaRelationshipsProps) => (
   <UxElement spec={SCHEMA_RELATIONSHIPS_SPEC} {...props} />
 );

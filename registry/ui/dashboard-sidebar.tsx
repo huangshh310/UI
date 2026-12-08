@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type DashboardSidebarProps = Omit<UxElementProps, "spec">;
 const DASHBOARD_SIDEBAR_SPEC: UxElementSpec = {
   id: "417",
   slug: "dashboard-sidebar",
@@ -16,6 +15,7 @@ const DASHBOARD_SIDEBAR_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var pl = root.querySelector('.u417-pl'), tg = root.querySelector('.u417-tg'), sb = root.querySelector('.u417-sb');\n  var its = Array.prototype.slice.call(root.querySelectorAll('.u417-it'));\n  var uid = 'u417-' + Math.random().toString(36).slice(2, 7);\n  var rail = false, act = its[0];\n  sb.id = uid + '-sb'; tg.setAttribute('aria-controls', sb.id);\n  function slide() { pl.style.setProperty('--py', act.parentNode.offsetTop + 'px'); }\n  its.forEach(function (a, i) {\n    a.setAttribute('title', a.querySelector('.u417-lb').textContent);\n    a.addEventListener('click', function (e) {\n      e.preventDefault();\n      act.removeAttribute('aria-current');\n      act = a; a.setAttribute('aria-current', 'page');\n      slide();\n    });\n    a.addEventListener('keydown', function (e) {\n      var to = e.key === 'ArrowDown' ? i + 1 : e.key === 'ArrowUp' ? i - 1 : null;\n      if (to === null || !its[to]) return;\n      e.preventDefault(); its[to].focus();\n    });\n  });\n  tg.addEventListener('click', function () {\n    rail = !rail;\n    root.classList.toggle('is-rail', rail);\n    tg.setAttribute('aria-expanded', String(!rail));\n    tg.setAttribute('aria-label', rail ? 'Expand sidebar' : 'Collapse sidebar');\n  });\n  pl.style.transition = 'none'; slide(); void pl.offsetWidth; pl.style.transition = '';\n})();",
 };
+export type DashboardSidebarProps = Omit<UxElementProps, "spec">;
 export const DashboardSidebar = (props: DashboardSidebarProps) => (
   <UxElement spec={DASHBOARD_SIDEBAR_SPEC} {...props} />
 );

@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type AnnouncementBarProps = Omit<UxElementProps, "spec">;
 const ANNOUNCEMENT_BAR_SPEC: UxElementSpec = {
   id: "414",
   slug: "announcement-bar",
@@ -16,6 +15,7 @@ const ANNOUNCEMENT_BAR_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var ms = Array.prototype.slice.call(root.querySelectorAll('.u414-m'));\n  var box = root.querySelector('.u414-msgs'), x = root.querySelector('.u414-x'), sp = root.querySelector('.u414-sp'), bd = root.querySelector('.u414-bd');\n  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n  var cur = 0, t = 0, hover = false, min = false;\n  function show(i) {\n    var prev = cur;\n    ms.forEach(function (m, k) {\n      m.classList.toggle('is-out', k === prev && k !== i);\n      m.classList.toggle('is-on', k === i);\n      m.tabIndex = k === i ? 0 : -1;\n      m.setAttribute('aria-hidden', String(k !== i));\n    });\n    cur = i;\n    setTimeout(function () { if (ms[prev] && prev !== cur) ms[prev].classList.remove('is-out'); }, 650);\n  }\n  function tick() {\n    clearTimeout(t);\n    if (rm) return;\n    t = setTimeout(function () {\n      if (!root.isConnected) return;\n      if (!hover && !min && !root.contains(document.activeElement)) show((cur + 1) % ms.length);\n      tick();\n    }, 3000);\n  }\n  box.addEventListener('pointerenter', function () { hover = true; });\n  box.addEventListener('pointerleave', function () { hover = false; });\n  function fold(v) {\n    min = v;\n    root.classList.toggle('is-min', v);\n    bd.inert = v;\n    sp.tabIndex = v ? 0 : -1;\n    sp.setAttribute('aria-label', v ? 'Show announcement' : 'Collapse announcement');\n    sp.setAttribute('aria-expanded', String(!v));\n    (v ? sp : x).focus({ preventScroll: true });\n  }\n  x.addEventListener('click', function () { fold(true); });\n  sp.addEventListener('click', function () { if (min) fold(false); });\n  ms.forEach(function (m) { m.addEventListener('click', function (e) { e.preventDefault(); }); });\n  ms.forEach(function (m, k) { m.tabIndex = k === 0 ? 0 : -1; m.setAttribute('aria-hidden', String(k !== 0)); });\n  sp.removeAttribute('aria-expanded');\n  tick();\n})();",
 };
+export type AnnouncementBarProps = Omit<UxElementProps, "spec">;
 export const AnnouncementBar = (props: AnnouncementBarProps) => (
   <UxElement spec={ANNOUNCEMENT_BAR_SPEC} {...props} />
 );

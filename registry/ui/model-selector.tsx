@@ -162,7 +162,7 @@ export interface ModelSelectorProps {
   className?: string;
   "aria-label"?: string;
 }
-const DEFAULT_EFFORT_LEVELS: EffortLevelOption[] = [
+export const DEFAULT_EFFORT_LEVELS: EffortLevelOption[] = [
   { value: "fast", label: "快速" },
   { value: "balanced", label: "均衡" },
   { value: "deep", label: "深度" },
@@ -974,7 +974,7 @@ const SelectorFooterSwitches = ({
     )}
   </div>
 );
-const DEFAULT_MODELS: ModelOption[] = [
+export const DEFAULT_MODELS: ModelOption[] = [
   {
     id: "claude-sonnet-4-5",
     name: "Claude Sonnet 4.5",
@@ -1093,7 +1093,7 @@ const PROVIDER_PATHS: Record<string, string> = {
   custom: "M4 3h8a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zm2 3v4h4V6H6z",
 };
 
-const ProviderMark = ({
+export const ProviderMark = ({
   providerId,
   className,
 }: {

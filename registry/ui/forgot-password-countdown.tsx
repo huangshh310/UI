@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type ForgotPasswordCountdownProps = Omit<UxElementProps, "spec">;
 const FORGOT_PASSWORD_COUNTDOWN_SPEC: UxElementSpec = {
   id: "067",
   slug: "forgot-password-countdown",
@@ -16,6 +15,7 @@ const FORGOT_PASSWORD_COUNTDOWN_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var dial = root.querySelector('.u067-dial'), time = root.querySelector('.u067-time'), p = root.querySelector('.u067-p');\n  var inB = root.querySelector('.u067-in'), mail = root.querySelector('.u067-mail');\n  var LOCK = 15, t0 = 0, raf = 0, shown = '';\n  function digits(str) {\n    if (str === shown) return;\n    if (time.children.length !== str.length) {\n      time.innerHTML = str.split('').map(function (c) {\n        if (c < '0' || c > '9') return '<b>' + c + '</b>';\n        var h = ''; for (var n = 0; n < 10; n++) h += '<i>' + n + '</i>';\n        return '<span style=\"--d:' + c + '\">' + h + '</span>';\n      }).join('');\n    } else str.split('').forEach(function (c, k) { if (c >= '0' && c <= '9') time.children[k].style.setProperty('--d', c); });\n    shown = str;\n  }\n  function tick(now) {\n    if (!root.isConnected) return;\n    var left = Math.max(0, LOCK - (now - t0) / 1000), s = Math.ceil(left);\n    dial.style.setProperty('--p', (left / LOCK).toFixed(4));\n    digits('0:' + ('0' + s).slice(-2));\n    dial.setAttribute('aria-label', s + ' seconds left');\n    if (left <= 0) { unlock(); return; }\n    raf = requestAnimationFrame(tick);\n  }\n  function unlock() {\n    root.classList.add('is-open');\n    inB.setAttribute('aria-disabled', 'false');\n    p.innerHTML = 'For your security, take a moment<br>to check your password this time.';\n  }\n  function lock() {\n    cancelAnimationFrame(raf);\n    root.classList.remove('is-open');\n    inB.setAttribute('aria-disabled', 'true');\n    mail.classList.remove('sent'); mail.textContent = 'Email a reset link';\n    p.innerHTML = 'Locked after 5 wrong passwords.<br>You can sign in again when time is up.';\n    t0 = performance.now();\n    raf = requestAnimationFrame(tick);\n  }\n  inB.addEventListener('click', function () { if (inB.getAttribute('aria-disabled') === 'false') lock(); });\n  mail.addEventListener('click', function () {\n    mail.classList.add('sent');\n    mail.textContent = 'Sent to seoyeon@example.com';\n  });\n  digits('0:15');\n  lock();\n})();",
 };
+export type ForgotPasswordCountdownProps = Omit<UxElementProps, "spec">;
 export const ForgotPasswordCountdown = (props: ForgotPasswordCountdownProps) => (
   <UxElement spec={FORGOT_PASSWORD_COUNTDOWN_SPEC} {...props} />
 );

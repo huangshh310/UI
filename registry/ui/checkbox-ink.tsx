@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type CheckboxInkProps = Omit<UxElementProps, "spec">;
 const CHECKBOX_INK_SPEC: UxElementSpec = {
   id: "014",
   slug: "checkbox-ink",
@@ -16,6 +15,7 @@ const CHECKBOX_INK_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var ins = Array.prototype.slice.call(root.querySelectorAll('.u014-in'));\n  var num = root.querySelector('.u014-num');\n  function update() {\n    var n = ins.filter(function (i) { return i.checked; }).length;\n    root.style.setProperty('--p', (n / ins.length).toFixed(3));\n    num.textContent = n + '/' + ins.length;\n    root.classList.toggle('is-all', n === ins.length);\n  }\n  ins.forEach(function (i) { i.addEventListener('change', update); });\n  update();\n})();",
 };
+export type CheckboxInkProps = Omit<UxElementProps, "spec">;
 export const CheckboxInk = (props: CheckboxInkProps) => (
   <UxElement spec={CHECKBOX_INK_SPEC} {...props} />
 );

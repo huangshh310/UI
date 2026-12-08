@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type VideoTextTitleProps = Omit<UxElementProps, "spec">;
 const VIDEO_TEXT_TITLE_SPEC: UxElementSpec = {
   id: "310",
   slug: "video-text-title",
@@ -16,6 +15,7 @@ const VIDEO_TEXT_TITLE_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var t = root.querySelector('.u310-t'), chs = root.querySelector('.u310-chs'), pp = root.querySelector('.u310-pp');\n  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n  var SC = ['Ocean', 'Sunset', 'Forest'], DOT = ['#0EA5E9', '#F97316', '#22C55E'], B = [];\n  SC.forEach(function (s, i) {\n    var b = document.createElement('button'); b.type = 'button'; b.className = 'u310-ch'; b.innerHTML = '<i style=\"background:' + DOT[i] + '\"></i>' + s;\n    b.addEventListener('click', function () { pick(i); }); chs.appendChild(b); B.push(b);\n  });\n  function pick(i) {\n    B.forEach(function (b, k) { b.classList.toggle('is-on', k === i); b.setAttribute('aria-pressed', k === i); });\n    if (rm || t.dataset.s === String(i)) { t.dataset.s = i; return; }\n    root.classList.add('is-swap');\n    setTimeout(function () { t.dataset.s = i; root.classList.remove('is-swap'); }, 230);\n  }\n  function setPlay(on) { root.classList.toggle('is-play', on && !rm); pp.setAttribute('aria-label', on ? 'Pause' : 'Play'); }\n  pp.addEventListener('click', function () { setPlay(!root.classList.contains('is-play')); });\n  t.addEventListener('pointerenter', function () { t.classList.add('is-hov'); });\n  t.addEventListener('pointerleave', function () { t.classList.remove('is-hov'); });\n  t.addEventListener('pointermove', function (e) { var r = t.getBoundingClientRect(); t.style.setProperty('--bx', (20 + 60 * (e.clientX - r.left) / r.width).toFixed(1) + '%'); t.style.setProperty('--by', (20 + 60 * (e.clientY - r.top) / r.height).toFixed(1) + '%'); });\n  pick(0); setPlay(!rm);\n})();",
 };
+export type VideoTextTitleProps = Omit<UxElementProps, "spec">;
 export const VideoTextTitle = (props: VideoTextTitleProps) => (
   <UxElement spec={VIDEO_TEXT_TITLE_SPEC} {...props} />
 );

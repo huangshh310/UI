@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type RevealFooterProps = Omit<UxElementProps, "spec">;
 const REVEAL_FOOTER_SPEC: UxElementSpec = {
   id: "236",
   slug: "reveal-footer",
@@ -16,6 +15,7 @@ const REVEAL_FOOTER_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var sc = root.querySelector('.u236-sc'), sp = root.querySelector('.u236-sp'), fm = root.querySelector('.u236-fm'), inp = fm.querySelector('input'), go = root.querySelector('.u236-go'), lb = go.querySelector('span');\n  function onScroll() { var max = sc.scrollHeight - sc.clientHeight, r = Math.max(0, Math.min(1, 1 - (max - sc.scrollTop) / sp.offsetHeight)); root.style.setProperty('--r', r.toFixed(3)); }\n  sc.addEventListener('scroll', onScroll, { passive: true });\n  fm.addEventListener('submit', function (e) {\n    e.preventDefault();\n    if (!inp.value) inp.value = 'hello@quiet.so';\n    go.classList.add('is-ok'); lb.textContent = 'Subscribed';\n  });\n  lb.textContent = 'Subscribe';\n  onScroll();\n})();",
 };
+export type RevealFooterProps = Omit<UxElementProps, "spec">;
 export const RevealFooter = (props: RevealFooterProps) => (
   <UxElement spec={REVEAL_FOOTER_SPEC} {...props} />
 );

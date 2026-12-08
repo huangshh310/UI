@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type MarkerHighlightProps = Omit<UxElementProps, "spec">;
 const MARKER_HIGHLIGHT_SPEC: UxElementSpec = {
   id: "281",
   slug: "marker-highlight",
@@ -16,6 +15,7 @@ const MARKER_HIGHLIGHT_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var marks = Array.prototype.slice.call(root.querySelectorAll('mark'));\n  var pens = Array.prototype.slice.call(root.querySelectorAll('.u281-pen'));\n  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n  var t = 0;\n  function timing() {\n    var at = 0.25;\n    marks.forEach(function (m) {\n      var d = Math.min(1.4, 0.25 + m.textContent.length * 0.045);\n      m.style.setProperty('--d', d.toFixed(2) + 's');\n      m.style.setProperty('--w', at.toFixed(2) + 's');\n      at += d + 0.12;\n    });\n  }\n  function draw() {\n    clearTimeout(t);\n    root.classList.remove('is-on');\n    root.classList.add('is-off');\n    t = setTimeout(function () {\n      if (!root.isConnected) return;\n      root.classList.remove('is-off');\n      void root.offsetWidth;\n      root.classList.add('is-on');\n    }, rm ? 0 : 380);\n  }\n  pens.forEach(function (p) {\n    p.addEventListener('click', function () {\n      pens.forEach(function (x) { x.setAttribute('aria-pressed', String(x === p)); });\n      root.style.setProperty('--u281-m', p.style.getPropertyValue('--c'));\n    });\n  });\n  root.querySelector('.u281-again').addEventListener('click', draw);\n  timing();\n  requestAnimationFrame(function () { requestAnimationFrame(function () { root.classList.add('is-on'); }); });\n})();",
 };
+export type MarkerHighlightProps = Omit<UxElementProps, "spec">;
 export const MarkerHighlight = (props: MarkerHighlightProps) => (
   <UxElement spec={MARKER_HIGHLIGHT_SPEC} {...props} />
 );

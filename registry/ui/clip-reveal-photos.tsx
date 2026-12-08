@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type ClipRevealPhotosProps = Omit<UxElementProps, "spec">;
 const CLIP_REVEAL_PHOTOS_SPEC: UxElementSpec = {
   id: "282",
   slug: "clip-reveal-photos",
@@ -16,6 +15,7 @@ const CLIP_REVEAL_PHOTOS_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var sc = root.querySelector('.u282-sc'), list = root.querySelector('.u282-list');\n  var PH = [['Dawn sea', 'Gangneung · 5:40 AM'], ['Misty forest', 'Odaesan · 7:10 AM'], ['Sunset bridge', 'Seoul · 6:25 PM'], ['Field of falling stars', 'Pyeongchang · 11:50 PM']];\n  var ART = [\n    'linear-gradient(#FFD8A8 0,#FFC078 30%,#74C0FC 55%,#1C7ED6 100%)',\n    'radial-gradient(60% 40% at 50% 30%,rgba(255,255,255,.8),transparent 70%),linear-gradient(#C3D0C8,#5C7F6B 70%,#2B4B3A)',\n    'radial-gradient(30% 20% at 70% 45%,#FFE066,transparent 70%),linear-gradient(#5F3DC4,#E8590C 55%,#343A40 56%,#212529)',\n    'radial-gradient(1.5px 1.5px at 20% 20%,#fff,transparent),radial-gradient(1.5px 1.5px at 60% 30%,#fff,transparent),radial-gradient(1px 1px at 80% 15%,#fff,transparent),radial-gradient(1px 1px at 40% 40%,#fff,transparent),linear-gradient(#0B1340,#3B2C7A 60%,#1B4332 61%,#081C15)'\n  ];\n  var items = PH.map(function (p, i) {\n    var el = document.createElement('figure');\n    el.className = 'u282-ph';\n    el.innerHTML = '<div class=\"u282-fr\" role=\"img\"><div class=\"u282-img\"></div></div><figcaption class=\"u282-cap\"><b></b><span></span></figcaption>';\n    el.querySelector('.u282-img').style.background = ART[i];\n    el.querySelector('.u282-fr').setAttribute('aria-label', p[0]);\n    el.querySelector('b').textContent = p[0];\n    el.querySelector('span').textContent = p[1];\n    list.appendChild(el);\n    return el;\n  });\n  var raf = 0;\n  function draw() {\n    raf = 0;\n    var vh = sc.clientHeight, top = sc.scrollTop;\n    items.forEach(function (el) {\n      var y = el.offsetTop - top, c = Math.max(0, Math.min(1, (y - vh * 0.42) / (vh * 0.48)));\n      el.style.setProperty('--c', c.toFixed(3));\n    });\n  }\n  sc.addEventListener('scroll', function () { if (!raf) raf = requestAnimationFrame(draw); }, { passive: true });\n  draw();\n})();",
 };
+export type ClipRevealPhotosProps = Omit<UxElementProps, "spec">;
 export const ClipRevealPhotos = (props: ClipRevealPhotosProps) => (
   <UxElement spec={CLIP_REVEAL_PHOTOS_SPEC} {...props} />
 );

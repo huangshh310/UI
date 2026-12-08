@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type A11yPanelProps = Omit<UxElementProps, "spec">;
 const A11Y_PANEL_SPEC: UxElementSpec = {
   id: "289",
   slug: "a11y-panel",
@@ -16,4 +15,5 @@ const A11Y_PANEL_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var fb = root.querySelector('.u289-fb'), pn = root.querySelector('.u289-pn'), dn = root.querySelector('.u289-dn'), up = root.querySelector('.u289-up'), fv = root.querySelector('.u289-fv'), sws = root.querySelector('.u289-sws'), rs = root.querySelector('.u289-rs');\n  var SW = ['High contrast', 'Highlight links', 'Wider line spacing'], CLS = ['is-hc', 'is-ln', 'is-lh'];\n  var STEPS = [0.9, 1, 1.15, 1.3], k = 1, on = [false, false, false];\n  Array.prototype.forEach.call(root.querySelectorAll('.u289-pg a'), function (a) { a.addEventListener('click', function (e) { e.preventDefault(); }); });\n  var B = SW.map(function (t, i) {\n    var r = document.createElement('div'); r.className = 'u289-rw'; r.innerHTML = '<span></span><button type=\"button\" class=\"u289-sw\" role=\"switch\" aria-checked=\"false\"></button>';\n    r.firstChild.textContent = t; var b = r.lastChild; b.setAttribute('aria-label', t);\n    b.addEventListener('click', function () { on[i] = !on[i]; sync(); });\n    sws.appendChild(r); return b;\n  });\n  function sync() {\n    root.style.setProperty('--fs', STEPS[k]); root.style.setProperty('--lh', on[2] ? 2 : 1.6);\n    fv.textContent = Math.round(STEPS[k] * 100) + '%'; dn.disabled = k === 0; up.disabled = k === STEPS.length - 1;\n    B.forEach(function (b, i) { b.setAttribute('aria-checked', on[i]); root.classList.toggle(CLS[i], on[i]); });\n  }\n  dn.addEventListener('click', function () { if (k > 0) { k--; sync(); } });\n  up.addEventListener('click', function () { if (k < STEPS.length - 1) { k++; sync(); } });\n  rs.addEventListener('click', function () { k = 1; on = [false, false, false]; sync(); });\n  function open(v) { root.classList.toggle('is-open', v); pn.setAttribute('aria-hidden', !v); fb.setAttribute('aria-expanded', v); if (v) setTimeout(function () { up.focus({ preventScroll: true }); }, 200); }\n  fb.addEventListener('click', function () { open(!root.classList.contains('is-open')); });\n  root.addEventListener('keydown', function (e) { if (e.key === 'Escape' && root.classList.contains('is-open')) { open(false); fb.focus(); } });\n  sync();\n})();",
 };
+export type A11yPanelProps = Omit<UxElementProps, "spec">;
 export const A11yPanel = (props: A11yPanelProps) => <UxElement spec={A11Y_PANEL_SPEC} {...props} />;

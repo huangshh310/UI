@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type AccordionImagePanelsProps = Omit<UxElementProps, "spec">;
 const ACCORDION_IMAGE_PANELS_SPEC: UxElementSpec = {
   id: "389",
   slug: "accordion-image-panels",
@@ -16,6 +15,7 @@ const ACCORDION_IMAGE_PANELS_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var P = [['Peaks', 'Sunrise hike on the ridge'], ['Ocean', 'Surfing with the sound of waves'], ['Desert', 'Stargazing on the dunes'], ['Forest', 'Walking mossy trails'], ['City', 'A night walk through the lights']];\n  var BG = ['linear-gradient(#FFC078,#E8590C 40%,#5C3D2E 70%,#2B2118)', 'linear-gradient(#A5D8FF,#1C7ED6 55%,#0B7285)', 'radial-gradient(30% 20% at 70% 25%,#FFF3BF,transparent 70%),linear-gradient(#FFD8A8,#F59F00 55%,#C2410C)', 'radial-gradient(60% 40% at 50% 20%,#D3F9D8,transparent 70%),linear-gradient(#2F9E44,#1B4332)', 'radial-gradient(2px 2px at 30% 30%,#FFE066,transparent),radial-gradient(2px 2px at 60% 50%,#FFE066,transparent),linear-gradient(#1B1035,#364FC7 70%,#0B0C12)'];\n  var cur = 0;\n  var ps = P.map(function (p, i) {\n    var b = document.createElement('button');\n    b.type = 'button'; b.className = 'u389-p';\n    b.style.setProperty('--bg', BG[i]);\n    b.innerHTML = '<span class=\"u389-lb\"></span><span class=\"u389-ds\"><span></span><i>' + 'Explore' + '</i></span>';\n    b.querySelector('.u389-lb').textContent = p[0];\n    b.querySelector('.u389-ds span').textContent = p[1];\n    b.addEventListener('pointerenter', function () { open(i); });\n    b.addEventListener('focus', function () { open(i); });\n    b.addEventListener('click', function () { open(i); });\n    b.addEventListener('keydown', function (e) {\n      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;\n      if (!d) return;\n      e.preventDefault();\n      var n = Math.max(0, Math.min(P.length - 1, cur + d));\n      open(n); ps[n].focus();\n    });\n    root.appendChild(b);\n    return b;\n  });\n  function open(i) {\n    cur = i;\n    ps.forEach(function (b, k) { b.classList.toggle('on', k === i); b.setAttribute('aria-expanded', String(k === i)); });\n  }\n  open(0);\n})();",
 };
+export type AccordionImagePanelsProps = Omit<UxElementProps, "spec">;
 export const AccordionImagePanels = (props: AccordionImagePanelsProps) => (
   <UxElement spec={ACCORDION_IMAGE_PANELS_SPEC} {...props} />
 );

@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type RankedBallotProps = Omit<UxElementProps, "spec">;
 const RANKED_BALLOT_SPEC: UxElementSpec = {
   id: "183",
   slug: "ranked-ballot",
@@ -17,6 +16,7 @@ const RANKED_BALLOT_SPEC: UxElementSpec = {
   script:
     "(()=>{const root=document.currentScript.previousElementSibling;const q=s=>root.querySelector(s),qa=s=>[...root.querySelectorAll(s)];const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;const state=s=>root.dataset.state=s;const pulse=(el,frames,duration=450)=>{if(!reduced)el.animate(frames,{duration,easing:'cubic-bezier(.2,.8,.2,1)'});};let order=['City walk','Pottery class','Forest picnic'],voted=false;function render(){q('.choices').innerHTML=order.map((x,i)=>'<div class=\"choice\"><span class=\"rank\">'+(i+1)+'</span><b>'+x+'</b><span class=\"score\" '+(voted?'':'hidden')+'>'+(3-i)+' pts</span><button class=\"up\" data-i=\"'+i+'\" aria-label=\"'+x+', move up\" '+(voted?'hidden':'')+' '+(!i?'disabled':'')+'>↑</button></div>').join('');qa('.up').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;if(i){[order[i-1],order[i]]=[order[i],order[i-1]];render();qa('.up')[i-1]?.focus();pulse(q('.choices'),[{opacity:.5},{opacity:1}])}});q('.submit').textContent=voted?'✓ Voted · Edit':'Vote';state('rank-'+order.join('-')+(voted?'-voted':''))}q('.submit').onclick=()=>{voted=!voted;render()};render();})();",
 };
+export type RankedBallotProps = Omit<UxElementProps, "spec">;
 export const RankedBallot = (props: RankedBallotProps) => (
   <UxElement spec={RANKED_BALLOT_SPEC} {...props} />
 );

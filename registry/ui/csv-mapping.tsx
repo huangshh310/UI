@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type CsvMappingProps = Omit<UxElementProps, "spec">;
 const CSV_MAPPING_SPEC: UxElementSpec = {
   id: "130",
   slug: "csv-mapping",
@@ -17,6 +16,7 @@ const CSV_MAPPING_SPEC: UxElementSpec = {
   script:
     "(()=>{const root=document.currentScript.previousElementSibling,$=s=>root.querySelector(s),$$=s=>[...root.querySelectorAll(s)],esc=v=>String(v).replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[c]));const motion=(node,frames,opts={})=>{if(node?.animate&&!matchMedia('(prefers-reduced-motion:reduce)').matches)node.animate(frames,{duration:220,easing:'cubic-bezier(.2,.8,.2,1)',...opts})};const mapping={name:'name',email:'email'},labels={name:'Name',email:'Email',ignore:'Skip'};function close(){$$('.choices').forEach(x=>x.remove());$$('[data-col]').forEach(b=>b.setAttribute('aria-expanded','false'))}function render(){const keys=Object.values(mapping).filter(x=>x!=='ignore'),record={};for(const k of Object.keys(mapping))if(mapping[k]!=='ignore')record[mapping[k]]=k==='name'?'Seoyun':'seoyun@example.com';$('[data-error]').hidden=keys.length===new Set(keys).size;$$('[data-col]').forEach(b=>b.textContent=labels[mapping[b.dataset.col]]);root.dataset.record=JSON.stringify(record)}$$('[data-col]').forEach(b=>b.onclick=()=>{const opened=b.getAttribute('aria-expanded')==='true';close();if(opened)return;b.setAttribute('aria-expanded','true');const menu=document.createElement('div');menu.className='choices';menu.innerHTML=Object.keys(labels).map(k=>'<button data-choice=\"'+k+'\">'+labels[k]+'</button>').join('');b.parentElement.append(menu);menu.querySelectorAll('button').forEach(o=>o.onclick=()=>{mapping[b.dataset.col]=o.dataset.choice;close();render();b.focus();motion(b.closest('.map').querySelector('.link'),[{transform:'translateX(-4px)'},{transform:'none'}])})});root.addEventListener('keydown',e=>{if(e.key==='Escape'){const b=$('[data-col][aria-expanded=\"true\"]');close();b?.focus()}});render();})();",
 };
+export type CsvMappingProps = Omit<UxElementProps, "spec">;
 export const CsvMapping = (props: CsvMappingProps) => (
   <UxElement spec={CSV_MAPPING_SPEC} {...props} />
 );

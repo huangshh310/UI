@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type LoadingButtonProps = Omit<UxElementProps, "spec">;
 const LOADING_BUTTON_SPEC: UxElementSpec = {
   id: "438",
   slug: "loading-button",
@@ -16,6 +15,7 @@ const LOADING_BUTTON_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var b = root.querySelector('.u438-b'), lbl = root.querySelector('.u438-l'), live = root.querySelector('.u438-live');\n  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n  var T = { busy: 'Publishing', ok: 'Published' };\n  var full = 0, t1 = 0, t2 = 0, t3 = 0;\n  function measure() {\n    if (b.dataset.s !== 'idle') return;\n    b.style.setProperty('--w', 'auto');\n    var w = lbl.getBoundingClientRect().width / (root.getBoundingClientRect().width / root.offsetWidth || 1);\n    if (!w) { full = 0; return; }\n    full = Math.ceil(w);\n    b.style.setProperty('--w', full + 'px');\n  }\n  function set(s) {\n    b.dataset.s = s;\n    if (s === 'busy') { b.setAttribute('aria-busy', 'true'); b.setAttribute('aria-disabled', 'true'); }\n    else b.removeAttribute('aria-busy');\n    if (s === 'idle') b.removeAttribute('aria-disabled');\n  }\n  b.addEventListener('pointerdown', function (e) { if (e.button === 0 && b.dataset.s === 'idle') b.classList.add('is-down'); });\n  ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (t) { b.addEventListener(t, function () { b.classList.remove('is-down'); }); });\n  b.addEventListener('click', function () {\n    if (b.dataset.s !== 'idle') return;\n    if (!full) measure();\n    b.classList.remove('is-down', 'is-grow');\n    set('busy');\n    b.style.setProperty('--w', '48px');\n    live.textContent = T.busy;\n    clearTimeout(t1); clearTimeout(t2); clearTimeout(t3);\n    t1 = setTimeout(function () {\n      if (!root.isConnected) return;\n      set('ok');\n      live.textContent = T.ok;\n      t2 = setTimeout(function () {\n        if (!root.isConnected) return;\n        b.classList.add('is-grow');\n        set('idle');\n        b.style.setProperty('--w', full + 'px');\n        t3 = setTimeout(function () { if (root.isConnected) b.classList.remove('is-grow'); }, rm ? 0 : 700);\n      }, rm ? 600 : 1000);\n    }, rm ? 400 : 1350);\n  });\n  measure();\n  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (root.isConnected) measure(); });\n})();",
 };
+export type LoadingButtonProps = Omit<UxElementProps, "spec">;
 export const LoadingButton = (props: LoadingButtonProps) => (
   <UxElement spec={LOADING_BUTTON_SPEC} {...props} />
 );

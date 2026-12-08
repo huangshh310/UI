@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type SiteFooterProps = Omit<UxElementProps, "spec">;
 const SITE_FOOTER_SPEC: UxElementSpec = {
   id: "418",
   slug: "site-footer",
@@ -16,6 +15,7 @@ const SITE_FOOTER_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  root.querySelectorAll('a').forEach(function (a) { a.addEventListener('click', function (e) { e.preventDefault(); }); });\n})();",
 };
+export type SiteFooterProps = Omit<UxElementProps, "spec">;
 export const SiteFooter = (props: SiteFooterProps) => (
   <UxElement spec={SITE_FOOTER_SPEC} {...props} />
 );

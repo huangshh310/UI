@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type RequestWaterfallProps = Omit<UxElementProps, "spec">;
 const REQUEST_WATERFALL_SPEC: UxElementSpec = {
   id: "168",
   slug: "request-waterfall",
@@ -17,6 +16,7 @@ const REQUEST_WATERFALL_SPEC: UxElementSpec = {
   script:
     "(()=>{const root=document.currentScript.previousElementSibling;const q=s=>root.querySelector(s),qa=s=>[...root.querySelectorAll(s)];const d=[['document',0,40,30,90],['app.js',40,60,20,75],['theme.css',55,35,20,30],['cover.webp',95,80,25,125],['fonts.woff2',100,40,20,80]];q('.requests').innerHTML=d.map((x,i)=>`<button class=\"req\" data-k=\"${i}\" aria-label=\"${x[0]} request details\"><span>${x[0]}</span><span class=\"lane\" style=\"--offset:${x[1]/400*100}%;width:${(x[2]+x[3]+x[4])/400*100}%\">${x.slice(2).map((v,j)=>`<i style=\"--w:${v/(x[2]+x[3]+x[4])*100}%;--col:${['#9B85BD','#668EBC','#449D81'][j]}\"></i>`).join('')}</span></button>`).join('');function choose(k){qa('.req').forEach((b,i)=>b.setAttribute('aria-pressed',i===k));q('.status').innerHTML=k<0?'Page load · 400 ms':`${d[k][0]} · transfer <b>${d[k][4]} ms</b>`;root.dataset.state=String(k)}qa('.req').forEach((b,i)=>b.onclick=()=>choose(root.dataset.state===String(i)?-1:i));choose(-1);})();",
 };
+export type RequestWaterfallProps = Omit<UxElementProps, "spec">;
 export const RequestWaterfall = (props: RequestWaterfallProps) => (
   <UxElement spec={REQUEST_WATERFALL_SPEC} {...props} />
 );

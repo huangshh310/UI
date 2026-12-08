@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type CheckboxRadioSwitchProps = Omit<UxElementProps, "spec">;
 const CHECKBOX_RADIO_SWITCH_SPEC: UxElementSpec = {
   id: "433",
   slug: "checkbox-radio-switch",
@@ -16,6 +15,7 @@ const CHECKBOX_RADIO_SWITCH_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var uid = 'u433' + Math.random().toString(36).slice(2, 7);\n  root.querySelectorAll('input[type=\"radio\"]').forEach(function (r) { r.name = uid; });\n  var sw = root.querySelector('.u433-sw-row');\n  sw.addEventListener('pointerdown', function (e) { if (e.button === 0) sw.classList.add('is-press'); });\n  ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (t) { sw.addEventListener(t, function () { sw.classList.remove('is-press'); }); });\n  sw.querySelector('input').addEventListener('keydown', function (e) { if (e.key === ' ') sw.classList.add('is-press'); });\n  sw.querySelector('input').addEventListener('keyup', function () { sw.classList.remove('is-press'); });\n})();",
 };
+export type CheckboxRadioSwitchProps = Omit<UxElementProps, "spec">;
 export const CheckboxRadioSwitch = (props: CheckboxRadioSwitchProps) => (
   <UxElement spec={CHECKBOX_RADIO_SWITCH_SPEC} {...props} />
 );

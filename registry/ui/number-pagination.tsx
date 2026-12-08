@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type NumberPaginationProps = Omit<UxElementProps, "spec">;
 const NUMBER_PAGINATION_SPEC: UxElementSpec = {
   id: "449",
   slug: "number-pagination",
@@ -16,6 +15,7 @@ const NUMBER_PAGINATION_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var T = { page: function (n) { return 'Page ' + n; } };\n  var TOTAL = 20, cur = 1;\n  var sl = root.querySelector('.u449-sl'), pill = root.querySelector('.u449-pill'), pv = root.querySelector('.u449-pv'), nx = root.querySelector('.u449-nx'), live = root.querySelector('.u449-live');\n  var slots = [];\n  for (var k = 0; k < 7; k++) { var b = document.createElement('button'); b.type = 'button'; b.className = 'u449-n'; b.innerHTML = '<span></span>'; sl.appendChild(b); slots.push(b); }\n  function win(c) {\n    if (c <= 4) return [1, 2, 3, 4, 5, '', TOTAL];\n    if (c >= TOTAL - 3) return [1, '', TOTAL - 4, TOTAL - 3, TOTAL - 2, TOTAL - 1, TOTAL];\n    return [1, '', c - 1, c, c + 1, '', TOTAL];\n  }\n  function render(back) {\n    win(cur).forEach(function (v, k) {\n      var b = slots[k], old = b.getAttribute('data-v');\n      b.classList.toggle('is-dots', v === '');\n      if (v === '') { b.setAttribute('aria-hidden', 'true'); b.tabIndex = -1; b.removeAttribute('aria-label'); }\n      else { b.removeAttribute('aria-hidden'); b.tabIndex = 0; b.setAttribute('aria-label', T.page(v)); }\n      if (v === cur) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');\n      if (old === String(v)) return;\n      b.setAttribute('data-v', v);\n      var txt = v === '' ? '…' : String(v);\n      if (old === null) { b.firstChild.textContent = txt; return; }\n      b.querySelectorAll('.is-out').forEach(function (s) { s.remove(); });\n      var o = b.querySelector('span'), s = document.createElement('span');\n      s.textContent = txt; s.className = 'is-in';\n      b.classList.toggle('is-back', !!back);\n      o.className = 'is-out'; b.appendChild(s);\n      setTimeout(function () { if (o.isConnected) o.remove(); }, 320);\n    });\n    var at = win(cur).indexOf(cur);\n    pill.style.setProperty('--x', (at * 34) + 'px');\n    pv.disabled = cur === 1; nx.disabled = cur === TOTAL;\n  }\n  function go(n) {\n    n = Math.max(1, Math.min(TOTAL, n));\n    if (n === cur) return;\n    var back = n < cur; cur = n;\n    pill.classList.remove('is-sq'); void pill.offsetWidth; pill.classList.add('is-sq');\n    render(back);\n    live.textContent = T.page(cur);\n  }\n  slots.forEach(function (b) { b.addEventListener('click', function () { var v = b.getAttribute('data-v'); if (v) go(+v); }); });\n  pv.addEventListener('click', function () { go(cur - 1); });\n  nx.addEventListener('click', function () { go(cur + 1); });\n  render(false);\n})();",
 };
+export type NumberPaginationProps = Omit<UxElementProps, "spec">;
 export const NumberPagination = (props: NumberPaginationProps) => (
   <UxElement spec={NUMBER_PAGINATION_SPEC} {...props} />
 );

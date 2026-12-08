@@ -411,7 +411,7 @@ const ModelPills = ({
   </div>
 );
 
-const PromptInputHeader = ({ className, ...props }: PromptInputHeaderProps) => (
+export const PromptInputHeader = ({ className, ...props }: PromptInputHeaderProps) => (
   <div
     data-slot="prompt-input-header"
     className={cn("flex flex-wrap items-center gap-1.5 px-1.5 pb-1", className)}
@@ -419,7 +419,7 @@ const PromptInputHeader = ({ className, ...props }: PromptInputHeaderProps) => (
   />
 );
 
-const PromptInputFooter = ({ className, ...props }: PromptInputFooterProps) => (
+export const PromptInputFooter = ({ className, ...props }: PromptInputFooterProps) => (
   <div
     data-slot="prompt-input-footer"
     className={cn("mt-1 flex items-center justify-between gap-2 px-1", className)}
@@ -427,7 +427,7 @@ const PromptInputFooter = ({ className, ...props }: PromptInputFooterProps) => (
   />
 );
 
-const PromptInputTools = ({ className, ...props }: PromptInputToolsProps) => (
+export const PromptInputTools = ({ className, ...props }: PromptInputToolsProps) => (
   <div
     data-slot="prompt-input-tools"
     className={cn("flex min-w-0 flex-wrap items-center gap-1.5", className)}
@@ -453,7 +453,7 @@ const SubmitGlyph = ({ isSubmitting, isQueue }: { isSubmitting: boolean; isQueue
   return <ArrowUp aria-hidden="true" className="size-4" />;
 };
 
-const PromptInputSubmit = ({ className, onClick, ...props }: PromptInputSubmitProps) => {
+export const PromptInputSubmit = ({ className, onClick, ...props }: PromptInputSubmitProps) => {
   const ctx = useContext(PromptCtx);
 
   if (ctx.status === "streaming" && !ctx.canQueue) {
@@ -903,5 +903,3 @@ export const PromptInput = (props: PromptInputProps) => {
     </PromptCtx.Provider>
   );
 };
-
-export { PromptInputFooter, PromptInputHeader, PromptInputSubmit, PromptInputTools };

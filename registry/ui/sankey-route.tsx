@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type SankeyRouteProps = Omit<UxElementProps, "spec">;
 const SANKEY_ROUTE_SPEC: UxElementSpec = {
   id: "153",
   slug: "sankey-route",
@@ -17,6 +16,7 @@ const SANKEY_ROUTE_SPEC: UxElementSpec = {
   script:
     "(()=>{const root=document.currentScript.previousElementSibling;const q=s=>root.querySelector(s),qa=s=>[...root.querySelectorAll(s)];const d=[['Search',1320,260],['Direct',760,128],['Social',400,40]];function choose(k){qa('.nodes button').forEach((b,i)=>b.setAttribute('aria-pressed',i===k));qa('.flows path').forEach((p,i)=>{p.classList.toggle('active',i===k);p.style.opacity=k<0?'.5':i===k?'.9':'.12'});q('.status').innerHTML=k<0?'2,480 visits → 428 purchases':`${d[k][0]} ${d[k][1]} → ${d[k][2]} · <b>${(d[k][2]/d[k][1]*100).toFixed(1)}%</b>`;root.dataset.state=String(k)}qa('.nodes button').forEach((b,i)=>b.onclick=()=>choose(root.dataset.state===String(i)?-1:i));choose(-1);})();",
 };
+export type SankeyRouteProps = Omit<UxElementProps, "spec">;
 export const SankeyRoute = (props: SankeyRouteProps) => (
   <UxElement spec={SANKEY_ROUTE_SPEC} {...props} />
 );

@@ -14,6 +14,8 @@ import { MattCombobox } from "./components/combobox.js";
 import { MattDataTable } from "./components/data-table.js";
 import { MattDataCell, MattDataColumn, MattDataRow } from "./components/data-table-data.js";
 import { MattDialog } from "./components/dialog.js";
+import { MattFileType } from "./components/file-type.js";
+import { MattIconTile } from "./components/icon-tile.js";
 import { MattInput } from "./components/input.js";
 import { MattMenu } from "./components/menu.js";
 import { MattMenuItem } from "./components/menu-item.js";
@@ -35,6 +37,11 @@ import { MattTextarea } from "./components/textarea.js";
 import { MattToggle } from "./components/toggle.js";
 import { MattUxElement } from "./components/ux-element.js";
 import { defineElement } from "./utils/dom.js";
+export {
+  FILE_TYPE_CATEGORIES,
+  getFileType,
+  getFileTypeCategory,
+} from "./components/file-type-resolve.js";
 
 /** 按需加载并注册全部 480 个跨框架 UX/UI 自定义元素，不阻塞核心元素首屏升级 */
 export const registerMattUxElements = async (): Promise<readonly string[]> => {
@@ -57,6 +64,8 @@ export {
   MattDataRow,
   MattDataTable,
   MattDialog,
+  MattFileType,
+  MattIconTile,
   MattInput,
   MattMenu,
   MattMenuItem,
@@ -94,6 +103,8 @@ export const registerMattElements = (): void => {
   defineElement("matt-data-row", MattDataRow);
   defineElement("matt-data-cell", MattDataCell);
   defineElement("matt-dialog", MattDialog);
+  defineElement("matt-file-type", MattFileType);
+  defineElement("matt-icon-tile", MattIconTile);
   defineElement("matt-input", MattInput);
   defineElement("matt-menu", MattMenu);
   defineElement("matt-menu-item", MattMenuItem);

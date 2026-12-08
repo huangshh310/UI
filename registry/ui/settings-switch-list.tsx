@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type SettingsSwitchListProps = Omit<UxElementProps, "spec">;
 const SETTINGS_SWITCH_LIST_SPEC: UxElementSpec = {
   id: "023",
   slug: "settings-switch-list",
@@ -16,6 +15,7 @@ const SETTINGS_SWITCH_LIST_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var sws = Array.prototype.slice.call(root.querySelectorAll('.u023-sw'));\n  var more = root.querySelector('.u023-more');\n  var mail = root.querySelector('.u023-mail');\n  var opts = Array.prototype.slice.call(root.querySelectorAll('.u023-opt'));\n  var pill = root.querySelector('.u023-pill');\n  var badge = root.querySelector('.u023-badge');\n  var all = root.querySelector('.u023-all');\n  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n  var freq = 1;\n  function setSw(sw, on) {\n    sw.setAttribute('aria-checked', String(on));\n    sw.closest('.u023-item').classList.toggle('is-off', !on);\n    if (sw.hasAttribute('data-more')) {\n      more.classList.toggle('is-open', on);\n      mail.textContent = on ? opts[freq].textContent + ' at 8 AM' : 'Off';\n      opts.forEach(function (o) { o.tabIndex = on && o.getAttribute('aria-checked') === 'true' ? 0 : -1; });\n    }\n    var n = sws.filter(function (s) { return s.getAttribute('aria-checked') === 'true'; }).length;\n    badge.textContent = n ? n + ' on' : 'All off';\n  }\n  sws.forEach(function (sw) {\n    setSw(sw, sw.getAttribute('aria-checked') === 'true');\n    sw.addEventListener('click', function () { setSw(sw, sw.getAttribute('aria-checked') !== 'true'); });\n  });\n  function pick(i, focus) {\n    freq = i;\n    opts.forEach(function (o, k) { o.setAttribute('aria-checked', String(k === i)); o.tabIndex = k === i ? 0 : -1; });\n    pill.style.setProperty('--i', i);\n    mail.textContent = opts[i].textContent + ' at 8 AM';\n    if (focus) opts[i].focus();\n  }\n  opts.forEach(function (o, i) {\n    o.addEventListener('click', function () { pick(i); });\n    o.addEventListener('keydown', function (e) {\n      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;\n      if (d) { e.preventDefault(); pick((i + d + 3) % 3, true); }\n    });\n  });\n  all.addEventListener('click', function () {\n    sws.forEach(function (sw, i) {\n      setTimeout(function () { if (root.isConnected) setSw(sw, false); }, rm ? 0 : i * 120);\n    });\n  });\n})();",
 };
+export type SettingsSwitchListProps = Omit<UxElementProps, "spec">;
 export const SettingsSwitchList = (props: SettingsSwitchListProps) => (
   <UxElement spec={SETTINGS_SWITCH_LIST_SPEC} {...props} />
 );

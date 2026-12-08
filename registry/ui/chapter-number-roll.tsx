@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type ChapterNumberRollProps = Omit<UxElementProps, "spec">;
 const CHAPTER_NUMBER_ROLL_SPEC: UxElementSpec = {
   id: "390",
   slug: "chapter-number-roll",
@@ -16,6 +15,7 @@ const CHAPTER_NUMBER_ROLL_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var sc = root.querySelector('.u390-sc'), strip = root.querySelector('.u390-strip'), tt = root.querySelector('.u390-tt'), gv = root.querySelector('.u390-g .v');\n  var CH = [['Seed', 'Every story began with a tiny question. Why is this button always so confusing?'], ['Watching', 'We spent a week watching how people really use the screen. Their hands paused in unexpected places.'], ['Trying', 'We built twenty different shapes and tested them one by one. Most failed, but two remained.'], ['Refining', 'We blended the two into one and kept trimming until it needed no explanation.']];\n  var secs = CH.map(function (c, i) {\n    var s = document.createElement('section');\n    s.className = 'u390-sec';\n    s.innerHTML = '<b></b><p></p><i aria-hidden=\"true\"></i>';\n    s.querySelector('b').textContent = String(i + 1).padStart(2, '0') + ' · ' + c[0];\n    s.querySelector('p').textContent = c[1];\n    sc.appendChild(s);\n    var n = document.createElement('span'); n.textContent = String(i + 1).padStart(2, '0'); strip.appendChild(n);\n    return s;\n  });\n  var C = 2 * Math.PI * 16, cur = -1, raf = 0;\n  gv.style.strokeDasharray = C;\n  function title(i) {\n    var old = tt.querySelector('span:not(.out)'), n = document.createElement('span');\n    n.textContent = CH[i][0]; n.className = 'in'; tt.appendChild(n);\n    if (old) { old.className = 'out'; setTimeout(function () { old.remove(); }, 450); }\n    requestAnimationFrame(function () { requestAnimationFrame(function () { n.className = ''; }); });\n  }\n  function draw() {\n    raf = 0;\n    var y = sc.scrollTop + 20, f = 0;\n    secs.forEach(function (s, i) { if (y >= s.offsetTop) f = i + Math.min(1, (y - s.offsetTop) / s.offsetHeight); });\n    var i = Math.min(CH.length - 1, Math.floor(f)), inCh = f - i;\n    var roll = Math.max(0, Math.min(CH.length - 1, i + Math.max(0, inCh - 0.75) / 0.25));\n    strip.style.transform = 'translateY(' + (-78 * roll).toFixed(1) + 'px)';\n    gv.style.strokeDashoffset = (C * (1 - Math.min(1, inCh))).toFixed(1);\n    if (i !== cur) { cur = i; title(i); }\n  }\n  sc.addEventListener('scroll', function () { if (!raf) raf = requestAnimationFrame(draw); }, { passive: true });\n  draw();\n})();",
 };
+export type ChapterNumberRollProps = Omit<UxElementProps, "spec">;
 export const ChapterNumberRoll = (props: ChapterNumberRollProps) => (
   <UxElement spec={CHAPTER_NUMBER_ROLL_SPEC} {...props} />
 );

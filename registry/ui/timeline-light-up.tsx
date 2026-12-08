@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type TimelineLightUpProps = Omit<UxElementProps, "spec">;
 const TIMELINE_LIGHT_UP_SPEC: UxElementSpec = {
   id: "370",
   slug: "timeline-light-up",
@@ -16,6 +15,7 @@ const TIMELINE_LIGHT_UP_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var sc = root.querySelector('.u370-sc'), tl = root.querySelector('.u370-tl'), ln = root.querySelector('.u370-ln');\n  var EV = [['2019', 'A two-person studio'], ['2020', 'First app launched'], ['2022', '100,000 users'], ['2024', 'Our third office'], ['2026', 'Here and now']];\n  var evs = EV.map(function (e) {\n    var el = document.createElement('div');\n    el.className = 'u370-ev';\n    el.innerHTML = '<span class=\"u370-dot\" aria-hidden=\"true\"></span><div class=\"u370-cd\"><b></b><span></span></div>';\n    el.querySelector('b').textContent = e[0];\n    el.querySelector('span:not(.u370-dot)').textContent = e[1];\n    tl.appendChild(el);\n    return el;\n  });\n  var raf = 0;\n  function draw() {\n    raf = 0;\n    var tip = sc.scrollTop + sc.clientHeight * 0.6 - tl.offsetTop - ln.offsetTop, h = ln.offsetHeight;\n    var p = Math.max(0, Math.min(1, tip / h));\n    ln.style.setProperty('--p', p.toFixed(4));\n    evs.forEach(function (el) { el.classList.toggle('on', el.offsetTop + 18 <= tip); });\n  }\n  sc.addEventListener('scroll', function () { if (!raf) raf = requestAnimationFrame(draw); }, { passive: true });\n  requestAnimationFrame(draw);\n})();",
 };
+export type TimelineLightUpProps = Omit<UxElementProps, "spec">;
 export const TimelineLightUp = (props: TimelineLightUpProps) => (
   <UxElement spec={TIMELINE_LIGHT_UP_SPEC} {...props} />
 );

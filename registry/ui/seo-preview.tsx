@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type SeoPreviewProps = Omit<UxElementProps, "spec">;
 const SEO_PREVIEW_SPEC: UxElementSpec = {
   id: "249",
   slug: "seo-preview",
@@ -16,6 +15,7 @@ const SEO_PREVIEW_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var ti = root.querySelector('.u249-ti'), ds = root.querySelector('.u249-ds'), tc = root.querySelector('.u249-tc'), dc = root.querySelector('.u249-dc'), tbr = root.querySelector('.u249-tbr'), dbr = root.querySelector('.u249-dbr'), tl = root.querySelector('.u249-tl');\n  var gh = root.querySelector('.u249-gs h4'), gp = root.querySelector('.u249-gs p'), ob = root.querySelector('.u249-og b'), op = root.querySelector('.u249-og p');\n  var TABS = ['Search result', 'Link share'], TMAX = 60, DMAX = 155;\n  function w(s) { var n = 0; for (var i = 0; i < s.length; i++) { var c = s.charCodeAt(i); n += c >= 0x3131 && c <= 0xD79D ? 1.8 : 1; } return Math.round(n); }\n  function bar(el, cnt, n, max) { var p = n / max; el.style.width = Math.min(100, p * 100) + '%'; el.classList.toggle('is-mid', p > .85 && p <= 1); el.classList.toggle('is-over', p > 1); cnt.textContent = n + ' / ' + max + ''; cnt.classList.toggle('is-over', p > 1); }\n  function sync() {\n    var t = ti.value, d = ds.value, tn = w(t), dn = w(d);\n    bar(tbr, tc, tn, TMAX); bar(dbr, dc, dn, DMAX);\n    gh.textContent = t; gp.textContent = d; ob.textContent = t; op.textContent = d;\n  }\n  var T = TABS.map(function (n, i) { var b = document.createElement('button'); b.type = 'button'; b.className = 'u249-tb'; b.setAttribute('role', 'tab'); b.textContent = n; b.addEventListener('click', function () { tab(i); }); tl.appendChild(b); return b; });\n  function tab(i) { root.classList.toggle('is-og', i === 1); T.forEach(function (b, k) { b.setAttribute('aria-selected', k === i); b.tabIndex = k === i ? 0 : -1; }); }\n  ti.addEventListener('input', sync); ds.addEventListener('input', sync);\n  sync(); tab(0);\n})();",
 };
+export type SeoPreviewProps = Omit<UxElementProps, "spec">;
 export const SeoPreview = (props: SeoPreviewProps) => (
   <UxElement spec={SEO_PREVIEW_SPEC} {...props} />
 );

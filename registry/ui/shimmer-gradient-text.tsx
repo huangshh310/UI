@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type ShimmerGradientTextProps = Omit<UxElementProps, "spec">;
 const SHIMMER_GRADIENT_TEXT_SPEC: UxElementSpec = {
   id: "263",
   slug: "shimmer-gradient-text",
@@ -16,6 +15,7 @@ const SHIMMER_GRADIENT_TEXT_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var sws = root.querySelector('.u263-sws'), ask = root.querySelector('.u263-ask'), ans = root.querySelector('.u263-ans');\n  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n  var SET = ['Mono', 'Slate', 'Amber'], B = [], t = 0;\n  SET.forEach(function (n, i) {\n    var b = document.createElement('button'); b.type = 'button'; b.className = 'u263-sw'; b.textContent = n;\n    b.addEventListener('click', function () { root.dataset.s = i; B.forEach(function (x, k) { x.classList.toggle('is-on', k === i); x.setAttribute('aria-pressed', k === i); }); });\n    sws.appendChild(b); B.push(b);\n  });\n  B[0].classList.add('is-on'); B[0].setAttribute('aria-pressed', 'true');\n  function answer() { ans.className = 'u263-ans'; ans.textContent = 'Launch is set for Nov 3, pricing stays the same, and design review wraps up by Wednesday.'; }\n  ask.addEventListener('click', function () {\n    clearTimeout(t); root.classList.add('is-chat');\n    ans.className = 'u263-ans u263-sh'; ans.textContent = 'Thinking…';\n    t = setTimeout(answer, rm ? 300 : 2400);\n  });\n  root.classList.add('is-chat'); answer();\n})();",
 };
+export type ShimmerGradientTextProps = Omit<UxElementProps, "spec">;
 export const ShimmerGradientText = (props: ShimmerGradientTextProps) => (
   <UxElement spec={SHIMMER_GRADIENT_TEXT_SPEC} {...props} />
 );

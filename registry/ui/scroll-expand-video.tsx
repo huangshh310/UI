@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type ScrollExpandVideoProps = Omit<UxElementProps, "spec">;
 const SCROLL_EXPAND_VIDEO_SPEC: UxElementSpec = {
   id: "247",
   slug: "scroll-expand-video",
@@ -16,6 +15,7 @@ const SCROLL_EXPAND_VIDEO_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var sc = root.querySelector('.u247-sc'), v = root.querySelector('.u247-v'), bar = root.querySelector('.u247-tr i'), tm = root.querySelector('.u247-tm'), sl = root.querySelector('.u247-sl'), hint = root.querySelector('.u247-hint');\n  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n  var play = false, t = 0, raf = 0, last = 0, LEN = 92;\n  function onScroll() {\n    var p = Math.max(0, Math.min(1, sc.scrollTop / 260));\n    v.style.setProperty('--p', p.toFixed(3)); hint.style.opacity = p > 0.05 ? 0 : 1;\n    setPlay(p > 0.92);\n  }\n  function setPlay(on) {\n    if (on === play) return;\n    play = on; root.classList.toggle('is-play', on); sl.textContent = on ? 'Playing' : 'Paused';\n    if (on && !raf && !rm) { last = performance.now(); raf = requestAnimationFrame(frame); }\n  }\n  function frame(now) {\n    raf = 0;\n    if (!play || !root.isConnected) return;\n    t = (t + Math.min(0.05, (now - last) / 1000)) % LEN; last = now;\n    bar.style.width = (t / LEN * 100).toFixed(2) + '%';\n    tm.textContent = Math.floor(t / 60) + ':' + ('0' + Math.floor(t % 60)).slice(-2);\n    raf = requestAnimationFrame(frame);\n  }\n  sc.addEventListener('scroll', onScroll, { passive: true });\n  sl.textContent = 'Paused'; onScroll();\n})();",
 };
+export type ScrollExpandVideoProps = Omit<UxElementProps, "spec">;
 export const ScrollExpandVideo = (props: ScrollExpandVideoProps) => (
   <UxElement spec={SCROLL_EXPAND_VIDEO_SPEC} {...props} />
 );

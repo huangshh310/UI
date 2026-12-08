@@ -19,6 +19,8 @@ import type {
   MattDataRowAttributes,
   MattDataTableAttributes,
   MattDialogAttributes,
+  MattFileTypeAttributes,
+  MattIconTileAttributes,
   MattInputAttributes,
   MattMenuAttributes,
   MattMenuItemAttributes,
@@ -52,6 +54,8 @@ import type { MattCombobox } from "./components/combobox.js";
 import type { MattDataTable } from "./components/data-table.js";
 import type { MattDataCell, MattDataColumn, MattDataRow } from "./components/data-table-data.js";
 import type { MattDialog } from "./components/dialog.js";
+import type { MattFileType } from "./components/file-type.js";
+import type { MattIconTile } from "./components/icon-tile.js";
 import type { MattInput } from "./components/input.js";
 import type { MattMenu } from "./components/menu.js";
 import type { MattMenuItem } from "./components/menu-item.js";
@@ -112,6 +116,8 @@ declare module "react" {
       "matt-data-row": ReactCustomElement<MattDataRow, MattDataRowAttributes>;
       "matt-data-cell": ReactCustomElement<MattDataCell, MattDataCellAttributes>;
       "matt-dialog": ReactCustomElement<MattDialog, MattDialogAttributes>;
+      "matt-file-type": ReactCustomElement<MattFileType, MattFileTypeAttributes>;
+      "matt-icon-tile": ReactCustomElement<MattIconTile, MattIconTileAttributes>;
       "matt-input": ReactCustomElement<MattInput, MattInputAttributes>;
       "matt-menu": ReactCustomElement<MattMenu, MattMenuAttributes>;
       "matt-menu-item": ReactCustomElement<MattMenuItem, MattMenuItemAttributes>;

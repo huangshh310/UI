@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type ProfileFollowCardProps = Omit<UxElementProps, "spec">;
 const PROFILE_FOLLOW_CARD_SPEC: UxElementSpec = {
   id: "054",
   slug: "profile-follow-card",
@@ -16,6 +15,7 @@ const PROFILE_FOLLOW_CARD_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var fb = root.querySelector('.u054-fb');\n  var od = root.querySelector('.u054-od');\n  var panes = root.querySelectorAll('.u054-pane');\n  var subs = root.querySelectorAll('.u054-p button');\n  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n  function build(el) {\n    var s = Number(el.getAttribute('data-v')).toLocaleString('en-US');\n    el.setAttribute('aria-label', s);\n    el.innerHTML = s.split('').map(function (ch) {\n      if (ch < '0' || ch > '9') return '<span aria-hidden=\"true\">' + ch + '</span>';\n      var col = '';\n      for (var i = 0; i < 10; i++) col += '<span>' + i + '</span>';\n      return '<span class=\"u054-col\" aria-hidden=\"true\" style=\"--d:' + ch + '\">' + col + '</span>';\n    }).join('');\n  }\n  function set(el, v) {\n    var s = v.toLocaleString('en-US'), cols = el.querySelectorAll('.u054-col'), digits = s.replace(/\\D/g, '');\n    if (cols.length !== digits.length) { el.setAttribute('data-v', v); build(el); return; }\n    cols.forEach(function (c, i) { c.style.setProperty('--d', digits[i]); });\n    el.setAttribute('aria-label', s);\n  }\n  root.querySelectorAll('.u054-od').forEach(build);\n  var base = 4812, on = false;\n  fb.addEventListener('click', function () {\n    on = !on;\n    root.classList.toggle('is-on', on);\n    root.classList.toggle('just', on);\n    fb.setAttribute('aria-pressed', String(on));\n    fb.setAttribute('aria-label', on ? 'Following Jian Seo, press to unfollow' : 'Follow Jian Seo');\n    set(od, base + (on ? 1 : 0));\n    panes[0].setAttribute('aria-hidden', String(on));\n    panes[1].setAttribute('aria-hidden', String(!on));\n    subs.forEach(function (b) { b.tabIndex = on ? 0 : -1; });\n    if (!rm && on) root.querySelector('.u054-av').animate([{ transform: 'scale(1)' }, { transform: 'scale(1.08)' }, { transform: 'scale(1)' }], { duration: 450, easing: 'cubic-bezier(.34,1.5,.64,1)' });\n  });\n  fb.addEventListener('pointerleave', function () { root.classList.remove('just'); });\n  subs.forEach(function (b) {\n    b.addEventListener('click', function () {\n      var p = b.getAttribute('aria-pressed') !== 'true';\n      b.setAttribute('aria-pressed', String(p));\n      b.textContent = p ? 'Following' : 'Follow';\n    });\n  });\n})();",
 };
+export type ProfileFollowCardProps = Omit<UxElementProps, "spec">;
 export const ProfileFollowCard = (props: ProfileFollowCardProps) => (
   <UxElement spec={PROFILE_FOLLOW_CARD_SPEC} {...props} />
 );

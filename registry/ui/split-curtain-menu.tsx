@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type SplitCurtainMenuProps = Omit<UxElementProps, "spec">;
 const SPLIT_CURTAIN_MENU_SPEC: UxElementSpec = {
   id: "312",
   slug: "split-curtain-menu",
@@ -16,6 +15,7 @@ const SPLIT_CURTAIN_MENU_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var its = Array.prototype.slice.call(root.querySelectorAll('.u312-it'));\n  its.forEach(function (it, i) {\n    var w = it.textContent.trim(), d = it.getAttribute('data-d');\n    it.textContent = '';\n    it.setAttribute('aria-label', w + ', ' + d);\n    it.innerHTML = '<span class=\"u312-d\" aria-hidden=\"true\"></span><span class=\"u312-h t\" aria-hidden=\"true\"></span><span class=\"u312-h b\" aria-hidden=\"true\"></span><span class=\"u312-n\" aria-hidden=\"true\">0' + (i + 1) + '</span>';\n    it.querySelector('.u312-d').textContent = d;\n    it.querySelectorAll('.u312-h').forEach(function (h) { h.textContent = w; });\n    it.addEventListener('pointermove', function (e) {\n      var r = it.getBoundingClientRect(), y = (e.clientY - r.top) / (r.height || 1);\n      open(it, 10 + 12 * (1 - Math.min(1, Math.abs(y - 0.5) * 2)));\n    });\n    it.addEventListener('pointerleave', function () { if (document.activeElement !== it) open(it, 0); });\n    it.addEventListener('focus', function () { open(it, 18); });\n    it.addEventListener('blur', function () { open(it, 0); });\n    it.addEventListener('click', function () { its.forEach(function (o) { if (o !== it) open(o, 0); }); open(it, 22); });\n  });\n  function open(it, o) { it.style.setProperty('--o', o.toFixed(1)); }\n})();",
 };
+export type SplitCurtainMenuProps = Omit<UxElementProps, "spec">;
 export const SplitCurtainMenu = (props: SplitCurtainMenuProps) => (
   <UxElement spec={SPLIT_CURTAIN_MENU_SPEC} {...props} />
 );

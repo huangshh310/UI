@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type FocusModeProps = Omit<UxElementProps, "spec">;
 const FOCUS_MODE_SPEC: UxElementSpec = {
   id: "466",
   slug: "focus-mode",
@@ -16,4 +15,5 @@ const FOCUS_MODE_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var sw = root.querySelector('.u466-sw'), fg = root.querySelector('.u466-rg .fg'), tm = root.querySelector('.u466-tm'), sub = root.querySelector('.u466-tx span'), ttl = root.querySelector('.u466-tx b'), live = root.querySelector('.u466-live');\n  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n  var T = { on: 'Focus mode on. 25-minute timer started', off: 'Focus mode off' };\n  var TOTAL = 25 * 60, C = 2 * Math.PI * 23, left = TOTAL, t0 = 0, tick = 0, swapT = 0;\n  var uid = 'u466' + Math.random().toString(36).slice(2, 7);\n  ttl.id = uid + 't'; sw.setAttribute('aria-labelledby', uid + 't');\n  function fmt(s) { var m = Math.floor(s / 60), r = s % 60; return (m < 10 ? '0' : '') + m + ':' + (r < 10 ? '0' : '') + r; }\n  function ring(f) { fg.style.strokeDasharray = (C * f).toFixed(2) + ' 200'; }\n  function setSub(s) {\n    clearTimeout(swapT);\n    sub.classList.add('is-swap');\n    swapT = setTimeout(function () { sub.textContent = s; sub.classList.remove('is-swap'); }, rm ? 0 : 200);\n  }\n  function loop() {\n    if (!root.isConnected) { clearInterval(tick); return; }\n    left = Math.max(0, TOTAL - Math.floor((Date.now() - t0) / 1000));\n    tm.textContent = fmt(left);\n    ring(left / TOTAL);\n    if (!left) set(false);\n  }\n  function set(on) {\n    root.classList.toggle('is-on', on);\n    sw.setAttribute('aria-checked', String(on));\n    clearInterval(tick);\n    if (on) {\n      t0 = Date.now(); left = TOTAL;\n      tm.textContent = fmt(TOTAL);\n      ring(1);\n      tick = setInterval(loop, 1000);\n      setSub('4 alerts hidden');\n    } else {\n      ring(0);\n      setSub('Pause alerts');\n    }\n    live.textContent = on ? T.on : T.off;\n  }\n  sw.addEventListener('click', function () { set(sw.getAttribute('aria-checked') !== 'true'); });\n})();",
 };
+export type FocusModeProps = Omit<UxElementProps, "spec">;
 export const FocusMode = (props: FocusModeProps) => <UxElement spec={FOCUS_MODE_SPEC} {...props} />;

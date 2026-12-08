@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type DomainSearchProps = Omit<UxElementProps, "spec">;
 const DOMAIN_SEARCH_SPEC: UxElementSpec = {
   id: "300",
   slug: "domain-search",
@@ -16,6 +15,7 @@ const DOMAIN_SEARCH_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var inp = root.querySelector('.u300-in'), ls = root.querySelector('.u300-ls'), cnt = root.querySelector('.u300-ct i'), em = root.querySelector('.u300-em');\n  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n  var TL = [['.com', 0, 14], ['.io', 1, 39], ['.app', 1, 16], ['.co', 1, 25], ['.dev', 1, 15]];\n  var cart = {}, T = 0, gen = 0;\n  function count() { var n = Object.keys(cart).length; cnt.textContent = n; cnt.classList.toggle('is-on', n > 0); }\n  function search() {\n    var name = inp.value.trim().toLowerCase().replace(/[^a-z0-9-]/g, ''), g = ++gen;\n    ls.innerHTML = '';\n    if (!name) { ls.appendChild(em); return; }\n    TL.forEach(function (t, i) {\n      var li = document.createElement('li'); li.className = 'u300-rw'; li.style.animationDelay = i * 0.06 + 's';\n      li.innerHTML = '<b></b><span class=\"u300-sp\" aria-hidden=\"true\"></span>';\n      var b = li.querySelector('b'); b.textContent = name; var e = document.createElement('em'); e.textContent = t[0]; b.appendChild(e);\n      ls.appendChild(li);\n      setTimeout(function () {\n        if (g !== gen || !root.isConnected) return;\n        li.querySelector('.u300-sp').remove();\n        var full = name + t[0];\n        if (!t[1]) { li.classList.add('is-taken'); var tk = document.createElement('span'); tk.className = 'u300-tk'; tk.textContent = 'Taken'; li.appendChild(tk); return; }\n        var pr = document.createElement('span'); pr.className = 'u300-pr'; pr.textContent = '$' + t[2].toLocaleString('en-US') + '/yr'; li.appendChild(pr);\n        var ad = document.createElement('button'); ad.type = 'button'; ad.className = 'u300-ad'; li.appendChild(ad);\n        function lab() { var on = !!cart[full]; ad.textContent = on ? 'Added' : 'Add'; ad.setAttribute('aria-pressed', on); ad.setAttribute('aria-label', full + ' ' + (on ? 'Added' : 'Add')); }\n        ad.addEventListener('click', function () { if (cart[full]) delete cart[full]; else cart[full] = 1; lab(); count(); cnt.classList.remove('is-bump'); void cnt.offsetWidth; cnt.classList.add('is-bump'); });\n        lab();\n      }, rm ? 0 : 500 + i * 260);\n    });\n  }\n  inp.addEventListener('input', function () { clearTimeout(T); T = setTimeout(search, rm ? 0 : 300); });\n  count();\n})();",
 };
+export type DomainSearchProps = Omit<UxElementProps, "spec">;
 export const DomainSearch = (props: DomainSearchProps) => (
   <UxElement spec={DOMAIN_SEARCH_SPEC} {...props} />
 );

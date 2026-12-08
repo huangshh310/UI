@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type TermsScrollConsentProps = Omit<UxElementProps, "spec">;
 const TERMS_SCROLL_CONSENT_SPEC: UxElementSpec = {
   id: "068",
   slug: "terms-scroll-consent",
@@ -16,6 +15,7 @@ const TERMS_SCROLL_CONSENT_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var txt = root.querySelector('.u068-txt'), doc = root.querySelector('.u068-doc'), readMsg = root.querySelector('.u068-read span');\n  var all = root.querySelector('.u068-all'), subs = Array.prototype.slice.call(root.querySelectorAll('.u068-list input:not(.u068-all)'));\n  var go = root.querySelector('.u068-go');\n  var read = false, ts = [];\n  txt.addEventListener('scroll', function () {\n    var max = txt.scrollHeight - txt.clientHeight, p = max > 0 ? txt.scrollTop / max : 1;\n    doc.style.setProperty('--p', Math.min(1, p).toFixed(3));\n    if (!read && p > 0.97) {\n      read = true;\n      root.classList.add('is-read');\n      readMsg.textContent = 'All read · You can agree now';\n      subs.forEach(function (s) { s.disabled = false; });\n      all.disabled = false;\n    }\n  }, { passive: true });\n  function sync() {\n    var on = subs.filter(function (s) { return s.checked; }).length;\n    all.checked = on === subs.length;\n    all.indeterminate = on > 0 && on < subs.length;\n    var ok = subs.every(function (s) { return !s.getAttribute('data-req') || s.checked; });\n    go.setAttribute('aria-disabled', String(!ok));\n  }\n  all.addEventListener('change', function () {\n    var v = all.checked;\n    if (!read) { all.checked = false; txt.animate([{ transform: 'translateX(-5px)' }, { transform: 'translateX(4px)' }, { transform: 'none' }], { duration: 300 }); readMsg.textContent = 'Scroll the terms to the end first'; return; }\n    ts.forEach(clearTimeout); ts = [];\n    subs.forEach(function (s, i) { ts.push(setTimeout(function () { if (!root.isConnected) return; s.checked = v; sync(); }, i * 90)); });\n  });\n  subs.forEach(function (s) { s.addEventListener('change', sync); });\n  go.addEventListener('click', function () {\n    if (go.getAttribute('aria-disabled') === 'true') {\n      if (!read) txt.focus();\n      go.animate([{ transform: 'translateX(-5px)' }, { transform: 'translateX(4px)' }, { transform: 'none' }], { duration: 300 });\n      return;\n    }\n    go.textContent = 'Welcome!';\n  });\n})();",
 };
+export type TermsScrollConsentProps = Omit<UxElementProps, "spec">;
 export const TermsScrollConsent = (props: TermsScrollConsentProps) => (
   <UxElement spec={TERMS_SCROLL_CONSENT_SPEC} {...props} />
 );

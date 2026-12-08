@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type ReadingProgressArticleProps = Omit<UxElementProps, "spec">;
 const READING_PROGRESS_ARTICLE_SPEC: UxElementSpec = {
   id: "058",
   slug: "reading-progress-article",
@@ -16,6 +15,7 @@ const READING_PROGRESS_ARTICLE_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var body = root.querySelector('.u058-body'), toc = root.querySelector('.u058-toc'), pill = root.querySelector('.u058-pill');\n  var ring = root.querySelector('.u058-ring'), pct = ring.querySelector('span');\n  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n  var hs = Array.prototype.slice.call(body.querySelectorAll('h4'));\n  var btns = hs.map(function (h, i) {\n    var b = document.createElement('button');\n    b.type = 'button'; b.textContent = ['Intro', 'Principles', 'Examples', 'Wrap-up'][i];\n    b.setAttribute('aria-label', 'Go to ' + h.textContent);\n    b.addEventListener('click', function () { body.scrollTo({ top: h.offsetTop - 8, behavior: rm ? 'auto' : 'smooth' }); });\n    toc.appendChild(b);\n    return b;\n  });\n  var act = -1;\n  function mark(i) {\n    if (i === act) return;\n    act = i;\n    btns.forEach(function (b, k) { b.setAttribute('aria-current', String(k === i)); });\n    pill.style.setProperty('--x', btns[i].offsetLeft + 'px');\n    pill.style.setProperty('--w', btns[i].offsetWidth + 'px');\n  }\n  function sync() {\n    var max = body.scrollHeight - body.clientHeight, p = max > 0 ? Math.min(1, body.scrollTop / max) : 1;\n    root.style.setProperty('--p', p.toFixed(4));\n    ring.style.setProperty('--p', p.toFixed(4));\n    pct.textContent = Math.round(p * 100) + '%';\n    ring.setAttribute('aria-valuenow', Math.round(p * 100));\n    root.classList.toggle('is-done', p > 0.985);\n    var i = 0;\n    hs.forEach(function (h, k) { if (h.offsetTop - 60 <= body.scrollTop) i = k; });\n    if (p > 0.985) i = hs.length - 1;\n    mark(i);\n  }\n  body.addEventListener('scroll', sync, { passive: true });\n  sync();\n  if (window.ResizeObserver) new ResizeObserver(function () { var a = act; act = -1; mark(a); }).observe(toc);\n})();",
 };
+export type ReadingProgressArticleProps = Omit<UxElementProps, "spec">;
 export const ReadingProgressArticle = (props: ReadingProgressArticleProps) => (
   <UxElement spec={READING_PROGRESS_ARTICLE_SPEC} {...props} />
 );

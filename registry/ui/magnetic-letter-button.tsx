@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type MagneticLetterButtonProps = Omit<UxElementProps, "spec">;
 const MAGNETIC_LETTER_BUTTON_SPEC: UxElementSpec = {
   id: "002",
   slug: "magnetic-letter-button",
@@ -16,6 +15,7 @@ const MAGNETIC_LETTER_BUTTON_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var btn = root.querySelector('.u002-btn');\n  var mag = root.querySelector('.u002-mag');\n  var txt = root.querySelector('.u002-txt');\n  var orb = root.querySelector('.u002-orb');\n  var live = root.querySelector('.u002-live');\n  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n  var t = 0;\n\n  root.addEventListener('pointermove', function (e) {\n    if (rm) return;\n    var r = btn.getBoundingClientRect();\n    var dx = e.clientX - (r.left + r.width / 2);\n    var dy = e.clientY - (r.top + r.height / 2);\n    var p = Math.max(0, 1 - Math.hypot(dx, dy) / 240);\n    mag.style.translate = (dx * 0.12 * p).toFixed(1) + 'px ' + (dy * 0.22 * p).toFixed(1) + 'px';\n    txt.style.translate = (dx * 0.05 * p).toFixed(1) + 'px ' + (dy * 0.08 * p).toFixed(1) + 'px';\n    orb.style.translate = (dx * 0.1 * p).toFixed(1) + 'px ' + (dy * 0.14 * p).toFixed(1) + 'px';\n  });\n  root.addEventListener('pointerleave', function () {\n    mag.style.translate = txt.style.translate = orb.style.translate = '0px 0px';\n  });\n\n  btn.addEventListener('click', function () {\n    clearTimeout(t);\n    root.dataset.state = 'idle';\n    void btn.offsetWidth;\n    root.dataset.state = 'go';\n    live.textContent = 'You’re all set';\n    t = setTimeout(function () { if (root.isConnected) { root.dataset.state = 'idle'; live.textContent = ''; } }, rm ? 900 : 1900);\n  });\n})();",
 };
+export type MagneticLetterButtonProps = Omit<UxElementProps, "spec">;
 export const MagneticLetterButton = (props: MagneticLetterButtonProps) => (
   <UxElement spec={MAGNETIC_LETTER_BUTTON_SPEC} {...props} />
 );

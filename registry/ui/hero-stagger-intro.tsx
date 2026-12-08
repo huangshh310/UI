@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type HeroStaggerIntroProps = Omit<UxElementProps, "spec">;
 const HERO_STAGGER_INTRO_SPEC: UxElementSpec = {
   id: "216",
   slug: "hero-stagger-intro",
@@ -16,6 +15,7 @@ const HERO_STAGGER_INTRO_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var h = root.querySelector('.u216-h'), re = root.querySelector('.u216-re');\n  var WORDS = [['Finish', 'your', 'team’s'], ['work', 'in', 'one', 'place']];\n  var d = 300;\n  WORDS.forEach(function (line) {\n    var ln = document.createElement('span'); ln.className = 'u216-ln';\n    line.forEach(function (w, i) {\n      var box = document.createElement('span'), inner = document.createElement('span');\n      box.className = 'u216-w'; inner.textContent = w; inner.style.setProperty('--d', d); d += 70;\n      box.appendChild(inner); ln.appendChild(box); if (i < line.length - 1) ln.appendChild(document.createTextNode(' '));\n    });\n    h.appendChild(ln);\n  });\n  h.setAttribute('aria-label', WORDS.map(function (l) { return l.join(' '); }).join(' '));\n  function play() {\n    root.classList.add('is-snap'); root.classList.remove('is-in'); void root.offsetWidth;\n    root.classList.remove('is-snap'); requestAnimationFrame(function () { root.classList.add('is-in'); });\n  }\n  re.addEventListener('click', play);\n  if ('IntersectionObserver' in window) {\n    var io = new IntersectionObserver(function (es) { if (es[0].isIntersecting) { io.disconnect(); play(); } }, { threshold: 0.35 });\n    io.observe(root);\n  } else root.classList.add('is-in');\n})();",
 };
+export type HeroStaggerIntroProps = Omit<UxElementProps, "spec">;
 export const HeroStaggerIntro = (props: HeroStaggerIntroProps) => (
   <UxElement spec={HERO_STAGGER_INTRO_SPEC} {...props} />
 );

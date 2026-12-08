@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type CircularProgressCountProps = Omit<UxElementProps, "spec">;
 const CIRCULAR_PROGRESS_COUNT_SPEC: UxElementSpec = {
   id: "082",
   slug: "circular-progress-count",
@@ -16,6 +15,7 @@ const CIRCULAR_PROGRESS_COUNT_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var ic = root.querySelector('.u082-ic'), veil = root.querySelector('.u082-veil'), meta = root.querySelector('.u082-meta');\n  var pc = root.querySelector('.u082-pct'), pn = pc.querySelector('b'), re = root.querySelector('.u082-re'), open = root.querySelector('.u082-open');\n  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n  var SIZE = 186, p = 0, paused = false, done = false, last = 0, raf = 0;\n  function frame(now) {\n    if (!root.isConnected) return;\n    var dt = Math.min(64, now - last) / 1000; last = now;\n    if (!paused && !done) {\n      var speed = 0.16 + Math.sin(now / 400) * 0.04;\n      p = Math.min(1, p + dt * speed * (rm ? 3 : 1));\n      paint(speed);\n      if (p >= 1) finish();\n    }\n    if (!done) raf = requestAnimationFrame(frame);\n  }\n  function paint(speed) {\n    veil.style.setProperty('--p', p.toFixed(4));\n    pn.textContent = Math.floor(p * 100);\n    pc.setAttribute('aria-valuenow', Math.floor(p * 100));\n    meta.textContent = paused ? 'Paused · ' + Math.round(p * SIZE) + ' MB / ' + SIZE + ' MB' : 'Installing · ' + Math.round(p * SIZE) + ' MB / ' + SIZE + ' MB · ' + (speed * SIZE / 10).toFixed(1) + ' MB/s';\n  }\n  function finish() {\n    done = true;\n    root.classList.add('is-done');\n    meta.textContent = 'Installed · ' + SIZE + ' MB';\n    re.textContent = 'Reinstall';\n    ic.setAttribute('aria-label', 'Lumen Studio, installed');\n    if (root.contains(document.activeElement)) open.focus({ preventScroll: true });\n  }\n  function start() {\n    cancelAnimationFrame(raf);\n    p = 0; paused = false; done = false;\n    root.classList.remove('is-done', 'is-paused');\n    ic.setAttribute('aria-label', 'Pause install');\n    re.textContent = 'Restart';\n    paint(0.16);\n    last = performance.now(); raf = requestAnimationFrame(frame);\n  }\n  ic.addEventListener('click', function () {\n    if (done) { ic.animate([{ transform: 'scale(1)' }, { transform: 'scale(.92)' }, { transform: 'scale(1)' }], { duration: 300 }); return; }\n    paused = !paused;\n    root.classList.toggle('is-paused', paused);\n    ic.setAttribute('aria-label', paused ? 'Resume install' : 'Pause install');\n    paint(0.16);\n  });\n  re.addEventListener('click', start);\n  open.addEventListener('click', function () { open.textContent = 'Opening…'; setTimeout(function () { if (root.isConnected) open.textContent = 'Open'; }, 1200); });\n  start();\n})();",
 };
+export type CircularProgressCountProps = Omit<UxElementProps, "spec">;
 export const CircularProgressCount = (props: CircularProgressCountProps) => (
   <UxElement spec={CIRCULAR_PROGRESS_COUNT_SPEC} {...props} />
 );

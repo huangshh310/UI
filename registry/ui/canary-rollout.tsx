@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type CanaryRolloutProps = Omit<UxElementProps, "spec">;
 const CANARY_ROLLOUT_SPEC: UxElementSpec = {
   id: "188",
   slug: "canary-rollout",
@@ -17,6 +16,7 @@ const CANARY_ROLLOUT_SPEC: UxElementSpec = {
   script:
     "(()=>{const root=document.currentScript.previousElementSibling;const q=s=>root.querySelector(s),qa=s=>[...root.querySelectorAll(s)];const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;const state=s=>root.dataset.state=s;const pulse=(el,frames,duration=450)=>{if(!reduced)el.animate(frames,{duration,easing:'cubic-bezier(.2,.8,.2,1)'});};let stage=0;const p=[0,5,25,100];function render(){q('output').textContent=p[stage]+'%';qa('.fleet i').forEach((e,i)=>e.classList.toggle('on',i<20*p[stage]/100));q('.deploy').textContent=stage<3?p[stage+1]+'% live':'Fully live';q('.deploy').disabled=stage===3;q('.rollback').hidden=stage===0;state('rollout-'+p[stage])}q('.deploy').onclick=()=>{stage++;render()};q('.rollback').onclick=()=>{stage=0;render()};})();",
 };
+export type CanaryRolloutProps = Omit<UxElementProps, "spec">;
 export const CanaryRollout = (props: CanaryRolloutProps) => (
   <UxElement spec={CANARY_ROLLOUT_SPEC} {...props} />
 );

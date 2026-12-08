@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type RangeSliderBubbleProps = Omit<UxElementProps, "spec">;
 const RANGE_SLIDER_BUBBLE_SPEC: UxElementSpec = {
   id: "017",
   slug: "range-slider-bubble",
@@ -16,6 +15,7 @@ const RANGE_SLIDER_BUBBLE_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var track = root.querySelector('.u017-track');\n  var thumb = root.querySelector('.u017-thumb');\n  var bub = root.querySelector('.u017-bub');\n  var out = root.querySelector('.u017-val');\n  var ticks = Array.prototype.slice.call(root.querySelectorAll('.u017-ticks span'));\n  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n  var MAX = 1000000, STEP = 10000;\n  var v = 450000, lastX = 0, lastT = 0, still = 0;\n  function render() {\n    var p = v / MAX;\n    root.style.setProperty('--v', p.toFixed(4));\n    out.textContent = '$' + (v / 1000).toLocaleString('en-US');\n    thumb.setAttribute('aria-valuenow', String(v));\n    thumb.setAttribute('aria-valuetext', '$' + (v / 1000));\n    ticks.forEach(function (t, i) { t.classList.toggle('on', i / 4 <= p + 0.001); });\n  }\n  function tilt(deg) {\n    if (rm) return;\n    bub.style.setProperty('--tilt', Math.max(-22, Math.min(22, deg)).toFixed(1) + 'deg');\n    clearTimeout(still);\n    still = setTimeout(function () { bub.style.setProperty('--tilt', '0deg'); }, 90);\n  }\n  function fromX(x) {\n    var r = track.getBoundingClientRect();\n    var p = Math.max(0, Math.min(1, (x - r.left) / r.width));\n    v = Math.round(p * MAX / STEP) * STEP;\n    render();\n  }\n  track.addEventListener('pointerdown', function (e) {\n    if (e.button !== 0) return;\n    track.setPointerCapture(e.pointerId);\n    root.classList.add('is-drag');\n    lastX = e.clientX; lastT = performance.now();\n    fromX(e.clientX);\n    thumb.focus({ preventScroll: true });\n  });\n  track.addEventListener('pointermove', function (e) {\n    if (!track.hasPointerCapture(e.pointerId)) return;\n    var now = performance.now();\n    var vel = (e.clientX - lastX) / Math.max(8, now - lastT);\n    lastX = e.clientX; lastT = now;\n    tilt(-vel * 14);\n    fromX(e.clientX);\n  });\n  function end() { root.classList.remove('is-drag'); bub.style.setProperty('--tilt', '0deg'); }\n  track.addEventListener('pointerup', end);\n  track.addEventListener('pointercancel', end);\n  thumb.addEventListener('keydown', function (e) {\n    var d = { ArrowRight: STEP, ArrowUp: STEP, ArrowLeft: -STEP, ArrowDown: -STEP, PageUp: 100000, PageDown: -100000 }[e.key];\n    if (e.key === 'Home') d = -MAX; if (e.key === 'End') d = MAX;\n    if (!d) return;\n    e.preventDefault();\n    v = Math.max(0, Math.min(MAX, v + d));\n    tilt(d > 0 ? -9 : 9);\n    render();\n  });\n  render();\n})();",
 };
+export type RangeSliderBubbleProps = Omit<UxElementProps, "spec">;
 export const RangeSliderBubble = (props: RangeSliderBubbleProps) => (
   <UxElement spec={RANGE_SLIDER_BUBBLE_SPEC} {...props} />
 );

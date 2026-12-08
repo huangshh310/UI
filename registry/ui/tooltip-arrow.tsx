@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type TooltipArrowProps = Omit<UxElementProps, "spec">;
 const TOOLTIP_ARROW_SPEC: UxElementSpec = {
   id: "076",
   slug: "tooltip-arrow",
@@ -16,6 +15,7 @@ const TOOLTIP_ARROW_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var tip = root.querySelector('.u076-tip'), lab = tip.querySelector('span'), kbd = tip.querySelector('kbd'), arr = tip.querySelector('.u076-arr');\n  var btns = Array.prototype.slice.call(root.querySelectorAll('[data-t]'));\n  var uid = 'u076' + Math.random().toString(36).slice(2, 7);\n  var showT = 0, hideT = 0, warm = false, coolT = 0, cur = null;\n  tip.id = uid;\n  function place(b, glide) {\n    lab.textContent = b.getAttribute('data-t'); kbd.textContent = b.getAttribute('data-k') || '';\n    var below = !!b.closest('.top');\n    tip.classList.toggle('below', below); tip.classList.toggle('above', !below);\n    var bx = b.offsetLeft, by = b.offsetTop;\n    var w = tip.offsetWidth, h = tip.offsetHeight, cx = bx + b.offsetWidth / 2;\n    var x = Math.max(8, Math.min(root.clientWidth - w - 8, cx - w / 2));\n    var y = below ? by + b.offsetHeight + 8 : by - h - 8;\n    tip.classList.toggle('glide', glide);\n    tip.style.setProperty('--x', x + 'px'); tip.style.setProperty('--y', y + 'px');\n    arr.style.setProperty('--ax', (cx - x) + 'px');\n  }\n  function show(b) {\n    clearTimeout(hideT); clearTimeout(coolT); clearTimeout(showT);\n    var go = function () {\n      var was = tip.classList.contains('on');\n      place(b, was);\n      tip.classList.add('on'); warm = true; cur = b;\n      btns.forEach(function (x) { x.removeAttribute('aria-describedby'); });\n      b.setAttribute('aria-describedby', uid);\n    };\n    if (warm) go(); else showT = setTimeout(function () { if (root.isConnected) go(); }, 450);\n  }\n  function hide(now) {\n    clearTimeout(showT);\n    var go = function () {\n      tip.classList.remove('on'); cur = null;\n      coolT = setTimeout(function () { warm = false; }, 300);\n    };\n    if (now) go(); else hideT = setTimeout(go, 80);\n  }\n  btns.forEach(function (b) {\n    b.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') show(b); });\n    b.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') hide(); });\n    b.addEventListener('focus', function () { if (b.matches(':focus-visible')) { warm = true; show(b); } });\n    b.addEventListener('blur', function () { hide(); });\n    b.addEventListener('click', function () {\n      if (b.hasAttribute('aria-pressed')) b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true'));\n      hide(true);\n    });\n  });\n  root.addEventListener('keydown', function (e) { if (e.key === 'Escape' && cur) { e.preventDefault(); hide(true); } });\n})();",
 };
+export type TooltipArrowProps = Omit<UxElementProps, "spec">;
 export const TooltipArrow = (props: TooltipArrowProps) => (
   <UxElement spec={TOOLTIP_ARROW_SPEC} {...props} />
 );

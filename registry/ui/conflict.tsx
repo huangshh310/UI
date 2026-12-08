@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type ConflictProps = Omit<UxElementProps, "spec">;
 const CONFLICT_SPEC: UxElementSpec = {
   id: "110",
   slug: "conflict",
@@ -17,4 +16,5 @@ const CONFLICT_SPEC: UxElementSpec = {
   script:
     '(()=>{const root=document.currentScript.previousElementSibling,q=s=>root.querySelector(s),qa=s=>[...root.querySelectorAll(s)];let clear=false;function set(v){clear=v;root.dataset.clear=v;q(".move").style.left=v?"50%":"25%";q(".resolve").setAttribute("aria-pressed",v);q(".resolve").textContent=v?"✓ Resolved · Undo":"Move to 15:00 →";q("output").textContent=v?"15:00–16:00, resolved":"14:30–15:30, 30 min overlap"}q(".resolve").onclick=()=>set(!clear);})();',
 };
+export type ConflictProps = Omit<UxElementProps, "spec">;
 export const Conflict = (props: ConflictProps) => <UxElement spec={CONFLICT_SPEC} {...props} />;

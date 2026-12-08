@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type SectionColorShiftProps = Omit<UxElementProps, "spec">;
 const SECTION_COLOR_SHIFT_SPEC: UxElementSpec = {
   id: "329",
   slug: "section-color-shift",
@@ -16,6 +15,7 @@ const SECTION_COLOR_SHIFT_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var sc = root.querySelector('.u329-sc'), secs = root.querySelector('.u329-secs'), lab = root.querySelector('.u329-lab b'), dots = root.querySelector('.u329-dots');\n  var FLAV = [['Grapefruit', 'A bright, bittersweet morning'], ['Green grape', 'A light, fizzy afternoon'], ['Blueberry', 'A deep, sweet evening'], ['Peach', 'A soft end to the night']];\n  var BG = [[255, 171, 145], [192, 235, 117], [165, 180, 252], [255, 200, 221]];\n  var CAN = ['#E64A19', '#5C940D', '#4C3BCF', '#D6336C'];\n  var els = FLAV.map(function (f) {\n    var s = document.createElement('section');\n    s.className = 'u329-sec';\n    s.innerHTML = '<b></b><span></span>';\n    s.querySelector('b').textContent = f[0];\n    s.querySelector('span').textContent = f[1];\n    secs.appendChild(s);\n    dots.appendChild(document.createElement('i'));\n    return s;\n  });\n  var raf = 0, shown = -1;\n  function draw() {\n    raf = 0;\n    var max = sc.scrollHeight - sc.clientHeight, f = max ? sc.scrollTop / max * (FLAV.length - 1) : 0;\n    var i = Math.min(FLAV.length - 2, Math.floor(f)), t = f - i;\n    var c = BG[i].map(function (v, k) { return Math.round(v + (BG[i + 1][k] - v) * t); });\n    root.style.setProperty('--bg', 'rgb(' + c.join(',') + ')');\n    var cur = Math.round(f);\n    root.style.setProperty('--r', ((f - cur) * 24).toFixed(1) + 'deg');\n    root.style.setProperty('--lx', ((f - cur) * -60).toFixed(1) + 'px');\n    if (cur !== shown) {\n      shown = cur;\n      root.style.setProperty('--can', CAN[cur]);\n      lab.textContent = FLAV[cur][0];\n      Array.prototype.forEach.call(dots.children, function (d, k) { d.classList.toggle('on', k === cur); });\n    }\n  }\n  sc.addEventListener('scroll', function () { if (!raf) raf = requestAnimationFrame(draw); }, { passive: true });\n  draw();\n})();",
 };
+export type SectionColorShiftProps = Omit<UxElementProps, "spec">;
 export const SectionColorShift = (props: SectionColorShiftProps) => (
   <UxElement spec={SECTION_COLOR_SHIFT_SPEC} {...props} />
 );

@@ -19,6 +19,8 @@ import type {
   MattDataRowAttributes,
   MattDataTableAttributes,
   MattDialogAttributes,
+  MattFileTypeAttributes,
+  MattIconTileAttributes,
   MattInputAttributes,
   MattMenuAttributes,
   MattMenuItemAttributes,
@@ -52,6 +54,8 @@ import type { MattCombobox } from "./components/combobox.js";
 import type { MattDataTable } from "./components/data-table.js";
 import type { MattDataCell, MattDataColumn, MattDataRow } from "./components/data-table-data.js";
 import type { MattDialog } from "./components/dialog.js";
+import type { MattFileType } from "./components/file-type.js";
+import type { MattIconTile } from "./components/icon-tile.js";
 import type { MattInput } from "./components/input.js";
 import type { MattMenu } from "./components/menu.js";
 import type { MattMenuItem } from "./components/menu-item.js";
@@ -101,6 +105,8 @@ declare module "@solidjs/web" {
       "matt-data-row": SolidCustomElement<MattDataRow, MattDataRowAttributes>;
       "matt-data-cell": SolidCustomElement<MattDataCell, MattDataCellAttributes>;
       "matt-dialog": SolidCustomElement<MattDialog, MattDialogAttributes>;
+      "matt-file-type": SolidCustomElement<MattFileType, MattFileTypeAttributes>;
+      "matt-icon-tile": SolidCustomElement<MattIconTile, MattIconTileAttributes>;
       "matt-input": SolidCustomElement<MattInput, MattInputAttributes>;
       "matt-menu": SolidCustomElement<MattMenu, MattMenuAttributes>;
       "matt-menu-item": SolidCustomElement<MattMenuItem, MattMenuItemAttributes>;

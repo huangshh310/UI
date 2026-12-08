@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type ExplodedAssemblyProps = Omit<UxElementProps, "spec">;
 const EXPLODED_ASSEMBLY_SPEC: UxElementSpec = {
   id: "294",
   slug: "exploded-assembly",
@@ -16,6 +15,7 @@ const EXPLODED_ASSEMBLY_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var sc = root.querySelector('.u294-sc'), st = root.querySelector('.u294-st'), lbs = root.querySelector('.u294-lbs');\n  var layers = Array.prototype.slice.call(root.querySelectorAll('.u294-L')).reverse();\n  var PARTS = ['Cover glass', 'Display', 'Logic board', 'Battery', 'Back panel'];\n  var SPREAD = [200, 140, 80, 30, 0], TIGHT = [14, 11, 7, 4, 0];\n  var labels = PARTS.map(function (p) { var l = document.createElement('span'); l.className = 'u294-lb'; l.textContent = p; lbs.appendChild(l); return l; });\n  st.querySelector('.u294-iso').setAttribute('aria-label', PARTS.join(', '));\n  var raf = 0;\n  function draw() {\n    raf = 0;\n    var max = sc.scrollHeight - sc.clientHeight, p = max ? Math.min(1, sc.scrollTop / max) : 0;\n    layers.forEach(function (L, i) {\n      var start = (layers.length - 1 - i) * 0.14, k = Math.max(0, Math.min(1, (p - start) / 0.4)), e = k * k * (3 - 2 * k);\n      var z = SPREAD[i] + (TIGHT[i] - SPREAD[i]) * e;\n      L.style.setProperty('--z', z.toFixed(1) + 'px');\n      var lb = labels[i];\n      lb.style.top = (280 - z * 0.72 - (4 - i) * 6).toFixed(1) + 'px';\n      lb.style.opacity = (1 - e * 1.3).toFixed(2);\n      lb.style.transform = 'translateY(-50%) scaleX(' + (1 - e * 0.6).toFixed(2) + ')';\n    });\n    var done = p > 0.92 ? 1 : 0;\n    st.style.setProperty('--done', done);\n    layers[1].style.setProperty('--on', done);\n  }\n  sc.addEventListener('scroll', function () { if (!raf) raf = requestAnimationFrame(draw); }, { passive: true });\n  draw();\n})();",
 };
+export type ExplodedAssemblyProps = Omit<UxElementProps, "spec">;
 export const ExplodedAssembly = (props: ExplodedAssemblyProps) => (
   <UxElement spec={EXPLODED_ASSEMBLY_SPEC} {...props} />
 );

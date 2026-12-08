@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type PasskeyMagicLinkProps = Omit<UxElementProps, "spec">;
 const PASSKEY_MAGIC_LINK_SPEC: UxElementSpec = {
   id: "407",
   slug: "passkey-magic-link",
@@ -16,6 +15,7 @@ const PASSKEY_MAGIC_LINK_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n  var T = { busy: 'Checking your passkey', ok: 'Signed in' };\n  var b = root.querySelector('.u407-b'), t = root.querySelector('.u407-t'), fp = root.querySelector('.u407-fp'), live = root.querySelector('.u407-live');\n  var uid = 'u407' + Math.random().toString(36).slice(2, 7), gen = 0;\n  var cp = fp.querySelector('.cp'), lg = fp.querySelector('.lg'), ac = fp.querySelector('.ac');\n  cp.id = uid + 'c'; lg.id = uid + 'g';\n  ac.innerHTML = fp.querySelector('.bs').innerHTML;\n  ac.setAttribute('clip-path', 'url(#' + cp.id + ')');\n  fp.querySelector('.sl rect').setAttribute('fill', 'url(#' + lg.id + ')');\n  function place() { b.style.setProperty('--fx', (12 - t.offsetWidth / 2) + 'px'); }\n  place();\n  if (document.fonts && document.fonts.ready) document.fonts.ready.then(place);\n  function later(fn, ms) { var g = gen; setTimeout(function () { if (root.isConnected && g === gen) fn(); }, ms); }\n  b.addEventListener('click', function () {\n    if (root.classList.contains('is-scan')) return;\n    gen += 1;\n    root.classList.add('is-scan'); b.setAttribute('aria-busy', 'true'); live.textContent = T.busy;\n    later(function () {\n      root.classList.add('is-ok'); b.removeAttribute('aria-busy'); live.textContent = T.ok;\n      later(function () { root.classList.remove('is-scan', 'is-ok'); }, rm ? 1200 : 1700);\n    }, rm ? 800 : 2150);\n  });\n})();",
 };
+export type PasskeyMagicLinkProps = Omit<UxElementProps, "spec">;
 export const PasskeyMagicLink = (props: PasskeyMagicLinkProps) => (
   <UxElement spec={PASSKEY_MAGIC_LINK_SPEC} {...props} />
 );

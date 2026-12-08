@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type SlotBookingProps = Omit<UxElementProps, "spec">;
 const SLOT_BOOKING_SPEC: UxElementSpec = {
   id: "279",
   slug: "slot-booking",
@@ -16,6 +15,7 @@ const SLOT_BOOKING_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var ds = root.querySelector('.u279-ds'), ls = root.querySelector('.u279-ls'), sm = root.querySelector('.u279-sm');\n  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n  var WD = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'], AMPM = [' AM', ' PM'];\n  var DAYS = [[14, [600, 690, 900]], [15, []], [16, [570, 630, 720, 840, 900, 960, 1020]], [17, [660, 780]], [18, [540, 600, 840, 930]]];\n  function hm(m) { var h = Math.floor(m / 60), mm = m % 60, pm = h >= 12, hh = h % 12 || 12; return (pm ? '' : '') + hh + ':' + (mm < 10 ? '0' : '') + mm + AMPM[pm ? 1 : 0]; }\n  var D = DAYS.map(function (d, i) {\n    var b = document.createElement('button'); b.type = 'button'; b.className = 'u279-dy'; b.setAttribute('aria-pressed', 'false');\n    b.innerHTML = '<small></small><b>' + d[0] + '</b><i aria-hidden=\"true\"></i>'; b.firstChild.textContent = WD[i];\n    if (!d[1].length) { b.disabled = true; b.setAttribute('aria-label', WD[i] + ' ' + d[0] + ' ' + 'Fully booked'); }\n    b.addEventListener('click', function () { day(i); });\n    ds.appendChild(b); return b;\n  });\n  var cd = -1;\n  function day(i) {\n    if (i === cd) return;\n    cd = i; D.forEach(function (b, k) { b.setAttribute('aria-pressed', k === i); });\n    ls.innerHTML = '';\n    DAYS[i][1].forEach(function (m, k) {\n      var r = document.createElement('div'); r.className = 'u279-rw'; r.style.animationDelay = k * 0.05 + 's';\n      r.innerHTML = '<button type=\"button\" class=\"u279-tm\"></button><button type=\"button\" class=\"u279-ok\" tabindex=\"-1\">Confirm</button>';\n      var tm = r.firstChild, ok = r.lastChild; tm.textContent = hm(m);\n      tm.addEventListener('click', function () { Array.prototype.forEach.call(ls.children, function (o) { o.classList.toggle('is-on', o === r); o.lastChild.tabIndex = o === r ? 0 : -1; }); setTimeout(function () { ok.focus({ preventScroll: true }); }, rm ? 0 : 300); });\n      ok.addEventListener('click', function () { sm.textContent = 'Oct ' + DAYS[i][0] + ' (' + WD[i] + ') · ' + hm(m); root.classList.add('is-done'); });\n      ls.appendChild(r);\n    });\n  }\n  day(0);\n})();",
 };
+export type SlotBookingProps = Omit<UxElementProps, "spec">;
 export const SlotBooking = (props: SlotBookingProps) => (
   <UxElement spec={SLOT_BOOKING_SPEC} {...props} />
 );

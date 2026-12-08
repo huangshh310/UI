@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type PermissionMatrixProps = Omit<UxElementProps, "spec">;
 const PERMISSION_MATRIX_SPEC: UxElementSpec = {
   id: "184",
   slug: "permission-matrix",
@@ -17,6 +16,7 @@ const PERMISSION_MATRIX_SPEC: UxElementSpec = {
   script:
     "(()=>{const root=document.currentScript.previousElementSibling;const q=s=>root.querySelector(s),qa=s=>[...root.querySelectorAll(s)];const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;const state=s=>root.dataset.state=s;const pulse=(el,frames,duration=450)=>{if(!reduced)el.animate(frames,{duration,easing:'cubic-bezier(.2,.8,.2,1)'});};qa('.cell:not([disabled])').forEach(b=>b.onclick=()=>{const on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);b.textContent=on?'✓':'−';state('permission-'+b.dataset.r+'-'+b.dataset.c+'-'+on)});})();",
 };
+export type PermissionMatrixProps = Omit<UxElementProps, "spec">;
 export const PermissionMatrix = (props: PermissionMatrixProps) => (
   <UxElement spec={PERMISSION_MATRIX_SPEC} {...props} />
 );

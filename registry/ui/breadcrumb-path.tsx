@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type BreadcrumbPathProps = Omit<UxElementProps, "spec">;
 const BREADCRUMB_PATH_SPEC: UxElementSpec = {
   id: "103",
   slug: "breadcrumb-path",
@@ -17,6 +16,7 @@ const BREADCRUMB_PATH_SPEC: UxElementSpec = {
   script:
     "(()=>{const root=document.currentScript.previousElementSibling,q=s=>root.querySelector(s),qa=s=>[...root.querySelectorAll(s)];const tree={name:'Studio',children:[{name:'Projects',children:[{name:'Aurora',children:[{name:'Draft',children:[]},{name:'Cover',children:[]}]},{name:'Archive',children:[]}]},{name:'Personal',children:[]}]};let path=[tree,tree.children[0],tree.children[0].children[0]];function paint(){q('nav').innerHTML=path.map((x,i)=>`<button data-i=\"${i}\" ${i===path.length-1?'aria-current=\"page\"':''}>${x.name}</button>${i<path.length-1?'<span aria-hidden=\"true\">/</span>':''}`).join('');q('.places').innerHTML=path.at(-1).children.map((x,i)=>`<button class=\"place\" data-child=\"${i}\"><span aria-hidden=\"true\">▱</span>${x.name}</button>`).join('')||'<p class=\"empty\">Empty folder</p>';qa('[data-i]').forEach(b=>b.onclick=()=>{path=path.slice(0,+b.dataset.i+1);paint()});qa('[data-child]').forEach(b=>b.onclick=()=>{path.push(path.at(-1).children[+b.dataset.child]);paint()})}root.onkeydown=e=>{if(e.key==='Escape'){path=[tree,tree.children[0],tree.children[0].children[0]];paint();q('[aria-current]').focus()}};paint();})();",
 };
+export type BreadcrumbPathProps = Omit<UxElementProps, "spec">;
 export const BreadcrumbPath = (props: BreadcrumbPathProps) => (
   <UxElement spec={BREADCRUMB_PATH_SPEC} {...props} />
 );

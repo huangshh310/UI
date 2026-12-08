@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type FieldStatesProps = Omit<UxElementProps, "spec">;
 const FIELD_STATES_SPEC: UxElementSpec = {
   id: "434",
   slug: "field-states",
@@ -16,6 +15,7 @@ const FIELD_STATES_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var q = function (s) { return root.querySelector(s); };\n  var w = q('.u434-w'), f = q('.u434-f'), input = q('.u434-in'), lb = q('.u434-lb'), h = q('.u434-msg .h'), e = q('.u434-msg .e'), s = q('.u434-msg .s');\n  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n  var T = { bad: 'That doesn’t look like an email', ok: 'Looks good, you can use this one', help: 'A work email joins your team right away' };\n  var uid = 'u434' + Math.random().toString(36).slice(2, 7);\n  input.id = uid; lb.htmlFor = uid;\n  h.textContent = T.help; e.textContent = T.bad; s.textContent = T.ok;\n  var msg = q('.u434-msg'); msg.id = uid + 'm'; input.setAttribute('aria-describedby', msg.id);\n  var timer = 0;\n  function set(st) {\n    w.dataset.s = st;\n    f.classList.toggle('is-ok', st === 'ok');\n    if (st === 'err') { f.classList.remove('is-err'); void f.offsetWidth; f.classList.add('is-err'); } else f.classList.remove('is-err');\n    input.setAttribute('aria-invalid', st === 'err' ? 'true' : 'false');\n    [h, e, s].forEach(function (x) { x.setAttribute('aria-hidden', 'true'); });\n    ({ idle: h, err: e, ok: s })[st].removeAttribute('aria-hidden');\n  }\n  function check() {\n    var v = input.value.trim();\n    if (!v) { set('idle'); return; }\n    set(/^[^\\s@]+@[^\\s@]+\\.[a-z]{2,}$/i.test(v) ? 'ok' : 'err');\n  }\n  input.addEventListener('input', function () {\n    clearTimeout(timer);\n    f.classList.add('is-focus');\n    if (w.dataset.s !== 'idle') set('idle');\n    timer = setTimeout(function () { if (root.isConnected) check(); }, rm ? 300 : 800);\n  });\n  input.addEventListener('focus', function () { f.classList.add('is-focus'); });\n  input.addEventListener('blur', function () { f.classList.remove('is-focus'); clearTimeout(timer); check(); });\n  f.addEventListener('click', function () { f.classList.add('is-focus'); input.focus({ preventScroll: true }); });\n  set('idle');\n})();",
 };
+export type FieldStatesProps = Omit<UxElementProps, "spec">;
 export const FieldStates = (props: FieldStatesProps) => (
   <UxElement spec={FIELD_STATES_SPEC} {...props} />
 );

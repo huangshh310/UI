@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type KeyRotationProps = Omit<UxElementProps, "spec">;
 const KEY_ROTATION_SPEC: UxElementSpec = {
   id: "185",
   slug: "key-rotation",
@@ -17,6 +16,7 @@ const KEY_ROTATION_SPEC: UxElementSpec = {
   script:
     "(()=>{const root=document.currentScript.previousElementSibling;const q=s=>root.querySelector(s),qa=s=>[...root.querySelectorAll(s)];const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;const state=s=>root.dataset.state=s;const pulse=(el,frames,duration=450)=>{if(!reduced)el.animate(frames,{duration,easing:'cubic-bezier(.2,.8,.2,1)'});};let phase=0;function render(){q('.vault').classList.toggle('rotated',phase>0);q('.old .key-status').textContent=phase===2?'Revoked':phase===1?'Grace period':'In use';q('.new .key-status').textContent=phase===2?'In use':'Ready';q('.rotate').textContent=['Rotate key','Revoke old key','✓ Rotated · Reset'][phase];state('key-phase-'+phase)}q('.rotate').onclick=()=>{phase=(phase+1)%3;render()};})();",
 };
+export type KeyRotationProps = Omit<UxElementProps, "spec">;
 export const KeyRotation = (props: KeyRotationProps) => (
   <UxElement spec={KEY_ROTATION_SPEC} {...props} />
 );

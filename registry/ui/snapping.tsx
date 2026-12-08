@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type SnappingProps = Omit<UxElementProps, "spec">;
 const SNAPPING_SPEC: UxElementSpec = {
   id: "125",
   slug: "snapping",
@@ -17,4 +16,5 @@ const SNAPPING_SPEC: UxElementSpec = {
   script:
     "(()=>{const root=document.currentScript.previousElementSibling,q=s=>root.querySelector(s),qa=s=>[...root.querySelectorAll(s)];let x=30,y=40;const snap=v=>Math.abs(v-50)<=3?50:v;function paint(){x=Math.max(15,Math.min(85,snap(x)));y=Math.max(15,Math.min(85,snap(y)));root.style.setProperty('--x',x+'%');root.style.setProperty('--y',y+'%');q('.canvas').classList.toggle('snapx',x===50);q('.canvas').classList.toggle('snapy',y===50);const text=`X ${Math.round(x)}%, Y ${Math.round(y)}%${x===50&&y===50?', centered':''}`;q('output').textContent=text;q('.object').setAttribute('aria-label','Shape position '+text+', move with arrow keys, Enter to center')}q('.object').onkeydown=e=>{let d={ArrowLeft:[-5,0],ArrowRight:[5,0],ArrowUp:[0,-5],ArrowDown:[0,5]}[e.key];if(d){e.preventDefault();x+=d[0];y+=d[1];paint()}if(e.key==='Enter'){e.preventDefault();x=50;y=50;paint()}if(e.key==='Escape'){x=30;y=40;paint()}};q('.object').onpointerdown=e=>{e.currentTarget.setPointerCapture(e.pointerId);e.currentTarget.classList.add('drag')};q('.object').onpointermove=e=>{if(e.currentTarget.hasPointerCapture(e.pointerId)){const r=q('.canvas').getBoundingClientRect();x=(e.clientX-r.left)/r.width*100;y=(e.clientY-r.top)/r.height*100;paint()}};q('.object').onpointerup=e=>e.currentTarget.classList.remove('drag');q('.object').onpointercancel=e=>e.currentTarget.classList.remove('drag');paint();})();",
 };
+export type SnappingProps = Omit<UxElementProps, "spec">;
 export const Snapping = (props: SnappingProps) => <UxElement spec={SNAPPING_SPEC} {...props} />;

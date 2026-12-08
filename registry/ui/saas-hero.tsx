@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type SaasHeroProps = Omit<UxElementProps, "spec">;
 const SAAS_HERO_SPEC: UxElementSpec = {
   id: "419",
   slug: "saas-hero",
@@ -16,4 +15,5 @@ const SAAS_HERO_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var h1 = root.querySelector('h1');\n  var lines = [h1.getAttribute('data-l1'), h1.getAttribute('data-l2')], k = 0;\n  h1.setAttribute('aria-label', lines.join(' '));\n  lines.forEach(function (line, li) {\n    var ln = document.createElement('span');\n    ln.className = 'ln'; ln.setAttribute('aria-hidden', 'true');\n    var words = line.split(' ');\n    words.forEach(function (w, wi) {\n      var o = document.createElement('span');\n      o.className = 'u419-w' + (li === 1 && wi === words.length - 1 ? ' gr' : '');\n      var s = document.createElement('span');\n      s.textContent = w; s.style.setProperty('--i', k++);\n      o.appendChild(s); ln.appendChild(o);\n      if (wi < words.length - 1) ln.appendChild(document.createTextNode(' '));\n    });\n    h1.appendChild(ln);\n  });\n  root.querySelectorAll('a').forEach(function (a) { a.addEventListener('click', function (e) { e.preventDefault(); }); });\n})();",
 };
+export type SaasHeroProps = Omit<UxElementProps, "spec">;
 export const SaasHero = (props: SaasHeroProps) => <UxElement spec={SAAS_HERO_SPEC} {...props} />;

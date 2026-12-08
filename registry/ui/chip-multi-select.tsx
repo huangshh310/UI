@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type ChipMultiSelectProps = Omit<UxElementProps, "spec">;
 const CHIP_MULTI_SELECT_SPEC: UxElementSpec = {
   id: "019",
   slug: "chip-multi-select",
@@ -16,6 +15,7 @@ const CHIP_MULTI_SELECT_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var list = root.querySelector('.u019-list');\n  var dots = root.querySelectorAll('.u019-dots i');\n  var n = root.querySelector('.u019-n');\n  var msg = root.querySelector('.u019-msg');\n  var NAMES = ['Design systems', 'Motion', 'Typography', '3D', 'Data viz', 'AI agents', 'Accessibility', 'Branding', 'Photo', 'Sound'];\n  var PRE = [0, 1, 5];\n  var MAX = 5, t = 0;\n  var chips = NAMES.map(function (name, i) {\n    var b = document.createElement('button');\n    b.type = 'button';\n    b.className = 'u019-chip';\n    b.setAttribute('aria-pressed', String(PRE.indexOf(i) >= 0));\n    b.innerHTML = '<i aria-hidden=\"true\"><svg viewBox=\"0 0 16 16\"><path d=\"M3.5 8.4l3 3 6-6.4\"/></svg></i>';\n    b.appendChild(document.createTextNode(name));\n    list.appendChild(b);\n    return b;\n  });\n  function count() { return chips.filter(function (c) { return c.getAttribute('aria-pressed') === 'true'; }).length; }\n  function render() {\n    var k = count();\n    n.textContent = k + '/' + MAX;\n    Array.prototype.forEach.call(dots, function (d, i) { d.classList.toggle('on', i < k); });\n    if (!root.classList.contains('is-warn')) msg.textContent = k === MAX ? 'You’ve picked all five' : '';\n  }\n  chips.forEach(function (c) {\n    c.addEventListener('click', function () {\n      var on = c.getAttribute('aria-pressed') === 'true';\n      if (!on && count() >= MAX) {\n        c.classList.remove('is-no'); void c.offsetWidth; c.classList.add('is-no');\n        root.classList.remove('is-warn'); void root.offsetWidth; root.classList.add('is-warn');\n        msg.textContent = 'You can pick up to five';\n        clearTimeout(t);\n        t = setTimeout(function () { if (root.isConnected) { root.classList.remove('is-warn'); render(); } }, 1600);\n        return;\n      }\n      c.setAttribute('aria-pressed', String(!on));\n      render();\n    });\n  });\n  render();\n})();",
 };
+export type ChipMultiSelectProps = Omit<UxElementProps, "spec">;
 export const ChipMultiSelect = (props: ChipMultiSelectProps) => (
   <UxElement spec={CHIP_MULTI_SELECT_SPEC} {...props} />
 );

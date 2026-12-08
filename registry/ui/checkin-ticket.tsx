@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type CheckinTicketProps = Omit<UxElementProps, "spec">;
 const CHECKIN_TICKET_SPEC: UxElementSpec = {
   id: "187",
   slug: "checkin-ticket",
@@ -17,6 +16,7 @@ const CHECKIN_TICKET_SPEC: UxElementSpec = {
   script:
     "(()=>{const root=document.currentScript.previousElementSibling;const q=s=>root.querySelector(s),qa=s=>[...root.querySelectorAll(s)];const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;const state=s=>root.dataset.state=s;const pulse=(el,frames,duration=450)=>{if(!reduced)el.animate(frames,{duration,easing:'cubic-bezier(.2,.8,.2,1)'});};let timer,done=false;q('.pass').onclick=()=>{if(done){done=false;root.classList.remove('checked');q('.ticket-state').textContent='Check in ↗';q('.pass').setAttribute('aria-label','Check-in demo ticket');state('initial');return}root.classList.add('scanning');q('.pass').disabled=true;q('.ticket-state').textContent='Checking…';state('scanning');timer=setTimeout(()=>{root.classList.remove('scanning');root.classList.add('checked');done=true;q('.pass').disabled=false;q('.ticket-state').textContent='Admitted · Reset';q('.pass').setAttribute('aria-label','Reissue ticket');state('checked-in')},600)};})();",
 };
+export type CheckinTicketProps = Omit<UxElementProps, "spec">;
 export const CheckinTicket = (props: CheckinTicketProps) => (
   <UxElement spec={CHECKIN_TICKET_SPEC} {...props} />
 );

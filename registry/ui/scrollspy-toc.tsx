@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type ScrollspyTocProps = Omit<UxElementProps, "spec">;
 const SCROLLSPY_TOC_SPEC: UxElementSpec = {
   id: "275",
   slug: "scrollspy-toc",
@@ -16,6 +15,7 @@ const SCROLLSPY_TOC_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var sc = root.querySelector('.u275-sc'), ul = root.querySelector('.u275-ul'), mk = root.querySelector('.u275-mk');\n  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n  var SEC = [['Getting started', 'Installing takes a single line. Run the command and the files you need are added to your project along with a default config.'], ['Theming', 'It uses two sets of color tokens, light and dark. Map them to your project’s variables and they follow along.'], ['Components', 'Common pieces like buttons, inputs and menus are collected here. Take only the ones you need.'], ['Accessibility', 'Every element works with the keyboard and carries names for screen readers.'], ['Deploying', 'The build output is static files. Upload them to any host as they are.']];\n  var secs = [], items = [];\n  SEC.forEach(function (s, i) {\n    var el = document.createElement('section');\n    el.className = 'u275-sec';\n    el.innerHTML = '<h4></h4><p></p>' + (i % 2 ? '' : '<i aria-hidden=\"true\"></i>');\n    el.querySelector('h4').textContent = s[0];\n    el.querySelector('p').textContent = s[1];\n    sc.appendChild(el); secs.push(el);\n    var li = document.createElement('li'), b = document.createElement('button');\n    b.type = 'button'; b.className = 'u275-ti'; b.textContent = s[0];\n    b.addEventListener('click', function () { sc.scrollTo({ top: el.offsetTop - 6, behavior: rm ? 'auto' : 'smooth' }); });\n    li.appendChild(b); ul.appendChild(li); items.push(b);\n  });\n  var raf = 0;\n  function draw() {\n    raf = 0;\n    var top = sc.scrollTop, bot = top + sc.clientHeight, first = -1, last = -1, best = -1, bestV = 0;\n    secs.forEach(function (s, i) {\n      var a = s.offsetTop, b = a + s.offsetHeight, vis = Math.max(0, Math.min(b, bot) - Math.max(a, top)) / s.offsetHeight;\n      if (vis > 0.12) { if (first < 0) first = i; last = i; }\n      if (vis > bestV) { bestV = vis; best = i; }\n    });\n    if (first < 0) first = last = Math.max(0, best);\n    items.forEach(function (b, i) { b.classList.toggle('on', i === best); if (i === best) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });\n    var y0 = items[first].parentNode.offsetTop, y1 = items[last].parentNode.offsetTop + items[last].parentNode.offsetHeight;\n    mk.style.transform = 'translateY(' + y0 + 'px)';\n    mk.style.height = (y1 - y0) + 'px';\n  }\n  sc.addEventListener('scroll', function () { if (!raf) raf = requestAnimationFrame(draw); }, { passive: true });\n  requestAnimationFrame(draw);\n})();",
 };
+export type ScrollspyTocProps = Omit<UxElementProps, "spec">;
 export const ScrollspyToc = (props: ScrollspyTocProps) => (
   <UxElement spec={SCROLLSPY_TOC_SPEC} {...props} />
 );

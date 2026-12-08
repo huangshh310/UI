@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type LikeHeartBurstProps = Omit<UxElementProps, "spec">;
 const LIKE_HEART_BURST_SPEC: UxElementSpec = {
   id: "022",
   slug: "like-heart-burst",
@@ -16,6 +15,7 @@ const LIKE_HEART_BURST_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var btn = root.querySelector('.u022-btn');\n  var roll = root.querySelector('.u022-roll');\n  var outline = root.querySelector('.u022-o');\n  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n  var gid = 'u022-g-' + Math.random().toString(36).slice(2, 7);\n  root.querySelector('linearGradient').id = gid;\n  root.querySelector('.u022-f').style.fill = 'url(#' + gid + ')';\n  var n = 842, on = false, ci = 0, t = 0;\n  function rollTo(v, up) {\n    var cur = roll.children[ci], nxt = roll.children[1 - ci];\n    nxt.style.transition = 'none';\n    nxt.textContent = v;\n    nxt.style.transform = 'translateY(' + (up ? 100 : -100) + '%)'; nxt.style.opacity = '0';\n    void nxt.offsetWidth;\n    nxt.style.transition = '';\n    nxt.style.transform = 'none'; nxt.style.opacity = '1';\n    cur.style.transform = 'translateY(' + (up ? -100 : 100) + '%)'; cur.style.opacity = '0';\n    ci = 1 - ci;\n  }\n  btn.addEventListener('click', function () {\n    on = !on;\n    n += on ? 1 : -1;\n    root.classList.toggle('is-on', on);\n    btn.setAttribute('aria-pressed', String(on));\n    outline.style.stroke = on ? 'transparent' : '';\n    rollTo(n, on);\n    root.classList.remove('is-pop');\n    clearTimeout(t);\n    if (on && !rm) { void root.offsetWidth; root.classList.add('is-pop'); t = setTimeout(function () { root.classList.remove('is-pop'); }, 900); }\n  });\n})();",
 };
+export type LikeHeartBurstProps = Omit<UxElementProps, "spec">;
 export const LikeHeartBurst = (props: LikeHeartBurstProps) => (
   <UxElement spec={LIKE_HEART_BURST_SPEC} {...props} />
 );

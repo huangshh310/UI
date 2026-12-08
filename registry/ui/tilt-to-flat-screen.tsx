@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type TiltToFlatScreenProps = Omit<UxElementProps, "spec">;
 const TILT_TO_FLAT_SCREEN_SPEC: UxElementSpec = {
   id: "231",
   slug: "tilt-to-flat-screen",
@@ -16,6 +15,7 @@ const TILT_TO_FLAT_SCREEN_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var sc = root.querySelector('.u231-sc'), st = root.querySelector('.u231-st'), win = root.querySelector('.u231-win'), ch = root.querySelector('.u231-ch'), hint = root.querySelector('.u231-hint');\n  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n  var H = [0.42, 0.58, 0.5, 0.72, 0.64, 0.86, 0.78, 0.95];\n  H.forEach(function (h, i) { var b = document.createElement('i'); b.style.setProperty('--i', i); b.dataset.h = h; ch.appendChild(b); });\n  var bars = ch.querySelectorAll('i'), full = false, raf = 0;\n  function paint() {\n    raf = 0;\n    var p = rm ? 1 : Math.max(0, Math.min(1, sc.scrollTop / 210)), e = 1 - Math.pow(1 - p, 2);\n    st.style.transform = 'rotateX(' + (34 * (1 - e)).toFixed(2) + 'deg) scale(' + (0.84 + 0.16 * e).toFixed(3) + ') translateY(' + (-18 * e).toFixed(1) + 'px)';\n    win.style.setProperty('--sy', (10 + 24 * e).toFixed(1) + 'px'); win.style.setProperty('--sb', (20 + 34 * e).toFixed(1) + 'px');\n    hint.style.opacity = sc.scrollTop > 8 ? 0 : 1;\n    var f = p > 0.88;\n    if (f !== full) { full = f; bars.forEach(function (b) { b.style.setProperty('--g', f ? b.dataset.h : 0.15); }); }\n  }\n  sc.addEventListener('scroll', function () { if (!raf) raf = requestAnimationFrame(paint); }, { passive: true });\n  paint();\n})();",
 };
+export type TiltToFlatScreenProps = Omit<UxElementProps, "spec">;
 export const TiltToFlatScreen = (props: TiltToFlatScreenProps) => (
   <UxElement spec={TILT_TO_FLAT_SCREEN_SPEC} {...props} />
 );

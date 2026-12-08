@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type BulletTargetProps = Omit<UxElementProps, "spec">;
 const BULLET_TARGET_SPEC: UxElementSpec = {
   id: "163",
   slug: "bullet-target",
@@ -17,6 +16,7 @@ const BULLET_TARGET_SPEC: UxElementSpec = {
   script:
     "(()=>{const root=document.currentScript.previousElementSibling;const q=s=>root.querySelector(s),qa=s=>[...root.querySelectorAll(s)];function draw(){const v=+q('.range').value;q('.target').style.left=v+'%';q('.target').dataset.value=v;q('.status').innerHTML=`vs target <b>${74-v>=0?'+':'−'}$${Math.abs(74-v)}K</b> · ${(74/v*100).toFixed(1)}%`;root.dataset.state=String(v)}q('.range').oninput=draw;draw();})();",
 };
+export type BulletTargetProps = Omit<UxElementProps, "spec">;
 export const BulletTarget = (props: BulletTargetProps) => (
   <UxElement spec={BULLET_TARGET_SPEC} {...props} />
 );

@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type FillProgressDownloadProps = Omit<UxElementProps, "spec">;
 const FILL_PROGRESS_DOWNLOAD_SPEC: UxElementSpec = {
   id: "004",
   slug: "fill-progress-download",
@@ -16,6 +15,7 @@ const FILL_PROGRESS_DOWNLOAD_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var btn = root.querySelector('.u004-btn');\n  var pct = root.querySelector('.u004-pct');\n  var eta = root.querySelector('.u004-eta');\n  var live = root.querySelector('.u004-live');\n  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n  var raf = 0, timers = [], p = 0, t0 = 0, DUR = rm ? 600 : 3200;\n  function later(fn, ms) { timers.push(setTimeout(function () { if (root.isConnected) fn(); }, ms)); }\n  function clear() { timers.forEach(clearTimeout); timers = []; cancelAnimationFrame(raf); raf = 0; }\n  function set(v) {\n    p = v;\n    btn.style.setProperty('--p', v.toFixed(4));\n    pct.textContent = Math.round(v * 100) + '%';\n  }\n  function curve(x) { return Math.min(1, x + Math.sin(x * Math.PI * 3) * 0.045 * (1 - x)); }\n  function step(now) {\n    if (!root.isConnected) return;\n    var x = Math.min(1, (now - t0) / DUR);\n    set(curve(x));\n    var left = Math.max(0, Math.ceil((1 - x) * DUR / 1000 * 2.2));\n    eta.textContent = left > 0 ? left + 's left' : 'Finishing up';\n    if (x < 1) raf = requestAnimationFrame(step);\n    else finish();\n  }\n  function finish() {\n    root.dataset.state = 'fold';\n    live.textContent = 'Download complete';\n    later(function () { root.dataset.state = 'done'; }, rm ? 100 : 650);\n    later(reset, rm ? 1600 : 3400);\n  }\n  function reset() { clear(); root.dataset.state = 'idle'; set(0); live.textContent = ''; }\n  btn.addEventListener('click', function () {\n    var s = root.dataset.state;\n    if (s === 'run') {\n      clear();\n      root.dataset.state = 'idle';\n      set(0);\n      live.textContent = 'Download canceled';\n      return;\n    }\n    if (s !== 'idle') { reset(); return; }\n    clear();\n    set(0);\n    root.dataset.state = 'run';\n    live.textContent = 'Download started';\n    later(function () { t0 = performance.now(); raf = requestAnimationFrame(step); }, rm ? 0 : 260);\n  });\n})();",
 };
+export type FillProgressDownloadProps = Omit<UxElementProps, "spec">;
 export const FillProgressDownload = (props: FillProgressDownloadProps) => (
   <UxElement spec={FILL_PROGRESS_DOWNLOAD_SPEC} {...props} />
 );

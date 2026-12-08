@@ -186,7 +186,7 @@ const fromSdkToken = (token: Token): ContextToken => ({
 const fromSdkValue = (val: TokenInputValue): TokenInputSegment[] =>
   val.map((seg) => (typeof seg === "string" ? seg : fromSdkToken(seg)));
 
-const serializeTokenValue = (segments: TokenInputSegment[]): string =>
+export const serializeTokenValue = (segments: TokenInputSegment[]): string =>
   toText(toSdkValue(segments) ?? []);
 
 const toTokenTriggerDefs = (sources: TokenTriggerSource[]): TriggerDefinition[] =>
@@ -393,5 +393,3 @@ export const TokenInput = (props: TokenInputProps) => {
     </div>
   );
 };
-
-export { serializeTokenValue };

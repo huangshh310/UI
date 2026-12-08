@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type PasskeySigninProps = Omit<UxElementProps, "spec">;
 const PASSKEY_SIGNIN_SPEC: UxElementSpec = {
   id: "232",
   slug: "passkey-signin",
@@ -16,6 +15,7 @@ const PASSKEY_SIGNIN_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var pk = root.querySelector('.u232-pk'), sh = root.querySelector('.u232-sh'), cx = root.querySelector('.u232-cx'), ms = root.querySelector('.u232-ms'), dim = root.querySelector('.u232-dim');\n  var P = Array.prototype.slice.call(root.querySelectorAll('.u232-fp path'));\n  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n  var gen = 0;\n  function later(g, ms2, fn) { setTimeout(function () { if (g === gen && root.isConnected) fn(); }, rm ? Math.min(ms2, 80) : ms2); }\n  function close() { gen++; root.classList.remove('is-sheet', 'is-ok'); sh.setAttribute('aria-hidden', 'true'); P.forEach(function (p) { p.classList.remove('is-on'); }); pk.focus({ preventScroll: true }); }\n  pk.addEventListener('click', function () {\n    var g = ++gen;\n    root.classList.add('is-sheet'); sh.setAttribute('aria-hidden', 'false'); ms.textContent = 'Touch the fingerprint sensor';\n    P.forEach(function (p, i) { later(g, 700 + i * 220, function () { p.classList.add('is-on'); }); });\n    later(g, 700 + P.length * 220 + 200, function () { root.classList.add('is-ok'); ms.textContent = 'Confirmed'; });\n    later(g, 700 + P.length * 220 + 900, function () { root.classList.remove('is-sheet'); sh.setAttribute('aria-hidden', 'true'); root.classList.add('is-in'); });\n  });\n  cx.addEventListener('click', close);\n  dim.addEventListener('click', close);\n  root.addEventListener('keydown', function (e) { if (e.key === 'Escape' && root.classList.contains('is-sheet')) close(); });\n})();",
 };
+export type PasskeySigninProps = Omit<UxElementProps, "spec">;
 export const PasskeySignin = (props: PasskeySigninProps) => (
   <UxElement spec={PASSKEY_SIGNIN_SPEC} {...props} />
 );

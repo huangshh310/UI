@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type DockingMiniPlayerProps = Omit<UxElementProps, "spec">;
 const DOCKING_MINI_PLAYER_SPEC: UxElementSpec = {
   id: "218",
   slug: "docking-mini-player",
@@ -16,6 +15,7 @@ const DOCKING_MINI_PLAYER_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var sc = root.querySelector('.u218-sc'), bg = root.querySelector('.u218-bg'), pl = root.querySelector('.u218-pl'), wv = root.querySelector('.u218-wv'), pr = root.querySelector('.u218-pr i'), cu = root.querySelector('.u218-cu'), mb = root.querySelector('.u218-mb'), mp = root.querySelector('.u218-mp'), mpr = root.querySelector('.u218-mb>i');\n  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n  mb.querySelector('b').textContent = root.querySelector('.u218-bg h3').textContent; mb.querySelector('small').textContent = root.querySelector('.u218-bg small').textContent;\n  for (var i = 0; i < 18; i++) { var b = document.createElement('i'); b.style.animationDelay = (-(i * 137 % 900) / 1000) + 's'; wv.appendChild(b); }\n  var PLAY = '<svg viewBox=\"0 0 20 20\" aria-hidden=\"true\"><path d=\"M6 3.5l11 6.5-11 6.5z\" fill=\"currentColor\"/></svg>', PAUSE = '<svg viewBox=\"0 0 20 20\" aria-hidden=\"true\"><rect x=\"4.5\" y=\"3.5\" width=\"4\" height=\"13\" rx=\"1.2\" fill=\"currentColor\"/><rect x=\"11.5\" y=\"3.5\" width=\"4\" height=\"13\" rx=\"1.2\" fill=\"currentColor\"/></svg>';\n  var on = false, t = 312, LEN = 2300, last = 0;\n  function sync() { root.classList.toggle('is-play', on); pl.innerHTML = on ? PAUSE : PLAY; pl.setAttribute('aria-label', on ? 'Pause' : 'Play'); mp.innerHTML = on ? PAUSE : PLAY; }\n  function draw() { var p = (t / LEN * 100).toFixed(2) + '%'; pr.style.width = p; mpr.style.width = p; cu.textContent = Math.floor(t / 60) + ':' + ('0' + Math.floor(t % 60)).slice(-2); }\n  (function tick(now) { if (!root.isConnected) return; if (on && last) { t = Math.min(LEN, t + (now - last) / 1000 * 6); draw(); } last = now; requestAnimationFrame(tick); })(0);\n  pl.addEventListener('click', function () { on = !on; sync(); });\n  if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { var gone = !es[0].isIntersecting; root.classList.toggle('is-dock', gone); mb.tabIndex = gone ? 0 : -1; }, { root: sc, threshold: 0 }).observe(pl);\n  mb.addEventListener('click', function () {\n    var y0 = sc.scrollTop, t0 = performance.now(), ms = rm ? 0 : 600;\n    (function f(now) { var k = ms ? Math.min(1, (now - t0) / ms) : 1, e = 1 - Math.pow(1 - k, 3); sc.scrollTop = y0 * (1 - e); if (k < 1) requestAnimationFrame(f); else pl.focus({ preventScroll: true }); })(t0);\n  });\n  sync(); draw();\n})();",
 };
+export type DockingMiniPlayerProps = Omit<UxElementProps, "spec">;
 export const DockingMiniPlayer = (props: DockingMiniPlayerProps) => (
   <UxElement spec={DOCKING_MINI_PLAYER_SPEC} {...props} />
 );

@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type CompassCalibrationProps = Omit<UxElementProps, "spec">;
 const COMPASS_CALIBRATION_SPEC: UxElementSpec = {
   id: "173",
   slug: "compass-calibration",
@@ -17,6 +16,7 @@ const COMPASS_CALIBRATION_SPEC: UxElementSpec = {
   script:
     "(()=>{const root=document.currentScript.previousElementSibling;const q=s=>root.querySelector(s),qa=s=>[...root.querySelectorAll(s)];let offset=12;q('.ticks').innerHTML=Array.from({length:24},(_,i)=>`<i style=\"--r:${i*15}deg\"></i>`).join('');function draw(){let raw=+q('.range').value,measured=(raw+offset+360)%360;q('.reference').style.setProperty('--r',raw+'deg');q('.measured').style.setProperty('--r',measured+'deg');q('.dial').setAttribute('aria-label',`Reference ${raw}°, measured ${measured}°`);q('.status').innerHTML=`Measured ${measured}° · offset ${offset?'+'+offset:0}°`;q('.calibrate').setAttribute('aria-pressed',offset===0);q('.calibrate').textContent=offset===0?'Calibrated':'Calibrate';root.dataset.state=raw+':'+offset}q('.range').oninput=draw;q('.calibrate').onclick=()=>{offset=offset===0?12:0;draw()};draw();})();",
 };
+export type CompassCalibrationProps = Omit<UxElementProps, "spec">;
 export const CompassCalibration = (props: CompassCalibrationProps) => (
   <UxElement spec={COMPASS_CALIBRATION_SPEC} {...props} />
 );

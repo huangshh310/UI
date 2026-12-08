@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type DiffHunkProps = Omit<UxElementProps, "spec">;
 const DIFF_HUNK_SPEC: UxElementSpec = {
   id: "127",
   slug: "diff-hunk",
@@ -17,4 +16,5 @@ const DIFF_HUNK_SPEC: UxElementSpec = {
   script:
     "(()=>{const root=document.currentScript.previousElementSibling,$=s=>root.querySelector(s),$$=s=>[...root.querySelectorAll(s)],esc=v=>String(v).replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[c]));const motion=(node,frames,opts={})=>{if(node?.animate&&!matchMedia('(prefers-reduced-motion:reduce)').matches)node.animate(frames,{duration:220,easing:'cubic-bezier(.2,.8,.2,1)',...opts})};function choose(v){root.dataset.choice=v;$('.minus').hidden=v==='accepted';$('.plus').hidden=v==='rejected';$('[data-accept]').textContent=v?'Review again':'Accept';$('[data-state]').textContent=v==='accepted'?'Accepted · return 3;':v==='rejected'?'Rejected · return 7;':'Awaiting review';$('[data-accept]').setAttribute('aria-pressed',String(v==='accepted'));$('[data-reject]').setAttribute('aria-pressed',String(v==='rejected'));motion($('.code'),[{transform:'translateX(-4px)'},{transform:'none'}])}$('[data-accept]').onclick=()=>choose(root.dataset.choice?'':'accepted');$('[data-reject]').onclick=()=>choose(root.dataset.choice==='rejected'?'':'rejected');choose('');})();",
 };
+export type DiffHunkProps = Omit<UxElementProps, "spec">;
 export const DiffHunk = (props: DiffHunkProps) => <UxElement spec={DIFF_HUNK_SPEC} {...props} />;

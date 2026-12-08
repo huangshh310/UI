@@ -41,11 +41,13 @@ import { FILE_MANAGER_BLOCK_DOC } from "./file-manager-block.doc";
 import { FOLDER_TAB_CARD_DOC } from "./folder-tab-card.doc";
 import { FIELD_DOC } from "./field.doc";
 import { FIELDSET_DOC } from "./fieldset.doc";
+import { FILE_TYPE_DOC } from "./file-type.doc";
 import { FORM_DOC } from "./form.doc";
 import { HERO_BENTO_BLOCK_DOC } from "./hero-bento-block.doc";
 import { HOLD_TO_CONFIRM_DOC } from "./hold-to-confirm.doc";
 import { INPUT_DOC } from "./input.doc";
 import { ICON_STACK_DOC } from "./icon-stack.doc";
+import { ICON_TILE_DOC } from "./icon-tile.doc";
 import { INTRO_LOADER_DOC } from "./intro-loader.doc";
 import { LIQUID_RIPPLE_BUTTON_DOC } from "./liquid-ripple-button.doc";
 import { LIQUID_TOGGLE_DOC } from "./liquid-toggle.doc";
@@ -143,6 +145,7 @@ export const COMPONENTS: ComponentDoc[] = [
   SWITCH_DOC,
   FIELD_DOC,
   FIELDSET_DOC,
+  FILE_TYPE_DOC,
   TAGS_INPUT_DOC,
   PASSWORD_INPUT_DOC,
   SEARCH_FIELD_DOC,
@@ -174,6 +177,7 @@ export const COMPONENTS: ComponentDoc[] = [
   AVATAR_DOC,
   AVATAR_STACK_DOC,
   ICON_STACK_DOC,
+  ICON_TILE_DOC,
   INTRO_LOADER_DOC,
   CARD_DOC,
   BADGE_DOC,

@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type SpacingProps = Omit<UxElementProps, "spec">;
 const SPACING_SPEC: UxElementSpec = {
   id: "117",
   slug: "spacing",
@@ -17,4 +16,5 @@ const SPACING_SPEC: UxElementSpec = {
   script:
     "(()=>{const root=document.currentScript.previousElementSibling,q=s=>root.querySelector(s),qa=s=>[...root.querySelectorAll(s)];function paint(){let v=q('.gap').value;root.style.setProperty('--gap',v+'px');q('output').textContent=v+' px'}q('.gap').oninput=paint;})();",
 };
+export type SpacingProps = Omit<UxElementProps, "spec">;
 export const Spacing = (props: SpacingProps) => <UxElement spec={SPACING_SPEC} {...props} />;

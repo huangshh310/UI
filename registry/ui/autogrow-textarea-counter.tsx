@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type AutogrowTextareaCounterProps = Omit<UxElementProps, "spec">;
 const AUTOGROW_TEXTAREA_COUNTER_SPEC: UxElementSpec = {
   id: "028",
   slug: "autogrow-textarea-counter",
@@ -16,6 +15,7 @@ const AUTOGROW_TEXTAREA_COUNTER_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var ta = root.querySelector('.u028-ta');\n  var left = root.querySelector('.u028-left');\n  var send = root.querySelector('.u028-send');\n  var sr = root.querySelector('.u028-sr');\n  var MAX = 140;\n  function grow() {\n    var h = ta.style.height;\n    ta.style.transition = 'none';\n    ta.style.height = '24px';\n    var need = Math.min(144, ta.scrollHeight);\n    ta.style.height = h || '24px';\n    void ta.offsetHeight;\n    ta.style.transition = '';\n    ta.style.height = need + 'px';\n    ta.style.overflowY = ta.scrollHeight > 144 ? 'auto' : 'hidden';\n  }\n  function count() {\n    var n = Array.from(ta.value).length;\n    var rest = MAX - n;\n    root.style.setProperty('--p', Math.min(1, n / MAX).toFixed(3));\n    root.classList.toggle('is-near', rest <= 20);\n    root.classList.toggle('is-over', rest < 0);\n    left.textContent = rest;\n    var bad = n === 0 || rest < 0;\n    send.setAttribute('aria-disabled', String(bad));\n    if (rest === 20 || rest === 0 || rest === -1) sr.textContent = rest >= 0 ? rest + ' characters left' : 'Over the character limit';\n  }\n  ta.addEventListener('input', function () { grow(); count(); });\n  send.addEventListener('click', function () {\n    if (send.getAttribute('aria-disabled') === 'true') { ta.focus(); return; }\n    ta.value = '';\n    grow(); count();\n    sr.textContent = 'Reply posted';\n    send.textContent = 'Posted';\n    setTimeout(function () { if (root.isConnected) send.textContent = 'Post'; }, 1400);\n  });\n  grow(); count();\n})();",
 };
+export type AutogrowTextareaCounterProps = Omit<UxElementProps, "spec">;
 export const AutogrowTextareaCounter = (props: AutogrowTextareaCounterProps) => (
   <UxElement spec={AUTOGROW_TEXTAREA_COUNTER_SPEC} {...props} />
 );

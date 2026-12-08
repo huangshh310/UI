@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type FloorplanProps = Omit<UxElementProps, "spec">;
 const FLOORPLAN_SPEC: UxElementSpec = {
   id: "105",
   slug: "floorplan",
@@ -17,4 +16,5 @@ const FLOORPLAN_SPEC: UxElementSpec = {
   script:
     '(()=>{const root=document.currentScript.previousElementSibling,q=s=>root.querySelector(s),qa=s=>[...root.querySelectorAll(s)];qa(".room").forEach(b=>b.onclick=()=>qa(".room").forEach(x=>x.setAttribute("aria-pressed",x===b)));})();',
 };
+export type FloorplanProps = Omit<UxElementProps, "spec">;
 export const Floorplan = (props: FloorplanProps) => <UxElement spec={FLOORPLAN_SPEC} {...props} />;

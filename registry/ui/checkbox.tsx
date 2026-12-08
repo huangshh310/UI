@@ -96,7 +96,7 @@ export interface CheckboxProps extends CheckboxBehaviorProps {
   shape?: CheckboxShape;
   tone?: CheckboxTone;
 }
-const CheckboxControl = ({
+export const CheckboxControl = ({
   size = "md",
   shape = "rounded",
   tone = "primary",
@@ -172,7 +172,6 @@ const CheckboxError = ({ id, error }: { id: string; error: string }) => (
     {error}
   </p>
 );
-export { CheckboxControl };
 
 const joinDescribedBy = (custom: string | undefined, errorId: string, hasError: boolean) =>
   [custom, hasError ? errorId : undefined].filter(Boolean).join(" ") || undefined;

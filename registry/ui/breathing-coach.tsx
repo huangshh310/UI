@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type BreathingCoachProps = Omit<UxElementProps, "spec">;
 const BREATHING_COACH_SPEC: UxElementSpec = {
   id: "193",
   slug: "breathing-coach",
@@ -17,6 +16,7 @@ const BREATHING_COACH_SPEC: UxElementSpec = {
   script:
     "(()=>{const root=document.currentScript.previousElementSibling;const q=s=>root.querySelector(s),qa=s=>[...root.querySelectorAll(s)];const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;const state=s=>root.dataset.state=s;const pulse=(el,frames,duration=450)=>{if(!reduced)el.animate(frames,{duration,easing:'cubic-bezier(.2,.8,.2,1)'});};let running=false,phase=0,timer,started;const names=['Breathe in','Hold','Breathe out'],seconds=[4,2,4];function begin(){started=performance.now();q('.start span').textContent=names[phase];q('.bloom').style.transform=phase===2?'scale(1)':'scale(1.6)';q('.bloom').style.borderRadius=phase===2?'46% 54% 55% 45% / 52% 44% 56% 48%':'50%';q('.bloom').style.transitionDuration=reduced?'0s':seconds[phase]+'s';state('breathing-'+phase)}function tick(){if(!running)return;const left=Math.max(0,seconds[phase]-(performance.now()-started)/1000);q('.start small').textContent=Math.ceil(left)+'s';if(left<=0){phase=(phase+1)%3;begin()}timer=setTimeout(tick,100)}q('.start').onclick=()=>{if(running){running=false;clearTimeout(timer);q('.bloom').style.transform='scale(1)';q('.start span').textContent='Start breathing';q('.start small').textContent='';q('.start').setAttribute('aria-pressed','false');state('initial');return}running=true;phase=0;q('.start').setAttribute('aria-pressed','true');begin();tick()};})();",
 };
+export type BreathingCoachProps = Omit<UxElementProps, "spec">;
 export const BreathingCoach = (props: BreathingCoachProps) => (
   <UxElement spec={BREATHING_COACH_SPEC} {...props} />
 );

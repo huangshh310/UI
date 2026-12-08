@@ -77,7 +77,7 @@ export interface InputControlProps extends Omit<ComponentProps<"input">, "size">
   /** 底层实现 render 元素；Textarea 用它把控制件渲染为 textarea */
   render?: ReactElement;
 }
-const InputControl = ({
+export const InputControl = ({
   variant = "default",
   size = "md",
   radius = "md",
@@ -95,7 +95,7 @@ const InputControl = ({
     {...props}
   />
 );
-const InputFeedback = ({
+export const InputFeedback = ({
   id,
   description,
   error,
@@ -120,7 +120,6 @@ const InputFeedback = ({
   }
   return null;
 };
-export { InputControl, InputFeedback };
 
 export const Input = ({
   variant = "default",

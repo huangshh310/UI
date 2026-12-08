@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type SpreadsheetCellsProps = Omit<UxElementProps, "spec">;
 const SPREADSHEET_CELLS_SPEC: UxElementSpec = {
   id: "143",
   slug: "spreadsheet-cells",
@@ -17,6 +16,7 @@ const SPREADSHEET_CELLS_SPEC: UxElementSpec = {
   script:
     "(()=>{const root=document.currentScript.previousElementSibling,$=s=>root.querySelector(s),$$=s=>[...root.querySelectorAll(s)],esc=v=>String(v).replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[c]));const motion=(node,frames,opts={})=>{if(node?.animate&&!matchMedia('(prefers-reduced-motion:reduce)').matches)node.animate(frames,{duration:220,easing:'cubic-bezier(.2,.8,.2,1)',...opts})};function render(){const v=$$('[data-cell]').map(x=>+x.value||0);$('[data-total]').textContent=v.reduce((a,b)=>a+b,0);$$('[data-colsum]').forEach(x=>x.textContent=v[+x.dataset.colsum]+v[+x.dataset.colsum+2])}$$('input').forEach(i=>{i.oninput=()=>{render();$$('.sum').forEach(o=>motion(o,[{transform:'scale(.96)'},{transform:'scale(1)'}]))};i.onkeydown=e=>{const ix=+i.dataset.cell,delta={ArrowRight:1,ArrowLeft:-1,ArrowDown:2,ArrowUp:-2}[e.key];if(delta!==undefined){e.preventDefault();$('[data-cell=\"'+Math.max(0,Math.min(3,ix+delta))+'\"]').focus()}}});render();})();",
 };
+export type SpreadsheetCellsProps = Omit<UxElementProps, "spec">;
 export const SpreadsheetCells = (props: SpreadsheetCellsProps) => (
   <UxElement spec={SPREADSHEET_CELLS_SPEC} {...props} />
 );

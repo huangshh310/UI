@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type GridListFlipProps = Omit<UxElementProps, "spec">;
 const GRID_LIST_FLIP_SPEC: UxElementSpec = {
   id: "308",
   slug: "grid-list-flip",
@@ -16,6 +15,7 @@ const GRID_LIST_FLIP_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var g = root.querySelector('.u308-g'), vs = Array.prototype.slice.call(root.querySelectorAll('.u308-v'));\n  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n  var PH = [['Jeju sea', '12 photos'], ['Kyoto alleys', '24 photos'], ['Seorak autumn', '18 photos'], ['Busan at night', '9 photos'], ['Paris morning', '31 photos'], ['Namhae sunset', '15 photos']];\n  var BG = ['linear-gradient(#74C0FC,#1C7ED6)', 'linear-gradient(135deg,#FFD8A8,#E8590C)', 'linear-gradient(135deg,#FFA94D,#C92A2A)', 'linear-gradient(#364FC7,#0B0C12)', 'linear-gradient(135deg,#FFDEEB,#BAC8FF)', 'linear-gradient(#FFD43B,#F76707 60%,#5F3DC4)'];\n  var items = PH.map(function (p, i) {\n    var it = document.createElement('div');\n    it.className = 'u308-it';\n    it.innerHTML = '<span class=\"u308-ph\" role=\"img\"></span><span class=\"u308-tx\"><b></b><span></span></span>';\n    var ph = it.querySelector('.u308-ph');\n    ph.style.setProperty('--bg', BG[i]); ph.setAttribute('aria-label', p[0]);\n    it.querySelector('b').textContent = p[0];\n    it.querySelector('.u308-tx span').textContent = p[1];\n    g.appendChild(it);\n    return { it: it, ph: ph, tx: it.querySelector('.u308-tx') };\n  });\n  function rel(el) {\n    var r = el.getBoundingClientRect(), rr = root.getBoundingClientRect(), k = root.offsetWidth / (rr.width || 1);\n    return { x: (r.left - rr.left) * k, y: (r.top - rr.top) * k, w: r.width * k, h: r.height * k };\n  }\n  function setView(list) {\n    var before = items.map(function (o) { return rel(o.ph); });\n    root.classList.toggle('is-list', list);\n    vs.forEach(function (b, i) { b.setAttribute('aria-pressed', String((i === 1) === list)); });\n    if (rm) return;\n    items.forEach(function (o, i) {\n      var a = before[i], b = rel(o.ph);\n      var sx = a.w / b.w, sy = a.h / b.h;\n      o.ph.animate([{ transform: 'translate(' + (a.x - b.x) + 'px,' + (a.y - b.y) + 'px) scale(' + sx + ',' + sy + ')', borderRadius: (list ? 14 / sx : 10 / sx) + 'px' }, { transform: 'none' }], { duration: 560, delay: i * 25, easing: 'cubic-bezier(.3,1.15,.4,1)', fill: 'backwards' });\n      if (list) o.tx.animate([{ opacity: 0, transform: 'translateX(-10px)' }, { opacity: 1, transform: 'none' }], { duration: 320, delay: 300 + i * 30, fill: 'backwards' });\n    });\n  }\n  vs.forEach(function (b, i) { b.addEventListener('click', function () { if ((i === 1) !== root.classList.contains('is-list')) setView(i === 1); }); });\n})();",
 };
+export type GridListFlipProps = Omit<UxElementProps, "spec">;
 export const GridListFlip = (props: GridListFlipProps) => (
   <UxElement spec={GRID_LIST_FLIP_SPEC} {...props} />
 );

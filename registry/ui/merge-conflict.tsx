@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type MergeConflictProps = Omit<UxElementProps, "spec">;
 const MERGE_CONFLICT_SPEC: UxElementSpec = {
   id: "149",
   slug: "merge-conflict",
@@ -17,6 +16,7 @@ const MERGE_CONFLICT_SPEC: UxElementSpec = {
   script:
     "(()=>{const root=document.currentScript.previousElementSibling,$=s=>root.querySelector(s),$$=s=>[...root.querySelectorAll(s)],esc=v=>String(v).replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[c]));const motion=(node,frames,opts={})=>{if(node?.animate&&!matchMedia('(prefers-reduced-motion:reduce)').matches)node.animate(frames,{duration:220,easing:'cubic-bezier(.2,.8,.2,1)',...opts})};const branches=[['The garden opens on Monday.','The garden opens on Tuesday.'],['Visits are by reservation.','Visitors may drop in freely.']];let chosen={};function render(){$$('[data-part]').forEach(b=>{const p=b.dataset.part,c=chosen[p],yes=c===+b.dataset.branch;b.hidden=c!==undefined&&!yes;b.setAttribute('aria-pressed',String(yes))});root.dataset.merged=branches.map((p,i)=>chosen[i]===undefined?'':p[chosen[i]]).filter(Boolean).join(' ');root.dataset.resolved=Object.keys(chosen).length}$$('[data-part]').forEach(b=>b.onclick=()=>{const p=b.dataset.part,v=+b.dataset.branch;if(chosen[p]===v)delete chosen[p];else chosen[p]=v;render();motion(b,[{transform:'translateY(3px)'},{transform:'none'}])});render();})();",
 };
+export type MergeConflictProps = Omit<UxElementProps, "spec">;
 export const MergeConflict = (props: MergeConflictProps) => (
   <UxElement spec={MERGE_CONFLICT_SPEC} {...props} />
 );

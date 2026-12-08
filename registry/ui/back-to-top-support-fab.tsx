@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type BackToTopSupportFabProps = Omit<UxElementProps, "spec">;
 const BACK_TO_TOP_SUPPORT_FAB_SPEC: UxElementSpec = {
   id: "450",
   slug: "back-to-top-support-fab",
@@ -16,6 +15,7 @@ const BACK_TO_TOP_SUPPORT_FAB_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n  var top = root.querySelector('.u450-top'), fab = root.querySelector('.u450-fab'), ob = root.querySelector('.u450-open'), p = root.querySelector('.u450-p');\n  var x = root.querySelector('.u450-x'), form = root.querySelector('.u450-f'), inp = root.querySelector('.u450-in'), msgs = root.querySelector('.u450-msgs');\n  var uid = 'u450' + Math.random().toString(36).slice(2, 7), gen = 0, READ = .68;\n  p.id = uid; ob.setAttribute('aria-controls', uid); p.inert = true;\n  function setP(v, ms) { top.style.setProperty('--pd', (ms || 800) + 'ms'); top.style.setProperty('--p', v.toFixed(3)); }\n  setP(READ);\n  function later(fn, ms) { var g = gen; setTimeout(function () { if (root.isConnected && g === gen) fn(); }, ms); }\n  top.addEventListener('click', function () {\n    gen += 1;\n    top.classList.remove('is-fly'); void top.offsetWidth; top.classList.add('is-fly');\n    setP(0, rm ? 1 : 700);\n    later(function () { top.classList.add('is-hide'); }, rm ? 300 : 850);\n    later(function () { top.classList.remove('is-hide', 'is-fly'); setP(READ, rm ? 1 : 1000); }, rm ? 1400 : 1950);\n  });\n  function open() {\n    root.classList.add('is-open'); ob.setAttribute('aria-expanded', 'true'); p.inert = false;\n    setTimeout(function () { if (root.classList.contains('is-open')) inp.focus({ preventScroll: true }); }, rm ? 0 : 320);\n  }\n  function close() {\n    root.classList.remove('is-open'); ob.setAttribute('aria-expanded', 'false'); p.inert = true;\n    ob.focus({ preventScroll: true });\n    later(function () { msgs.querySelectorAll('.is-me').forEach(function (m) { m.remove(); }); inp.value = ''; }, 500);\n  }\n  ob.addEventListener('click', open);\n  x.addEventListener('click', close);\n  p.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } });\n  form.addEventListener('submit', function (e) {\n    e.preventDefault();\n    var v = inp.value.trim(); if (!v) return;\n    msgs.querySelectorAll('.is-me').forEach(function (m) { m.remove(); });\n    var m = document.createElement('p'); m.className = 'u450-bb is-me'; m.textContent = v; msgs.appendChild(m);\n    inp.value = '';\n  });\n})();",
 };
+export type BackToTopSupportFabProps = Omit<UxElementProps, "spec">;
 export const BackToTopSupportFab = (props: BackToTopSupportFabProps) => (
   <UxElement spec={BACK_TO_TOP_SUPPORT_FAB_SPEC} {...props} />
 );

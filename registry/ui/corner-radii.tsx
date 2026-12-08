@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type CornerRadiiProps = Omit<UxElementProps, "spec">;
 const CORNER_RADII_SPEC: UxElementSpec = {
   id: "120",
   slug: "corner-radii",
@@ -17,6 +16,7 @@ const CORNER_RADII_SPEC: UxElementSpec = {
   script:
     "(()=>{const root=document.currentScript.previousElementSibling,q=s=>root.querySelector(s),qa=s=>[...root.querySelectorAll(s)];let v=20,start;function set(n){v=Math.max(0,Math.min(50,Math.round(n)));root.style.setProperty('--r',v+'px');q('.handle').setAttribute('aria-valuenow',v);q('output').textContent=v+' px'}q('.handle').onkeydown=e=>{if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End','Escape'].includes(e.key)){e.preventDefault();set(e.key==='Escape'?20:e.key==='Home'?0:e.key==='End'?50:v+(['ArrowRight','ArrowDown'].includes(e.key)?5:-5))}};q('.handle').onpointerdown=e=>{start={x:e.clientX,v};e.currentTarget.setPointerCapture(e.pointerId)};q('.handle').onpointermove=e=>{if(e.currentTarget.hasPointerCapture(e.pointerId))set(start.v+(e.clientX-start.x)/2)};})();",
 };
+export type CornerRadiiProps = Omit<UxElementProps, "spec">;
 export const CornerRadii = (props: CornerRadiiProps) => (
   <UxElement spec={CORNER_RADII_SPEC} {...props} />
 );

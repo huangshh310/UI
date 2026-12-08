@@ -20,19 +20,21 @@ const USE_CLIENT = /^"use client";\n+/;
 /** 从兄弟组件目录的出口导入，例如 ../button/index.js */
 const SIBLING_COMPONENT = /^\.\.\/([a-z0-9-]+)\/index\.js$/;
 
-/** 文件在合并结果中的先后：样式定义、类型、内部部件、主文件 */
+/** 文件在合并结果中的先后：数据、样式定义、类型、内部部件、主文件 */
 const rank = (file, name) => {
+  // 数据模块最先：其他模块在顶层求值它的常量，必须避免 TDZ
+  if (file === `${name}.data.ts`) return -1;
   if (file === `${name}.variants.ts`) return 0;
   if (file === `${name}.types.ts`) return 1;
   if (file === `${name}.tsx`) return 3;
   return 2;
 };
 
-/** 组件目录中参与合并的源文件，按合并顺序排列 */
+/** 组件目录中参与合并的源文件，按合并顺序排列；同优先级按文件名保证确定性 */
 const sourceFiles = (dir, name) =>
   readdirSync(dir)
     .filter((file) => /\.tsx?$/.test(file) && !file.includes(".test.") && file !== "index.ts")
-    .toSorted((a, b) => rank(a, name) - rank(b, name));
+    .toSorted((a, b) => rank(a, name) - rank(b, name) || a.localeCompare(b));
 
 /** 把一条导入语句的具名部分拆成单个标识符，类型导入加上 type 前缀 */
 const namedSpecifiers = (isType, clause, specifier) => {
@@ -96,6 +98,65 @@ const renderImports = (imports) =>
     )
     .join("\n");
 
+/** index.ts 重新导出的具名值集合：扁平产物中这些名字的 export 无条件保留 */
+const publicValueNames = (indexCode) => {
+  const names = new Set();
+  for (const match of indexCode.matchAll(/^export\s+(?!type\b)\{([^}]+)\}\s+from/gm)) {
+    for (const part of match[1].split(",")) {
+      const name = part.trim().replace(/\s+as\s+.*$/, "");
+      if (name && !name.startsWith("type ")) names.add(name);
+    }
+  }
+  return names;
+};
+
+/**
+ * 在合并后的完整产物上校正 export 声明。
+ * 判断依据是整个产物的出现次数：
+ *   - index.ts 出口承诺的名字无条件保留 export（公开 API）；
+ *   - 仅数据模块与内部部件模块（rank -1/2）中的非公开声明剥离 export；
+ *   - 样式、类型与主文件保留源模块的 export 语义（export 在 oxlint 中计为引用）；
+ *   - 名字已带 export 声明的冗余 export { X } 列表整行删除（否则 TS2323 重复导出）。
+ */
+const reconcileExports = (source, publicNames, internalNames) => {
+  const lines = source.split("\n");
+  return lines
+    .map((line) => {
+      const decl = line.match(
+        /^export\s+(?:const|function|class|interface|type)\s+([A-Za-z_$][\w$]*)/,
+      );
+      // 只有内部部件模块里的非公开声明才剥离 export；
+      // 样式/类型/主文件保留源语义（export 在 oxlint 中计为引用）
+      if (decl && internalNames.has(decl[1]) && !publicNames.has(decl[1])) {
+        return line.replace(/^export\s+/, "");
+      }
+      return line;
+    })
+    .join("\n");
+};
+
+/** 删除/收窄 export { X } 列表：已带 export 声明的名字重复导出会触发 TS2323 */
+const dedupeExportLists = (source) => {
+  const declared = new Set();
+  for (const match of source.matchAll(
+    /^export\s+(?:type\s+)?(?:const|function|class|interface|type)\s+([A-Za-z_$][\w$]*)/gm,
+  )) {
+    declared.add(match[1]);
+  }
+  // 列表可能位于合并产物末尾（trim 前没有尾换行），\}; 后的换行必须可选
+  return source.replace(/^export\s+(?:type\s+)?\{([^}]*)\};[ \t]*\n?/gm, (block, names) => {
+    const remaining = names
+      .split(",")
+      .map((item) => item.trim())
+      .filter(Boolean)
+      .filter((item) => !declared.has(item.replace(/\s+as\s+.*$/, "")));
+    if (remaining.length === 0) return "";
+    if (remaining.length === names.split(",").filter((item) => item.trim()).length) return block;
+    const typePrefix = /^export\s+type\s/.test(block) ? "type " : "";
+    return `export ${typePrefix}{ ${remaining.join(", ")} };\n`;
+  });
+};
+
 /**
  * @param name 组件名，也是它的目录名
  * @returns 合并后的源码、它用到的外部模块，以及它依赖的兄弟组件
@@ -105,6 +166,13 @@ export const flattenComponent = (dir, name) => {
   const siblings = new Set();
   let useClient = false;
   let header = "";
+  const internalNames = new Set();
+  let publicNames = new Set();
+  try {
+    publicNames = publicValueNames(readFileSync(join(dir, "index.ts"), "utf8"));
+  } catch {
+    // 没有 index.ts 的目录仍然按纯内部部件处理
+  }
 
   const bodies = sourceFiles(dir, name).map((file) => {
     let code = readFileSync(join(dir, file), "utf8");
@@ -120,13 +188,20 @@ export const flattenComponent = (dir, name) => {
     if (file.endsWith(".ts")) code = code.replace(/(=\s*)<([A-Z][^<>()]*?)>\s*\(/g, "$1<$2,>(");
     const isMain = file === `${name}.tsx`;
     if (isMain) header = code.match(HEADER_COMMENT)?.[0] ?? "";
-    code = extractImports(code.replace(HEADER_COMMENT, ""), imports, siblings);
-    // 内部部件只在本文件内使用，不对外导出
-    return (rank(file, name) === 2 ? code.replace(/^export /gm, "") : code).trim();
+    // 数据模块与内部部件都不对外导出：类型色表、UX 规格与内部类型是消费方无需感知的实现细节
+    if (rank(file, name) === 2 || rank(file, name) === -1) {
+      for (const match of code.matchAll(
+        /^export\s+(?:const|function|class|interface|type)\s+([A-Za-z_$][\w$]*)/gm,
+      )) {
+        internalNames.add(match[1]);
+      }
+    }
+    return extractImports(code.replace(HEADER_COMMENT, ""), imports, siblings).trim();
   });
 
-  const source = [useClient ? '"use client";\n' : "", header, renderImports(imports), "", ...bodies]
+  const joined = [useClient ? '"use client";\n' : "", header, renderImports(imports), "", ...bodies]
     .join("\n")
     .replace(/\n{3,}/g, "\n\n");
+  const source = dedupeExportLists(reconcileExports(joined, publicNames, internalNames));
   return { source: `${source.trim()}\n`, modules: [...imports.keys()], siblings: [...siblings] };
 };

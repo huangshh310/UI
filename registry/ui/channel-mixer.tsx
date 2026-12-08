@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type ChannelMixerProps = Omit<UxElementProps, "spec">;
 const CHANNEL_MIXER_SPEC: UxElementSpec = {
   id: "192",
   slug: "channel-mixer",
@@ -17,6 +16,7 @@ const CHANNEL_MIXER_SPEC: UxElementSpec = {
   script:
     "(()=>{const root=document.currentScript.previousElementSibling;const q=s=>root.querySelector(s),qa=s=>[...root.querySelectorAll(s)];const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;const state=s=>root.dataset.state=s;const pulse=(el,frames,duration=450)=>{if(!reduced)el.animate(frames,{duration,easing:'cubic-bezier(.2,.8,.2,1)'});};let muted=[false,false,false];function render(){qa('.channel').forEach((c,i)=>{const val=+c.querySelector('input').value;c.querySelector('i').style.setProperty('--level',(muted[i]?0:val)+'%');c.querySelector('output').textContent=muted[i]?'—':val+'%';c.querySelector('button').setAttribute('aria-pressed',muted[i])});state('mix-'+qa('input').map(i=>i.value).join('-')+'-'+muted.join('-'))}qa('input').forEach(i=>i.oninput=render);qa('.mute').forEach(b=>b.onclick=()=>{let i=+b.dataset.i;muted[i]=!muted[i];render()});render();})();",
 };
+export type ChannelMixerProps = Omit<UxElementProps, "spec">;
 export const ChannelMixer = (props: ChannelMixerProps) => (
   <UxElement spec={CHANNEL_MIXER_SPEC} {...props} />
 );

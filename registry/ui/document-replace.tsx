@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type DocumentReplaceProps = Omit<UxElementProps, "spec">;
 const DOCUMENT_REPLACE_SPEC: UxElementSpec = {
   id: "128",
   slug: "document-replace",
@@ -17,6 +16,7 @@ const DOCUMENT_REPLACE_SPEC: UxElementSpec = {
   script:
     "(()=>{const root=document.currentScript.previousElementSibling,$=s=>root.querySelector(s),$$=s=>[...root.querySelectorAll(s)],esc=v=>String(v).replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[c]));const motion=(node,frames,opts={})=>{if(node?.animate&&!matchMedia('(prefers-reduced-motion:reduce)').matches)node.animate(frames,{duration:220,easing:'cubic-bezier(.2,.8,.2,1)',...opts})};let text='Sunlight reached the small garden.\\nWe found new leaves in the garden.\\nWe will tend the garden again tomorrow.';function render(){const q=$('[data-find]').value,count=q?text.split(q).length-1:0;$('.paper').innerHTML=q?text.split(q).map(esc).join('<mark>'+esc(q)+'</mark>'):esc(text);$('[data-apply]').disabled=!count;$('[data-state]').textContent=count+(count===1?' match':' matches')}$$('input').forEach(i=>i.oninput=render);$('[data-apply]').onclick=()=>{const q=$('[data-find]').value,count=text.split(q).length-1;text=text.split(q).join($('[data-replace]').value);render();$('[data-state]').textContent=count+' replaced';motion($('.paper'),[{opacity:.65},{opacity:1}])};render();})();",
 };
+export type DocumentReplaceProps = Omit<UxElementProps, "spec">;
 export const DocumentReplace = (props: DocumentReplaceProps) => (
   <UxElement spec={DOCUMENT_REPLACE_SPEC} {...props} />
 );

@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type ZOrderProps = Omit<UxElementProps, "spec">;
 const Z_ORDER_SPEC: UxElementSpec = {
   id: "122",
   slug: "z-order",
@@ -17,4 +16,5 @@ const Z_ORDER_SPEC: UxElementSpec = {
   script:
     "(()=>{const root=document.currentScript.previousElementSibling,q=s=>root.querySelector(s),qa=s=>[...root.querySelectorAll(s)];let order=['A','B','C'],selected='B';function paint(){qa('.shape').forEach(b=>{const i=order.indexOf(b.dataset.id);b.style.zIndex=i+1;b.setAttribute('aria-pressed',b.dataset.id===selected);b.setAttribute('aria-label','Layer '+b.dataset.id+', '+(i===2?'front':i===0?'back':'middle')+', press to bring to front')});q('output').textContent='Front '+[...order].reverse().join(' · ')+' back'}function front(id){selected=id;order=order.filter(x=>x!==id).concat(id);paint()}qa('.shape').forEach(b=>{b.onclick=()=>front(b.dataset.id);b.onkeydown=e=>{if(e.key==='ArrowDown'){e.preventDefault();selected=b.dataset.id;order=[selected,...order.filter(x=>x!==selected)];paint()}if(e.key==='ArrowUp'){e.preventDefault();front(b.dataset.id)}if(e.key==='Escape'){order=['A','B','C'];selected='B';paint()}}});paint();})();",
 };
+export type ZOrderProps = Omit<UxElementProps, "spec">;
 export const ZOrder = (props: ZOrderProps) => <UxElement spec={Z_ORDER_SPEC} {...props} />;

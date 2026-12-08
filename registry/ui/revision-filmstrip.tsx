@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type RevisionFilmstripProps = Omit<UxElementProps, "spec">;
 const REVISION_FILMSTRIP_SPEC: UxElementSpec = {
   id: "176",
   slug: "revision-filmstrip",
@@ -17,6 +16,7 @@ const REVISION_FILMSTRIP_SPEC: UxElementSpec = {
   script:
     "(()=>{const root=document.currentScript.previousElementSibling;const q=s=>root.querySelector(s),qa=s=>[...root.querySelectorAll(s)];const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;const state=s=>root.dataset.state=s;const pulse=(el,frames,duration=450)=>{if(!reduced)el.animate(frames,{duration,easing:'cubic-bezier(.2,.8,.2,1)'});};let selected=2,live=2;const versions=[['rotate(-12deg)','22%'],['rotate(8deg)','50%'],['rotate(0deg)','50%']];function render(){const v=versions[selected];q('.poster').dataset.ver=selected;q('.orb').style.borderRadius=v[1];q('.poster strong').style.transform=v[0];qa('.v').forEach((b,i)=>b.setAttribute('aria-pressed',i===selected));q('.restore').disabled=selected===live;q('.restore').textContent=selected===live?'Current version':'Restore this version';state('preview-'+selected+'-live-'+live)}qa('.v').forEach(b=>b.onclick=()=>{selected=+b.dataset.v;render()});q('.restore').onclick=()=>{live=selected;render();pulse(q('.poster'),[{transform:'translateY(-5px)'},{transform:'none'}])};})();",
 };
+export type RevisionFilmstripProps = Omit<UxElementProps, "spec">;
 export const RevisionFilmstrip = (props: RevisionFilmstripProps) => (
   <UxElement spec={REVISION_FILMSTRIP_SPEC} {...props} />
 );

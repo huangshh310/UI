@@ -87,6 +87,20 @@ export interface MattAvatarAttributes {
   src?: string;
 }
 
+export interface MattFileTypeAttributes {
+  glyph?: boolean | string;
+  label?: string;
+  size?: "mini" | "xs" | "sm" | "default" | "lg" | "xl";
+  type?: string;
+  variant?: "outline" | "solid" | "light" | "mono";
+}
+
+export interface MattIconTileAttributes {
+  radius?: "default" | "full";
+  size?: "xs" | "sm" | "default" | "lg" | "xl";
+  variant?: "outline" | "elevated" | "soft" | "solid" | "frame";
+}
+
 export interface MattMeterAttributes {
   label?: string;
   max?: number | string;
@@ -283,6 +297,8 @@ export interface MattCoreElementAttributeMap {
   "matt-data-row": MattDataRowAttributes;
   "matt-data-cell": MattDataCellAttributes;
   "matt-dialog": MattDialogAttributes;
+  "matt-file-type": MattFileTypeAttributes;
+  "matt-icon-tile": MattIconTileAttributes;
   "matt-input": MattInputAttributes;
   "matt-menu": MattMenuAttributes;
   "matt-menu-item": MattMenuItemAttributes;

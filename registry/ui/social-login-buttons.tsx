@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type SocialLoginButtonsProps = Omit<UxElementProps, "spec">;
 const SOCIAL_LOGIN_BUTTONS_SPEC: UxElementSpec = {
   id: "066",
   slug: "social-login-buttons",
@@ -16,6 +15,7 @@ const SOCIAL_LOGIN_BUTTONS_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var its = Array.prototype.slice.call(root.querySelectorAll('.u066-it'));\n  var bs = its.map(function (it) { return it.querySelector('.u066-b'); });\n  var msg = root.querySelector('.u066-msg'), back = root.querySelector('.u066-back'), mail = root.querySelector('.u066-mail');\n  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n  var busy = false, t = 0;\n  bs.forEach(function (b) { b.setAttribute('data-l', b.querySelector('.u066-tx').innerHTML); });\n  bs.forEach(function (b, i) {\n    b.addEventListener('click', function () {\n      if (busy || b.classList.contains('ok')) return;\n      busy = true;\n      root.classList.add('is-pick');\n      its.forEach(function (it, k) { if (k !== i) { it.classList.add('gone'); it.querySelector('button').tabIndex = -1; } });\n      b.classList.add('busy');\n      b.setAttribute('aria-busy', 'true');\n      msg.textContent = 'Opening ' + b.getAttribute('data-p') + '…';\n      mail.tabIndex = -1;\n      t = setTimeout(function () {\n        if (!root.isConnected) return;\n        busy = false;\n        b.classList.remove('busy'); b.classList.add('ok');\n        b.removeAttribute('aria-busy');\n        b.querySelector('.u066-tx').innerHTML = 'Continue as Seoyeon Kim<small>' + b.getAttribute('data-a') + '</small>';\n        msg.textContent = b.getAttribute('data-p') + ' account connected';\n        root.classList.add('is-done');\n        back.tabIndex = 0;\n      }, rm ? 300 : 1500);\n    });\n  });\n  back.addEventListener('click', function () {\n    clearTimeout(t); busy = false;\n    root.classList.remove('is-pick', 'is-done');\n    its.forEach(function (it, k) { it.classList.remove('gone'); it.style.setProperty('--i', k); });\n    bs.forEach(function (b) { b.classList.remove('busy', 'ok'); b.tabIndex = 0; b.querySelector('.u066-tx').innerHTML = b.getAttribute('data-l'); });\n    mail.tabIndex = 0; back.tabIndex = -1; msg.textContent = '';\n    bs[0].focus({ preventScroll: true });\n  });\n  mail.addEventListener('click', function () { msg.textContent = 'Taking you to the email screen'; });\n})();",
 };
+export type SocialLoginButtonsProps = Omit<UxElementProps, "spec">;
 export const SocialLoginButtons = (props: SocialLoginButtonsProps) => (
   <UxElement spec={SOCIAL_LOGIN_BUTTONS_SPEC} {...props} />
 );

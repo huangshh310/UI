@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type RepeatFormProps = Omit<UxElementProps, "spec">;
 const REPEAT_FORM_SPEC: UxElementSpec = {
   id: "131",
   slug: "repeat-form",
@@ -17,6 +16,7 @@ const REPEAT_FORM_SPEC: UxElementSpec = {
   script:
     "(()=>{const root=document.currentScript.previousElementSibling,$=s=>root.querySelector(s),$$=s=>[...root.querySelectorAll(s)],esc=v=>String(v).replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[c]));const motion=(node,frames,opts={})=>{if(node?.animate&&!matchMedia('(prefers-reduced-motion:reduce)').matches)node.animate(frames,{duration:220,easing:'cubic-bezier(.2,.8,.2,1)',...opts})};let people=['Seoyun'];function render(focus=false){$('.people').innerHTML=people.map((name,i)=>'<div class=\"person\"><b>'+String(i+1).padStart(2,'0')+'</b><input aria-label=\"Companion '+(i+1)+' name\" value=\"'+esc(name)+'\" data-person=\"'+i+'\"><button class=\"remove\" data-remove=\"'+i+'\" aria-label=\"Remove companion '+(i+1)+'\">×</button></div>').join('');$$('[data-person]').forEach(i=>i.oninput=()=>people[+i.dataset.person]=i.value);$$('[data-remove]').forEach(b=>b.onclick=()=>{people.splice(+b.dataset.remove,1);render();$('[data-add]').focus()});$('[data-add]').disabled=people.length>=4;root.dataset.count=people.length;if(focus)$$('input').at(-1)?.focus()}$('[data-add]').onclick=()=>{people.push('');render(true);motion($('.person:last-child'),[{transform:'translateY(-7px)',opacity:0},{transform:'none',opacity:1}])};render();})();",
 };
+export type RepeatFormProps = Omit<UxElementProps, "spec">;
 export const RepeatForm = (props: RepeatFormProps) => (
   <UxElement spec={REPEAT_FORM_SPEC} {...props} />
 );

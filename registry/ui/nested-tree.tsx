@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type NestedTreeProps = Omit<UxElementProps, "spec">;
 const NESTED_TREE_SPEC: UxElementSpec = {
   id: "102",
   slug: "nested-tree",
@@ -17,6 +16,7 @@ const NESTED_TREE_SPEC: UxElementSpec = {
   script:
     '(()=>{const root=document.currentScript.previousElementSibling,q=s=>root.querySelector(s),qa=s=>[...root.querySelectorAll(s)];qa(".folder").forEach(b=>b.onclick=()=>{const open=b.getAttribute("aria-expanded")!=="true";b.setAttribute("aria-expanded",open);q("#"+b.getAttribute("aria-controls")).hidden=!open});qa(".file").forEach(b=>b.onclick=()=>qa(".file").forEach(x=>x.setAttribute("aria-pressed",x===b)));})();',
 };
+export type NestedTreeProps = Omit<UxElementProps, "spec">;
 export const NestedTree = (props: NestedTreeProps) => (
   <UxElement spec={NESTED_TREE_SPEC} {...props} />
 );

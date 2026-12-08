@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type SocialSignInStackProps = Omit<UxElementProps, "spec">;
 const SOCIAL_SIGN_IN_STACK_SPEC: UxElementSpec = {
   id: "402",
   slug: "social-sign-in-stack",
@@ -16,6 +15,7 @@ const SOCIAL_SIGN_IN_STACK_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n  var T = { busy: ': opening sign-in', ok: ': connected' };\n  var st = root.querySelector('.u402-st'), live = root.querySelector('.u402-live');\n  var bs = [].slice.call(st.querySelectorAll('.u402-b'));\n  bs.forEach(function (b) {\n    var s = document.createElement('span');\n    s.className = 'u402-ss'; s.setAttribute('aria-hidden', 'true');\n    s.innerHTML = '<i><svg viewBox=\"0 0 18 18\"><path d=\"M4 9.4l3.2 3.1L14 5.6\"/></svg></i><em><span>Connecting…</span><span>Connected</span></em>';\n    b.querySelector('.u402-lb').appendChild(s);\n  });\n  function later(fn, ms) { setTimeout(function () { if (root.isConnected) fn(); }, ms); }\n  bs.forEach(function (b, i) {\n    b.addEventListener('click', function () {\n      if (st.classList.contains('is-pick')) return;\n      var name = b.getAttribute('data-n');\n      var mid = (st.offsetHeight - b.offsetHeight) / 2, top = b.offsetTop - st.offsetTop;\n      st.classList.add('is-pick');\n      bs.forEach(function (o, k) {\n        o.style.setProperty('--y', (k === i ? mid - top : (mid - (o.offsetTop - st.offsetTop)) * 0.55) + 'px');\n        o.style.setProperty('--d', Math.abs(k - i));\n        o.classList.toggle('is-gone', k !== i);\n        if (k !== i) { o.tabIndex = -1; o.setAttribute('aria-hidden', 'true'); }\n      });\n      b.classList.add('is-pick', 'is-busy'); b.setAttribute('aria-busy', 'true');\n      live.textContent = name + T.busy;\n      later(function () {\n        b.classList.remove('is-busy'); b.removeAttribute('aria-busy'); b.classList.add('is-ok');\n        live.textContent = name + T.ok;\n        later(function () {\n          b.classList.remove('is-ok', 'is-pick');\n          bs.forEach(function (o, k) {\n            o.style.setProperty('--y', '0px');\n            o.style.setProperty('--d', Math.max(0, Math.abs(k - i) - 1));\n            o.classList.remove('is-gone'); o.removeAttribute('tabindex'); o.removeAttribute('aria-hidden');\n          });\n          later(function () { st.classList.remove('is-pick'); bs.forEach(function (o) { o.style.removeProperty('--y'); o.style.removeProperty('--d'); }); }, rm ? 0 : 800);\n        }, rm ? 800 : 1200);\n      }, rm ? 500 : 1500);\n    });\n  });\n})();",
 };
+export type SocialSignInStackProps = Omit<UxElementProps, "spec">;
 export const SocialSignInStack = (props: SocialSignInStackProps) => (
   <UxElement spec={SOCIAL_SIGN_IN_STACK_SPEC} {...props} />
 );

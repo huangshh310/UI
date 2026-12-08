@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type PaymentMethodsProps = Omit<UxElementProps, "spec">;
 const PAYMENT_METHODS_SPEC: UxElementSpec = {
   id: "443",
   slug: "payment-methods",
@@ -16,6 +15,7 @@ const PAYMENT_METHODS_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var ring = root.querySelector('.u443-ring'), cards = root.querySelectorAll('.u443-c'), radios = root.querySelectorAll('.u443-c input');\n  var uid = 'u443' + Math.random().toString(36).slice(2, 7);\n  radios.forEach(function (r) { r.name = uid; });\n  function sync() {\n    radios.forEach(function (r, i) {\n      cards[i].classList.toggle('is-sel', r.checked);\n      if (r.checked) ring.style.setProperty('--y', cards[i].offsetTop + 'px');\n    });\n  }\n  radios.forEach(function (r) { r.addEventListener('change', sync); });\n  sync();\n})();",
 };
+export type PaymentMethodsProps = Omit<UxElementProps, "spec">;
 export const PaymentMethods = (props: PaymentMethodsProps) => (
   <UxElement spec={PAYMENT_METHODS_SPEC} {...props} />
 );

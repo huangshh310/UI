@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type ScatterSelectionProps = Omit<UxElementProps, "spec">;
 const SCATTER_SELECTION_SPEC: UxElementSpec = {
   id: "155",
   slug: "scatter-selection",
@@ -17,6 +16,7 @@ const SCATTER_SELECTION_SPEC: UxElementSpec = {
   script:
     "(()=>{const root=document.currentScript.previousElementSibling;const q=s=>root.querySelector(s),qa=s=>[...root.querySelectorAll(s)];const d=[[12,42],[19,74],[31,52],[43,85],[56,67],[65,78],[71,94],[84,88],[92,65],[37,94]];q('.plot').insertAdjacentHTML('beforeend',d.map((x,i)=>`<button class=\"point\" data-i=\"${i}\" aria-label=\"Experiment ${i+1}, cost ${x[0]}¢, accuracy ${x[1]}%\" style=\"left:${x[0]}%;bottom:${x[1]-20}%\"></button>`).join(''));let filter=false,selected=-1;function draw(){qa('.point').forEach((b,i)=>{b.disabled=filter&&d[i][0]>55;b.style.opacity=filter&&d[i][0]>55?'.18':'1';b.setAttribute('aria-pressed',i===selected)});q('.region').style.opacity=filter?1:0;q('.filter').setAttribute('aria-pressed',filter);q('.status').innerHTML=selected<0?`${filter?'≤ 55¢ · ':''}${filter?5:10} experiments`:`E-${selected+1} · <b>${d[selected][0]}¢ / ${d[selected][1]}%</b>`;root.dataset.state=filter+':'+selected}qa('.point').forEach((b,i)=>b.onclick=()=>{selected=selected===i?-1:i;draw()});q('.filter').onclick=()=>{filter=!filter;selected=-1;draw()};draw();})();",
 };
+export type ScatterSelectionProps = Omit<UxElementProps, "spec">;
 export const ScatterSelection = (props: ScatterSelectionProps) => (
   <UxElement spec={SCATTER_SELECTION_SPEC} {...props} />
 );

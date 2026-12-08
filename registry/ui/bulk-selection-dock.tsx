@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type BulkSelectionDockProps = Omit<UxElementProps, "spec">;
 const BULK_SELECTION_DOCK_SPEC: UxElementSpec = {
   id: "178",
   slug: "bulk-selection-dock",
@@ -17,6 +16,7 @@ const BULK_SELECTION_DOCK_SPEC: UxElementSpec = {
   script:
     "(()=>{const root=document.currentScript.previousElementSibling;const q=s=>root.querySelector(s),qa=s=>[...root.querySelectorAll(s)];const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;const state=s=>root.dataset.state=s;const pulse=(el,frames,duration=450)=>{if(!reduced)el.animate(frames,{duration,easing:'cubic-bezier(.2,.8,.2,1)'});};const selected=new Set();let archived=0;function render(){qa('.file').forEach(b=>b.setAttribute('aria-pressed',selected.has(b.dataset.i)));q('.count').textContent=selected.size+' selected';q('.dock').hidden=!selected.size;q('.restore').hidden=!archived;state('selected-'+[...selected].join('-')+'-archived-'+archived)}qa('.file').forEach(b=>b.onclick=()=>{selected.has(b.dataset.i)?selected.delete(b.dataset.i):selected.add(b.dataset.i);render()});q('.archive').onclick=()=>{archived+=selected.size;qa('.file').filter(b=>selected.has(b.dataset.i)).forEach(b=>b.hidden=true);selected.clear();render()};q('.restore').onclick=()=>{qa('.file').forEach(b=>b.hidden=false);selected.clear();archived=0;render()};})();",
 };
+export type BulkSelectionDockProps = Omit<UxElementProps, "spec">;
 export const BulkSelectionDock = (props: BulkSelectionDockProps) => (
   <UxElement spec={BULK_SELECTION_DOCK_SPEC} {...props} />
 );

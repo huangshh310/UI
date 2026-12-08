@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type CodeFoldProps = Omit<UxElementProps, "spec">;
 const CODE_FOLD_SPEC: UxElementSpec = {
   id: "129",
   slug: "code-fold",
@@ -17,4 +16,5 @@ const CODE_FOLD_SPEC: UxElementSpec = {
   script:
     "(()=>{const root=document.currentScript.previousElementSibling;const $=s=>root.querySelector(s),$$=s=>[...root.querySelectorAll(s)],esc=v=>String(v).replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[c]));function update(){let open=0;$$('[data-fold]').forEach(b=>{let yes=b.getAttribute('aria-expanded')==='true';open+=yes?1:0;b.textContent=yes?'⌄':'›';let block=$('[data-block=\"'+b.dataset.fold+'\"]');block.hidden=!yes;let parent=b.parentElement;parent.querySelector('.elision')?.remove();if(!yes){let e=document.createElement('em');e.className='elision';e.textContent='…';parent.querySelector('code').append(e)}});$('[data-state]').textContent=open+' of 2 functions open'}$$('[data-fold]').forEach(b=>b.onclick=()=>{b.setAttribute('aria-expanded',String(b.getAttribute('aria-expanded')!=='true'));update()});update();const motion=(node,frames,opts={})=>{if(node?.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches)node.animate(frames,{duration:250,easing:'cubic-bezier(.2,.8,.2,1)',...opts})};root.addEventListener('click',e=>{if(e.target.closest('[data-fold]')){$$('.nested:not([hidden])').forEach(x=>motion(x,[{transform:'scaleY(.88)',transformOrigin:'top'},{transform:'scaleY(1)',transformOrigin:'top'}]))}});})();",
 };
+export type CodeFoldProps = Omit<UxElementProps, "spec">;
 export const CodeFold = (props: CodeFoldProps) => <UxElement spec={CODE_FOLD_SPEC} {...props} />;

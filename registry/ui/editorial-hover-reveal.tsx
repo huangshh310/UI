@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type EditorialHoverRevealProps = Omit<UxElementProps, "spec">;
 const EDITORIAL_HOVER_REVEAL_SPEC: UxElementSpec = {
   id: "049",
   slug: "editorial-hover-reveal",
@@ -16,6 +15,7 @@ const EDITORIAL_HOVER_REVEAL_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var bm = root.querySelector('.u049-bm'), cta = root.querySelector('.u049-cta');\n  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n  var gid = 'u049-s' + Math.random().toString(36).slice(2, 7);\n  root.querySelector('linearGradient').id = gid;\n  root.querySelector('.u049-l1 rect').setAttribute('fill', 'url(#' + gid + ')');\n  function open(v) { root.classList.toggle('is-open', v); }\n  root.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') open(true); });\n  root.addEventListener('pointermove', function (e) {\n    if (e.pointerType !== 'mouse' || rm) return;\n    var r = root.getBoundingClientRect();\n    root.style.setProperty('--px', ((e.clientX - r.left) / r.width * 2 - 1).toFixed(3));\n    root.style.setProperty('--py', ((e.clientY - r.top) / r.height * 2 - 1).toFixed(3));\n  });\n  root.addEventListener('pointerleave', function (e) {\n    if (e.pointerType !== 'mouse') return;\n    root.style.setProperty('--px', 0); root.style.setProperty('--py', 0);\n    if (!root.contains(document.activeElement)) open(false);\n  });\n  root.addEventListener('click', function (e) {\n    if (e.target.closest('button')) return;\n    open(!root.classList.contains('is-open'));\n  });\n  var quiet = false;\n  root.addEventListener('focusin', function () { if (!quiet) open(true); });\n  root.addEventListener('focusout', function (e) { if (!root.contains(e.relatedTarget) && !root.matches(':hover')) open(false); });\n  root.addEventListener('keydown', function (e) {\n    if (e.target === root && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); cta.focus(); }\n    if (e.key === 'Escape') { quiet = true; root.focus(); quiet = false; open(false); }\n  });\n  bm.addEventListener('click', function () {\n    var on = bm.getAttribute('aria-pressed') !== 'true';\n    bm.setAttribute('aria-pressed', String(on));\n    bm.setAttribute('aria-label', on ? 'Remove bookmark' : 'Bookmark');\n  });\n  cta.addEventListener('click', function () {\n    cta.firstChild.textContent = 'Opening ';\n    setTimeout(function () { if (root.isConnected) cta.firstChild.textContent = 'Read '; }, 1200);\n  });\n})();",
 };
+export type EditorialHoverRevealProps = Omit<UxElementProps, "spec">;
 export const EditorialHoverReveal = (props: EditorialHoverRevealProps) => (
   <UxElement spec={EDITORIAL_HOVER_REVEAL_SPEC} {...props} />
 );

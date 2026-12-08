@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type SquashToggleProps = Omit<UxElementProps, "spec">;
 const SQUASH_TOGGLE_SPEC: UxElementSpec = {
   id: "013",
   slug: "squash-toggle",
@@ -16,6 +15,7 @@ const SQUASH_TOGGLE_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var sw = root.querySelector('.u013-sw');\n  var knob = root.querySelector('.u013-knob');\n  var lab = root.querySelector('.u013-lab');\n  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n  var id = 'u013-l-' + Math.random().toString(36).slice(2, 7);\n  lab.id = id;\n  sw.setAttribute('aria-labelledby', id);\n  var on = false, t = 0;\n\n  function set(v) {\n    on = v;\n    root.classList.toggle('is-on', v);\n    sw.setAttribute('aria-checked', String(v));\n    if (!rm) {\n      root.classList.add('is-stretch');\n      clearTimeout(t);\n      t = setTimeout(function () { root.classList.remove('is-stretch'); }, 170);\n    }\n  }\n  var drag = null;\n  sw.addEventListener('pointerdown', function (e) {\n    if (e.button !== 0) return;\n    drag = { x: e.clientX, moved: false, start: on ? 72 : 8 };\n    sw.setPointerCapture(e.pointerId);\n  });\n  sw.addEventListener('pointermove', function (e) {\n    if (!drag) return;\n    var k = sw.getBoundingClientRect().width / sw.offsetWidth || 1;\n    var dx = (e.clientX - drag.x) / k;\n    if (Math.abs(dx) > 4) drag.moved = true;\n    if (!drag.moved) return;\n    root.classList.add('is-drag');\n    var x = Math.max(8, Math.min(72, drag.start + dx));\n    knob.style.left = x + 'px';\n    knob.style.width = (60 + Math.min(18, Math.abs(dx) * 0.25)) + 'px';\n  });\n  function end(e) {\n    if (!drag) return;\n    var d = drag; drag = null;\n    root.classList.remove('is-drag');\n    var x = parseFloat(knob.style.left || (on ? 72 : 8));\n    knob.style.left = ''; knob.style.width = '';\n    if (d.moved) { set(x > 40); sw._skip = true; }\n  }\n  sw.addEventListener('pointerup', end);\n  sw.addEventListener('pointercancel', end);\n  sw.addEventListener('click', function () {\n    if (sw._skip) { sw._skip = false; return; }\n    set(!on);\n  });\n})();",
 };
+export type SquashToggleProps = Omit<UxElementProps, "spec">;
 export const SquashToggle = (props: SquashToggleProps) => (
   <UxElement spec={SQUASH_TOGGLE_SPEC} {...props} />
 );

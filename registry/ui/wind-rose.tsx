@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type WindRoseProps = Omit<UxElementProps, "spec">;
 const WIND_ROSE_SPEC: UxElementSpec = {
   id: "174",
   slug: "wind-rose",
@@ -17,4 +16,5 @@ const WIND_ROSE_SPEC: UxElementSpec = {
   script:
     "(()=>{const root=document.currentScript.previousElementSibling;const q=s=>root.querySelector(s),qa=s=>[...root.querySelectorAll(s)];const dirs=['N','NE','E','SE','S','SW','W','NW'],all=[26,18,12,8,6,10,22,34],strong=[10,7,4,2,1,3,9,18];let speed=false,k=-1;function wedge(i,r){let a=(-90+i*45-16)*Math.PI/180,b=(-90+i*45+16)*Math.PI/180;return `M130 105L${130+Math.cos(a)*r} ${105+Math.sin(a)*r}A${r} ${r} 0 0 1 ${130+Math.cos(b)*r} ${105+Math.sin(b)*r}Z`}q('.directions').innerHTML=dirs.map((d,i)=>`<button data-k=\"${i}\" style=\"left:${50+Math.cos((-90+i*45)*Math.PI/180)*31.25}%;top:${115+Math.sin((-90+i*45)*Math.PI/180)*90}px\">${d}</button>`).join('');function draw(){const data=speed?strong:all,total=data.reduce((a,b)=>a+b,0);q('.wedges').innerHTML=data.map((v,i)=>`<path class=\"wedge ${i===k?'active':''}\" d=\"${wedge(i,v/34*76)}\" fill=\"${speed?'#AE7142':'#4C91A0'}\"/>`).join('');q('.speed').setAttribute('aria-pressed',speed);qa('[data-k]').forEach((b,i)=>b.setAttribute('aria-pressed',i===k));q('.status').innerHTML=k<0?`${speed?'8 m/s and up':'All'} · ${total} readings`:`${dirs[k]} ${data[k]} readings · ${(data[k]/total*100).toFixed(1)}%`;root.dataset.state=speed+':'+k}q('.speed').onclick=()=>{speed=!speed;draw()};qa('[data-k]').forEach((b,i)=>b.onclick=()=>{k=k===i?-1:i;draw()});draw();})();",
 };
+export type WindRoseProps = Omit<UxElementProps, "spec">;
 export const WindRose = (props: WindRoseProps) => <UxElement spec={WIND_ROSE_SPEC} {...props} />;

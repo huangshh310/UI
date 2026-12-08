@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type UnderlineStylesProps = Omit<UxElementProps, "spec">;
 const UNDERLINE_STYLES_SPEC: UxElementSpec = {
   id: "373",
   slug: "underline-styles",
@@ -16,6 +15,7 @@ const UNDERLINE_STYLES_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  [].forEach.call(root.querySelectorAll('.u373-a'), function (a) { a.addEventListener('click', function (e) { e.preventDefault(); }); });\n})();",
 };
+export type UnderlineStylesProps = Omit<UxElementProps, "spec">;
 export const UnderlineStyles = (props: UnderlineStylesProps) => (
   <UxElement spec={UNDERLINE_STYLES_SPEC} {...props} />
 );

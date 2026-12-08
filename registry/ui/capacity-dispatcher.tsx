@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type CapacityDispatcherProps = Omit<UxElementProps, "spec">;
 const CAPACITY_DISPATCHER_SPEC: UxElementSpec = {
   id: "181",
   slug: "capacity-dispatcher",
@@ -17,6 +16,7 @@ const CAPACITY_DISPATCHER_SPEC: UxElementSpec = {
   script:
     "(()=>{const root=document.currentScript.previousElementSibling;const q=s=>root.querySelector(s),qa=s=>[...root.querySelectorAll(s)];const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;const state=s=>root.dataset.state=s;const pulse=(el,frames,duration=450)=>{if(!reduced)el.animate(frames,{duration,easing:'cubic-bezier(.2,.8,.2,1)'});};let loads=[2,1,3],task=0;const jobs=['Homepage accessibility check','Tidy the brand guide','Review the mobile menu','Clean up the icon set'];function render(){qa('.bin').forEach((b,i)=>{b.querySelector('i').style.setProperty('--fill',loads[i]/5*100+'%');b.querySelector('output').textContent=loads[i]+' / 5';b.disabled=loads[i]>=5});q('.task-name').textContent=jobs[task%4];state('loads-'+loads.join('-'))}qa('.bin').forEach(b=>b.onclick=()=>{loads[+b.dataset.i]++;task++;render();pulse(q('.task-name'),[{transform:'translateY(-6px)',opacity:.3},{transform:'none',opacity:1}])});render();})();",
 };
+export type CapacityDispatcherProps = Omit<UxElementProps, "spec">;
 export const CapacityDispatcher = (props: CapacityDispatcherProps) => (
   <UxElement spec={CAPACITY_DISPATCHER_SPEC} {...props} />
 );

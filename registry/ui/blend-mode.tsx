@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type BlendModeProps = Omit<UxElementProps, "spec">;
 const BLEND_MODE_SPEC: UxElementSpec = {
   id: "123",
   slug: "blend-mode",
@@ -17,4 +16,5 @@ const BLEND_MODE_SPEC: UxElementSpec = {
   script:
     "(()=>{const root=document.currentScript.previousElementSibling,q=s=>root.querySelector(s),qa=s=>[...root.querySelectorAll(s)];const modes=[['normal','Normal'],['multiply','Multiply'],['screen','Screen'],['overlay','Overlay'],['difference','Difference'],['color','Color']];let i=0;function paint(){root.style.setProperty('--blend',modes[i][0]);q('.mode').textContent=modes[i][1]+' ↻';q('.mode').setAttribute('aria-label','Blend mode '+modes[i][1]+', press for the next mode')}q('.mode').onclick=()=>{i=(i+1)%modes.length;paint()};q('.mode').onkeydown=e=>{if(e.key==='Escape'){i=0;paint()}};})();",
 };
+export type BlendModeProps = Omit<UxElementProps, "spec">;
 export const BlendMode = (props: BlendModeProps) => <UxElement spec={BLEND_MODE_SPEC} {...props} />;

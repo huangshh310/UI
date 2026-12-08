@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type CouponTearProps = Omit<UxElementProps, "spec">;
 const COUPON_TEAR_SPEC: UxElementSpec = {
   id: "298",
   slug: "coupon-tear",
@@ -16,6 +15,7 @@ const COUPON_TEAR_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var gt = root.querySelector('.u298-gt'), cd = root.querySelector('.u298-cd'), cp = root.querySelector('.u298-cp'), nt = root.querySelector('.u298-nt'), cl = root.querySelector('.u298-cl'), cpl = cp.querySelector('span');\n  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n  var left = 5 * 3600 + 12 * 60 + 40, nTimer = 0;\n  function pad(n) { return (n < 10 ? '0' : '') + n; }\n  (function tick() { if (!root.isConnected) return; cl.textContent = pad(Math.floor(left / 3600)) + ':' + pad(Math.floor(left % 3600 / 60)) + ':' + pad(left % 60); left = Math.max(0, left - 1); setTimeout(tick, 1000); })();\n  gt.addEventListener('click', function () {\n    root.classList.add('is-got'); cd.setAttribute('aria-hidden', 'false'); cp.tabIndex = 0; gt.tabIndex = -1;\n    setTimeout(function () { cp.focus({ preventScroll: true }); }, rm ? 0 : 500);\n  });\n  cp.addEventListener('click', function () {\n    try { navigator.clipboard && navigator.clipboard.writeText('HELLO15').catch(function () {}); } catch (e) {}\n    cpl.textContent = 'Copied'; cp.querySelector('svg').innerHTML = '<path d=\"M2.5 6.5l2.3 2.3L9.5 3.8\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>';\n    nt.classList.add('is-on'); clearTimeout(nTimer); nTimer = setTimeout(function () { nt.classList.remove('is-on'); }, 2600);\n  });\n})();",
 };
+export type CouponTearProps = Omit<UxElementProps, "spec">;
 export const CouponTear = (props: CouponTearProps) => (
   <UxElement spec={COUPON_TEAR_SPEC} {...props} />
 );

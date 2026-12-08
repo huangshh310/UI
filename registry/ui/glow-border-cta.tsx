@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type GlowBorderCtaProps = Omit<UxElementProps, "spec">;
 const GLOW_BORDER_CTA_SPEC: UxElementSpec = {
   id: "211",
   slug: "glow-border-cta",
@@ -16,6 +15,7 @@ const GLOW_BORDER_CTA_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var bt = root.querySelector('.u211-bt'), lb = root.querySelector('.u211-lb'), ns = root.querySelector('.u211-ns'), rs = root.querySelector('.u211-rs'), cn = root.querySelector('.u211-cn');\n  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches, t = 0;\n  var NS0 = ['No card required', 'Cancel anytime'], CHK = '<svg viewBox=\"0 0 11 11\" aria-hidden=\"true\"><path d=\"M2.2 5.8l2 2L8.8 3.2\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>';\n  var BASE = 1284, teams = BASE;\n  function count(n, roll) {\n    var old = cn.lastChild, nw = document.createElement('span'); nw.textContent = n.toLocaleString('en-US'); teams = n;\n    if (!roll || rm || !old.textContent) { cn.innerHTML = ''; cn.appendChild(nw); return; }\n    cn.appendChild(nw); void nw.offsetWidth; old.style.transform = nw.style.transform = 'translateY(-14px)';\n    setTimeout(function () { if (old.parentNode) old.remove(); nw.style.transition = 'none'; nw.style.transform = 'none'; void nw.offsetWidth; nw.style.transition = ''; }, 460);\n  }\n  function notes() { ns.innerHTML = ''; NS0.forEach(function (s) { var e = document.createElement('span'); e.innerHTML = CHK; e.appendChild(document.createTextNode(s)); ns.appendChild(e); }); }\n  function reset() { clearTimeout(t); root.classList.remove('is-load', 'is-done'); lb.textContent = 'Start for free'; notes(); bt.disabled = false; count(BASE, false); }\n  bt.addEventListener('click', function () {\n    if (root.classList.contains('is-load') || root.classList.contains('is-done')) return;\n    root.classList.add('is-load');\n    t = setTimeout(function () { root.classList.remove('is-load'); root.classList.add('is-done'); lb.textContent = 'Check your inbox'; ns.textContent = 'Sign-up link sent · Arrives within a minute'; count(teams + 1, true); }, rm ? 200 : 1300);\n  });\n  rs.addEventListener('click', function () { reset(); bt.focus({ preventScroll: true }); });\n  reset();\n})();",
 };
+export type GlowBorderCtaProps = Omit<UxElementProps, "spec">;
 export const GlowBorderCta = (props: GlowBorderCtaProps) => (
   <UxElement spec={GLOW_BORDER_CTA_SPEC} {...props} />
 );

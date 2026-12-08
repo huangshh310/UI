@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type VideoChaptersProps = Omit<UxElementProps, "spec">;
 const VIDEO_CHAPTERS_SPEC: UxElementSpec = {
   id: "195",
   slug: "video-chapters",
@@ -17,6 +16,7 @@ const VIDEO_CHAPTERS_SPEC: UxElementSpec = {
   script:
     "(()=>{const root=document.currentScript.previousElementSibling;const q=s=>root.querySelector(s),qa=s=>[...root.querySelectorAll(s)];const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;const state=s=>root.dataset.state=s;const pulse=(el,frames,duration=450)=>{if(!reduced)el.animate(frames,{duration,easing:'cubic-bezier(.2,.8,.2,1)'});};const data=[['Into the forest.','00:00'],['Above the ridge.','02:40'],['A softer ending.','05:30']];function choose(n){const v=data[n];q('.scene').dataset.view=n;q('.sun').setAttribute('cy',[45,25,105][n]);q('.caption').textContent=v[0];q('.timecode').textContent=v[1];qa('[data-ch]').forEach((b,i)=>b.setAttribute('aria-pressed',n===i));state('chapter-'+n);pulse(q('svg'),[{transform:'scale(1.07)',opacity:.5},{transform:'scale(1)',opacity:1}],600)}qa('[data-ch]').forEach(b=>b.onclick=()=>choose(+b.dataset.ch));})();",
 };
+export type VideoChaptersProps = Omit<UxElementProps, "spec">;
 export const VideoChapters = (props: VideoChaptersProps) => (
   <UxElement spec={VIDEO_CHAPTERS_SPEC} {...props} />
 );

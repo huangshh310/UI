@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type PasswordStrengthProps = Omit<UxElementProps, "spec">;
 const PASSWORD_STRENGTH_SPEC: UxElementSpec = {
   id: "036",
   slug: "password-strength",
@@ -16,6 +15,7 @@ const PASSWORD_STRENGTH_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var input = root.querySelector('.u036-in');\n  var eye = root.querySelector('.u036-eye');\n  var segs = root.querySelectorAll('.u036-meter i');\n  var word = root.querySelector('.u036-word');\n  var rules = Array.prototype.slice.call(root.querySelectorAll('.u036-r'));\n  var lab = root.querySelector('.u036-lab');\n  var uid = 'u036-' + Math.random().toString(36).slice(2, 7);\n  input.id = uid; lab.htmlFor = uid;\n  root.querySelector('.u036-rules').id = uid + '-r';\n  input.setAttribute('aria-describedby', uid + '-r');\n  var TEST = { len: function (v) { return v.length >= 10; }, up: function (v) { return /[A-Z]/.test(v); }, num: function (v) { return /\\d/.test(v); }, sym: function (v) { return /[^A-Za-z0-9]/.test(v); } };\n  var LV = [['Type a password', 'var(--ux-line-2)'], ['Weak', '#E5484D'], ['Fair', '#F07A3E'], ['Good', '#E8B417'], ['Strong', 'var(--ux-mint)']];\n  function update() {\n    var v = input.value, n = 0;\n    rules.forEach(function (r) { var ok = TEST[r.dataset.r](v); r.classList.toggle('ok', ok); if (ok) n++; });\n    var lv = v ? Math.max(1, n) : 0;\n    root.style.setProperty('--lv', LV[lv][1]);\n    Array.prototype.forEach.call(segs, function (s, i) { s.classList.toggle('on', i < lv); });\n    word.textContent = LV[lv][0];\n  }\n  input.addEventListener('input', update);\n  eye.addEventListener('click', function () {\n    var show = input.type === 'password';\n    input.type = show ? 'text' : 'password';\n    root.classList.toggle('is-show', show);\n    eye.setAttribute('aria-pressed', String(show));\n    eye.setAttribute('aria-label', show ? 'Hide password' : 'Show password');\n  });\n  update();\n})();",
 };
+export type PasswordStrengthProps = Omit<UxElementProps, "spec">;
 export const PasswordStrength = (props: PasswordStrengthProps) => (
   <UxElement spec={PASSWORD_STRENGTH_SPEC} {...props} />
 );

@@ -1,0 +1,793 @@
+/* 本文件由 scripts/sync-ux-kernel.mjs 从 file-type.data.ts 单源同步生成，请勿手工修改。 */
+/* matt-file-type 的类型色契约：SSR 无 JS 时按 data-type 即可上色。 */
+@layer matt-ui.components {
+  matt-file-type[data-category="file"] {
+    color: #71717a;
+    --file-type-fill: #d4d4d8;
+    --file-type-glyph: #3f3f46;
+  }
+
+  matt-file-type[data-type="archive"] {
+    color: #71717a;
+    --file-type-fill: #d4d4d8;
+    --file-type-glyph: #3f3f46;
+  }
+
+  matt-file-type[data-type="audio"] {
+    color: #db2777;
+  }
+
+  matt-file-type[data-type="code"] {
+    color: #2563eb;
+  }
+
+  matt-file-type[data-type="design"] {
+    color: #9333ea;
+  }
+
+  matt-file-type[data-type="document"] {
+    color: #2563eb;
+  }
+
+  matt-file-type[data-type="empty"] {
+    color: #71717a;
+    --file-type-fill: #d4d4d8;
+    --file-type-glyph: #3f3f46;
+  }
+
+  matt-file-type[data-type="executable"] {
+    color: #71717a;
+    --file-type-fill: #d4d4d8;
+    --file-type-glyph: #3f3f46;
+  }
+
+  matt-file-type[data-type="file"] {
+    color: #71717a;
+    --file-type-fill: #d4d4d8;
+    --file-type-glyph: #3f3f46;
+  }
+
+  matt-file-type[data-type="folder"] {
+    color: #7c3aed;
+  }
+
+  matt-file-type[data-type="font"] {
+    color: #71717a;
+    --file-type-fill: #d4d4d8;
+    --file-type-glyph: #3f3f46;
+  }
+
+  matt-file-type[data-type="image"] {
+    color: #7c3aed;
+  }
+
+  matt-file-type[data-type="presentation"] {
+    color: #dc2626;
+  }
+
+  matt-file-type[data-type="spreadsheet"] {
+    color: #16a34a;
+  }
+
+  matt-file-type[data-type="video"] {
+    color: #2563eb;
+  }
+
+  matt-file-type[data-type="pdf"] {
+    color: #ea580c;
+  }
+
+  matt-file-type[data-type="doc"] {
+    color: #2563eb;
+  }
+
+  matt-file-type[data-type="docx"] {
+    color: #2563eb;
+  }
+
+  matt-file-type[data-type="odt"] {
+    color: #2563eb;
+  }
+
+  matt-file-type[data-type="rtf"] {
+    color: #2563eb;
+  }
+
+  matt-file-type[data-type="pages"] {
+    color: #d97706;
+  }
+
+  matt-file-type[data-type="txt"] {
+    color: #71717a;
+    --file-type-fill: #d4d4d8;
+    --file-type-glyph: #3f3f46;
+  }
+
+  matt-file-type[data-type="md"] {
+    color: #71717a;
+    --file-type-fill: #d4d4d8;
+    --file-type-glyph: #3f3f46;
+  }
+
+  matt-file-type[data-type="log"] {
+    color: #71717a;
+    --file-type-fill: #d4d4d8;
+    --file-type-glyph: #3f3f46;
+  }
+
+  matt-file-type[data-type="mdx"] {
+    color: #eab308;
+    --file-type-foreground: #713f12;
+  }
+
+  matt-file-type[data-type="eml"] {
+    color: #71717a;
+    --file-type-fill: #d4d4d8;
+    --file-type-glyph: #3f3f46;
+  }
+
+  matt-file-type[data-type="srt"] {
+    color: #71717a;
+    --file-type-fill: #d4d4d8;
+    --file-type-glyph: #3f3f46;
+  }
+
+  matt-file-type[data-type="vtt"] {
+    color: #71717a;
+    --file-type-fill: #d4d4d8;
+    --file-type-glyph: #3f3f46;
+  }
+
+  matt-file-type[data-type="xls"] {
+    color: #16a34a;
+  }
+
+  matt-file-type[data-type="xlsx"] {
+    color: #16a34a;
+  }
+
+  matt-file-type[data-type="xlsm"] {
+    color: #16a34a;
+  }
+
+  matt-file-type[data-type="ods"] {
+    color: #16a34a;
+  }
+
+  matt-file-type[data-type="csv"] {
+    color: #16a34a;
+  }
+
+  matt-file-type[data-type="tsv"] {
+    color: #16a34a;
+  }
+
+  matt-file-type[data-type="numbers"] {
+    color: #16a34a;
+  }
+
+  matt-file-type[data-type="parquet"] {
+    color: #71717a;
+    --file-type-fill: #d4d4d8;
+    --file-type-glyph: #3f3f46;
+  }
+
+  matt-file-type[data-type="sqlite"] {
+    color: #0284c7;
+  }
+
+  matt-file-type[data-type="db"] {
+    color: #71717a;
+    --file-type-fill: #d4d4d8;
+    --file-type-glyph: #3f3f46;
+  }
+
+  matt-file-type[data-type="ppt"] {
+    color: #dc2626;
+  }
+
+  matt-file-type[data-type="pptx"] {
+    color: #dc2626;
+  }
+
+  matt-file-type[data-type="odp"] {
+    color: #dc2626;
+  }
+
+  matt-file-type[data-type="key"] {
+    color: #2563eb;
+  }
+
+  matt-file-type[data-type="png"] {
+    color: #eab308;
+    --file-type-foreground: #713f12;
+  }
+
+  matt-file-type[data-type="jpg"] {
+    color: #7c3aed;
+  }
+
+  matt-file-type[data-type="jpeg"] {
+    color: #7c3aed;
+  }
+
+  matt-file-type[data-type="gif"] {
+    color: #7c3aed;
+  }
+
+  matt-file-type[data-type="webp"] {
+    color: #7c3aed;
+  }
+
+  matt-file-type[data-type="avif"] {
+    color: #7c3aed;
+  }
+
+  matt-file-type[data-type="heic"] {
+    color: #7c3aed;
+  }
+
+  matt-file-type[data-type="bmp"] {
+    color: #7c3aed;
+  }
+
+  matt-file-type[data-type="tif"] {
+    color: #7c3aed;
+  }
+
+  matt-file-type[data-type="tiff"] {
+    color: #7c3aed;
+  }
+
+  matt-file-type[data-type="ico"] {
+    color: #7c3aed;
+  }
+
+  matt-file-type[data-type="raw"] {
+    color: #71717a;
+    --file-type-fill: #d4d4d8;
+    --file-type-glyph: #3f3f46;
+  }
+
+  matt-file-type[data-type="svg"] {
+    color: #eab308;
+    --file-type-foreground: #713f12;
+  }
+
+  matt-file-type[data-type="mp4"] {
+    color: #2563eb;
+  }
+
+  matt-file-type[data-type="mov"] {
+    color: #2563eb;
+  }
+
+  matt-file-type[data-type="avi"] {
+    color: #2563eb;
+  }
+
+  matt-file-type[data-type="mkv"] {
+    color: #2563eb;
+  }
+
+  matt-file-type[data-type="webm"] {
+    color: #2563eb;
+  }
+
+  matt-file-type[data-type="mpeg"] {
+    color: #2563eb;
+  }
+
+  matt-file-type[data-type="mpg"] {
+    color: #2563eb;
+  }
+
+  matt-file-type[data-type="wmv"] {
+    color: #2563eb;
+  }
+
+  matt-file-type[data-type="m3u8"] {
+    color: #2563eb;
+  }
+
+  matt-file-type[data-type="mp3"] {
+    color: #db2777;
+  }
+
+  matt-file-type[data-type="wav"] {
+    color: #db2777;
+  }
+
+  matt-file-type[data-type="aac"] {
+    color: #db2777;
+  }
+
+  matt-file-type[data-type="flac"] {
+    color: #db2777;
+  }
+
+  matt-file-type[data-type="ogg"] {
+    color: #db2777;
+  }
+
+  matt-file-type[data-type="m4a"] {
+    color: #db2777;
+  }
+
+  matt-file-type[data-type="aiff"] {
+    color: #db2777;
+  }
+
+  matt-file-type[data-type="opus"] {
+    color: #db2777;
+  }
+
+  matt-file-type[data-type="js"] {
+    color: #eab308;
+    --file-type-foreground: #713f12;
+  }
+
+  matt-file-type[data-type="jsx"] {
+    color: #eab308;
+    --file-type-foreground: #713f12;
+  }
+
+  matt-file-type[data-type="mjs"] {
+    color: #eab308;
+    --file-type-foreground: #713f12;
+  }
+
+  matt-file-type[data-type="ts"] {
+    color: #2563eb;
+  }
+
+  matt-file-type[data-type="tsx"] {
+    color: #2563eb;
+  }
+
+  matt-file-type[data-type="html"] {
+    color: #ea580c;
+  }
+
+  matt-file-type[data-type="htm"] {
+    color: #ea580c;
+  }
+
+  matt-file-type[data-type="css"] {
+    color: #9333ea;
+  }
+
+  matt-file-type[data-type="scss"] {
+    color: #db2777;
+  }
+
+  matt-file-type[data-type="json"] {
+    color: #71717a;
+    --file-type-fill: #d4d4d8;
+    --file-type-glyph: #3f3f46;
+  }
+
+  matt-file-type[data-type="xml"] {
+    color: #71717a;
+    --file-type-fill: #d4d4d8;
+    --file-type-glyph: #3f3f46;
+  }
+
+  matt-file-type[data-type="yaml"] {
+    color: #71717a;
+    --file-type-fill: #d4d4d8;
+    --file-type-glyph: #3f3f46;
+  }
+
+  matt-file-type[data-type="yml"] {
+    color: #71717a;
+    --file-type-fill: #d4d4d8;
+    --file-type-glyph: #3f3f46;
+  }
+
+  matt-file-type[data-type="sql"] {
+    color: #71717a;
+    --file-type-fill: #d4d4d8;
+    --file-type-glyph: #3f3f46;
+  }
+
+  matt-file-type[data-type="py"] {
+    color: #2563eb;
+  }
+
+  matt-file-type[data-type="java"] {
+    color: #ea580c;
+  }
+
+  matt-file-type[data-type="php"] {
+    color: #4f46e5;
+  }
+
+  matt-file-type[data-type="rb"] {
+    color: #dc2626;
+  }
+
+  matt-file-type[data-type="go"] {
+    color: #0891b2;
+  }
+
+  matt-file-type[data-type="rs"] {
+    color: #ea580c;
+  }
+
+  matt-file-type[data-type="c"] {
+    color: #71717a;
+    --file-type-fill: #d4d4d8;
+    --file-type-glyph: #3f3f46;
+  }
+
+  matt-file-type[data-type="cpp"] {
+    color: #2563eb;
+  }
+
+  matt-file-type[data-type="h"] {
+    color: #71717a;
+    --file-type-fill: #d4d4d8;
+    --file-type-glyph: #3f3f46;
+  }
+
+  matt-file-type[data-type="cs"] {
+    color: #9333ea;
+  }
+
+  matt-file-type[data-type="sh"] {
+    color: #16a34a;
+  }
+
+  matt-file-type[data-type="rss"] {
+    color: #ea580c;
+  }
+
+  matt-file-type[data-type="vue"] {
+    color: #059669;
+  }
+
+  matt-file-type[data-type="svelte"] {
+    color: #ea580c;
+  }
+
+  matt-file-type[data-type="graphql"] {
+    color: #db2777;
+  }
+
+  matt-file-type[data-type="prisma"] {
+    color: #0284c7;
+  }
+
+  matt-file-type[data-type="wasm"] {
+    color: #4f46e5;
+  }
+
+  matt-file-type[data-type="kt"] {
+    color: #7c3aed;
+  }
+
+  matt-file-type[data-type="swift"] {
+    color: #dc2626;
+  }
+
+  matt-file-type[data-type="dart"] {
+    color: #0d9488;
+  }
+
+  matt-file-type[data-type="lua"] {
+    color: #2563eb;
+  }
+
+  matt-file-type[data-type="r"] {
+    color: #0284c7;
+  }
+
+  matt-file-type[data-type="scala"] {
+    color: #e11d48;
+  }
+
+  matt-file-type[data-type="ex"] {
+    color: #9333ea;
+  }
+
+  matt-file-type[data-type="ps1"] {
+    color: #2563eb;
+  }
+
+  matt-file-type[data-type="bat"] {
+    color: #16a34a;
+  }
+
+  matt-file-type[data-type="bash"] {
+    color: #16a34a;
+  }
+
+  matt-file-type[data-type="zsh"] {
+    color: #16a34a;
+  }
+
+  matt-file-type[data-type="ipynb"] {
+    color: #ea580c;
+  }
+
+  matt-file-type[data-type="env"] {
+    color: #71717a;
+    --file-type-fill: #d4d4d8;
+    --file-type-glyph: #3f3f46;
+  }
+
+  matt-file-type[data-type="toml"] {
+    color: #71717a;
+    --file-type-fill: #d4d4d8;
+    --file-type-glyph: #3f3f46;
+  }
+
+  matt-file-type[data-type="ini"] {
+    color: #71717a;
+    --file-type-fill: #d4d4d8;
+    --file-type-glyph: #3f3f46;
+  }
+
+  matt-file-type[data-type="conf"] {
+    color: #71717a;
+    --file-type-fill: #d4d4d8;
+    --file-type-glyph: #3f3f46;
+  }
+
+  matt-file-type[data-type="jsonc"] {
+    color: #71717a;
+    --file-type-fill: #d4d4d8;
+    --file-type-glyph: #3f3f46;
+  }
+
+  matt-file-type[data-type="lock"] {
+    color: #71717a;
+    --file-type-fill: #d4d4d8;
+    --file-type-glyph: #3f3f46;
+  }
+
+  matt-file-type[data-type="git"] {
+    color: #dc2626;
+  }
+
+  matt-file-type[data-type="ignore"] {
+    color: #71717a;
+    --file-type-fill: #d4d4d8;
+    --file-type-glyph: #3f3f46;
+  }
+
+  matt-file-type[data-type="dockerfile"] {
+    color: #2563eb;
+  }
+
+  matt-file-type[data-type="makefile"] {
+    color: #16a34a;
+  }
+
+  matt-file-type[data-type="tf"] {
+    color: #9333ea;
+  }
+
+  matt-file-type[data-type="proto"] {
+    color: #2563eb;
+  }
+
+  matt-file-type[data-type="jsonl"] {
+    color: #71717a;
+    --file-type-fill: #d4d4d8;
+    --file-type-glyph: #3f3f46;
+  }
+
+  matt-file-type[data-type="diff"] {
+    color: #71717a;
+    --file-type-fill: #d4d4d8;
+    --file-type-glyph: #3f3f46;
+  }
+
+  matt-file-type[data-type="patch"] {
+    color: #71717a;
+    --file-type-fill: #d4d4d8;
+    --file-type-glyph: #3f3f46;
+  }
+
+  matt-file-type[data-type="pem"] {
+    color: #71717a;
+    --file-type-fill: #d4d4d8;
+    --file-type-glyph: #3f3f46;
+  }
+
+  matt-file-type[data-type="crt"] {
+    color: #71717a;
+    --file-type-fill: #d4d4d8;
+    --file-type-glyph: #3f3f46;
+  }
+
+  matt-file-type[data-type="zip"] {
+    color: #71717a;
+    --file-type-fill: #d4d4d8;
+    --file-type-glyph: #3f3f46;
+  }
+
+  matt-file-type[data-type="rar"] {
+    color: #71717a;
+    --file-type-fill: #d4d4d8;
+    --file-type-glyph: #3f3f46;
+  }
+
+  matt-file-type[data-type="7z"] {
+    color: #71717a;
+    --file-type-fill: #d4d4d8;
+    --file-type-glyph: #3f3f46;
+  }
+
+  matt-file-type[data-type="tar"] {
+    color: #71717a;
+    --file-type-fill: #d4d4d8;
+    --file-type-glyph: #3f3f46;
+  }
+
+  matt-file-type[data-type="gz"] {
+    color: #71717a;
+    --file-type-fill: #d4d4d8;
+    --file-type-glyph: #3f3f46;
+  }
+
+  matt-file-type[data-type="tgz"] {
+    color: #71717a;
+    --file-type-fill: #d4d4d8;
+    --file-type-glyph: #3f3f46;
+  }
+
+  matt-file-type[data-type="bz2"] {
+    color: #71717a;
+    --file-type-fill: #d4d4d8;
+    --file-type-glyph: #3f3f46;
+  }
+
+  matt-file-type[data-type="xz"] {
+    color: #71717a;
+    --file-type-fill: #d4d4d8;
+    --file-type-glyph: #3f3f46;
+  }
+
+  matt-file-type[data-type="zst"] {
+    color: #71717a;
+    --file-type-fill: #d4d4d8;
+    --file-type-glyph: #3f3f46;
+  }
+
+  matt-file-type[data-type="jar"] {
+    color: #ea580c;
+  }
+
+  matt-file-type[data-type="whl"] {
+    color: #2563eb;
+  }
+
+  matt-file-type[data-type="safetensors"] {
+    color: #71717a;
+    --file-type-fill: #d4d4d8;
+    --file-type-glyph: #3f3f46;
+  }
+
+  matt-file-type[data-type="gguf"] {
+    color: #71717a;
+    --file-type-fill: #d4d4d8;
+    --file-type-glyph: #3f3f46;
+  }
+
+  matt-file-type[data-type="onnx"] {
+    color: #71717a;
+    --file-type-fill: #d4d4d8;
+    --file-type-glyph: #3f3f46;
+  }
+
+  matt-file-type[data-type="pt"] {
+    color: #dc2626;
+  }
+
+  matt-file-type[data-type="fig"] {
+    color: #9333ea;
+  }
+
+  matt-file-type[data-type="sketch"] {
+    color: #d97706;
+  }
+
+  matt-file-type[data-type="psd"] {
+    color: #0284c7;
+  }
+
+  matt-file-type[data-type="ai"] {
+    color: #ea580c;
+  }
+
+  matt-file-type[data-type="eps"] {
+    color: #9333ea;
+  }
+
+  matt-file-type[data-type="indd"] {
+    color: #db2777;
+  }
+
+  matt-file-type[data-type="aep"] {
+    color: #7c3aed;
+  }
+
+  matt-file-type[data-type="xd"] {
+    color: #c026d3;
+  }
+
+  matt-file-type[data-type="exe"] {
+    color: #71717a;
+    --file-type-fill: #d4d4d8;
+    --file-type-glyph: #3f3f46;
+  }
+
+  matt-file-type[data-type="msi"] {
+    color: #71717a;
+    --file-type-fill: #d4d4d8;
+    --file-type-glyph: #3f3f46;
+  }
+
+  matt-file-type[data-type="dmg"] {
+    color: #71717a;
+    --file-type-fill: #d4d4d8;
+    --file-type-glyph: #3f3f46;
+  }
+
+  matt-file-type[data-type="apk"] {
+    color: #16a34a;
+  }
+
+  matt-file-type[data-type="deb"] {
+    color: #e11d48;
+  }
+
+  matt-file-type[data-type="iso"] {
+    color: #71717a;
+    --file-type-fill: #d4d4d8;
+    --file-type-glyph: #3f3f46;
+  }
+
+  matt-file-type[data-type="app"] {
+    color: #71717a;
+    --file-type-fill: #d4d4d8;
+    --file-type-glyph: #3f3f46;
+  }
+
+  matt-file-type[data-type="pkg"] {
+    color: #71717a;
+    --file-type-fill: #d4d4d8;
+    --file-type-glyph: #3f3f46;
+  }
+
+  matt-file-type[data-type="rpm"] {
+    color: #dc2626;
+  }
+
+  matt-file-type[data-type="ttf"] {
+    color: #71717a;
+    --file-type-fill: #d4d4d8;
+    --file-type-glyph: #3f3f46;
+  }
+
+  matt-file-type[data-type="otf"] {
+    color: #71717a;
+    --file-type-fill: #d4d4d8;
+    --file-type-glyph: #3f3f46;
+  }
+
+  matt-file-type[data-type="woff"] {
+    color: #71717a;
+    --file-type-fill: #d4d4d8;
+    --file-type-glyph: #3f3f46;
+  }
+
+  matt-file-type[data-type="woff2"] {
+    color: #71717a;
+    --file-type-fill: #d4d4d8;
+    --file-type-glyph: #3f3f46;
+  }
+}

@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type ShadowProps = Omit<UxElementProps, "spec">;
 const SHADOW_SPEC: UxElementSpec = {
   id: "119",
   slug: "shadow",
@@ -17,4 +16,5 @@ const SHADOW_SPEC: UxElementSpec = {
   script:
     "(()=>{const root=document.currentScript.previousElementSibling,q=s=>root.querySelector(s),qa=s=>[...root.querySelectorAll(s)];function paint(){const v=+q('.depth').value;q('.tile').style.boxShadow=`0 ${v}px ${v*2}px var(--ux-shadow),0 ${v*2+2}px ${v*4+6}px var(--ux-shadow)`;q('.tile').style.transform=`translateY(${-v/3}px)`;q('output').textContent=v+'px'}q('.depth').oninput=paint;paint();})();",
 };
+export type ShadowProps = Omit<UxElementProps, "spec">;
 export const Shadow = (props: ShadowProps) => <UxElement spec={SHADOW_SPEC} {...props} />;

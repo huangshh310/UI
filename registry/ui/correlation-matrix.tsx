@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type CorrelationMatrixProps = Omit<UxElementProps, "spec">;
 const CORRELATION_MATRIX_SPEC: UxElementSpec = {
   id: "162",
   slug: "correlation-matrix",
@@ -17,6 +16,7 @@ const CORRELATION_MATRIX_SPEC: UxElementSpec = {
   script:
     "(()=>{const root=document.currentScript.previousElementSibling,q=s=>root.querySelector(s),labels=['Price','Usage','CSAT','Churn'],data=[[1,.25,.12,-.31],[.25,1,.81,-.72],[.12,.81,1,-.88],[-.31,-.72,-.88,1]];let selected='';q('.matrix').innerHTML='<span></span>'+labels.map(v=>`<span>${v}</span>`).join('')+data.map((row,r)=>`<span>${labels[r]}</span>`+row.map((v,c)=>`<button data-r=\"${r}\" data-c=\"${c}\" style=\"--col:${r===c?'var(--ux-surface-3)':Math.abs(v)>.5?(v<0?'#865B49':'#426F90'):'var(--ux-surface)'};--txt:${r!==c&&Math.abs(v)>.5?'white':'var(--ux-ink)'}\" aria-label=\"Correlation of ${labels[r]} and ${labels[c]}: ${v}\">${v.toFixed(2)}</button>`).join('')).join('');function draw(){root.querySelectorAll('.matrix button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r+':'+b.dataset.c===selected));let pair=selected.split(':').map(Number);q('.status').textContent=selected?`${labels[pair[0]]} × ${labels[pair[1]]} · ${data[pair[0]][pair[1]].toFixed(2)}`:'Correlation r';root.dataset.state=selected||'none'}q('.matrix').onclick=e=>{const b=e.target.closest('button');if(b){let pair=b.dataset.r+':'+b.dataset.c;selected=selected===pair?'':pair;draw()}};draw()})();",
 };
+export type CorrelationMatrixProps = Omit<UxElementProps, "spec">;
 export const CorrelationMatrix = (props: CorrelationMatrixProps) => (
   <UxElement spec={CORRELATION_MATRIX_SPEC} {...props} />
 );

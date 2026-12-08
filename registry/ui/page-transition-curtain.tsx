@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type PageTransitionCurtainProps = Omit<UxElementProps, "spec">;
 const PAGE_TRANSITION_CURTAIN_SPEC: UxElementSpec = {
   id: "321",
   slug: "page-transition-curtain",
@@ -16,6 +15,7 @@ const PAGE_TRANSITION_CURTAIN_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var ls = root.querySelector('.u321-ls'), mk = root.querySelector('.u321-mk'), sm = root.querySelector('.u321-pg small'), h = root.querySelector('.u321-pg h3'), im = root.querySelector('.u321-im'), cu = root.querySelector('.u321-cu span');\n  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n  var PG = [['Home', 'How to use good<br>things for longer', 'Living magazine'], ['Work', 'Twelve things<br>we made this year', 'Portfolio'], ['About', 'A small team<br>making slowly', 'About the studio']];\n  var cur = -1, busy = false, L = [];\n  PG.forEach(function (p, i) { var b = document.createElement('button'); b.type = 'button'; b.className = 'u321-ln'; b.textContent = p[0]; b.addEventListener('click', function () { go(i); }); ls.appendChild(b); L.push(b); });\n  function mark(i) { L.forEach(function (b, k) { b.classList.toggle('is-on', k === i); if (k === i) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }); mk.style.left = L[i].offsetLeft + 'px'; mk.style.width = L[i].offsetWidth + 'px'; }\n  function show(i) { sm.textContent = PG[i][2]; h.innerHTML = PG[i][1]; im.setAttribute('data-i', i); }\n  function go(i) {\n    if (i === cur || busy) return;\n    mark(i); cur = i;\n    if (rm) { show(i); return; }\n    busy = true; cu.textContent = PG[i][0];\n    root.classList.remove('is-lift'); root.classList.add('is-cover');\n    setTimeout(function () {\n      show(i); root.classList.add('is-hide');\n      setTimeout(function () {\n        root.classList.remove('is-cover'); root.classList.add('is-lift');\n        requestAnimationFrame(function () { root.classList.remove('is-hide'); });\n        setTimeout(function () { root.classList.remove('is-lift'); busy = false; }, 600);\n      }, 380);\n    }, 520);\n  }\n  mark(0); cur = 0; show(0);\n})();",
 };
+export type PageTransitionCurtainProps = Omit<UxElementProps, "spec">;
 export const PageTransitionCurtain = (props: PageTransitionCurtainProps) => (
   <UxElement spec={PAGE_TRANSITION_CURTAIN_SPEC} {...props} />
 );

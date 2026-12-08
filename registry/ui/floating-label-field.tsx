@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type FloatingLabelFieldProps = Omit<UxElementProps, "spec">;
 const FLOATING_LABEL_FIELD_SPEC: UxElementSpec = {
   id: "025",
   slug: "floating-label-field",
@@ -16,6 +15,7 @@ const FLOATING_LABEL_FIELD_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var fields = Array.prototype.slice.call(root.querySelectorAll('.u025-f'));\n  var btn = root.querySelector('.u025-btn');\n  var re = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/;\n  var uid = Math.random().toString(36).slice(2, 7);\n  fields.forEach(function (f, i) {\n    var input = f.querySelector('.u025-in');\n    var lab = f.querySelector('.u025-lab');\n    var gap = f.querySelector('.g');\n    input.id = 'u025-' + uid + '-' + i;\n    lab.htmlFor = input.id;\n    var isMail = f.hasAttribute('data-mail');\n    var msg = f.querySelector('.u025-msg');\n    if (msg) { msg.id = input.id + '-m'; input.setAttribute('aria-describedby', msg.id); }\n    function lift() {\n      var up = document.activeElement === input || input.value.length > 0;\n      f.classList.toggle('is-up', up);\n      f.querySelector('.u025-line').style.setProperty('--gap', up ? (lab.offsetWidth * 0.8 + 2) + 'px' : '0px');\n    }\n    function check(strict) {\n      if (!isMail) return;\n      var v = input.value.trim();\n      var ok = re.test(v);\n      f.classList.toggle('is-ok', ok);\n      if (ok || !v) { f.classList.remove('is-bad'); input.removeAttribute('aria-invalid'); msg.textContent = ''; }\n      else if (strict) {\n        f.classList.add('is-bad');\n        input.setAttribute('aria-invalid', 'true');\n        msg.textContent = 'Check the email format, e.g. name@company.com';\n        f.classList.remove('is-shake'); void f.offsetWidth; f.classList.add('is-shake');\n      }\n      btn.setAttribute('aria-disabled', String(!ok));\n    }\n    input.addEventListener('focus', function () { f.classList.add('is-focus'); lift(); });\n    input.addEventListener('blur', function () { f.classList.remove('is-focus'); lift(); check(true); });\n    input.addEventListener('input', function () { lift(); check(f.classList.contains('is-bad')); });\n    lift();\n  });\n  btn.addEventListener('click', function () {\n    var mail = root.querySelector('[data-mail] .u025-in');\n    if (btn.getAttribute('aria-disabled') === 'true') { mail.focus(); return; }\n    btn.textContent = 'Invite sent';\n    setTimeout(function () { if (root.isConnected) btn.textContent = 'Send invite'; }, 1600);\n  });\n})();",
 };
+export type FloatingLabelFieldProps = Omit<UxElementProps, "spec">;
 export const FloatingLabelField = (props: FloatingLabelFieldProps) => (
   <UxElement spec={FLOATING_LABEL_FIELD_SPEC} {...props} />
 );

@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type FunnelConversionProps = Omit<UxElementProps, "spec">;
 const FUNNEL_CONVERSION_SPEC: UxElementSpec = {
   id: "160",
   slug: "funnel-conversion",
@@ -17,6 +16,7 @@ const FUNNEL_CONVERSION_SPEC: UxElementSpec = {
   script:
     "(()=>{const root=document.currentScript.previousElementSibling;const q=s=>root.querySelector(s),qa=s=>[...root.querySelectorAll(s)];const d=[['Visits',10000,'54% from search'],['Product',6200,'60% leave at product page'],['Cart',2480,'54.8% leave after seeing shipping'],['Purchase',1120,'Final conversion 11.2%']];function choose(k){qa('.funnel button').forEach((b,i)=>b.setAttribute('aria-pressed',i===k));q('.status').innerHTML=k<0?'Final conversion <b>11.2%</b>':`${d[k][2]}`;root.dataset.state=String(k)}qa('.funnel button').forEach((b,i)=>b.onclick=()=>choose(root.dataset.state===String(i)?-1:i));choose(-1);})();",
 };
+export type FunnelConversionProps = Omit<UxElementProps, "spec">;
 export const FunnelConversion = (props: FunnelConversionProps) => (
   <UxElement spec={FUNNEL_CONVERSION_SPEC} {...props} />
 );

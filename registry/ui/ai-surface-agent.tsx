@@ -378,7 +378,7 @@ const AgentComboboxControl = (p: SurfaceRendererProps) => {
     </div>
   );
 };
-const agentSurfaceRenderers: SurfaceRendererEntry[] = [
+export const agentSurfaceRenderers: SurfaceRendererEntry[] = [
   { id: "agent-approval", tester: rankWith(5, isKind("approval")), renderer: AgentApprovalView },
   { id: "agent-diff", tester: rankWith(5, isKind("diff")), renderer: AgentDiffView },
   { id: "agent-tool-call", tester: rankWith(5, isKind("tool-call")), renderer: AgentToolCallView },
@@ -404,5 +404,3 @@ export const AiSurfaceAgent = ({ renderers, ...props }: AiSurfaceAgentProps) => 
 );
 
 export const AiAgentSurface = AiSurfaceAgent;
-
-export { agentSurfaceRenderers };

@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type ApprovalSignoffProps = Omit<UxElementProps, "spec">;
 const APPROVAL_SIGNOFF_SPEC: UxElementSpec = {
   id: "180",
   slug: "approval-signoff",
@@ -17,6 +16,7 @@ const APPROVAL_SIGNOFF_SPEC: UxElementSpec = {
   script:
     "(()=>{const root=document.currentScript.previousElementSibling;const q=s=>root.querySelector(s),qa=s=>[...root.querySelectorAll(s)];const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;const state=s=>root.dataset.state=s;const pulse=(el,frames,duration=450)=>{if(!reduced)el.animate(frames,{duration,easing:'cubic-bezier(.2,.8,.2,1)'});};let n=1;function render(){qa('.person').forEach((p,i)=>p.classList.toggle('done',i<n));q('.approve').textContent=n===1?'Approve review':n===2?'Final approval':'Approved · Reset';state('approved-'+n)}q('.approve').onclick=()=>{n=n===3?1:n+1;render();pulse(qa('.seal')[n-1],[{transform:'rotate(-25deg) scale(1.35)',opacity:.2},{transform:'rotate(-12deg) scale(1)',opacity:1}])};})();",
 };
+export type ApprovalSignoffProps = Omit<UxElementProps, "spec">;
 export const ApprovalSignoff = (props: ApprovalSignoffProps) => (
   <UxElement spec={APPROVAL_SIGNOFF_SPEC} {...props} />
 );

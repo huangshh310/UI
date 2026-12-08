@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type CheckoutStepperProps = Omit<UxElementProps, "spec">;
 const CHECKOUT_STEPPER_SPEC: UxElementSpec = {
   id: "444",
   slug: "checkout-stepper",
@@ -16,6 +15,7 @@ const CHECKOUT_STEPPER_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var st = root.querySelector('.u444-st'), live = root.querySelector('.u444-live');\n  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n  var STEPS = ['Cart', 'Shipping', 'Payment', 'Done'];\n  var T = { done: 'completed', cur: 'current step' };\n  var CHECK = '<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"m5.5 12.5 4 4 9-9.5\"/></svg>';\n  var W = 316 / 4;\n  STEPS.forEach(function (s, i) {\n    if (i) { var ln = document.createElement('li'); ln.className = 'u444-ln'; ln.setAttribute('aria-hidden', 'true'); ln.style.left = (W * (i - 1) + W / 2 + 22) + 'px'; ln.style.width = (W - 44) + 'px'; ln.innerHTML = '<i></i>'; st.appendChild(ln); }\n    var li = document.createElement('li');\n    li.className = 'u444-s';\n    li.innerHTML = '<button type=\"button\" class=\"u444-dot\"><b>' + (i + 1) + '</b>' + CHECK + '</button><span aria-hidden=\"true\"></span>';\n    li.querySelector('span').textContent = s;\n    st.appendChild(li);\n  });\n  var S = st.querySelectorAll('.u444-s'), L = st.querySelectorAll('.u444-ln'), D = st.querySelectorAll('.u444-dot');\n  var cur = 0;\n  function go(n, focus) {\n    var from = cur, step = rm ? 0 : 0.26;\n    cur = n;\n    L.forEach(function (ln, k) {\n      var on = k < cur;\n      var d = on && k >= from ? (k - from) * step : !on && k < from ? (from - 1 - k) * step * 0.6 : 0;\n      ln.style.setProperty('--d', d + 's');\n      ln.classList.toggle('is-on', on);\n    });\n    S.forEach(function (li, k) {\n      var done = k < cur, isCur = k === cur;\n      var d = done && k >= from ? (k - from) * step + step : 0;\n      li.style.setProperty('--d', d + 's');\n      D[k].style.setProperty('--d', d + 's');\n      li.classList.toggle('is-done', done);\n      li.classList.toggle('is-cur', isCur);\n      D[k].setAttribute('aria-label', STEPS[k] + (done ? ', ' + T.done : isCur ? ', ' + T.cur : ''));\n      D[k].tabIndex = isCur ? 0 : -1;\n      if (isCur) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');\n    });\n    live.textContent = STEPS[cur];\n    if (focus) D[cur].focus({ preventScroll: true });\n  }\n  D.forEach(function (b, i) { b.addEventListener('click', function () { if (i !== cur) go(i, false); }); });\n  st.addEventListener('keydown', function (e) {\n    var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;\n    if (!d) return;\n    e.preventDefault(); e.stopPropagation();\n    var n = Math.max(0, Math.min(3, cur + d));\n    if (n !== cur) go(n, true);\n  });\n  go(1, false);\n})();",
 };
+export type CheckoutStepperProps = Omit<UxElementProps, "spec">;
 export const CheckoutStepper = (props: CheckoutStepperProps) => (
   <UxElement spec={CHECKOUT_STEPPER_SPEC} {...props} />
 );

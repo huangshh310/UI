@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type LinearStepsProgressProps = Omit<UxElementProps, "spec">;
 const LINEAR_STEPS_PROGRESS_SPEC: UxElementSpec = {
   id: "087",
   slug: "linear-steps-progress",
@@ -16,6 +15,7 @@ const LINEAR_STEPS_PROGRESS_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var head = root.querySelector('.u087-h b'), trk = root.querySelector('.u087-trk'), line = root.querySelector('.u087-line'), truck = root.querySelector('.u087-truck');\n  var dots = root.querySelectorAll('.u087-dots span'), labs = root.querySelectorAll('.u087-labs span'), log = root.querySelector('.u087-log'), go = root.querySelector('.u087-go');\n  var S = [\n    ['Order <em>placed</em>', 'Order placed', 'Oct 8, 2:14 PM · Paid'],\n    ['We’re <em>packing</em> your order', 'Packing', 'Oct 9, 9:30 AM · Seongsu warehouse'],\n    ['Your parcel has <em>shipped</em>', 'Shipped', 'Oct 10, 7:02 AM · East hub'],\n    ['<em>Arriving</em> today', 'Out for delivery', 'Oct 10, 1:40 PM · Courier on the way'],\n    ['<em>Delivered</em> to your door', 'Delivered', 'Oct 10, 5:58 PM · Left at the door']\n  ];\n  var cur = -1, t = 0;\n  function to(i, first) {\n    cur = i;\n    var w = line.offsetWidth, x = 8 + w * (i / 4);\n    root.classList.toggle('is-moving', !first);\n    clearTimeout(t);\n    t = setTimeout(function () { if (root.isConnected) root.classList.remove('is-moving'); }, 1000);\n    truck.style.setProperty('--x', x + 'px');\n    line.querySelector('i').style.setProperty('--p', (i / 4).toFixed(3));\n    dots.forEach(function (d, k) { d.classList.toggle('on', k <= i); });\n    labs.forEach(function (l, k) { l.classList.toggle('on', k === i); });\n    head.innerHTML = S[i][0];\n    trk.setAttribute('aria-valuenow', i + 1); trk.setAttribute('aria-valuetext', S[i][1]);\n    var li = document.createElement('li');\n    li.className = first ? '' : 'new';\n    li.innerHTML = '<div><b></b><small></small></div>';\n    li.querySelector('b').textContent = S[i][1]; li.querySelector('small').textContent = S[i][2];\n    log.insertBefore(li, log.firstChild);\n    root.classList.toggle('is-done', i === 4);\n    go.textContent = i === 4 ? 'Watch again' : 'Next step';\n  }\n  go.addEventListener('click', function () {\n    if (cur === 4) { log.innerHTML = ''; truck.style.transition = 'none'; line.querySelector('i').style.transition = 'none'; to(0, true); void truck.offsetWidth; truck.style.transition = ''; line.querySelector('i').style.transition = ''; return; }\n    to(cur + 1);\n  });\n  [0, 1, 2].forEach(function (i) { to(i, true); });\n  root.classList.remove('is-moving');\n})();",
 };
+export type LinearStepsProgressProps = Omit<UxElementProps, "spec">;
 export const LinearStepsProgress = (props: LinearStepsProgressProps) => (
   <UxElement spec={LINEAR_STEPS_PROGRESS_SPEC} {...props} />
 );

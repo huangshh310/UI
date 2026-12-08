@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type BentoFeaturesProps = Omit<UxElementProps, "spec">;
 const BENTO_FEATURES_SPEC: UxElementSpec = {
   id: "214",
   slug: "bento-features",
@@ -16,6 +15,7 @@ const BENTO_FEATURES_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var T = Array.prototype.slice.call(root.querySelectorAll('.u214-t')), ty = root.querySelector('.u214-ty'), sb = root.querySelector('.u214-sb span'), br = root.querySelector('.u214-br'), lt = root.querySelector('.u214-lt');\n  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n  [0.45, 0.7, 0.55, 0.9, 0.75, 1].forEach(function (h, i) { var b = document.createElement('i'); b.style.setProperty('--h', h); b.style.setProperty('--i', i); br.appendChild(b); });\n  var LOGO = [['S', '#4A154B'], ['N', '#111'], ['F', '#A259FF'], ['G', '#EA4335'], ['Z', '#2D8CFF'], ['J', '#0052CC']];\n  LOGO.concat(LOGO).forEach(function (l) { var i = document.createElement('i'); i.textContent = l[0]; i.style.color = l[1]; lt.appendChild(i); });\n  var timers = {};\n  function type(el, text, key) {\n    clearTimeout(timers[key]); var s = Array.from(text), k = 0;\n    if (rm) { el.textContent = text; return; }\n    (function t() { el.textContent = s.slice(0, ++k).join(''); if (k < s.length) timers[key] = setTimeout(t, 45); })();\n  }\n  T.forEach(function (t, i) {\n    function on() {\n      t.classList.add('is-on');\n      if (i === 0) type(ty, 'Shall we sum up next week’s launch plan', 'a');\n      if (i === 1) type(sb, 'March notes', 'b');\n    }\n    function off() { t.classList.remove('is-on'); }\n    t.addEventListener('pointerenter', on); t.addEventListener('pointerleave', off);\n    t.addEventListener('focus', on); t.addEventListener('blur', off);\n  });\n  ty.textContent = 'Next week’s launch'; sb.textContent = 'Notes';\n})();",
 };
+export type BentoFeaturesProps = Omit<UxElementProps, "spec">;
 export const BentoFeatures = (props: BentoFeaturesProps) => (
   <UxElement spec={BENTO_FEATURES_SPEC} {...props} />
 );

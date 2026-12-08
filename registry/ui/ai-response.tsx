@@ -907,7 +907,7 @@ const isRelativeHref = (value: string) =>
   value.startsWith("../");
 
 /** 校验并净化 Markdown 链接地址，仅允许 http/https/mailto、页内锚点与站内相对路径 */
-const safeHref = (raw: string): string | null => {
+export const safeHref = (raw: string): string | null => {
   const trimmed = raw.trim();
   if (!trimmed || hasControlChars(trimmed)) return null;
   if (isRelativeHref(trimmed)) return trimmed;
@@ -1140,5 +1140,3 @@ export const AiResponse = (props: AiResponseProps) => {
     </ResponseCtx.Provider>
   );
 };
-
-export { safeHref };

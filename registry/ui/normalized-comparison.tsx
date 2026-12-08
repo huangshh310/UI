@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type NormalizedComparisonProps = Omit<UxElementProps, "spec">;
 const NORMALIZED_COMPARISON_SPEC: UxElementSpec = {
   id: "175",
   slug: "normalized-comparison",
@@ -17,6 +16,7 @@ const NORMALIZED_COMPARISON_SPEC: UxElementSpec = {
   script:
     "(()=>{const root=document.currentScript.previousElementSibling;const q=s=>root.querySelector(s),qa=s=>[...root.querySelectorAll(s)];const d=[['Weight','kg',2.4,1.8,1,3,true],['Battery','h',18,24,10,30,false],['Price','$',129,159,100,200,true]];let normalized=false;q('.compare').innerHTML=d.map((x,i)=>`<div class=\"metric\" data-k=\"${i}\"><div class=\"title\"><b>${x[0]}</b><small>${x[6]?'Lower is better':'Higher is better'}</small></div><div class=\"rail\"><i class=\"dot a\" style=\"--c:#4D83B0\"></i><i class=\"dot b\" style=\"--c:#BE774C\"></i></div><div class=\"values\"><span class=\"va\"></span><span class=\"vb\"></span></div></div>`).join('');function score(x,v){let s=(v-x[4])/(x[5]-x[4])*100;return Math.round(x[6]?100-s:s)}function draw(){qa('.metric').forEach((row,i)=>{const x=d[i],a=normalized?score(x,x[2]):(x[2]-x[4])/(x[5]-x[4])*100,b=normalized?score(x,x[3]):(x[3]-x[4])/(x[5]-x[4])*100;row.querySelector('.title small').textContent=normalized||!x[6]?'↑':'↓';row.querySelector('.title small').setAttribute('aria-label',normalized||!x[6]?'Higher is better':'Lower is better');row.querySelector('.a').style.setProperty('--pos',a+'%');row.querySelector('.b').style.setProperty('--pos',b+'%');row.querySelector('.va').textContent=(normalized?score(x,x[2])+' pts':(x[1]==='$'?'$'+x[2]:x[2]+x[1]));row.querySelector('.vb').textContent=(normalized?score(x,x[3])+' pts':(x[1]==='$'?'$'+x[3]:x[3]+x[1]))});q('.norm').setAttribute('aria-pressed',normalized);q('.norm').textContent=normalized?'0–100 score':'Normalize';root.dataset.state=String(normalized)}q('.norm').onclick=()=>{normalized=!normalized;draw()};draw();})();",
 };
+export type NormalizedComparisonProps = Omit<UxElementProps, "spec">;
 export const NormalizedComparison = (props: NormalizedComparisonProps) => (
   <UxElement spec={NORMALIZED_COMPARISON_SPEC} {...props} />
 );

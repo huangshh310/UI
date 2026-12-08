@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type CopyToCheckProps = Omit<UxElementProps, "spec">;
 const COPY_TO_CHECK_SPEC: UxElementSpec = {
   id: "008",
   slug: "copy-to-check",
@@ -16,6 +15,7 @@ const COPY_TO_CHECK_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var btn = root.querySelector('.u008-btn');\n  var cmd = root.querySelector('.u008-cmd');\n  var tip = root.querySelector('.u008-tip');\n  var tabs = Array.prototype.slice.call(root.querySelectorAll('.u008-tab'));\n  var t = 0;\n  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n  tip.textContent = '';\n  function text() { return cmd.textContent + ' @matt/motion'; }\n  function write(s) {\n    try { if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(s).catch(function () {}); } catch (e) {  }\n    return Promise.resolve();\n  }\n  btn.addEventListener('click', function () {\n    write(text());\n    clearTimeout(t);\n    root.classList.remove('is-copied');\n    void root.offsetWidth;\n    root.classList.add('is-copied');\n    tip.textContent = 'Copied';\n    t = setTimeout(function () { if (root.isConnected) { root.classList.remove('is-copied'); tip.textContent = ''; } }, 1800);\n  });\n  tabs.forEach(function (tab, i) {\n    tab.addEventListener('click', function () { select(i); });\n    tab.addEventListener('keydown', function (e) {\n      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;\n      if (d) { e.preventDefault(); var n = (i + d + tabs.length) % tabs.length; select(n); tabs[n].focus(); }\n    });\n  });\n  function select(i) {\n    tabs.forEach(function (tb, k) { tb.setAttribute('aria-selected', String(k === i)); tb.tabIndex = k === i ? 0 : -1; });\n    cmd.textContent = tabs[i].dataset.cmd;\n    if (cmd.animate && !rm) cmd.animate([{ transform: 'translateY(-60%)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 360, easing: 'cubic-bezier(.34,1.45,.64,1)' });\n  }\n  tabs.forEach(function (tb, k) { tb.tabIndex = k === 0 ? 0 : -1; });\n})();",
 };
+export type CopyToCheckProps = Omit<UxElementProps, "spec">;
 export const CopyToCheck = (props: CopyToCheckProps) => (
   <UxElement spec={COPY_TO_CHECK_SPEC} {...props} />
 );

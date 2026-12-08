@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type RuleBuilderProps = Omit<UxElementProps, "spec">;
 const RULE_BUILDER_SPEC: UxElementSpec = {
   id: "132",
   slug: "rule-builder",
@@ -17,6 +16,7 @@ const RULE_BUILDER_SPEC: UxElementSpec = {
   script:
     "(()=>{const root=document.currentScript.previousElementSibling,$=s=>root.querySelector(s),$$=s=>[...root.querySelectorAll(s)],esc=v=>String(v).replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[c]));const motion=(node,frames,opts={})=>{if(node?.animate&&!matchMedia('(prefers-reduced-motion:reduce)').matches)node.animate(frames,{duration:220,easing:'cubic-bezier(.2,.8,.2,1)',...opts})};const records=[['Seoul',5],['Seoul',2],['Busan',4],['Seoul',6],['Busan',1],['Busan',7]];let mode='AND';function render(){const n=+$('[data-num]').value;const count=records.filter(([city,v])=>{const a=$('[data-op]').value==='gte'?v>=n:v<=n,b=city===$('[data-city]').value;return mode==='AND'?a&&b:a||b}).length;$('output').textContent=count;$('[data-mode]').textContent=mode;root.dataset.logicMode=mode}$$('input,select').forEach(i=>i.oninput=render);$('[data-mode]').onclick=()=>{mode=mode==='AND'?'OR':'AND';render();motion($('output'),[{transform:'translateY(5px)'},{transform:'none'}])};render();})();",
 };
+export type RuleBuilderProps = Omit<UxElementProps, "spec">;
 export const RuleBuilder = (props: RuleBuilderProps) => (
   <UxElement spec={RULE_BUILDER_SPEC} {...props} />
 );

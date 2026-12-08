@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type TermsAgreementProps = Omit<UxElementProps, "spec">;
 const TERMS_AGREEMENT_SPEC: UxElementSpec = {
   id: "411",
   slug: "terms-agreement",
@@ -16,6 +15,7 @@ const TERMS_AGREEMENT_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n  var T = { view: function (n) { return 'View ' + n; }, done: 'Terms accepted' };\n  var all = root.querySelector('.u411-all input'), go = root.querySelector('.u411-go'), live = root.querySelector('.u411-live');\n  var labs = [].slice.call(root.querySelectorAll('.u411-row .u411-r'));\n  var items = labs.map(function (l) { return l.querySelector('input'); });\n  var req = labs.map(function (l) { return l.hasAttribute('data-req'); });\n  var gen = 0;\n  root.querySelectorAll('.u411-v').forEach(function (v, k) { v.setAttribute('aria-label', T.view(labs[k].querySelector('.u411-nm').textContent)); });\n  function sync() {\n    var n = items.filter(function (i) { return i.checked; }).length;\n    all.checked = n === items.length; all.indeterminate = n > 0 && n < items.length;\n    var ok = items.every(function (i, k) { return !req[k] || i.checked; });\n    go.classList.toggle('is-ready', ok); go.setAttribute('aria-disabled', String(!ok));\n    if (!ok) go.classList.remove('is-ok');\n  }\n  all.addEventListener('change', function () {\n    var want = all.checked, g = ++gen;\n    all.indeterminate = false;\n    var order = want ? [0, 1, 2] : [2, 1, 0];\n    order.forEach(function (k, j) {\n      setTimeout(function () {\n        if (!root.isConnected || g !== gen) return;\n        items[k].checked = want; sync();\n        if (j < order.length - 1) { all.checked = want; all.indeterminate = false; }\n      }, rm ? 0 : j * 110);\n    });\n  });\n  items.forEach(function (i) { i.addEventListener('change', function () { gen += 1; sync(); }); });\n  go.addEventListener('click', function () {\n    if (!go.classList.contains('is-ready') || go.classList.contains('is-ok')) return;\n    go.classList.add('is-ok'); live.textContent = T.done;\n  });\n  sync();\n})();",
 };
+export type TermsAgreementProps = Omit<UxElementProps, "spec">;
 export const TermsAgreement = (props: TermsAgreementProps) => (
   <UxElement spec={TERMS_AGREEMENT_SPEC} {...props} />
 );

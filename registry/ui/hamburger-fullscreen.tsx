@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type HamburgerFullscreenProps = Omit<UxElementProps, "spec">;
 const HAMBURGER_FULLSCREEN_SPEC: UxElementSpec = {
   id: "045",
   slug: "hamburger-fullscreen",
@@ -16,6 +15,7 @@ const HAMBURGER_FULLSCREEN_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var ham = root.querySelector('.u045-ham');\n  var sheet = root.querySelector('.u045-sheet');\n  var page = root.querySelector('.u045-page');\n  var focusables = Array.prototype.slice.call(sheet.querySelectorAll('a'));\n  var open = false;\n  function origin() {\n    sheet.style.setProperty('--cx', (ham.offsetLeft + ham.parentNode.offsetLeft + ham.offsetWidth / 2) + 'px');\n    sheet.style.setProperty('--cy', (ham.offsetTop + ham.parentNode.offsetTop + ham.offsetHeight / 2) + 'px');\n  }\n  function set(v) {\n    open = v;\n    origin();\n    root.classList.toggle('is-open', v);\n    ham.setAttribute('aria-expanded', String(v));\n    ham.setAttribute('aria-label', v ? 'Close menu' : 'Open menu');\n    sheet.setAttribute('aria-hidden', String(!v));\n    page.inert = v;\n    focusables.forEach(function (a) { a.tabIndex = v ? 0 : -1; });\n  }\n  ham.addEventListener('click', function () { set(!open); });\n  focusables.forEach(function (a) {\n    a.addEventListener('click', function (e) {\n      e.preventDefault();\n      if (a.classList.contains('u045-ln')) {\n        root.querySelectorAll('.u045-ln').forEach(function (x) { x.removeAttribute('aria-current'); });\n        a.setAttribute('aria-current', 'page');\n      }\n      set(false); ham.focus();\n    });\n  });\n  root.addEventListener('keydown', function (e) {\n    if (!open) return;\n    if (e.key === 'Escape') { e.preventDefault(); set(false); ham.focus(); return; }\n    if (e.key !== 'Tab') return;\n    var list = [ham].concat(focusables), i = list.indexOf(document.activeElement);\n    if (i < 0) return;\n    e.preventDefault();\n    list[(i + (e.shiftKey ? -1 : 1) + list.length) % list.length].focus();\n  });\n  set(false);\n})();",
 };
+export type HamburgerFullscreenProps = Omit<UxElementProps, "spec">;
 export const HamburgerFullscreen = (props: HamburgerFullscreenProps) => (
   <UxElement spec={HAMBURGER_FULLSCREEN_SPEC} {...props} />
 );

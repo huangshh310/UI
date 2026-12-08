@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type CircularTextBadgeProps = Omit<UxElementProps, "spec">;
 const CIRCULAR_TEXT_BADGE_SPEC: UxElementSpec = {
   id: "348",
   slug: "circular-text-badge",
@@ -16,6 +15,7 @@ const CIRCULAR_TEXT_BADGE_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var btn = root.querySelector('.u348-b'), g = root.querySelector('.u348-g'), tp = root.querySelector('textPath'), c = root.querySelector('.u348-c'), v = root.querySelector('.u348-v');\n  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n  var pid = 'u348-p' + Math.random().toString(36).slice(2, 7);\n  root.querySelector('path').id = pid;\n  tp.setAttribute('href', '#' + pid);\n  var TEXTS = ['SCROLL TO EXPLORE • SCROLL TO EXPLORE • ', 'OPEN FOR PROJECTS • 2026 • OPEN • ', 'MADE WITH CARE • MATTLABS • '];\n  var ti = 0, ang = 0, vel = 18, target = 18, last = 0, raf = 0, shown = 0;\n  function setText(s, animate) {\n    tp.textContent = '';\n    Array.from(s).forEach(function (ch, i) {\n      var t = document.createElementNS('http://www.w3.org/2000/svg', 'tspan');\n      t.textContent = ch;\n      tp.appendChild(t);\n      if (!animate || rm) t.classList.add('on');\n      else setTimeout(function () { t.classList.add('on'); }, 120 + i * 22);\n    });\n    btn.setAttribute('aria-label', 'Text badge, press to change the text');\n  }\n  function tick(now) {\n    if (!root.isConnected) return;\n    var dt = Math.max(0, Math.min(50, now - (last || now))) / 1000;\n    last = now;\n    vel += (target - vel) * (target > vel ? 0.06 : 0.025);\n    ang = (ang + vel * dt) % 360;\n    g.setAttribute('transform', 'rotate(' + ang.toFixed(2) + ' 110 110)');\n    if (now - shown > 120) { shown = now; v.textContent = Math.round(vel) + '°/s'; }\n    raf = requestAnimationFrame(tick);\n  }\n  btn.addEventListener('pointerenter', function () { target = 150; });\n  btn.addEventListener('pointerleave', function () { target = 18; });\n  btn.addEventListener('click', function () {\n    ti = (ti + 1) % TEXTS.length;\n    setText(TEXTS[ti], true);\n    c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop');\n    vel += 120;\n  });\n  setText(TEXTS[0], false);\n  if (!rm) raf = requestAnimationFrame(tick);\n})();",
 };
+export type CircularTextBadgeProps = Omit<UxElementProps, "spec">;
 export const CircularTextBadge = (props: CircularTextBadgeProps) => (
   <UxElement spec={CIRCULAR_TEXT_BADGE_SPEC} {...props} />
 );

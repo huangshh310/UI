@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type LineMaskRevealProps = Omit<UxElementProps, "spec">;
 const LINE_MASK_REVEAL_SPEC: UxElementSpec = {
   id: "237",
   slug: "line-mask-reveal",
@@ -16,6 +15,7 @@ const LINE_MASK_REVEAL_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var h = root.querySelector('.u237-h'), ct = root.querySelector('.u237-ct b');\n  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n  var COPY = [['Dress light,', 'walk', 'further'], ['A room where', 'the light', 'lingers'], ['Start small,', 'make things', 'that last']];\n  var cur = -1, t1 = 0;\n  var blocks = COPY.map(function (lines) {\n    var b = document.createElement('span');\n    b.className = 'u237-cp';\n    b.setAttribute('aria-hidden', 'true');\n    lines.forEach(function (txt, i) {\n      var ln = document.createElement('span'), inn = document.createElement('span');\n      ln.className = 'u237-ln'; inn.className = 'u237-in'; inn.textContent = txt; inn.style.setProperty('--i', i);\n      ln.appendChild(inn); b.appendChild(ln);\n    });\n    h.insertBefore(b, h.firstChild);\n    return b;\n  });\n  function underline(i) {\n    var last = blocks[i].querySelectorAll('.u237-in')[2];\n    root.querySelector('.u237-u').style.width = Math.max(80, last.offsetWidth + 10) + 'px';\n  }\n  function show(i, replay) {\n    clearTimeout(t1);\n    root.classList.remove('is-drawn');\n    var prev = cur;\n    cur = i;\n    ct.textContent = String(i + 1).padStart(2, '0');\n    h.setAttribute('aria-label', COPY[i].join(' '));\n    blocks.forEach(function (b, k) {\n      if (k === prev && (k !== i || replay)) { b.classList.remove('is-in'); b.classList.add('is-out'); }\n      else if (k !== i) b.classList.remove('is-in', 'is-out');\n    });\n    var b = blocks[i];\n    var enter = function () {\n      if (!root.isConnected) return;\n      b.classList.remove('is-out');\n      b.style.visibility = 'hidden';\n      void b.offsetWidth;\n      b.style.visibility = '';\n      b.classList.add('is-in');\n      underline(i);\n      t1 = setTimeout(function () { if (root.isConnected) root.classList.add('is-drawn'); }, rm ? 0 : 950);\n    };\n    if (replay && !rm) setTimeout(enter, 520); else enter();\n  }\n  root.querySelector('.u237-nx').addEventListener('click', function () { show((cur + 1) % COPY.length); });\n  root.querySelector('.u237-pv').addEventListener('click', function () { show((cur + COPY.length - 1) % COPY.length); });\n  root.querySelector('.u237-re').addEventListener('click', function () { show(cur, true); });\n  requestAnimationFrame(function () { show(0); });\n})();",
 };
+export type LineMaskRevealProps = Omit<UxElementProps, "spec">;
 export const LineMaskReveal = (props: LineMaskRevealProps) => (
   <UxElement spec={LINE_MASK_REVEAL_SPEC} {...props} />
 );

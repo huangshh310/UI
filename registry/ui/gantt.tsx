@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type GanttProps = Omit<UxElementProps, "spec">;
 const GANTT_SPEC: UxElementSpec = {
   id: "111",
   slug: "gantt",
@@ -17,4 +16,5 @@ const GANTT_SPEC: UxElementSpec = {
   script:
     "(()=>{const root=document.currentScript.previousElementSibling,q=s=>root.querySelector(s),qa=s=>[...root.querySelectorAll(s)];let s=2,d=3;const days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];function paint(){s=Math.max(1,Math.min(7,s));d=Math.max(1,Math.min(8-s,d));root.style.setProperty('--start',(s-1)/7*100+'%');root.style.setProperty('--duration',d/7*100+'%');q('.selected').textContent=d+(d>1?' days':' day');q('.duration').setAttribute('aria-valuenow',d);q('.duration').setAttribute('aria-valuemax',8-s);q('.selected').setAttribute('aria-label','Design starts '+days[s-1]+', move with arrow keys');q('output').textContent=days[s-1]+'–'+days[s+d-2]+' · '+d+(d>1?' days':' day')}function reset(){s=2;d=3;paint()}qa('.selected,.duration').forEach(b=>{b.onkeydown=e=>{if(['ArrowLeft','ArrowRight','Home','End','Escape'].includes(e.key)){e.preventDefault();if(e.key==='Escape'){reset();return}let delta=e.key==='ArrowRight'?1:-1;if(b.matches('.duration'))d=e.key==='Home'?1:e.key==='End'?8-s:d+delta;else s=e.key==='Home'?1:e.key==='End'?7:s+delta;paint()}};b.onpointerdown=e=>b.setPointerCapture(e.pointerId);b.onpointermove=e=>{if(b.hasPointerCapture(e.pointerId)){const r=q('.editable').getBoundingClientRect(),day=Math.round((e.clientX-r.left)/r.width*7);if(b.matches('.duration'))d=day-s+1;else s=day+1;paint()}}});paint();})();",
 };
+export type GanttProps = Omit<UxElementProps, "spec">;
 export const Gantt = (props: GanttProps) => <UxElement spec={GANTT_SPEC} {...props} />;

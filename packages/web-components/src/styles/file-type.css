@@ -1,0 +1,249 @@
+/*
+ * matt-file-type 的 SSR 视觉契约。
+ * 与 canonical React FileType 逐项对应；类型色规则在 file-type-colors.css
+ * （由 scripts/sync-ux-kernel.mjs 从 file-type.data.ts 单源生成）。
+ * 选择器只依赖 host attribute 与 data-part 结构，
+ * 服务端输出的 HTML 在客户端 JS 运行前已具备完整视觉。
+ */
+@layer matt-ui.components {
+  matt-file-type {
+    /* 尺寸变量默认值（size="default"）与未知类型的中性色回落 */
+    --file-type-size: 2.5rem;
+    --file-type-foreground: white;
+    color: #71717a;
+
+    container-type: inline-size;
+    position: relative;
+    display: inline-block;
+    flex-shrink: 0;
+    width: var(--file-type-size);
+    height: var(--file-type-size);
+    vertical-align: middle;
+    line-height: 1;
+    user-select: none;
+  }
+
+  /* ---- 尺寸规格 ---- */
+  matt-file-type[size="mini"] {
+    --file-type-size: 1.125rem;
+  }
+
+  matt-file-type[size="xs"] {
+    --file-type-size: 1.5rem;
+  }
+
+  matt-file-type[size="sm"] {
+    --file-type-size: 2rem;
+  }
+
+  matt-file-type[size="lg"] {
+    --file-type-size: 3rem;
+  }
+
+  matt-file-type[size="xl"] {
+    --file-type-size: 3.5rem;
+  }
+
+  /* ---- 页面 SVG ---- */
+  matt-file-type > svg[data-file-type-icon] {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    stroke-width: var(--file-type-stroke, max(1px, 2.5cqw));
+    --file-type-outline: var(
+      --file-type-border,
+      color-mix(in oklab, var(--ui-muted-foreground) 40%, transparent)
+    );
+  }
+
+  /* 页面与折线：outline/mono 透明页 + 描边（默认形态） */
+  matt-file-type svg [data-part="page"] {
+    fill: transparent;
+    stroke: var(--file-type-outline);
+  }
+
+  matt-file-type svg [data-part="fold"] {
+    stroke: var(--file-type-outline);
+  }
+
+  matt-file-type[data-variant="light"] svg [data-part="page"] {
+    fill: var(--ui-muted);
+  }
+
+  matt-file-type[data-variant="solid"] svg [data-part="page"] {
+    fill: var(--file-type-fill, currentColor);
+    stroke: var(--file-type-fill, currentColor);
+  }
+
+  matt-file-type[data-variant="solid"] svg [data-part="fold"] {
+    stroke: rgb(255 255 255 / 0.45);
+  }
+
+  /* solid 的折角正面：实心页上的浅色折角块 */
+  matt-file-type svg [data-part="flap"] {
+    fill: rgb(255 255 255 / 0.3);
+    stroke: none;
+  }
+
+  /* ---- 家族字形 ---- */
+  matt-file-type svg [data-part="glyph"] {
+    transform-origin: 12px 15px;
+    transform: scale(0.75);
+  }
+
+  /* 深色模式下非实心字形向白色提亮：
+     600 阶的 1px 线条在接近纯黑的页面上勉强到 3:1 */
+  [data-theme="dark"] matt-file-type[data-variant="outline"] svg [data-part="glyph"],
+  .dark matt-file-type[data-variant="outline"] svg [data-part="glyph"],
+  [data-theme="dark"] matt-file-type[data-variant="light"] svg [data-part="glyph"],
+  .dark matt-file-type[data-variant="light"] svg [data-part="glyph"],
+  [data-theme="dark"] matt-file-type:not([data-variant]) svg [data-part="glyph"],
+  .dark matt-file-type:not([data-variant]) svg [data-part="glyph"],
+  [data-theme="dark"] matt-file-type[data-variant="outline"] > [data-icon],
+  .dark matt-file-type[data-variant="outline"] > [data-icon],
+  [data-theme="dark"] matt-file-type[data-variant="light"] > [data-icon],
+  .dark matt-file-type[data-variant="light"] > [data-icon] {
+    color: color-mix(in oklab, currentColor 70%, white);
+  }
+
+  matt-file-type[data-variant="solid"] svg [data-part="glyph"],
+  matt-file-type[data-variant="solid"] > [data-icon] {
+    color: var(--file-type-glyph, var(--file-type-foreground));
+  }
+
+  /* ---- 自定义图标槽 ---- */
+  matt-file-type > [data-icon] {
+    position: absolute;
+    top: 62.5%;
+    left: 50%;
+    display: flex;
+    width: 37.5cqw;
+    height: 37.5cqw;
+    align-items: center;
+    justify-content: center;
+    transform: translate(-50%, -50%);
+  }
+
+  matt-file-type > [data-icon] > svg {
+    width: 100%;
+    height: 100%;
+  }
+
+  /* ---- 扩展名标签徽章 ---- */
+  matt-file-type > [data-part="label"] {
+    box-sizing: border-box;
+    position: absolute;
+    top: var(--file-type-label-y);
+    left: 5%;
+    display: flex;
+    height: var(--file-type-label-h);
+    max-width: 95%;
+    align-items: center;
+    justify-content: center;
+    padding-right: var(--file-type-label-px, 7cqw);
+    padding-left: var(--file-type-label-px, 7cqw);
+    border-radius: var(--file-type-radius, var(--file-type-label-radius, 10cqw));
+    background-color: currentColor;
+    font-size: min(
+      24cqw,
+      calc((95cqw - 2 * var(--file-type-label-px, 7cqw)) / (var(--file-type-chars) * 0.72))
+    );
+    font-weight: var(--ui-font-weight-medium, 500);
+    overflow: hidden;
+    white-space: nowrap;
+
+    --file-type-label-h: 35%;
+    --file-type-label-y: 45%;
+    --file-type-label-radius: 10cqw;
+  }
+
+  /* 大写字母按自身高度裁剪（text-box），无论字体 ascent 如何都在徽章中居中 */
+  matt-file-type > [data-part="label"] > span {
+    max-width: min(95cqw, calc(100% + 2 * max(0px, var(--file-type-label-px, 7cqw) - 7cqw)));
+    flex-shrink: 0;
+    padding-top: 0.25em;
+    padding-bottom: 0.25em;
+    color: var(--file-type-foreground);
+    overflow: hidden;
+    text-box: trim-both cap alphabetic;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* 浏览器按整像素基线绘制文字：用 round() 把徽章对齐到基线 */
+  @supports (margin: round(1cap, 1px)) {
+    matt-file-type > [data-part="label"] {
+      margin-top: calc(
+        round(
+            nearest,
+            calc(var(--file-type-label-y) + (var(--file-type-label-h) + 1cap) / 2),
+            1px
+          ) -
+          var(--file-type-label-y) - (var(--file-type-label-h) + 1cap) / 2
+      );
+    }
+  }
+
+  /* solid 没有缎带：文字直接以字形色横跨页面 */
+  matt-file-type[data-variant="solid"] > [data-part="label"] {
+    left: 16.6667%;
+    width: 66.6667%;
+    padding-right: 3cqw;
+    padding-left: 3cqw;
+    background-color: transparent;
+    font-size: min(20.5cqw, calc(65.6cqw / (var(--file-type-chars) * 0.8)));
+  }
+
+  matt-file-type[data-variant="solid"] > [data-part="label"] > span {
+    max-width: calc(200cqw / 3);
+    color: var(--file-type-glyph, var(--file-type-foreground));
+  }
+
+  /* mono：所有类型用主题灰替代自身颜色，标签文字用页面色保证双主题可读 */
+  matt-file-type[data-variant="mono"] {
+    color: var(--ui-muted-foreground);
+    --file-type-foreground: var(--ui-background);
+    --file-type-fill: currentColor;
+  }
+
+  /* ---- 20px 以下的小尺寸：徽章变大、文字半粗、描边加深，避免行内图标糊成一团 ---- */
+  @container (max-width: 21px) {
+    matt-file-type > svg[data-file-type-icon] {
+      --file-type-outline: var(
+        --file-type-border,
+        color-mix(in oklab, var(--ui-muted-foreground) 65%, transparent)
+      );
+    }
+
+    matt-file-type svg [data-part="glyph"] {
+      transform: none;
+    }
+
+    matt-file-type > [data-icon] {
+      width: 50cqw;
+      height: 50cqw;
+    }
+
+    matt-file-type > [data-part="label"] {
+      padding-right: 4cqw;
+      padding-left: 4cqw;
+      font-size: min(32.5cqw, 5.8px, calc(87cqw / (var(--file-type-chars) * 0.88)));
+      font-weight: var(--ui-font-weight-semibold, 600);
+
+      --file-type-label-h: 45%;
+      --file-type-label-y: 40%;
+    }
+
+    matt-file-type > [data-part="label"] > span {
+      max-width: 100%;
+    }
+
+    matt-file-type[data-variant="solid"] > [data-part="label"] {
+      padding-right: 0;
+      padding-left: 0;
+      font-size: min(32.5cqw, 5.8px, calc(66cqw / (var(--file-type-chars) * 0.9)));
+    }
+  }
+}

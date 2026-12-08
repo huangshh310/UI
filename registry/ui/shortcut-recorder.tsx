@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type ShortcutRecorderProps = Omit<UxElementProps, "spec">;
 const SHORTCUT_RECORDER_SPEC: UxElementSpec = {
   id: "141",
   slug: "shortcut-recorder",
@@ -17,6 +16,7 @@ const SHORTCUT_RECORDER_SPEC: UxElementSpec = {
   script:
     "(()=>{const root=document.currentScript.previousElementSibling,$=s=>root.querySelector(s),$$=s=>[...root.querySelectorAll(s)],esc=v=>String(v).replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[c]));const motion=(node,frames,opts={})=>{if(node?.animate&&!matchMedia('(prefers-reduced-motion:reduce)').matches)node.animate(frames,{duration:220,easing:'cubic-bezier(.2,.8,.2,1)',...opts})};let recording=false,chord=['⌘','⇧','K'];function render(){$('.keys').innerHTML=chord.map(k=>'<kbd>'+esc(k)+'</kbd>').join('');root.dataset.recording=String(recording);$('[data-record]').setAttribute('aria-pressed',String(recording));$('[data-state]').textContent=recording?'Press a key combination':''}$('[data-record]').onclick=()=>{recording=!recording;render()};root.addEventListener('keydown',e=>{if(!recording)return;if(e.key==='Escape'||e.key==='Tab'){recording=false;render();if(e.key==='Escape')e.preventDefault();return}if(['Control','Shift','Alt','Meta'].includes(e.key))return;e.preventDefault();if(!(e.ctrlKey||e.altKey||e.metaKey)){$('[data-state]').textContent='Include a modifier key';return}chord=[e.ctrlKey?'Ctrl':null,e.metaKey?'⌘':null,e.altKey?'Alt':null,e.shiftKey?'⇧':null,e.key.toUpperCase()].filter(Boolean);recording=false;render();motion($('.keys'),[{transform:'translateY(4px)'},{transform:'none'}])});render();})();",
 };
+export type ShortcutRecorderProps = Omit<UxElementProps, "spec">;
 export const ShortcutRecorder = (props: ShortcutRecorderProps) => (
   <UxElement spec={SHORTCUT_RECORDER_SPEC} {...props} />
 );

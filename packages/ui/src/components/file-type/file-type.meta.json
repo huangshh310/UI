@@ -1,0 +1,6 @@
+{
+  "name": "file-type",
+  "title": "File Type",
+  "description": "品牌色与家族色的文件类型图标：outline/solid/light/mono 四种形态、六档尺寸，支持从文件名或 MIME 类型解析。",
+  "categories": ["display"]
+}

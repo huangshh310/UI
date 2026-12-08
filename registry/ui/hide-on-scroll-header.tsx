@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type HideOnScrollHeaderProps = Omit<UxElementProps, "spec">;
 const HIDE_ON_SCROLL_HEADER_SPEC: UxElementSpec = {
   id: "212",
   slug: "hide-on-scroll-header",
@@ -16,6 +15,7 @@ const HIDE_ON_SCROLL_HEADER_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var sc = root.querySelector('.u212-sc'), bd = root.querySelector('.u212-bd'), pg = root.querySelector('.u212-pg');\n  var P = ['If you try to make it perfect from the start, launch keeps slipping. Ship the smallest useful thing and refine it as people respond.', 'Keep meetings short and notes long. When the reason behind a decision is written down, the next person won’t repeat the same debate.', 'Automate the third time you repeat something. Automate too early and you cement what is still changing.', 'Finally, set the launch date first. A date is what lets you choose what to cut.'];\n  P.forEach(function (t, i) { var p = document.createElement('p'); p.textContent = t; bd.appendChild(p); if (i === 1) bd.appendChild(document.createElement('i')); });\n  var last = 0, acc = 0;\n  sc.addEventListener('scroll', function () {\n    var y = sc.scrollTop, d = y - last; last = y;\n    acc = (d > 0) === (acc > 0) ? acc + d : d;\n    root.classList.toggle('is-solid', y > 20);\n    if (y < 60) root.classList.remove('is-hide');\n    else if (acc > 8) root.classList.add('is-hide');\n    else if (acc < -6) root.classList.remove('is-hide');\n    pg.style.width = (y / Math.max(1, sc.scrollHeight - sc.clientHeight) * 100).toFixed(1) + '%';\n  }, { passive: true });\n})();",
 };
+export type HideOnScrollHeaderProps = Omit<UxElementProps, "spec">;
 export const HideOnScrollHeader = (props: HideOnScrollHeaderProps) => (
   <UxElement spec={HIDE_ON_SCROLL_HEADER_SPEC} {...props} />
 );

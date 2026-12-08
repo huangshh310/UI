@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type NewsletterSubscribeProps = Omit<UxElementProps, "spec">;
 const NEWSLETTER_SUBSCRIBE_SPEC: UxElementSpec = {
   id: "427",
   slug: "newsletter-subscribe",
@@ -16,6 +15,7 @@ const NEWSLETTER_SUBSCRIBE_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var fm = root.querySelector('.u427-fm'), inp = root.querySelector('.u427-in'), go = root.querySelector('.u427-go');\n  var ok = root.querySelector('.u427-ok'), ms = root.querySelector('.u427-ms');\n  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n  var uid = 'u427-' + Math.random().toString(36).slice(2, 7);\n  var state = 'idle';\n  inp.id = uid + '-e'; fm.querySelector('label').setAttribute('for', inp.id);\n  ms.id = uid + '-m'; inp.setAttribute('aria-describedby', ms.id);\n  function say(t, bad) {\n    ms.textContent = t || '';\n    ms.classList.toggle('is-on', !!t);\n    ms.style.color = bad ? '' : 'var(--ux-mint)';\n    if (bad) { inp.setAttribute('aria-invalid', 'true'); fm.classList.remove('is-bad'); void fm.offsetWidth; fm.classList.add('is-bad'); }\n    else { inp.removeAttribute('aria-invalid'); fm.classList.remove('is-bad'); }\n  }\n  fm.addEventListener('submit', function (e) {\n    e.preventDefault();\n    if (state === 'busy') return;\n    if (state === 'done') { reset(); return; }\n    var v = inp.value.trim();\n    if (!v) return say('Enter your email address', true);\n    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/.test(v)) return say('Check the email format', true);\n    say(''); state = 'busy';\n    go.setAttribute('aria-busy', 'true'); go.setAttribute('aria-label', 'Subscribing…');\n    setTimeout(function () {\n      if (!root.isConnected) return;\n      go.removeAttribute('aria-busy');\n      go.setAttribute('aria-label', 'Start over');\n      ok.textContent = 'You’re in. Check your inbox';\n      root.classList.add('is-done', 'is-fly');\n      inp.readOnly = true; inp.tabIndex = -1;\n      ms.textContent = ok.textContent;\n      state = 'done';\n    }, rm ? 100 : 650);\n  });\n  function reset() {\n    root.classList.remove('is-done', 'is-fly');\n    go.removeAttribute('aria-label');\n    inp.readOnly = false; inp.tabIndex = 0; inp.value = ''; ms.textContent = '';\n    state = 'idle';\n    inp.focus({ preventScroll: true });\n  }\n  inp.addEventListener('input', function () { if (inp.getAttribute('aria-invalid')) say(''); });\n})();",
 };
+export type NewsletterSubscribeProps = Omit<UxElementProps, "spec">;
 export const NewsletterSubscribe = (props: NewsletterSubscribeProps) => (
   <UxElement spec={NEWSLETTER_SUBSCRIBE_SPEC} {...props} />
 );

@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type TreemapDrilldownProps = Omit<UxElementProps, "spec">;
 const TREEMAP_DRILLDOWN_SPEC: UxElementSpec = {
   id: "152",
   slug: "treemap-drilldown",
@@ -17,6 +16,7 @@ const TREEMAP_DRILLDOWN_SPEC: UxElementSpec = {
   script:
     "(()=>{const root=document.currentScript.previousElementSibling;const q=s=>root.querySelector(s),qa=s=>[...root.querySelectorAll(s)];let folder=false;function draw(){const d=folder?[['Raw video','12 GB'],['Photos','8 GB'],['Audio','4 GB']]:[['Media','24 GB'],['Projects','16 GB'],['Documents','8 GB']];q('.map').classList.toggle('zoom',folder);q('.map').innerHTML=d.map((x,i)=>`<button data-i=\"${i}\">${x[0]}<small>${x[1]}</small></button>`).join('');q('.path span').textContent=folder?'All storage / Media':'All storage';root.dataset.state=folder?'media':'root'}q('.map').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(!folder&&+b.dataset.i===0){folder=true;draw();q('.back').focus()}else{qa('.map button').forEach(x=>x.setAttribute('aria-pressed',x===b));q('.path span').textContent=b.textContent;root.dataset.state='selected'+b.dataset.i}};q('.back').onclick=()=>{folder=false;draw();q('.map button').focus()};draw();})();",
 };
+export type TreemapDrilldownProps = Omit<UxElementProps, "spec">;
 export const TreemapDrilldown = (props: TreemapDrilldownProps) => (
   <UxElement spec={TREEMAP_DRILLDOWN_SPEC} {...props} />
 );

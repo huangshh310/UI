@@ -1,0 +1,148 @@
+/*
+ * matt-icon-tile 的 SSR 视觉契约。
+ * 与 canonical React IconTile 逐项对应：盒体/图标/圆角/内缩边距
+ * 通过 --icon-tile-* 变量按比例联动，soft 与 frame 的内层卡片用 ::after 绘制，
+ * isolate 使伪元素画在根背景之上、内容之下。
+ */
+@layer matt-ui.components {
+  matt-icon-tile {
+    /* 尺寸变量默认值（size="default"） */
+    --icon-tile-size: 2.5rem;
+    --icon-tile-icon-size: 1.125rem;
+    --icon-tile-inset: 0.1875rem;
+
+    box-sizing: border-box;
+    position: relative;
+    isolation: isolate;
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: var(--icon-tile-size);
+    height: var(--icon-tile-size);
+    border-radius: var(
+      --icon-tile-radius,
+      min(var(--ui-radius-md), calc(var(--icon-tile-size) / 3))
+    );
+    vertical-align: middle;
+  }
+
+  matt-icon-tile svg {
+    width: var(--icon-tile-icon-size);
+    height: var(--icon-tile-icon-size);
+    flex-shrink: 0;
+    pointer-events: none;
+  }
+
+  /* 消费方在 svg 上显式声明尺寸时尊重之（对应 [class*=size-] 豁免） */
+  matt-icon-tile svg[class*="size-"] {
+    width: revert;
+    height: revert;
+  }
+
+  /* ---- 尺寸规格：盒体、图标与内缩边距按同一比例联动 ---- */
+  matt-icon-tile[size="xs"] {
+    --icon-tile-size: 1.5rem;
+    --icon-tile-icon-size: 0.875rem;
+    --icon-tile-inset: 0.125rem;
+  }
+
+  matt-icon-tile[size="sm"] {
+    --icon-tile-size: 2rem;
+    --icon-tile-icon-size: 1rem;
+    --icon-tile-inset: 0.125rem;
+  }
+
+  matt-icon-tile[size="lg"] {
+    --icon-tile-size: 3rem;
+    --icon-tile-icon-size: 1.375rem;
+    --icon-tile-inset: 0.1875rem;
+  }
+
+  matt-icon-tile[size="xl"] {
+    --icon-tile-size: 3.5rem;
+    --icon-tile-icon-size: 1.75rem;
+    --icon-tile-inset: 0.25rem;
+  }
+
+  matt-icon-tile[radius="full"] {
+    --icon-tile-radius: 9999px;
+  }
+
+  /* ---- 表面形态 ---- */
+
+  /* 朴素描边表面 */
+  matt-icon-tile[variant="outline"],
+  matt-icon-tile:not([variant]) {
+    border: 1px solid var(--ui-border);
+    background-color: var(--ui-background);
+  }
+
+  [data-theme="dark"] matt-icon-tile[variant="outline"],
+  .dark matt-icon-tile[variant="outline"],
+  [data-theme="dark"] matt-icon-tile:not([variant]),
+  .dark matt-icon-tile:not([variant]) {
+    background-color: color-mix(in oklab, var(--ui-input) 32%, transparent);
+  }
+
+  /* 哑色凸起填充加页面色描边环，读起来像一枚实体芯片 */
+  matt-icon-tile[variant="elevated"] {
+    border: 2px solid var(--ui-background);
+    background-color: var(--ui-muted);
+    color: var(--ui-accent-foreground);
+    box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.14);
+  }
+
+  [data-theme="dark"] matt-icon-tile[variant="elevated"],
+  .dark matt-icon-tile[variant="elevated"] {
+    border-width: 1px;
+  }
+
+  /*
+   * 着色双层容器：填充与描边全部派生自 currentColor（默认 primary），
+   * 消费方一个 color 声明即可整体换色
+   */
+  matt-icon-tile[variant="soft"] {
+    padding: var(--icon-tile-inset);
+    background-color: color-mix(in oklab, currentColor 10%, transparent);
+    color: var(--ui-primary);
+  }
+
+  /* 实心色调配反白图标 */
+  matt-icon-tile[variant="solid"] {
+    background-color: var(--ui-primary);
+    color: var(--ui-primary-foreground);
+  }
+
+  /* 双层画框：哑色外环包内嵌卡片 */
+  matt-icon-tile[variant="frame"] {
+    padding: var(--icon-tile-inset);
+    border: 1px solid var(--ui-border);
+    background-color: color-mix(in oklab, var(--ui-muted) 50%, transparent);
+  }
+
+  /* soft 与 frame 共用的内层卡片伪元素 */
+  matt-icon-tile[variant="soft"]::after,
+  matt-icon-tile[variant="frame"]::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: var(--icon-tile-inset);
+    border: 1px solid;
+    border-radius: calc(
+      var(--icon-tile-radius, min(var(--ui-radius-md), calc(var(--icon-tile-size) / 3))) -
+        var(--icon-tile-inset)
+    );
+  }
+
+  matt-icon-tile[variant="soft"]::after {
+    border-color: color-mix(in oklab, currentColor 20%, transparent);
+    background-color: color-mix(in oklab, currentColor 5%, transparent);
+  }
+
+  matt-icon-tile[variant="frame"]::after {
+    border-color: var(--ui-border);
+    background-color: var(--ui-card);
+    box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  }
+}

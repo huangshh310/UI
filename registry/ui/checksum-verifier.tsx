@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type ChecksumVerifierProps = Omit<UxElementProps, "spec">;
 const CHECKSUM_VERIFIER_SPEC: UxElementSpec = {
   id: "199",
   slug: "checksum-verifier",
@@ -17,6 +16,7 @@ const CHECKSUM_VERIFIER_SPEC: UxElementSpec = {
   script:
     "(()=>{const root=document.currentScript.previousElementSibling;const q=s=>root.querySelector(s),qa=s=>[...root.querySelectorAll(s)];const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;const state=s=>root.dataset.state=s;const pulse=(el,frames,duration=450)=>{if(!reduced)el.animate(frames,{duration,easing:'cubic-bezier(.2,.8,.2,1)'});};const original='MattLabs / Design with intent.';function hash(s){let h=0x811c9dc5;for(const n of new TextEncoder().encode(s)){h^=n;h=Math.imul(h,0x01000193)}return (h>>>0).toString(16).toUpperCase().padStart(8,'0')}const saved=hash(original);function render(){const current=hash(q('textarea').value),same=current===saved;q('.actual').innerHTML=[...current].map((c,i)=>'<span class=\"'+(!same&&c!==saved[i]?'mismatch':'')+'\">'+c+'</span>').join('');q('.status').textContent=same?'✓ Matches the original':'Content has changed';state(same?'match':'mismatch');pulse(q('.actual'),[{opacity:.45},{opacity:1}],250)}q('textarea').oninput=render;render();})();",
 };
+export type ChecksumVerifierProps = Omit<UxElementProps, "spec">;
 export const ChecksumVerifier = (props: ChecksumVerifierProps) => (
   <UxElement spec={CHECKSUM_VERIFIER_SPEC} {...props} />
 );

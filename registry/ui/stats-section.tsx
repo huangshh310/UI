@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type StatsSectionProps = Omit<UxElementProps, "spec">;
 const STATS_SECTION_SPEC: UxElementSpec = {
   id: "426",
   slug: "stats-section",
@@ -16,6 +15,7 @@ const STATS_SECTION_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var cells = Array.prototype.slice.call(root.querySelectorAll('.u426-c'));\n  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n  var DIG = '01234567890123456789'.split('').map(function (d) { return '<b>' + d + '</b>'; }).join('');\n  var stats = cells.map(function (li) {\n    var v = li.getAttribute('data-v'), n = li.querySelector('.u426-n'), cols = [], k = 0;\n    li.setAttribute('aria-label', v + ' ' + li.querySelector('small').textContent);\n    n.setAttribute('aria-hidden', 'true');\n    v.split('').forEach(function (ch) {\n      if (/\\d/.test(ch)) {\n        var c = document.createElement('span');\n        c.className = 'u426-col';\n        c.innerHTML = '<span>' + DIG + '</span>';\n        c.firstChild.style.setProperty('--k', k++);\n        c.firstChild.setAttribute('data-d', ch);\n        n.appendChild(c); cols.push(c.firstChild);\n      } else {\n        var i = document.createElement('i');\n        i.textContent = ch;\n        if (ch === '★') i.className = 'st';\n        n.appendChild(i);\n      }\n    });\n    return cols;\n  });\n  function roll(cols, from) {\n    cols.forEach(function (c) {\n      var d = +c.getAttribute('data-d');\n      c.style.transition = 'none';\n      c.style.setProperty('--d', from === null ? d : from);\n    });\n    void root.offsetWidth;\n    cols.forEach(function (c) { c.style.transition = ''; c.style.setProperty('--d', +c.getAttribute('data-d') + 10); });\n  }\n  var shown = false;\n  function reveal() {\n    if (shown) return; shown = true;\n    if (rm) { stats.forEach(function (cols) { cols.forEach(function (c) { c.style.setProperty('--d', +c.getAttribute('data-d') + 10); }); }); return; }\n    stats.forEach(function (cols) { roll(cols, 0); });\n  }\n  cells.forEach(function (li, i) {\n    var busy = 0;\n    li.addEventListener('pointerenter', function () {\n      if (!shown || rm || Date.now() - busy < 900) return;\n      busy = Date.now(); roll(stats[i], null);\n    });\n  });\n  if ('IntersectionObserver' in window) {\n    var io = new IntersectionObserver(function (en) { if (en[0].isIntersecting) { reveal(); io.disconnect(); } }, { threshold: 0.5 });\n    io.observe(root);\n  } else reveal();\n})();",
 };
+export type StatsSectionProps = Omit<UxElementProps, "spec">;
 export const StatsSection = (props: StatsSectionProps) => (
   <UxElement spec={STATS_SECTION_SPEC} {...props} />
 );

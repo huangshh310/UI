@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type RadioCardGroupProps = Omit<UxElementProps, "spec">;
 const RADIO_CARD_GROUP_SPEC: UxElementSpec = {
   id: "015",
   slug: "radio-card-group",
@@ -16,6 +15,7 @@ const RADIO_CARD_GROUP_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var opts = Array.prototype.slice.call(root.querySelectorAll('.u015-opt'));\n  var frame = root.querySelector('.u015-frame');\n  var sel = root.querySelector('.u015-sel');\n  var sum = root.querySelector('.u015-sum');\n  function place(o) {\n    frame.style.top = o.offsetTop + 'px';\n    frame.style.height = o.offsetHeight + 'px';\n  }\n  function choose(o, focus) {\n    opts.forEach(function (x) {\n      var on = x === o;\n      x.setAttribute('aria-checked', String(on));\n      x.tabIndex = on ? 0 : -1;\n    });\n    place(o);\n    var name = o.querySelector('.u015-txt b').firstChild.textContent.trim();\n    var p = +o.dataset.p;\n    sel.textContent = name + ' plan';\n    sum.textContent = p ? '$' + (p / 1000) + ' / month' : 'Free';\n    if (focus) o.focus();\n  }\n  opts.forEach(function (o, i) {\n    o.addEventListener('click', function () { choose(o); });\n    o.addEventListener('keydown', function (e) {\n      var d = (e.key === 'ArrowDown' || e.key === 'ArrowRight') ? 1 : (e.key === 'ArrowUp' || e.key === 'ArrowLeft') ? -1 : 0;\n      if (d) { e.preventDefault(); choose(opts[(i + d + opts.length) % opts.length], true); }\n    });\n  });\n  frame.style.transition = 'none';\n  choose(opts[1]);\n  requestAnimationFrame(function () { requestAnimationFrame(function () { frame.style.transition = ''; }); });\n})();",
 };
+export type RadioCardGroupProps = Omit<UxElementProps, "spec">;
 export const RadioCardGroup = (props: RadioCardGroupProps) => (
   <UxElement spec={RADIO_CARD_GROUP_SPEC} {...props} />
 );

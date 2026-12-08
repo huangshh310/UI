@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type ThinkingShimmerProps = Omit<UxElementProps, "spec">;
 const THINKING_SHIMMER_SPEC: UxElementSpec = {
   id: "453",
   slug: "thinking-shimmer",
@@ -16,6 +15,7 @@ const THINKING_SHIMMER_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var h = root.querySelector('.u453-h'), pn = root.querySelector('.u453-pn'), ic = root.querySelector('.u453-ic svg');\n  var a = root.querySelector('.u453-a'), b = root.querySelector('.u453-b'), live = root.querySelector('.u453-live');\n  var lns = [].slice.call(root.querySelectorAll('.u453-ln'));\n  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n  var uid = 'u453' + Math.random().toString(36).slice(2, 7);\n  pn.id = uid;\n  h.setAttribute('aria-controls', uid);\n  var T = { done: 'Thought for 4 seconds' };\n  var SPIN = 2400, THINK = 4000;\n  var spin = null;\n  function later(fn, ms) { setTimeout(function () { if (root.isConnected) fn(); }, rm ? 0 : ms); }\n  function setOpen(v) { h.setAttribute('aria-expanded', v ? 'true' : 'false'); }\n  h.addEventListener('click', function () { setOpen(h.getAttribute('aria-expanded') !== 'true'); });\n  h.addEventListener('keydown', function (e) {\n    if (e.key === 'Escape' && h.getAttribute('aria-expanded') === 'true') { e.preventDefault(); e.stopPropagation(); setOpen(false); }\n  });\n  if (!rm && ic.animate) spin = ic.animate([{ transform: 'rotate(0deg) scale(1)' }, { transform: 'rotate(180deg) scale(.78)' }, { transform: 'rotate(360deg) scale(1)' }], { duration: SPIN, iterations: Infinity });\n  [450, 1500, 2650].forEach(function (t, i) { later(function () { lns[i].classList.add('is-on'); }, t); });\n  later(function () {\n    root.classList.add('is-done');\n    a.setAttribute('aria-hidden', 'true');\n    b.removeAttribute('aria-hidden');\n    setOpen(false);\n    live.textContent = T.done;\n    if (spin) {\n      var p = ((spin.currentTime || 0) % SPIN) / SPIN, deg = p * 360, s = p < .5 ? 1 - .44 * p : .78 + .44 * (p - .5);\n      spin.cancel();\n      ic.animate([{ transform: 'rotate(' + deg + 'deg) scale(' + s + ')' }, { transform: 'rotate(' + (Math.ceil((deg + 25) / 90) * 90) + 'deg) scale(1)' }], { duration: 750, easing: 'cubic-bezier(.3,1.45,.5,1)', fill: 'forwards' });\n    }\n  }, THINK);\n})();",
 };
+export type ThinkingShimmerProps = Omit<UxElementProps, "spec">;
 export const ThinkingShimmer = (props: ThinkingShimmerProps) => (
   <UxElement spec={THINKING_SHIMMER_SPEC} {...props} />
 );

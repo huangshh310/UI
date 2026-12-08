@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type SitePreloaderProps = Omit<UxElementProps, "spec">;
 const SITE_PRELOADER_SPEC: UxElementSpec = {
   id: "256",
   slug: "site-preloader",
@@ -16,6 +15,7 @@ const SITE_PRELOADER_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var ld = root.querySelector('.u256-ld'), n = root.querySelector('.u256-n span'), bar = root.querySelector('.u256-br i'), re = root.querySelector('.u256-re');\n  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches, t = 0;\n  function load() {\n    clearTimeout(t);\n    root.classList.add('is-snap'); root.classList.remove('is-open'); void root.offsetWidth; root.classList.remove('is-snap');\n    var v = 0;\n    if (rm) { set(100); root.classList.add('is-open'); return; }\n    (function step() {\n      if (!root.isConnected) return;\n      v = Math.min(100, v + (Math.random() < 0.18 ? 0 : 2 + Math.floor(Math.random() * (v > 80 ? 4 : 9))));\n      set(v);\n      if (v < 100) t = setTimeout(step, Math.random() < 0.12 ? 260 : 45);\n      else t = setTimeout(function () { root.classList.add('is-open'); }, 300);\n    })();\n  }\n  function set(v) { n.textContent = v; bar.style.width = v + '%'; ld.setAttribute('aria-valuenow', v); }\n  re.addEventListener('click', load);\n  if ('IntersectionObserver' in window) {\n    var io = new IntersectionObserver(function (es) { if (es[0].isIntersecting) { io.disconnect(); load(); } }, { threshold: 0.4 });\n    io.observe(root);\n  } else load();\n})();",
 };
+export type SitePreloaderProps = Omit<UxElementProps, "spec">;
 export const SitePreloader = (props: SitePreloaderProps) => (
   <UxElement spec={SITE_PRELOADER_SPEC} {...props} />
 );

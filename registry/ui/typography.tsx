@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type TypographyProps = Omit<UxElementProps, "spec">;
 const TYPOGRAPHY_SPEC: UxElementSpec = {
   id: "118",
   slug: "typography",
@@ -17,6 +16,7 @@ const TYPOGRAPHY_SPEC: UxElementSpec = {
   script:
     "(()=>{const root=document.currentScript.previousElementSibling,q=s=>root.querySelector(s),qa=s=>[...root.querySelectorAll(s)];q('.weight').oninput=()=>{root.style.setProperty('--weight',q('.weight').value);q('output').textContent=q('.weight').value};})();",
 };
+export type TypographyProps = Omit<UxElementProps, "spec">;
 export const Typography = (props: TypographyProps) => (
   <UxElement spec={TYPOGRAPHY_SPEC} {...props} />
 );

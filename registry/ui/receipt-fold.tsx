@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type ReceiptFoldProps = Omit<UxElementProps, "spec">;
 const RECEIPT_FOLD_SPEC: UxElementSpec = {
   id: "200",
   slug: "receipt-fold",
@@ -17,6 +16,7 @@ const RECEIPT_FOLD_SPEC: UxElementSpec = {
   script:
     "(()=>{const root=document.currentScript.previousElementSibling;const q=s=>root.querySelector(s),qa=s=>[...root.querySelectorAll(s)];const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;const state=s=>root.dataset.state=s;const pulse=(el,frames,duration=450)=>{if(!reduced)el.animate(frames,{duration,easing:'cubic-bezier(.2,.8,.2,1)'});};let open=false;q('.expand').onclick=()=>{open=!open;q('.receipt').classList.toggle('expanded',open);q('.expand').setAttribute('aria-expanded',open);q('.expand').textContent=open?'Hide details ↑':'Details ↓';q('.fold').inert=!open;state(open?'expanded':'initial')};})();",
 };
+export type ReceiptFoldProps = Omit<UxElementProps, "spec">;
 export const ReceiptFold = (props: ReceiptFoldProps) => (
   <UxElement spec={RECEIPT_FOLD_SPEC} {...props} />
 );

@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type GoogleSignInButtonProps = Omit<UxElementProps, "spec">;
 const GOOGLE_SIGN_IN_BUTTON_SPEC: UxElementSpec = {
   id: "401",
   slug: "google-sign-in-button",
@@ -16,6 +15,7 @@ const GOOGLE_SIGN_IN_BUTTON_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n  var T = { busy: 'Connecting to Google', ok: 'Signed in with Google' };\n  var b = root.querySelector('.u401-b'), lb = root.querySelector('.u401-lb'), live = root.querySelector('.u401-live');\n  var sp = lb.querySelectorAll('span'), timer = 0;\n  function fit(k) {\n    var w = sp[k].offsetWidth;\n    if (!w) { lb.style.width = ''; return; }\n    lb.style.width = w + 'px';\n  }\n  function later(fn, ms) { timer = setTimeout(function () { if (root.isConnected) fn(); }, ms); }\n  b.addEventListener('click', function () {\n    if (b.classList.contains('is-busy') || b.classList.contains('is-ok')) return;\n    fit(0); void lb.offsetWidth;\n    b.classList.add('is-busy'); b.setAttribute('aria-busy', 'true'); fit(1);\n    live.textContent = T.busy;\n    later(function () {\n      b.classList.remove('is-busy'); b.removeAttribute('aria-busy');\n      b.classList.add('is-ok'); fit(2);\n      live.textContent = T.ok;\n      later(function () {\n        b.classList.remove('is-ok'); fit(0);\n        later(function () { if (!b.classList.contains('is-busy')) lb.style.width = ''; }, rm ? 0 : 600);\n      }, rm ? 900 : 1300);\n    }, rm ? 500 : 1400);\n  });\n})();",
 };
+export type GoogleSignInButtonProps = Omit<UxElementProps, "spec">;
 export const GoogleSignInButton = (props: GoogleSignInButtonProps) => (
   <UxElement spec={GOOGLE_SIGN_IN_BUTTON_SPEC} {...props} />
 );

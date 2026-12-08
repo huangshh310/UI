@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type CardFormatProps = Omit<UxElementProps, "spec">;
 const CARD_FORMAT_SPEC: UxElementSpec = {
   id: "137",
   slug: "card-format",
@@ -17,6 +16,7 @@ const CARD_FORMAT_SPEC: UxElementSpec = {
   script:
     "(()=>{const root=document.currentScript.previousElementSibling,$=s=>root.querySelector(s),$$=s=>[...root.querySelectorAll(s)],esc=v=>String(v).replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[c]));const motion=(node,frames,opts={})=>{if(node?.animate&&!matchMedia('(prefers-reduced-motion:reduce)').matches)node.animate(frames,{duration:220,easing:'cubic-bezier(.2,.8,.2,1)',...opts})};function render(){const input=$('[data-card]'),digits=input.value.replace(/\\D/g,'').slice(0,16),pos=input.selectionStart,numericBefore=input.value.slice(0,pos).replace(/\\D/g,'').length;input.value=digits.match(/.{1,4}/g)?.join(' ')||'';$('[data-brand]').textContent=digits.startsWith('4')?'VISA':/^5[1-5]/.test(digits)?'MC':'CARD';if(document.activeElement===input){const caret=Math.min(input.value.length,numericBefore+Math.floor(Math.max(0,numericBefore-1)/4));input.setSelectionRange(caret,caret)}root.dataset.digits=digits} $('[data-card]').oninput=()=>{render();motion($('[data-card]'),[{opacity:.8},{opacity:1}],{duration:150})};render();})();",
 };
+export type CardFormatProps = Omit<UxElementProps, "spec">;
 export const CardFormat = (props: CardFormatProps) => (
   <UxElement spec={CARD_FORMAT_SPEC} {...props} />
 );

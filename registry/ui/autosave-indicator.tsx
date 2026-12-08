@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type AutosaveIndicatorProps = Omit<UxElementProps, "spec">;
 const AUTOSAVE_INDICATOR_SPEC: UxElementSpec = {
   id: "355",
   slug: "autosave-indicator",
@@ -16,6 +15,7 @@ const AUTOSAVE_INDICATOR_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var tx = root.querySelector('.u355-tx'), ta = root.querySelector('.u355-ta'), tt = root.querySelector('.u355-tt'), off = root.querySelector('.u355-off');\n  var offline = false, savedAt = Date.now(), t1 = 0, t2 = 0, dirty = false;\n  function state(s, text) { root.setAttribute('data-s', s); tx.textContent = text; }\n  function ago() {\n    var s = Math.floor((Date.now() - savedAt) / 1000);\n    if (s < 10) return 'Saved just now';\n    if (s < 60) return 'Saved ' + s + 's ago';\n    return 'Saved ' + Math.floor(s / 60) + ' min ago';\n  }\n  function edited() {\n    clearTimeout(t1); clearTimeout(t2);\n    if (offline) { dirty = true; state('local', 'Saved on this device'); return; }\n    state('saving', 'Saving');\n    t1 = setTimeout(function () {\n      t2 = setTimeout(function () { if (!root.isConnected) return; savedAt = Date.now(); state('saved', ago()); }, 900);\n    }, 500);\n  }\n  ta.addEventListener('input', edited);\n  tt.addEventListener('input', edited);\n  off.addEventListener('click', function () {\n    offline = !offline;\n    off.setAttribute('aria-pressed', String(offline));\n    clearTimeout(t1); clearTimeout(t2);\n    if (offline) { state('local', 'Saved on this device'); return; }\n    state('sync', 'Syncing');\n    t2 = setTimeout(function () { if (!root.isConnected) return; dirty = false; savedAt = Date.now(); state('saved', ago()); }, 1300);\n  });\n  var iv = setInterval(function () {\n    if (!root.isConnected) { clearInterval(iv); return; }\n    if (root.getAttribute('data-s') === 'saved') tx.textContent = ago();\n  }, 1000);\n})();",
 };
+export type AutosaveIndicatorProps = Omit<UxElementProps, "spec">;
 export const AutosaveIndicator = (props: AutosaveIndicatorProps) => (
   <UxElement spec={AUTOSAVE_INDICATOR_SPEC} {...props} />
 );

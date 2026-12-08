@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type FaqAccordionProps = Omit<UxElementProps, "spec">;
 const FAQ_ACCORDION_SPEC: UxElementSpec = {
   id: "044",
   slug: "faq-accordion",
@@ -16,6 +15,7 @@ const FAQ_ACCORDION_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var items = Array.prototype.slice.call(root.querySelectorAll('.u044-it'));\n  var qs = items.map(function (it) { return it.querySelector('.u044-q'); });\n  var uid = 'u044-' + Math.random().toString(36).slice(2, 7);\n  items.forEach(function (it, i) {\n    var q = qs[i], body = it.querySelector('.u044-body');\n    q.id = uid + '-q' + i; body.id = uid + '-a' + i;\n    q.setAttribute('aria-controls', body.id); body.setAttribute('aria-labelledby', q.id);\n  });\n  function set(it, open) {\n    it.classList.toggle('open', open);\n    it.querySelector('.u044-q').setAttribute('aria-expanded', String(open));\n    it.querySelector('.u044-a a').tabIndex = open ? 0 : -1;\n  }\n  items.forEach(function (it, i) {\n    set(it, it.classList.contains('open'));\n    qs[i].addEventListener('click', function () {\n      var willOpen = !it.classList.contains('open');\n      items.forEach(function (o) { if (o !== it) set(o, false); });\n      set(it, willOpen);\n    });\n    qs[i].addEventListener('keydown', function (e) {\n      var n = e.key === 'ArrowDown' ? i + 1 : e.key === 'ArrowUp' ? i - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? qs.length - 1 : -2;\n      if (n === -2) return;\n      e.preventDefault();\n      qs[(n + qs.length) % qs.length].focus();\n    });\n    it.querySelector('.u044-a a').addEventListener('click', function (e) { e.preventDefault(); });\n  });\n})();",
 };
+export type FaqAccordionProps = Omit<UxElementProps, "spec">;
 export const FaqAccordion = (props: FaqAccordionProps) => (
   <UxElement spec={FAQ_ACCORDION_SPEC} {...props} />
 );

@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type NotificationPrimingProps = Omit<UxElementProps, "spec">;
 const NOTIFICATION_PRIMING_SPEC: UxElementSpec = {
   id: "290",
   slug: "notification-priming",
@@ -16,6 +15,7 @@ const NOTIFICATION_PRIMING_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var ok = root.querySelector('.u290-ok'), lt = root.querySelector('.u290-lt'), bw = root.querySelector('.u290-bw'), al = root.querySelector('.u290-al'), bk = root.querySelector('.u290-bk'), nt = root.querySelector('.u290-nt'), fb = root.querySelector('.u290-fb'), bi = root.querySelector('.u290-bi');\n  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n  function ask(v) { root.classList.toggle('is-ask', v); bw.setAttribute('aria-hidden', !v); al.tabIndex = bk.tabIndex = v ? 0 : -1; if (v) setTimeout(function () { al.focus({ preventScroll: true }); }, rm ? 0 : 400); }\n  ok.addEventListener('click', function () { ask(true); });\n  al.addEventListener('click', function () {\n    ask(false); root.classList.add('is-on');\n    bi.setAttribute('d', 'M6 14.5l5 5L22 8.5');\n    setTimeout(function () { nt.classList.add('is-on'); setTimeout(function () { nt.classList.remove('is-on'); }, 2600); }, rm ? 0 : 600);\n  });\n  bk.addEventListener('click', function () { ask(false); root.classList.add('is-later'); fb.tabIndex = 0; });\n  lt.addEventListener('click', function () { root.classList.add('is-later'); fb.tabIndex = 0; fb.focus({ preventScroll: true }); });\n  fb.addEventListener('click', function () { root.classList.remove('is-later'); fb.tabIndex = -1; ok.focus({ preventScroll: true }); });\n})();",
 };
+export type NotificationPrimingProps = Omit<UxElementProps, "spec">;
 export const NotificationPriming = (props: NotificationPrimingProps) => (
   <UxElement spec={NOTIFICATION_PRIMING_SPEC} {...props} />
 );

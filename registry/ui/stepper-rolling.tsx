@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type StepperRollingProps = Omit<UxElementProps, "spec">;
 const STEPPER_ROLLING_SPEC: UxElementSpec = {
   id: "018",
   slug: "stepper-rolling",
@@ -16,6 +15,7 @@ const STEPPER_ROLLING_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var step = root.querySelector('.u018-step');\n  var mi = root.querySelector('.mi'), pl = root.querySelector('.pl');\n  var cols = root.querySelectorAll('.u018-col');\n  var sr = root.querySelector('.u018-sr');\n  var total = root.querySelector('.u018-total');\n  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n  var PRICE = 12900, MIN = 1, MAX = 12;\n  var q = 2, shown = q * PRICE, raf = 0;\n  Array.prototype.forEach.call(cols, function (c) {\n    for (var d = 0; d < 10; d++) { var s = document.createElement('span'); s.textContent = d; c.appendChild(s); }\n    c.style.width = '17px';\n  });\n  function countTo(target) {\n    cancelAnimationFrame(raf);\n    var from = shown, t0 = performance.now(), D = rm ? 1 : 520;\n    (function f(now) {\n      var x = Math.min(1, (now - t0) / D);\n      shown = Math.round(from + (target - from) * (1 - Math.pow(1 - x, 3)));\n      total.textContent = '$' + (shown / 1000).toFixed(2);\n      if (x < 1 && root.isConnected) raf = requestAnimationFrame(f);\n    })(t0);\n  }\n  function render() {\n    var tens = Math.floor(q / 10), ones = q % 10;\n    cols[0].style.transform = 'translateY(' + (-tens * 34) + 'px)';\n    cols[0].classList.toggle('is-hide', tens === 0);\n    cols[1].style.transform = 'translateY(' + (-ones * 34) + 'px)';\n    mi.setAttribute('aria-disabled', String(q <= MIN));\n    pl.setAttribute('aria-disabled', String(q >= MAX));\n    sr.textContent = q + (q === 1 ? ' item' : ' items');\n    countTo(q * PRICE);\n  }\n  function bump(d) {\n    var n = q + d;\n    if (n < MIN || n > MAX) {\n      step.classList.remove('is-shake'); void step.offsetWidth; step.classList.add('is-shake');\n      return;\n    }\n    q = n;\n    render();\n  }\n  mi.addEventListener('click', function () { bump(-1); });\n  pl.addEventListener('click', function () { bump(1); });\n  step.addEventListener('keydown', function (e) {\n    if (e.key === 'ArrowUp' || e.key === 'ArrowRight') { e.preventDefault(); bump(1); }\n    if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') { e.preventDefault(); bump(-1); }\n  });\n  render();\n})();",
 };
+export type StepperRollingProps = Omit<UxElementProps, "spec">;
 export const StepperRolling = (props: StepperRollingProps) => (
   <UxElement spec={STEPPER_ROLLING_SPEC} {...props} />
 );

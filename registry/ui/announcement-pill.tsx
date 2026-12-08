@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type AnnouncementPillProps = Omit<UxElementProps, "spec">;
 const ANNOUNCEMENT_PILL_SPEC: UxElementSpec = {
   id: "252",
   slug: "announcement-pill",
@@ -16,6 +15,7 @@ const ANNOUNCEMENT_PILL_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var pl = root.querySelector('.u252-pl'), rs = root.querySelector('.u252-rs'), pn = root.querySelector('.u252-pn');\n  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n  var NEWS = ['AI summaries are here', 'Team plan 20% off', 'Mobile app 2.0 is out'];\n  var LOG = [['10.14', 'AI summaries', 'Shrinks long docs to three lines'], ['10.02', 'Share links', 'Create view-only links'], ['09.21', 'Dark mode', 'Follows your system setting']];\n  NEWS.concat(NEWS[0]).forEach(function (n) { var s = document.createElement('span'); s.textContent = n; rs.appendChild(s); });\n  LOG.forEach(function (l, i) { var d = document.createElement('div'); d.className = 'u252-it'; d.style.transitionDelay = (0.08 + i * 0.07) + 's'; d.innerHTML = '<time>' + l[0] + '</time><div><b>' + l[1] + '</b><span>' + l[2] + '</span></div>'; pn.appendChild(d); });\n  pn.querySelector('a').addEventListener('click', function (e) { e.preventDefault(); });\n  var k = 0, open = false, vis = true, t = 0;\n  function label() { pl.setAttribute('aria-label', NEWS[k % NEWS.length] + ' · expand'); }\n  function tick() {\n    if (!root.isConnected) return;\n    clearTimeout(t); t = setTimeout(tick, 4000);\n    if (open || !vis || rm) return;\n    root.classList.remove('is-shine'); void root.offsetWidth; root.classList.add('is-shine');\n    k += 1; rs.style.transition = ''; rs.style.transform = 'translateY(' + (-18 * k) + 'px)'; label();\n    if (k === NEWS.length) setTimeout(function () { rs.style.transition = 'none'; k = 0; rs.style.transform = 'translateY(0)'; label(); }, 560);\n  }\n  pl.addEventListener('click', function () { open = !open; root.classList.toggle('is-open', open); pl.setAttribute('aria-expanded', open); });\n  if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { vis = es[0].isIntersecting; }).observe(root);\n  label(); t = setTimeout(tick, 1600);\n})();",
 };
+export type AnnouncementPillProps = Omit<UxElementProps, "spec">;
 export const AnnouncementPill = (props: AnnouncementPillProps) => (
   <UxElement spec={ANNOUNCEMENT_PILL_SPEC} {...props} />
 );

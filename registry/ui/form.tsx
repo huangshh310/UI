@@ -226,7 +226,7 @@ const FormStyleContext = createContext<FormStyleContextValue>({
 });
 
 const useFormStyle = () => useContext(FormStyleContext);
-const FormInput = ({ variant, size, radius, ...props }: FormInputProps) => {
+export const FormInput = ({ variant, size, radius, ...props }: FormInputProps) => {
   const ctx = useFormStyle();
   return (
     <Input
@@ -238,7 +238,13 @@ const FormInput = ({ variant, size, radius, ...props }: FormInputProps) => {
   );
 };
 
-const FormTextarea = ({ variant, size, radius = "md", rows = 3, ...props }: FormTextareaProps) => {
+export const FormTextarea = ({
+  variant,
+  size,
+  radius = "md",
+  rows = 3,
+  ...props
+}: FormTextareaProps) => {
   const ctx = useFormStyle();
   return (
     <Textarea
@@ -250,7 +256,7 @@ const FormTextarea = ({ variant, size, radius = "md", rows = 3, ...props }: Form
     />
   );
 };
-const FormRadioGroup = ({
+export const FormRadioGroup = ({
   name,
   value,
   defaultValue,
@@ -282,7 +288,7 @@ const FormRadioGroup = ({
   </RadioGroup>
 );
 
-const FormRadioItem = ({
+export const FormRadioItem = ({
   value,
   label,
   description,
@@ -329,7 +335,6 @@ const FormRadioItem = ({
     </Field.Item>
   );
 };
-export { FormInput, FormTextarea, FormRadioGroup, FormRadioItem };
 
 export const Form = ({
   validationMode = "onSubmit",

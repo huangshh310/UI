@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type FloatingUiHeroProps = Omit<UxElementProps, "spec">;
 const FLOATING_UI_HERO_SPEC: UxElementSpec = {
   id: "270",
   slug: "floating-ui-hero",
@@ -16,6 +15,7 @@ const FLOATING_UI_HERO_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var L = Array.prototype.slice.call(root.querySelectorAll('.u270-l')), amt = root.querySelector('.u270-amt');\n  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n  var AM = ['₩29,000', '₩54,000', '₩12,500', '₩88,000'], k = 0, vis = true;\n  function move(nx, ny) { if (rm) return; L.forEach(function (l) { var z = +l.dataset.z; l.style.transform = 'translate(' + (-nx * 16 * z).toFixed(1) + 'px,' + (-ny * 12 * z).toFixed(1) + 'px)'; }); }\n  root.addEventListener('pointermove', function (e) { var r = root.getBoundingClientRect(); move((e.clientX - r.left) / r.width - 0.5, (e.clientY - r.top) / r.height - 0.5); });\n  root.addEventListener('pointerleave', function () { move(0, 0); });\n  if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { vis = es[0].isIntersecting; }).observe(root);\n  function tick() {\n    if (!root.isConnected) return;\n    setTimeout(tick, 3200);\n    if (!vis) return;\n    k = (k + 1) % AM.length; amt.textContent = AM[k];\n    if (!rm) amt.animate([{ transform: 'translateY(6px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 350, easing: 'ease-out' });\n  }\n  setTimeout(tick, 3200);\n})();",
 };
+export type FloatingUiHeroProps = Omit<UxElementProps, "spec">;
 export const FloatingUiHero = (props: FloatingUiHeroProps) => (
   <UxElement spec={FLOATING_UI_HERO_SPEC} {...props} />
 );

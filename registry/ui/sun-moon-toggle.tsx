@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type SunMoonToggleProps = Omit<UxElementProps, "spec">;
 const SUN_MOON_TOGGLE_SPEC: UxElementSpec = {
   id: "021",
   slug: "sun-moon-toggle",
@@ -16,6 +15,7 @@ const SUN_MOON_TOGGLE_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var sw = root.querySelector('.u021-sw');\n  sw.addEventListener('click', function () {\n    var night = !root.classList.contains('is-night');\n    root.classList.toggle('is-night', night);\n    sw.setAttribute('aria-checked', String(night));\n  });\n})();",
 };
+export type SunMoonToggleProps = Omit<UxElementProps, "spec">;
 export const SunMoonToggle = (props: SunMoonToggleProps) => (
   <UxElement spec={SUN_MOON_TOGGLE_SPEC} {...props} />
 );

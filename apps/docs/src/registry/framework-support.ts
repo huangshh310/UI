@@ -27,6 +27,8 @@ export const WEB_COMPONENT_KERNEL_SLUGS = [
   "combobox",
   "data-table",
   "dialog",
+  "file-type",
+  "icon-tile",
   "input",
   "menu",
   "meter",

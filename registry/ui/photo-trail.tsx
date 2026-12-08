@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type PhotoTrailProps = Omit<UxElementProps, "spec">;
 const PHOTO_TRAIL_SPEC: UxElementSpec = {
   id: "323",
   slug: "photo-trail",
@@ -16,6 +15,7 @@ const PHOTO_TRAIL_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var hit = root.querySelector('.u323-hit');\n  var ART = ['linear-gradient(#FFB4A2 0 45%,#5C7CFA 45%)', 'linear-gradient(160deg,#2B8A3E,#8CE99A)', 'linear-gradient(#1B1F3B 0 60%,#FCC419 60% 64%,#1B1F3B 64%)', 'linear-gradient(170deg,#FFD8A8 0 40%,#E8590C 40%)', 'linear-gradient(150deg,#E7F5FF 0 50%,#748FFC 50%)', 'linear-gradient(#D0BFFF 0 50%,#7048E8 50%)', 'linear-gradient(#A5D8FF 0 55%,#1864AB 55%)', 'radial-gradient(circle at 70% 30%,#FFF3BF 0 10%,#1A1B4B 11%)', 'linear-gradient(170deg,#FFA94D,#C92A2A)', 'linear-gradient(#E3FAFC 0 50%,#66D9E8 50%)'];\n  var ai = 0, last = null, live = [];\n  function drop(x, y, r, life) {\n    var p = document.createElement('span'); p.className = 'u323-p';\n    p.style.setProperty('--x', x.toFixed(1) + 'px'); p.style.setProperty('--y', y.toFixed(1) + 'px'); p.style.setProperty('--r', r.toFixed(1) + 'deg');\n    p.innerHTML = '<i style=\"background:' + ART[ai++ % ART.length] + '\"></i>';\n    root.insertBefore(p, hit); live.push(p);\n    if (live.length > 14) kill(live.shift());\n    setTimeout(function () { kill(p); }, life || 900);\n  }\n  function kill(p) { if (!p.parentNode || p.classList.contains('is-out')) return; p.classList.add('is-out'); setTimeout(function () { p.remove(); var i = live.indexOf(p); if (i >= 0) live.splice(i, 1); }, 460); }\n  function loc(e) { var r = root.getBoundingClientRect(), k = root.offsetWidth / (r.width || 1); return { x: (e.clientX - r.left) * k, y: (e.clientY - r.top) * k }; }\n  root.addEventListener('pointermove', function (e) {\n    var q = loc(e);\n    if (!last) { last = q; return; }\n    var d = Math.hypot(q.x - last.x, q.y - last.y);\n    if (d > 46) { drop(q.x, q.y, (Math.random() - 0.5) * 24 + (q.x - last.x) * 0.06); last = q; }\n  });\n  root.addEventListener('pointerleave', function () { last = null; });\n  hit.addEventListener('click', function (e) {\n    var q = e.detail === 0 ? { x: 170, y: 170 } : loc(e);\n    for (var i = 0; i < 5; i++) (function (i) { setTimeout(function () { drop(q.x + (i - 2) * 16, q.y + Math.abs(i - 2) * 4, (i - 2) * 12, 1400); }, i * 60); })(i);\n  });\n})();",
 };
+export type PhotoTrailProps = Omit<UxElementProps, "spec">;
 export const PhotoTrail = (props: PhotoTrailProps) => (
   <UxElement spec={PHOTO_TRAIL_SPEC} {...props} />
 );

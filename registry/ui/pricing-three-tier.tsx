@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type PricingThreeTierProps = Omit<UxElementProps, "spec">;
 const PRICING_THREE_TIER_SPEC: UxElementSpec = {
   id: "423",
   slug: "pricing-three-tier",
@@ -16,6 +15,7 @@ const PRICING_THREE_TIER_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var opts = Array.prototype.slice.call(root.querySelectorAll('.u423-opt'));\n  var num = root.querySelector('.u423-num'), sr = root.querySelector('.u423-sr');\n  var PRICE = [15000, 12500], yearly = false, cols = [];\n  function build(txt) {\n    num.innerHTML = '';\n    cols = [];\n    var k = 0;\n    txt.split('').forEach(function (ch) {\n      if (!/\\d/.test(ch)) { var i = document.createElement('i'); i.textContent = ch; num.appendChild(i); return; }\n      var c = document.createElement('span');\n      c.className = 'u423-col';\n      c.innerHTML = '<span>' + '0123456789'.split('').map(function (d) { return '<b>' + d + '</b>'; }).join('') + '</span>';\n      c.firstChild.style.setProperty('--k', k++);\n      num.appendChild(c);\n      cols.push(c.firstChild);\n    });\n  }\n  function fmt(v) { return '₩' + String(v).replace(/\\B(?=(\\d{3})+(?!\\d))/g, ','); }\n  function show(v) {\n    var digits = String(v).split('');\n    cols.forEach(function (c, i) { c.style.setProperty('--d', digits[i]); });\n    sr.textContent = '' + v.toLocaleString('ko-KR') + ' won a month';\n  }\n  function set(y, focus) {\n    if (y === yearly) return;\n    yearly = y;\n    root.classList.toggle('is-y', y);\n    opts.forEach(function (b, i) { var on = (i === 1) === y; b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; });\n    show(PRICE[y ? 1 : 0]);\n    if (focus) opts[y ? 1 : 0].focus({ preventScroll: true });\n  }\n  opts.forEach(function (b, i) {\n    b.addEventListener('click', function () { set(i === 1); });\n    b.addEventListener('keydown', function (e) {\n      if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].indexOf(e.key) < 0) return;\n      e.preventDefault(); set(!yearly, true);\n    });\n  });\n  build(fmt(PRICE[0]));\n  cols.forEach(function (c) { c.style.transition = 'none'; });\n  show(PRICE[0]);\n  void num.offsetWidth;\n  cols.forEach(function (c) { c.style.transition = ''; });\n})();",
 };
+export type PricingThreeTierProps = Omit<UxElementProps, "spec">;
 export const PricingThreeTier = (props: PricingThreeTierProps) => (
   <UxElement spec={PRICING_THREE_TIER_SPEC} {...props} />
 );

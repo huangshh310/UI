@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type CandlestickDetailProps = Omit<UxElementProps, "spec">;
 const CANDLESTICK_DETAIL_SPEC: UxElementSpec = {
   id: "159",
   slug: "candlestick-detail",
@@ -17,6 +16,7 @@ const CANDLESTICK_DETAIL_SPEC: UxElementSpec = {
   script:
     "(()=>{const root=document.currentScript.previousElementSibling;const q=s=>root.querySelector(s),qa=s=>[...root.querySelectorAll(s)];const d=[[124,139,117,134],[134,145,130,140],[140,143,119,124],[124,139,121,136],[136,151,131,147]],y=n=>(155-n)*3;let k=4;q('.candles').innerHTML=d.map((v,i)=>`<button class=\"candle\" data-k=\"${i}\" aria-label=\"Oct ${6+i} trading details\" style=\"--hi:${y(v[1])};--lo:${y(v[2])};--top:${y(Math.max(v[0],v[3]))};--body:${Math.abs(v[0]-v[3])*3};--col:${v[3]>=v[0]?'var(--ux-mint)':'var(--ux-danger)'}\"><i></i></button>`).join('');function draw(){qa('.candle').forEach((b,i)=>b.setAttribute('aria-pressed',i===k));['open','high','low','close'].forEach((n,i)=>q('.'+n).textContent=d[k][i].toFixed(2));q('.status').innerHTML=`Oct ${6+k} · ${d[k][3]>=d[k][0]?'up':'down'} <b>${((d[k][3]/d[k][0]-1)*100).toFixed(2)}%</b>`;root.dataset.state=String(k)}qa('.candle').forEach((b,i)=>b.onclick=()=>{k=i;draw()});draw();})();",
 };
+export type CandlestickDetailProps = Omit<UxElementProps, "spec">;
 export const CandlestickDetail = (props: CandlestickDetailProps) => (
   <UxElement spec={CANDLESTICK_DETAIL_SPEC} {...props} />
 );

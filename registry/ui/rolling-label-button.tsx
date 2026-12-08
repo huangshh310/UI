@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type RollingLabelButtonProps = Omit<UxElementProps, "spec">;
 const ROLLING_LABEL_BUTTON_SPEC: UxElementSpec = {
   id: "009",
   slug: "rolling-label-button",
@@ -16,6 +15,7 @@ const ROLLING_LABEL_BUTTON_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var btn = root.querySelector('.u009-btn');\n  var sr = root.querySelector('.u009-sr');\n  Array.prototype.forEach.call(root.querySelectorAll('.u009-face'), function (face) {\n    Array.from(face.dataset.t).forEach(function (ch, i) {\n      var s = document.createElement('span');\n      s.textContent = ch === ' ' ? ' ' : ch;\n      s.dataset.c = ch === ' ' ? ' ' : ch;\n      s.style.setProperty('--i', i);\n      face.appendChild(s);\n    });\n  });\n  btn.addEventListener('click', function () {\n    var on = !root.classList.contains('is-on');\n    root.classList.toggle('is-on', on);\n    btn.setAttribute('aria-pressed', String(on));\n    sr.textContent = on ? 'Browsing' : 'See our work';\n  });\n})();",
 };
+export type RollingLabelButtonProps = Omit<UxElementProps, "spec">;
 export const RollingLabelButton = (props: RollingLabelButtonProps) => (
   <UxElement spec={ROLLING_LABEL_BUTTON_SPEC} {...props} />
 );

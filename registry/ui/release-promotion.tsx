@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type ReleasePromotionProps = Omit<UxElementProps, "spec">;
 const RELEASE_PROMOTION_SPEC: UxElementSpec = {
   id: "189",
   slug: "release-promotion",
@@ -17,6 +16,7 @@ const RELEASE_PROMOTION_SPEC: UxElementSpec = {
   script:
     "(()=>{const root=document.currentScript.previousElementSibling;const q=s=>root.querySelector(s),qa=s=>[...root.querySelectorAll(s)];const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;const state=s=>root.dataset.state=s;const pulse=(el,frames,duration=450)=>{if(!reduced)el.animate(frames,{duration,easing:'cubic-bezier(.2,.8,.2,1)'});};let env=0,timer;function render(){qa('.env').forEach((e,i)=>e.classList.toggle('on',i===env));q('.promote').textContent=['To staging →','To production →','✓ Done · Reset'][env];q('.promote').disabled=false;state('environment-'+env)}q('.promote').onclick=()=>{if(env===2){env=0;render();return}q('.promote').disabled=true;q('.promote').textContent='Checking…';state('checking-'+env);timer=setTimeout(()=>{env++;render()},550)};})();",
 };
+export type ReleasePromotionProps = Omit<UxElementProps, "spec">;
 export const ReleasePromotion = (props: ReleasePromotionProps) => (
   <UxElement spec={RELEASE_PROMOTION_SPEC} {...props} />
 );

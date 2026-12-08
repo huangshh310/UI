@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type BookmarkRibbonProps = Omit<UxElementProps, "spec">;
 const BOOKMARK_RIBBON_SPEC: UxElementSpec = {
   id: "012",
   slug: "bookmark-ribbon",
@@ -16,6 +15,7 @@ const BOOKMARK_RIBBON_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var btn = root.querySelector('.u012-btn');\n  var num = root.querySelector('.u012-num');\n  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n  var gid = 'u012-g-' + Math.random().toString(36).slice(2, 7);\n  root.querySelector('linearGradient').id = gid;\n  root.querySelector('.u012-in').style.fill = 'url(#' + gid + ')';\n  var n = 128, t = 0;\n  var roll = root.querySelector('.u012-roll');\n  function fitRoll(on) { roll.style.width = roll.children[on ? 1 : 0].offsetWidth + 'px'; }\n  fitRoll(false);\n  btn.addEventListener('click', function () {\n    var on = !root.classList.contains('is-on');\n    root.classList.toggle('is-on', on);\n    btn.setAttribute('aria-pressed', String(on));\n    btn.setAttribute('aria-label', on ? 'Remove from saved' : 'Save this post');\n    n += on ? 1 : -1;\n    num.textContent = n;\n    fitRoll(on);\n    root.classList.remove('is-burst');\n    clearTimeout(t);\n    if (on && !rm) {\n      void root.offsetWidth;\n      root.classList.add('is-burst');\n      t = setTimeout(function () { root.classList.remove('is-burst'); }, 900);\n    }\n  });\n})();",
 };
+export type BookmarkRibbonProps = Omit<UxElementProps, "spec">;
 export const BookmarkRibbon = (props: BookmarkRibbonProps) => (
   <UxElement spec={BOOKMARK_RIBBON_SPEC} {...props} />
 );

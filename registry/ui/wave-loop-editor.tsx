@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type WaveLoopEditorProps = Omit<UxElementProps, "spec">;
 const WAVE_LOOP_EDITOR_SPEC: UxElementSpec = {
   id: "194",
   slug: "wave-loop-editor",
@@ -17,6 +16,7 @@ const WAVE_LOOP_EDITOR_SPEC: UxElementSpec = {
   script:
     "(()=>{const root=document.currentScript.previousElementSibling;const q=s=>root.querySelector(s),qa=s=>[...root.querySelectorAll(s)];const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;const state=s=>root.dataset.state=s;const pulse=(el,frames,duration=450)=>{if(!reduced)el.animate(frames,{duration,easing:'cubic-bezier(.2,.8,.2,1)'});};let a=20,b=65,playing=false,timer,pos=a;function render(){q('.band').style.setProperty('--start',a+'%');q('.band').style.setProperty('--width',(b-a)+'%');q('#u194-in').value=a;q('#u194-out').value=b;q('.in').textContent=(a/10).toFixed(1)+'s';q('.out').textContent=(b/10).toFixed(1)+'s';q('.preview').textContent=(playing?'■ ':'▶ ')+((b-a)/10).toFixed(1)+'s loop';state('loop-'+a+'-'+b+'-'+playing)}qa('input').forEach((i,n)=>i.oninput=()=>{if(n===0)a=Math.min(+i.value,b-5);else b=Math.max(+i.value,a+5);pos=a;render()});q('.preview').onclick=()=>{playing=!playing;clearInterval(timer);root.classList.toggle('playing',playing);pos=a;render();if(playing&&!reduced)timer=setInterval(()=>{pos+=.5;if(pos>b)pos=a;q('.cursor').style.setProperty('--cursor',pos+'%')},50)};render();})();",
 };
+export type WaveLoopEditorProps = Omit<UxElementProps, "spec">;
 export const WaveLoopEditor = (props: WaveLoopEditorProps) => (
   <UxElement spec={WAVE_LOOP_EDITOR_SPEC} {...props} />
 );

@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type InlineAlertDismissProps = Omit<UxElementProps, "spec">;
 const INLINE_ALERT_DISMISS_SPEC: UxElementSpec = {
   id: "072",
   slug: "inline-alert-dismiss",
@@ -16,6 +15,7 @@ const INLINE_ALERT_DISMISS_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var its = Array.prototype.slice.call(root.querySelectorAll('.u072-it')), n = root.querySelector('.u072-n');\n  var calm = root.querySelector('.u072-calm'), again = root.querySelector('.u072-again'), more = root.querySelector('.u072-more'), log = root.querySelector('.u072-log');\n  function count() {\n    var k = its.filter(function (it) { return !it.classList.contains('gone'); }).length;\n    n.textContent = k ? k + (k === 1 ? ' alert' : ' alerts') : '';\n    root.classList.toggle('is-clear', !k);\n    calm.setAttribute('aria-hidden', String(!!k));\n    again.tabIndex = k ? -1 : 0;\n    return k;\n  }\n  its.forEach(function (it, i) {\n    it.querySelector('.u072-x').addEventListener('click', function () {\n      it.classList.add('gone'); it.inert = true;\n      var rest = its.filter(function (x) { return !x.classList.contains('gone'); });\n      var next = rest.filter(function (x) { return its.indexOf(x) > i; })[0] || rest[rest.length - 1];\n      if (count() && next) next.querySelector('.u072-x').focus({ preventScroll: true });\n      else setTimeout(function () { if (root.isConnected) again.focus({ preventScroll: true }); }, 500);\n    });\n  });\n  more.addEventListener('click', function () {\n    var on = more.getAttribute('aria-expanded') !== 'true';\n    more.setAttribute('aria-expanded', String(on));\n    more.firstChild.textContent = on ? 'Hide ' : 'Details ';\n    log.classList.toggle('on', on);\n  });\n  again.addEventListener('click', function () {\n    its.forEach(function (it, i) { setTimeout(function () { if (!root.isConnected) return; it.classList.remove('gone'); it.inert = false; if (i === its.length - 1) count(); }, i * 90); });\n    root.classList.remove('is-clear');\n    setTimeout(function () { if (root.isConnected) its[0].querySelector('.u072-x').focus({ preventScroll: true }); }, 200);\n  });\n  count();\n})();",
 };
+export type InlineAlertDismissProps = Omit<UxElementProps, "spec">;
 export const InlineAlertDismiss = (props: InlineAlertDismissProps) => (
   <UxElement spec={INLINE_ALERT_DISMISS_SPEC} {...props} />
 );

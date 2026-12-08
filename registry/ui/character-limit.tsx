@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type CharacterLimitProps = Omit<UxElementProps, "spec">;
 const CHARACTER_LIMIT_SPEC: UxElementSpec = {
   id: "467",
   slug: "character-limit",
@@ -16,6 +15,7 @@ const CHARACTER_LIMIT_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var cd = root.querySelector('.u467-cd'), ta = root.querySelector('.u467-ta'), mr = root.querySelector('.u467-mr'), rg = root.querySelector('.u467-rg'), fg = root.querySelector('.u467-rg .fg'), num = root.querySelector('.u467-rg b'), sv = root.querySelector('.u467-sv'), lb = root.querySelector('.u467-lb'), live = root.querySelector('.u467-live');\n  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n  var T = {\n    left: function (n) { return n + (n === 1 ? ' character left' : ' characters left'); },\n    over: function (n) { return n + (n === 1 ? ' character over the limit' : ' characters over the limit'); }\n  };\n  var MAX = 40, WARN = 8, C = 2 * Math.PI * 12, state = '', count = 0;\n  var uid = 'u467' + Math.random().toString(36).slice(2, 7);\n  ta.id = uid; lb.setAttribute('for', uid);\n  function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }\n  function again(el, c) { if (rm) return; el.classList.remove(c); void el.offsetWidth; el.classList.add(c); }\n  function update(typed) {\n    var chars = Array.from(ta.value), n = chars.length, left = MAX - n;\n    var head = chars.slice(0, MAX).join(''), tail = chars.slice(MAX).join('');\n    mr.innerHTML = esc(head) + (tail ? '<mark>' + esc(tail) + '</mark>' : '') + '​';\n    mr.scrollTop = ta.scrollTop;\n    fg.style.strokeDasharray = (C * Math.min(1, n / MAX)).toFixed(2) + ' ' + C.toFixed(2);\n    num.textContent = left < 0 ? '−' + (-left) : String(left);\n    var next = left < 0 ? 'over' : left <= WARN ? 'warn' : 'ok';\n    root.classList.toggle('is-warn', next === 'warn');\n    root.classList.toggle('is-over', next === 'over');\n    sv.disabled = n === 0 || left < 0;\n    ta.setAttribute('aria-invalid', String(left < 0));\n    if (typed && next === 'over') {\n      if (state !== 'over') again(cd, 'is-shake');\n      else if (n > count) again(rg, 'is-nudge');\n    }\n    if (next !== state || (next !== 'ok' && typed && (left === 0 || left === WARN || left === -1))) live.textContent = next === 'over' ? T.over(-left) : next === 'warn' ? T.left(left) : '';\n    state = next; count = n;\n  }\n  ta.addEventListener('input', function () { update(true); });\n  ta.addEventListener('scroll', function () { mr.scrollTop = ta.scrollTop; });\n  cd.addEventListener('animationend', function (e) { if (e.target === cd) cd.classList.remove('is-shake'); });\n  update(false);\n})();",
 };
+export type CharacterLimitProps = Omit<UxElementProps, "spec">;
 export const CharacterLimit = (props: CharacterLimitProps) => (
   <UxElement spec={CHARACTER_LIMIT_SPEC} {...props} />
 );

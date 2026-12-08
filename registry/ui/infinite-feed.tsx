@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type InfiniteFeedProps = Omit<UxElementProps, "spec">;
 const INFINITE_FEED_SPEC: UxElementSpec = {
   id: "384",
   slug: "infinite-feed",
@@ -16,6 +15,7 @@ const INFINITE_FEED_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var sc = root.querySelector('.u384-sc'), ls = root.querySelector('.u384-ls'), nb = root.querySelector('.u384-new');\n  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n  var WORDS = ['Today’s sunset', 'A new bakery', 'Weekend hiking route', 'Cat update', 'What I’m reading', 'Rainy streets', 'First film photo', 'Homemade pasta', 'Han River bike ride', 'Tidying the studio', 'New sneakers', 'Morning walk'];\n  var C = [['#FFC9C9', '#FFA8A8'], ['#D0EBFF', '#A5D8FF'], ['#D3F9D8', '#8CE99A'], ['#FFF3BF', '#FFD43B'], ['#E5DBFF', '#B197FC']];\n  var n = 0, loading = false, pending = 0, loads = 0;\n  function card(fresh, delay) {\n    var i = n++, el = document.createElement('div');\n    el.className = 'u384-c ' + (fresh ? 'fresh' : 'in');\n    el.style.setProperty('--d', (delay || 0) + 'ms');\n    var c = C[i % C.length];\n    el.innerHTML = '<i style=\"--a:' + c[0] + ';--b:' + c[1] + '\"></i><div><b></b><span></span></div>';\n    el.querySelector('b').textContent = WORDS[i % WORDS.length];\n    el.querySelector('span').textContent = (fresh ? 1 : 5 + i * 7) + ' min ago';\n    return el;\n  }\n  function more() {\n    if (loading) return;\n    loading = true;\n    root.classList.add('is-load'); sc.setAttribute('aria-busy', 'true');\n    setTimeout(function () {\n      if (!root.isConnected) return;\n      for (var k = 0; k < 3; k++) ls.appendChild(card(false, rm ? 0 : k * 110));\n      loading = false; loads += 1;\n      root.classList.remove('is-load'); sc.setAttribute('aria-busy', 'false');\n      if (loads === 2) setTimeout(function () { pending = 3; nb.querySelector('span').textContent = pending + ' new posts'; nb.tabIndex = 0; root.classList.add('has-new'); }, 600);\n    }, rm ? 200 : 1000);\n  }\n  sc.addEventListener('scroll', function () { if (sc.scrollTop + sc.clientHeight > sc.scrollHeight - 30) more(); }, { passive: true });\n  nb.addEventListener('click', function () {\n    root.classList.remove('has-new'); nb.tabIndex = -1;\n    sc.scrollTo({ top: 0, behavior: rm ? 'auto' : 'smooth' });\n    setTimeout(function () {\n      for (var k = 0; k < pending; k++) { var el = card(true); el.style.setProperty('--d', (k * 90) + 'ms'); ls.insertBefore(el, ls.children[k]); }\n      pending = 0;\n    }, rm ? 0 : 450);\n  });\n  for (var k = 0; k < 4; k++) ls.appendChild(card(false, k * 60));\n})();",
 };
+export type InfiniteFeedProps = Omit<UxElementProps, "spec">;
 export const InfiniteFeed = (props: InfiniteFeedProps) => (
   <UxElement spec={INFINITE_FEED_SPEC} {...props} />
 );

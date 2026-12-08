@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type FlipInfoCardProps = Omit<UxElementProps, "spec">;
 const FLIP_INFO_CARD_SPEC: UxElementSpec = {
   id: "052",
   slug: "flip-info-card",
@@ -16,6 +15,7 @@ const FLIP_INFO_CARD_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var card = root.querySelector('.u052-card'), flipB = root.querySelector('.u052-flip'), lk = root.querySelector('.u052-lk');\n  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n  var ang = 0, sx = 0, start = 0, moved = false, down = false, lastX = 0, vx = 0;\n  function apply(a) {\n    root.style.setProperty('--ry', a + 'deg');\n    root.style.setProperty('--sh', (50 + Math.sin(a * Math.PI / 180) * 60).toFixed(1) + '%');\n  }\n  function settle(a) {\n    ang = Math.round(a / 180) * 180;\n    apply(ang);\n    var back = Math.abs(ang / 180) % 2 === 1;\n    card.setAttribute('aria-label', 'Membership card, ' + (back ? 'back' : 'front') + '. Press to flip');\n    flipB.lastChild.textContent = back ? 'Show front' : 'Show back';\n  }\n  function flip() { settle(ang + 180); }\n  card.addEventListener('pointerdown', function (e) {\n    if (e.button !== 0) return;\n    down = true; moved = false; sx = lastX = e.clientX; start = ang; vx = 0;\n    card.setPointerCapture(e.pointerId);\n  });\n  card.addEventListener('pointermove', function (e) {\n    if (!down) return;\n    var dx = e.clientX - sx;\n    if (!moved && Math.abs(dx) > 6) { moved = true; card.classList.add('drag'); }\n    if (!moved) return;\n    vx = e.clientX - lastX; lastX = e.clientX;\n    apply(start + dx * 0.9);\n  });\n  function up(e) {\n    if (!down) return;\n    down = false;\n    card.classList.remove('drag');\n    if (!moved) return;\n    var cur = start + (e.clientX - sx) * 0.9 + vx * 8;\n    settle(cur);\n  }\n  card.addEventListener('pointerup', up);\n  card.addEventListener('pointercancel', up);\n  card.addEventListener('click', function (e) { if (moved) { e.preventDefault(); moved = false; return; } flip(); });\n  card.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse' && !rm) root.style.setProperty('--tilt', '8deg'); });\n  card.addEventListener('pointerleave', function () { root.style.setProperty('--tilt', '0deg'); });\n  flipB.addEventListener('click', flip);\n  lk.addEventListener('click', function () {\n    var on = lk.getAttribute('aria-pressed') !== 'true';\n    lk.setAttribute('aria-pressed', String(on));\n    lk.lastChild.textContent = on ? 'Unlock' : 'Lock card';\n    root.classList.toggle('is-locked', on);\n  });\n  settle(0);\n})();",
 };
+export type FlipInfoCardProps = Omit<UxElementProps, "spec">;
 export const FlipInfoCard = (props: FlipInfoCardProps) => (
   <UxElement spec={FLIP_INFO_CARD_SPEC} {...props} />
 );

@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type BoxplotOutliersProps = Omit<UxElementProps, "spec">;
 const BOXPLOT_OUTLIERS_SPEC: UxElementSpec = {
   id: "156",
   slug: "boxplot-outliers",
@@ -17,6 +16,7 @@ const BOXPLOT_OUTLIERS_SPEC: UxElementSpec = {
   script:
     "(()=>{const root=document.currentScript.previousElementSibling,q=s=>root.querySelector(s);let detail=false;function draw(){q('.outlier').setAttribute('aria-pressed',detail);q('.status').textContent=detail?'A41 · 412 ms · waiting on external API':'41 responses';root.dataset.state=String(detail)}q('.outlier').onclick=()=>{detail=!detail;draw()};draw()})();",
 };
+export type BoxplotOutliersProps = Omit<UxElementProps, "spec">;
 export const BoxplotOutliers = (props: BoxplotOutliersProps) => (
   <UxElement spec={BOXPLOT_OUTLIERS_SPEC} {...props} />
 );

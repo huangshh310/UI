@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type SkeletonCardsProps = Omit<UxElementProps, "spec">;
 const SKELETON_CARDS_SPEC: UxElementSpec = {
   id: "439",
   slug: "skeleton-cards",
@@ -16,6 +15,7 @@ const SKELETON_CARDS_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var card = root.querySelector('.u439-c'), rl = root.querySelector('.u439-rl'), live = root.querySelector('.u439-live');\n  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n  var T = { loading: 'Loading', done: 'Loaded' };\n  var timer = 0;\n  function load() {\n    clearTimeout(timer);\n    root.classList.add('is-loading');\n    card.setAttribute('aria-busy', 'true');\n    live.textContent = T.loading;\n    timer = setTimeout(function () {\n      if (!root.isConnected) return;\n      root.classList.remove('is-loading');\n      card.setAttribute('aria-busy', 'false');\n      live.textContent = T.done;\n    }, rm ? 500 : 1500);\n  }\n  rl.addEventListener('click', load);\n  load();\n})();",
 };
+export type SkeletonCardsProps = Omit<UxElementProps, "spec">;
 export const SkeletonCards = (props: SkeletonCardsProps) => (
   <UxElement spec={SKELETON_CARDS_SPEC} {...props} />
 );

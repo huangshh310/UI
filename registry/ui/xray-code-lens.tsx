@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type XrayCodeLensProps = Omit<UxElementProps, "spec">;
 const XRAY_CODE_LENS_SPEC: UxElementSpec = {
   id: "325",
   slug: "xray-code-lens",
@@ -16,6 +15,7 @@ const XRAY_CODE_LENS_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var st = root.querySelector('.u325-st'), ui = root.querySelector('.u325-ui');\n  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n  var r = 0, rT = 0, pos = null, full = false, raf = 0;\n  function apply() {\n    var p = pos || { x: 170, y: 170 };\n    ui.style.setProperty('--x', (p.x - 40) + 'px'); ui.style.setProperty('--y', (p.y - 28) + 'px'); ui.style.setProperty('--r', r.toFixed(1) + 'px');\n    st.style.setProperty('--x', p.x + 'px'); st.style.setProperty('--y', p.y + 'px'); st.style.setProperty('--r', Math.min(r, 70).toFixed(1) + 'px');\n    st.style.setProperty('--ro', pos && !full && r > 4 ? '1' : '0');\n  }\n  function frame() {\n    raf = 0;\n    if (!root.isConnected) return;\n    r += (rT - r) * (rm ? 1 : 0.2);\n    if (Math.abs(rT - r) < 0.3) r = rT;\n    apply();\n    if (r !== rT) raf = requestAnimationFrame(frame);\n  }\n  function kick() { if (!raf) raf = requestAnimationFrame(frame); }\n  function loc(e) { var b = st.getBoundingClientRect(), k = st.offsetWidth / (b.width || 1); return { x: (e.clientX - b.left) * k, y: (e.clientY - b.top) * k }; }\n  st.addEventListener('pointermove', function (e) { pos = loc(e); if (!full) rT = 56; kick(); apply(); });\n  st.addEventListener('pointerleave', function () { if (!full) { pos = null; rT = 0; } kick(); });\n  st.addEventListener('click', function (e) { pos = loc(e); full = !full; rT = full ? 420 : 56; kick(); });\n  apply();\n})();",
 };
+export type XrayCodeLensProps = Omit<UxElementProps, "spec">;
 export const XrayCodeLens = (props: XrayCodeLensProps) => (
   <UxElement spec={XRAY_CODE_LENS_SPEC} {...props} />
 );

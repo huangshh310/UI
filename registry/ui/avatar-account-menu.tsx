@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type AvatarAccountMenuProps = Omit<UxElementProps, "spec">;
 const AVATAR_ACCOUNT_MENU_SPEC: UxElementSpec = {
   id: "408",
   slug: "avatar-account-menu",
@@ -16,6 +15,7 @@ const AVATAR_ACCOUNT_MENU_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var av = root.querySelector('.u408-av'), m = root.querySelector('.u408-m'), w = root.querySelector('.u408-w');\n  var its = [].slice.call(root.querySelectorAll('.u408-it'));\n  var uid = 'u408' + Math.random().toString(36).slice(2, 7);\n  m.id = uid; av.setAttribute('aria-controls', uid);\n  function isOpen() { return root.classList.contains('is-open'); }\n  function open(focusAt) {\n    root.classList.add('is-open'); av.setAttribute('aria-expanded', 'true');\n    if (focusAt != null) its[(focusAt + its.length) % its.length].focus({ preventScroll: true });\n  }\n  function close(back) {\n    if (!isOpen()) return;\n    root.classList.remove('is-open'); av.setAttribute('aria-expanded', 'false');\n    if (back) av.focus({ preventScroll: true });\n  }\n  av.addEventListener('click', function () { if (isOpen()) close(); else open(); });\n  av.addEventListener('keydown', function (e) {\n    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); open(e.key === 'ArrowDown' ? 0 : -1); }\n    else if (e.key === 'Escape' && isOpen()) { e.stopPropagation(); close(); }\n  });\n  m.addEventListener('keydown', function (e) {\n    var i = its.indexOf(document.activeElement);\n    if (e.key === 'ArrowDown') { e.preventDefault(); its[(i + 1) % its.length].focus(); }\n    else if (e.key === 'ArrowUp') { e.preventDefault(); its[(i - 1 + its.length) % its.length].focus(); }\n    else if (e.key === 'Home') { e.preventDefault(); its[0].focus(); }\n    else if (e.key === 'End') { e.preventDefault(); its[its.length - 1].focus(); }\n    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(true); }\n    else if (e.key === 'Tab') close();\n  });\n  its.forEach(function (it) { it.addEventListener('click', function () { close(true); }); });\n  function outside(e) {\n    if (!root.isConnected) { document.removeEventListener('pointerdown', outside, true); return; }\n    if (isOpen() && !w.contains(e.target)) close();\n  }\n  document.addEventListener('pointerdown', outside, true);\n})();",
 };
+export type AvatarAccountMenuProps = Omit<UxElementProps, "spec">;
 export const AvatarAccountMenu = (props: AvatarAccountMenuProps) => (
   <UxElement spec={AVATAR_ACCOUNT_MENU_SPEC} {...props} />
 );

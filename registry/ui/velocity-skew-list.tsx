@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type VelocitySkewListProps = Omit<UxElementProps, "spec">;
 const VELOCITY_SKEW_LIST_SPEC: UxElementSpec = {
   id: "351",
   slug: "velocity-skew-list",
@@ -16,6 +15,7 @@ const VELOCITY_SKEW_LIST_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var sc = root.querySelector('.u351-sc'), ls = root.querySelector('.u351-ls'), needle = root.querySelector('.u351-g line');\n  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n  var ITEMS = ['Seoul Forest walk', 'Euljiro film lab', 'Mangwon market tteokbokki', 'Seongsu studio visit', 'Han River sunset ride', 'Tea in Ikseon-dong', 'Bukchon alley photos', 'Yeonnam park picnic', 'Seochon bookshop tour', 'Namsan night walk'];\n  var C = [['#FF8787', '#FFD43B'], ['#74C0FC', '#B197FC'], ['#63E6BE', '#4DABF7'], ['#FFA94D', '#F783AC'], ['#A9E34B', '#38D9A9']];\n  ITEMS.forEach(function (t, i) {\n    var li = document.createElement('li');\n    li.className = 'u351-it';\n    li.innerHTML = '<i style=\"--a:' + C[i % 5][0] + ';--b:' + C[i % 5][1] + '\"></i><div><b></b><span>' + (1 + (i * 7) % 5) + '.' + (i * 3 % 10) + ' km · ' + (30 + i * 15) + ' min</span></div>';\n    li.querySelector('b').textContent = t;\n    ls.appendChild(li);\n  });\n  var lastY = 0, lastT = 0, vel = 0, skew = 0, sv = 0, raf = 0;\n  sc.addEventListener('scroll', function () {\n    var now = performance.now(), dt = Math.max(8, now - (lastT || now - 16));\n    var v = (sc.scrollTop - lastY) / dt;\n    lastY = sc.scrollTop; lastT = now;\n    vel = vel * 0.6 + v * 0.4;\n    if (!raf) raf = requestAnimationFrame(tick);\n  }, { passive: true });\n  function tick() {\n    raf = 0;\n    if (!root.isConnected) return;\n    if (performance.now() - lastT > 60) vel *= 0.6;\n    var target = rm ? 0 : Math.max(-10, Math.min(10, -vel * 3.2));\n    sv += (target - skew) * 0.2; sv *= 0.72; skew += sv;\n    ls.style.transform = 'skewY(' + skew.toFixed(2) + 'deg) scaleY(' + (1 + Math.min(0.06, Math.abs(skew) * 0.006)).toFixed(3) + ')';\n    needle.style.transform = 'rotate(' + Math.max(-80, Math.min(80, -88 + Math.min(1, Math.abs(vel) / 3) * 176)).toFixed(1) + 'deg)';\n    if (Math.abs(skew) > 0.02 || Math.abs(sv) > 0.02 || Math.abs(vel) > 0.01) raf = requestAnimationFrame(tick);\n    else { ls.style.transform = ''; needle.style.transform = 'rotate(-88deg)'; }\n  }\n  needle.style.transform = 'rotate(-88deg)';\n})();",
 };
+export type VelocitySkewListProps = Omit<UxElementProps, "spec">;
 export const VelocitySkewList = (props: VelocitySkewListProps) => (
   <UxElement spec={VELOCITY_SKEW_LIST_SPEC} {...props} />
 );

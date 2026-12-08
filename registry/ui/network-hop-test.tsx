@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type NetworkHopTestProps = Omit<UxElementProps, "spec">;
 const NETWORK_HOP_TEST_SPEC: UxElementSpec = {
   id: "198",
   slug: "network-hop-test",
@@ -17,6 +16,7 @@ const NETWORK_HOP_TEST_SPEC: UxElementSpec = {
   script:
     "(()=>{const root=document.currentScript.previousElementSibling;const q=s=>root.querySelector(s),qa=s=>[...root.querySelectorAll(s)];const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;const state=s=>root.dataset.state=s;const pulse=(el,frames,duration=450)=>{if(!reduced)el.animate(frames,{duration,easing:'cubic-bezier(.2,.8,.2,1)'});};let phase=0,timers=[];function reset(){timers.forEach(clearTimeout);timers=[];phase=0;qa('.node,.wire').forEach(x=>x.classList.remove('ok','bad','on'));q('.packet').style.opacity=0;q('.packet').setAttribute('cx',46);q('.diagnose').disabled=false;q('.diagnose').textContent='Diagnose →';state('initial')}q('.diagnose').onclick=()=>{if(phase===2){reset();return}if(phase===1){q('.wire.bypass').classList.add('on');q('.n3').classList.add('ok');phase=2;q('.diagnose').textContent='✓ Connected · Reset';state('recovered');return}q('.diagnose').disabled=true;q('.diagnose').textContent='Checking path…';q('.n0').classList.add('ok');q('.packet').style.opacity=reduced?0:1;q('.packet').setAttribute('cx',128);state('testing');timers.push(setTimeout(()=>{q('.n1').classList.add('ok');q('.w0').classList.add('ok');q('.packet').setAttribute('cx',210)},300));timers.push(setTimeout(()=>{q('.n2').classList.add('bad');q('.w1').classList.add('bad');q('.packet').style.opacity=0;q('.diagnose').disabled=false;q('.diagnose').textContent='Edge failed · Reroute →';phase=1;state('failed-hop-2')},650))};})();",
 };
+export type NetworkHopTestProps = Omit<UxElementProps, "spec">;
 export const NetworkHopTest = (props: NetworkHopTestProps) => (
   <UxElement spec={NETWORK_HOP_TEST_SPEC} {...props} />
 );

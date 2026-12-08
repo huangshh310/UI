@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type TabsSlidingIndicatorProps = Omit<UxElementProps, "spec">;
 const TABS_SLIDING_INDICATOR_SPEC: UxElementSpec = {
   id: "416",
   slug: "tabs-sliding-indicator",
@@ -16,6 +15,7 @@ const TABS_SLIDING_INDICATOR_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var tl = root.querySelector('.u416-tl'), th = root.querySelector('.u416-th');\n  var tabs = Array.prototype.slice.call(root.querySelectorAll('.u416-tab'));\n  var pns = Array.prototype.slice.call(root.querySelectorAll('.u416-pn'));\n  var uid = 'u416-' + Math.random().toString(36).slice(2, 7);\n  var cur = 0;\n  tabs.forEach(function (t, i) { t.id = uid + '-t' + i; pns[i].id = uid + '-p' + i; t.setAttribute('aria-controls', pns[i].id); pns[i].setAttribute('aria-labelledby', t.id); });\n  function thumb(i, dir) {\n    var t = tabs[i], W = tl.clientWidth;\n    th.style.setProperty('--tl', dir > 0 ? '.62s' : '.38s');\n    th.style.setProperty('--tr', dir > 0 ? '.38s' : '.62s');\n    th.style.setProperty('--l', t.offsetLeft + 'px');\n    th.style.setProperty('--r', (W - t.offsetLeft - t.offsetWidth) + 'px');\n  }\n  function select(i, focus) {\n    if (i === cur) { if (focus) tabs[i].focus({ preventScroll: true }); return; }\n    var d = i > cur ? 1 : -1, old = pns[cur], nw = pns[i];\n    old.style.setProperty('--d', -d); old.classList.remove('is-on');\n    nw.style.transition = 'none'; nw.style.setProperty('--d', d); void nw.offsetWidth; nw.style.transition = '';\n    nw.classList.add('is-on');\n    tabs.forEach(function (t, k) { t.setAttribute('aria-selected', String(k === i)); t.tabIndex = k === i ? 0 : -1; });\n    thumb(i, d);\n    cur = i;\n    if (focus) tabs[i].focus({ preventScroll: true });\n  }\n  tabs.forEach(function (t, i) { t.addEventListener('click', function () { select(i); }); });\n  tl.addEventListener('keydown', function (e) {\n    var n = tabs.length, to = e.key === 'ArrowRight' ? cur + 1 : e.key === 'ArrowLeft' ? cur - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : null;\n    if (to === null) return;\n    e.preventDefault(); select((to + n) % n, true);\n  });\n  th.style.transition = 'none'; thumb(0, 1); void th.offsetWidth; th.style.transition = '';\n})();",
 };
+export type TabsSlidingIndicatorProps = Omit<UxElementProps, "spec">;
 export const TabsSlidingIndicator = (props: TabsSlidingIndicatorProps) => (
   <UxElement spec={TABS_SLIDING_INDICATOR_SPEC} {...props} />
 );

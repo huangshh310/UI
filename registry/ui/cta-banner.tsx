@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type CtaBannerProps = Omit<UxElementProps, "spec">;
 const CTA_BANNER_SPEC: UxElementSpec = {
   id: "425",
   slug: "cta-banner",
@@ -16,4 +15,5 @@ const CTA_BANNER_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var cd = root.querySelector('.u425-cd');\n  cd.addEventListener('pointermove', function (e) {\n    var r = cd.getBoundingClientRect();\n    cd.style.setProperty('--mx', ((e.clientX - r.left) / r.width * 100).toFixed(1) + '%');\n    cd.style.setProperty('--my', ((e.clientY - r.top) / r.height * 100).toFixed(1) + '%');\n  });\n})();",
 };
+export type CtaBannerProps = Omit<UxElementProps, "spec">;
 export const CtaBanner = (props: CtaBannerProps) => <UxElement spec={CTA_BANNER_SPEC} {...props} />;

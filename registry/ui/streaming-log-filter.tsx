@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type StreamingLogFilterProps = Omit<UxElementProps, "spec">;
 const STREAMING_LOG_FILTER_SPEC: UxElementSpec = {
   id: "166",
   slug: "streaming-log-filter",
@@ -17,6 +16,7 @@ const STREAMING_LOG_FILTER_SPEC: UxElementSpec = {
   script:
     "(()=>{const root=document.currentScript.previousElementSibling,q=s=>root.querySelector(s),logs=[['09:01','INFO','Gateway ready'],['09:02','INFO','GET /models 200 42ms'],['09:03','ERROR','upstream timeout /chat'],['09:03','INFO','retry attempt 1'],['09:04','ERROR','rate limit /embeddings'],['09:05','INFO','GET /health 200']];let only=false;function draw(){let shown=logs.filter(x=>!only||x[1]==='ERROR');q('.terminal').innerHTML=shown.map(x=>`<div class=\"log\"><time>${x[0]}</time><b class=\"${x[1].toLowerCase()}\">${x[1]}</b><span>${x[2]}</span></div>`).join('');q('.filter').setAttribute('aria-pressed',only);q('.status').textContent=`Showing ${shown.length} lines`;root.dataset.state=String(only)}q('.filter').onclick=()=>{only=!only;draw()};draw()})();",
 };
+export type StreamingLogFilterProps = Omit<UxElementProps, "spec">;
 export const StreamingLogFilter = (props: StreamingLogFilterProps) => (
   <UxElement spec={STREAMING_LOG_FILTER_SPEC} {...props} />
 );

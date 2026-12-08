@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type HoldToDeleteProps = Omit<UxElementProps, "spec">;
 const HOLD_TO_DELETE_SPEC: UxElementSpec = {
   id: "003",
   slug: "hold-to-delete",
@@ -16,6 +15,7 @@ const HOLD_TO_DELETE_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var btn = root.querySelector('.u003-btn');\n  var file = root.querySelector('.u003-file');\n  var done = root.querySelector('.u003-done');\n  var undo = root.querySelector('.u003-undo');\n  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n  var HOLD = 1200;\n  var p = 0, raf = 0, last = 0, holding = false, finished = false;\n\n  function set(v) { p = v; btn.style.setProperty('--p', v.toFixed(4)); }\n  function tick(now) {\n    if (!root.isConnected) return;\n    var dt = now - (last || now);\n    last = now;\n    if (holding) set(Math.min(1, p + dt / HOLD));\n    else set(Math.max(0, p - dt / (HOLD / 2.4)));\n    btn.style.setProperty('--shake', holding && p > 0.55 && !rm ? 'running' : 'paused');\n    if (p >= 1 && holding) { complete(); return; }\n    if (holding || p > 0) raf = requestAnimationFrame(tick);\n    else { raf = 0; last = 0; }\n  }\n  function start() {\n    if (finished) return;\n    holding = true;\n    btn.classList.add('is-holding');\n    if (!raf) { last = 0; raf = requestAnimationFrame(tick); }\n  }\n  function stop() {\n    holding = false;\n    btn.classList.remove('is-holding');\n    if (!raf && p > 0) raf = requestAnimationFrame(tick);\n  }\n  function complete() {\n    holding = false; finished = true; raf = 0; last = 0;\n    btn.classList.remove('is-holding');\n    file.classList.add('is-gone');\n    btn.classList.add('is-gone');\n    btn.setAttribute('tabindex', '-1');\n    done.classList.add('is-on');\n    undo.focus({ preventScroll: true });\n  }\n  function restore() {\n    finished = false;\n    set(0);\n    file.classList.remove('is-gone');\n    btn.classList.remove('is-gone');\n    btn.removeAttribute('tabindex');\n    done.classList.remove('is-on');\n    btn.focus({ preventScroll: true });\n  }\n  btn.addEventListener('pointerdown', function (e) { if (e.button === 0) { btn.setPointerCapture(e.pointerId); start(); } });\n  btn.addEventListener('pointerup', stop);\n  btn.addEventListener('pointercancel', stop);\n  btn.addEventListener('lostpointercapture', stop);\n  btn.addEventListener('contextmenu', function (e) { e.preventDefault(); });\n  btn.addEventListener('keydown', function (e) {\n    if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) start(); }\n  });\n  btn.addEventListener('keyup', function (e) { if (e.key === ' ' || e.key === 'Enter') stop(); });\n  btn.addEventListener('blur', stop);\n  btn.addEventListener('click', function (e) { e.preventDefault(); });\n  undo.addEventListener('click', restore);\n})();",
 };
+export type HoldToDeleteProps = Omit<UxElementProps, "spec">;
 export const HoldToDelete = (props: HoldToDeleteProps) => (
   <UxElement spec={HOLD_TO_DELETE_SPEC} {...props} />
 );

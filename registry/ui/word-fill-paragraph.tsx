@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type WordFillParagraphProps = Omit<UxElementProps, "spec">;
 const WORD_FILL_PARAGRAPH_SPEC: UxElementSpec = {
   id: "260",
   slug: "word-fill-paragraph",
@@ -16,6 +15,7 @@ const WORD_FILL_PARAGRAPH_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var sc = root.querySelector('.u260-sc'), p = root.querySelector('.u260-p'), pg = root.querySelector('.u260-pg i');\n  var TEXT = 'We spend our days making *complex things* simple. Because we believe one button, one sentence can *save someone’s afternoon*.';\n  var words = [];\n  TEXT.split('*').forEach(function (chunk, ci) {\n    chunk.split(' ').forEach(function (w) {\n      if (!w) return;\n      if (words.length) p.appendChild(document.createTextNode(' '));\n      var s = document.createElement('span');\n      s.className = 'u260-w' + (ci % 2 ? ' em' : '');\n      s.textContent = w;\n      p.appendChild(s);\n      words.push(s);\n    });\n  });\n  var raf = 0;\n  function draw() {\n    raf = 0;\n    var max = sc.scrollHeight - sc.clientHeight, t = max ? sc.scrollTop / max : 0, f = t * 1.15 * words.length;\n    words.forEach(function (w, i) {\n      var v = Math.max(0, Math.min(1, f - i));\n      w.style.setProperty('--f', v.toFixed(2));\n      w.classList.toggle('on', v >= 1);\n    });\n    pg.style.transform = 'scaleY(' + Math.min(1, t * 1.15).toFixed(3) + ')';\n    root.classList.toggle('is-done', t * 1.15 >= 1);\n  }\n  sc.addEventListener('scroll', function () { if (!raf) raf = requestAnimationFrame(draw); }, { passive: true });\n  draw();\n})();",
 };
+export type WordFillParagraphProps = Omit<UxElementProps, "spec">;
 export const WordFillParagraph = (props: WordFillParagraphProps) => (
   <UxElement spec={WORD_FILL_PARAGRAPH_SPEC} {...props} />
 );

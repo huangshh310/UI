@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type TranscriptCorrectionProps = Omit<UxElementProps, "spec">;
 const TRANSCRIPT_CORRECTION_SPEC: UxElementSpec = {
   id: "145",
   slug: "transcript-correction",
@@ -17,6 +16,7 @@ const TRANSCRIPT_CORRECTION_SPEC: UxElementSpec = {
   script:
     "(()=>{const root=document.currentScript.previousElementSibling,$=s=>root.querySelector(s),$$=s=>[...root.querySelectorAll(s)],esc=v=>String(v).replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[c]));const motion=(node,frames,opts={})=>{if(node?.animate&&!matchMedia('(prefers-reduced-motion:reduce)').matches)node.animate(frames,{duration:220,easing:'cubic-bezier(.2,.8,.2,1)',...opts})};$('.wave').innerHTML=Array.from({length:28},(_,i)=>'<i style=\"height:'+(8+(i*17%26))+'px\"></i>').join('');function size(i){i.style.width=Math.max(2,Math.min(14,[...i.value].length*1.12))+'em'}$$('input').forEach(i=>{size(i);i.onfocus=()=>{$('time').textContent='00:0'+i.dataset.word};i.oninput=()=>{size(i);root.dataset.transcript=$$('input').map(x=>x.value).join(' ');motion(i,[{transform:'translateY(-2px)'},{transform:'none'}])}});})();",
 };
+export type TranscriptCorrectionProps = Omit<UxElementProps, "spec">;
 export const TranscriptCorrection = (props: TranscriptCorrectionProps) => (
   <UxElement spec={TRANSCRIPT_CORRECTION_SPEC} {...props} />
 );

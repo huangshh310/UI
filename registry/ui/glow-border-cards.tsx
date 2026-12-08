@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type GlowBorderCardsProps = Omit<UxElementProps, "spec">;
 const GLOW_BORDER_CARDS_SPEC: UxElementSpec = {
   id: "228",
   slug: "glow-border-cards",
@@ -16,6 +15,7 @@ const GLOW_BORDER_CARDS_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var gd = root.querySelector('.u228-gd');\n  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n  var CARDS = [['Fast deploys', 'One push, worldwide'], ['Live analytics', 'Numbers that move instantly'], ['Secure auth', 'Sign in without passwords'], ['Auto scaling', 'Handles any rush']];\n  var IC = ['<path d=\"M5 19l7-14 7 14-7-3z\" fill=\"#B197FC\"/>', '<path d=\"M4 18V9M10 18V5M16 18v-6M22 18H2\" stroke=\"#74C0FC\" stroke-width=\"2.2\" stroke-linecap=\"round\"/>', '<path d=\"M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z\" fill=\"#63E6BE\"/>', '<path d=\"M4 14l4-4 4 4 8-8M14 6h6v6\" stroke=\"#FFA94D\" stroke-width=\"2.2\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>'];\n  var C = CARDS.map(function (c, i) {\n    var el = document.createElement('div'); el.className = 'u228-c'; el.setAttribute('role', 'listitem');\n    el.innerHTML = '<div class=\"u228-in\"><span class=\"u228-ic\"><svg viewBox=\"0 0 24 24\" fill=\"none\" aria-hidden=\"true\">' + IC[i] + '</svg></span><b>' + c[0] + '</b><span>' + c[1] + '</span></div>';\n    gd.appendChild(el); return el;\n  });\n  var p = { x: -500, y: -500 }, o = 0, oT = 0, raf = 0, last = 0;\n  function apply() {\n    var rb = root.getBoundingClientRect(), k = root.offsetWidth / (rb.width || 1);\n    C.forEach(function (el) {\n      var r = el.getBoundingClientRect(), lx = p.x - (r.left - rb.left) * k, ly = p.y - (r.top - rb.top) * k;\n      el.style.setProperty('--cx', lx.toFixed(1) + 'px'); el.style.setProperty('--cy', ly.toFixed(1) + 'px'); el.style.setProperty('--o', o.toFixed(3));\n      el.firstChild.style.setProperty('--cx', (lx - 1.5).toFixed(1) + 'px'); el.firstChild.style.setProperty('--cy', (ly - 1.5).toFixed(1) + 'px');\n    });\n  }\n  function frame(now) {\n    raf = 0;\n    if (!root.isConnected) return;\n    var dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;\n    o += (oT - o) * (rm ? 1 : Math.min(1, dt * (oT ? 8 : 2.5)));\n    apply();\n    if (Math.abs(oT - o) > 0.005) raf = requestAnimationFrame(frame);\n  }\n  function kick() { if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } }\n  root.addEventListener('pointermove', function (e) { var b = root.getBoundingClientRect(), k = root.offsetWidth / (b.width || 1); p = { x: (e.clientX - b.left) * k, y: (e.clientY - b.top) * k }; oT = 1; apply(); kick(); });\n  root.addEventListener('pointerleave', function () { oT = 0; kick(); });\n  apply();\n})();",
 };
+export type GlowBorderCardsProps = Omit<UxElementProps, "spec">;
 export const GlowBorderCards = (props: GlowBorderCardsProps) => (
   <UxElement spec={GLOW_BORDER_CARDS_SPEC} {...props} />
 );

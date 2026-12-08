@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type ScrollMarqueeRowsProps = Omit<UxElementProps, "spec">;
 const SCROLL_MARQUEE_ROWS_SPEC: UxElementSpec = {
   id: "394",
   slug: "scroll-marquee-rows",
@@ -16,6 +15,7 @@ const SCROLL_MARQUEE_ROWS_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var sc = root.querySelector('.u394-sc'), st = root.querySelector('.u394-st');\n  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n  var ROWS = ['DESIGN · MOTION · CODE · ', 'Interfaces that speak in motion · ', 'MATT LABS · 2026 · '];\n  var rows = ROWS.map(function (t, i) {\n    var r = document.createElement('div');\n    r.className = 'u394-row';\n    for (var k = 0; k < 4; k++) { var s = document.createElement('span'); s.textContent = t; r.appendChild(s); }\n    st.appendChild(r);\n    return { el: r, x: -Math.random() * 200, dir: i % 2 ? 1 : -1, w: 0 };\n  });\n  st.setAttribute('aria-label', ROWS.join(' '));\n  var lastY = 0, boost = 0, sign = 1, last = 0, vis = true, skew = 0;\n  sc.addEventListener('scroll', function () {\n    var dy = sc.scrollTop - lastY;\n    lastY = sc.scrollTop;\n    boost = Math.min(40, boost + Math.abs(dy) * 0.25);\n    if (dy) sign = dy > 0 ? 1 : -1;\n  }, { passive: true });\n  function frame(now) {\n    if (!root.isConnected) return;\n    var dt = Math.max(0, Math.min(50, now - (last || now))) / 16.7;\n    last = now;\n    boost *= Math.pow(0.92, dt);\n    skew += ((boost > 1 ? sign * Math.min(8, boost * 0.35) : 0) - skew) * 0.15 * dt;\n    rows.forEach(function (r) {\n      if (!r.w) r.w = r.el.firstChild.offsetWidth;\n      r.x += r.dir * sign * (0.5 + boost) * dt;\n      if (r.x < -r.w) r.x += r.w;\n      if (r.x > 0) r.x -= r.w;\n      r.el.style.transform = 'translateX(' + r.x.toFixed(1) + 'px) skewX(' + (-skew * r.dir).toFixed(2) + 'deg)';\n    });\n    if (vis && !rm) requestAnimationFrame(frame);\n  }\n  new IntersectionObserver(function (en) { var was = vis; vis = en[0].isIntersecting; if (vis && !was) requestAnimationFrame(frame); }).observe(root);\n  requestAnimationFrame(frame);\n})();",
 };
+export type ScrollMarqueeRowsProps = Omit<UxElementProps, "spec">;
 export const ScrollMarqueeRows = (props: ScrollMarqueeRowsProps) => (
   <UxElement spec={SCROLL_MARQUEE_ROWS_SPEC} {...props} />
 );

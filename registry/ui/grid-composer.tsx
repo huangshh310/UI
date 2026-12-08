@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type GridComposerProps = Omit<UxElementProps, "spec">;
 const GRID_COMPOSER_SPEC: UxElementSpec = {
   id: "121",
   slug: "grid-composer",
@@ -17,6 +16,7 @@ const GRID_COMPOSER_SPEC: UxElementSpec = {
   script:
     "(()=>{const root=document.currentScript.previousElementSibling,q=s=>root.querySelector(s),qa=s=>[...root.querySelectorAll(s)];q('.columns').oninput=()=>{root.style.setProperty('--cols',q('.columns').value);q('output').textContent=q('.columns').value};})();",
 };
+export type GridComposerProps = Omit<UxElementProps, "spec">;
 export const GridComposer = (props: GridComposerProps) => (
   <UxElement spec={GRID_COMPOSER_SPEC} {...props} />
 );

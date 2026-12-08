@@ -547,10 +547,10 @@ type SurfaceNode =
   | SurfaceExtensionNode;
 const SCOPE_PREFIX = "#/properties/";
 
-const scopeToField = (scope: string): string =>
+export const scopeToField = (scope: string): string =>
   scope.startsWith(SCOPE_PREFIX) ? scope.slice(SCOPE_PREFIX.length) : scope;
 
-const resolvePropertySchema = (
+export const resolvePropertySchema = (
   schema: SurfaceDataSchema | undefined,
   scope: string,
 ): SurfacePropertySchema | undefined => {
@@ -559,7 +559,7 @@ const resolvePropertySchema = (
   return Object.hasOwn(schema.properties, field) ? schema.properties[field] : undefined;
 };
 
-const deriveDefaultData = (
+export const deriveDefaultData = (
   schema: SurfaceDataSchema | undefined,
   initial?: Record<string, unknown>,
 ): Record<string, unknown> => {
@@ -585,7 +585,7 @@ const toControlNode = (
   required: requiredSet.has(field),
 });
 
-const deriveUiSchema = (schema: SurfaceDataSchema): SurfaceView => {
+export const deriveUiSchema = (schema: SurfaceDataSchema): SurfaceView => {
   const requiredSet = new Set(schema.required ?? []);
   const controls: SurfaceNode[] = Object.entries(schema.properties).map(([field, prop]) =>
     toControlNode(field, prop, requiredSet),
@@ -682,7 +682,7 @@ const validateFieldValue = (
   return null;
 };
 
-const validateSurfaceData = (
+export const validateSurfaceData = (
   schema: SurfaceDataSchema | undefined,
   data: Record<string, unknown>,
 ): Record<string, string> => {
@@ -696,49 +696,49 @@ const validateSurfaceData = (
   }
   return errors;
 };
-const NOT_APPLICABLE = -1;
+export const NOT_APPLICABLE = -1;
 
-const rankWith =
+export const rankWith =
   (priority: number, predicate: SurfacePredicate): SurfaceTester =>
   (node, ctx) =>
     predicate(node, ctx) ? priority : NOT_APPLICABLE;
 
-const isKind =
+export const isKind =
   (kind: SurfaceNodeKind): SurfacePredicate =>
   (node) =>
     node.kind === kind;
 
-const isControl: SurfacePredicate = (node) => node.kind === "control";
+export const isControl: SurfacePredicate = (node) => node.kind === "control";
 
-const schemaTypeIs =
+export const schemaTypeIs =
   (expectedType: SurfaceFieldType): SurfacePredicate =>
   (_node, ctx) =>
     ctx.propertySchema?.type === expectedType;
 
-const hasEnum: SurfacePredicate = (_node, ctx) =>
+export const hasEnum: SurfacePredicate = (_node, ctx) =>
   Boolean(ctx.propertySchema?.enum?.length || ctx.propertySchema?.oneOf?.length);
 
-const scopeEndsWith =
+export const scopeEndsWith =
   (segment: string): SurfacePredicate =>
   (node) =>
     node.kind === "control" && (node.scope.endsWith(`/${segment}`) || node.scope === segment);
 
-const optionIs =
+export const optionIs =
   (key: string, expected: unknown): SurfacePredicate =>
   (node) =>
     node.options?.[key] === expected;
 
-const and =
+export const and =
   (...predicates: SurfacePredicate[]): SurfacePredicate =>
   (node, ctx) =>
     predicates.every((fn) => fn(node, ctx));
 
-const or =
+export const or =
   (...predicates: SurfacePredicate[]): SurfacePredicate =>
   (node, ctx) =>
     predicates.some((fn) => fn(node, ctx));
 
-const selectSurfaceRenderer = (
+export const selectSurfaceRenderer = (
   renderers: SurfaceRendererEntry[],
   node: SurfaceNode,
   ctx: SurfaceTesterContext,
@@ -777,7 +777,7 @@ const RULE_EFFECT_RESOLVERS: Record<
   DISABLE: (matched) => ({ visible: true, disabled: matched }),
 };
 
-const evaluateSurfaceRule = (
+export const evaluateSurfaceRule = (
   rule: SurfaceRule | undefined,
   data: Record<string, unknown>,
 ): { visible: boolean; disabled: boolean } => {
@@ -859,7 +859,7 @@ const deriveRegion = (
   return deriveNodeIds(region, childPath(regionName, region.key, 0));
 };
 
-const deriveSurfaceIds = (view: SurfaceView): SurfaceView => ({
+export const deriveSurfaceIds = (view: SurfaceView): SurfaceView => ({
   ...view,
   main: deriveRegion(view.main, "main") as SurfaceRegionInput,
   dock: deriveRegion(view.dock, "dock"),
@@ -964,7 +964,7 @@ const applyOnePatch = (view: SurfaceView, patch: SurfacePatch): SurfaceView => {
   });
 };
 
-const applySurfacePatch = (
+export const applySurfacePatch = (
   view: SurfaceView,
   patches: SurfacePatch | SurfacePatch[],
 ): SurfaceView => {
@@ -1117,7 +1117,7 @@ const formatRegion = (region: SurfaceRegionInput | undefined, ctx: TextCtx): str
   );
 };
 
-const renderSurfaceText = (
+export const renderSurfaceText = (
   view: SurfaceView,
   data: Record<string, unknown> = {},
   schema?: SurfaceDataSchema,
@@ -2103,7 +2103,7 @@ const formatIs =
   (_node, ctx) =>
     ctx.propertySchema?.format === expected;
 
-const defaultSurfaceRenderers: SurfaceRendererEntry[] = [
+export const defaultSurfaceRenderers: SurfaceRendererEntry[] = [
   { id: "default-stack", tester: rankWith(2, isKind("stack")), renderer: SurfaceStackView },
   { id: "default-grid", tester: rankWith(2, isKind("grid")), renderer: SurfaceGridView },
   { id: "default-card", tester: rankWith(2, isKind("card")), renderer: SurfaceCardView },
@@ -2223,30 +2223,6 @@ export const AiSurface = (props: AiSurfaceProps) => {
       </div>
     </div>
   );
-};
-
-export {
-  NOT_APPLICABLE,
-  and,
-  applySurfacePatch,
-  defaultSurfaceRenderers,
-  deriveDefaultData,
-  deriveSurfaceIds,
-  deriveUiSchema,
-  evaluateSurfaceRule,
-  hasEnum,
-  isControl,
-  isKind,
-  optionIs,
-  or,
-  rankWith,
-  renderSurfaceText,
-  resolvePropertySchema,
-  schemaTypeIs,
-  scopeEndsWith,
-  scopeToField,
-  selectSurfaceRenderer,
-  validateSurfaceData,
 };
 
 export type {

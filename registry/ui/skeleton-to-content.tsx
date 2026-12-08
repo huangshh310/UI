@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type SkeletonToContentProps = Omit<UxElementProps, "spec">;
 const SKELETON_TO_CONTENT_SPEC: UxElementSpec = {
   id: "079",
   slug: "skeleton-to-content",
@@ -16,6 +15,7 @@ const SKELETON_TO_CONTENT_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var re = root.querySelector('.u079-re'), sks = root.querySelectorAll('.u079-sk');\n  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n  var t = 0;\n  function align() {\n    sks.forEach(function (s) {\n      var x = 0, el = s.parentNode;\n      while (el && el !== root) { x += el.offsetLeft; el = el.offsetParent; }\n      s.style.setProperty('--sx', -x + 'px');\n    });\n  }\n  function load() {\n    clearTimeout(t);\n    root.classList.remove('is-done'); root.classList.add('is-loading'); root.setAttribute('aria-busy', 'true');\n    re.setAttribute('aria-label', 'Loading');\n    t = setTimeout(function () {\n      if (!root.isConnected) return;\n      root.classList.remove('is-loading'); root.classList.add('is-done'); root.setAttribute('aria-busy', 'false');\n      re.setAttribute('aria-label', 'Reload');\n    }, rm ? 400 : 1800);\n  }\n  re.addEventListener('click', load);\n  align(); load();\n})();",
 };
+export type SkeletonToContentProps = Omit<UxElementProps, "spec">;
 export const SkeletonToContent = (props: SkeletonToContentProps) => (
   <UxElement spec={SKELETON_TO_CONTENT_SPEC} {...props} />
 );

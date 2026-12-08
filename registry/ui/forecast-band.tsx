@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type ForecastBandProps = Omit<UxElementProps, "spec">;
 const FORECAST_BAND_SPEC: UxElementSpec = {
   id: "165",
   slug: "forecast-band",
@@ -17,6 +16,7 @@ const FORECAST_BAND_SPEC: UxElementSpec = {
   script:
     "(()=>{const root=document.currentScript.previousElementSibling;const q=s=>root.querySelector(s),qa=s=>[...root.querySelectorAll(s)];let k=80,af=0;function draw(){const margin=k===80?14:26,x=[153,199,246,294],y=[95,77,65,48],target=x.map((v,i)=>[v,y[i]-margin*(i/3)]).concat(x.map((v,i)=>[v,y[i]+margin*(i/3)]).reverse()),el=q('.band'),old=(el.getAttribute('points')||target.map(p=>p.join(',')).join(' ')).split(' ').map(p=>p.split(',').map(Number));if(af)cancelAnimationFrame(af);const start=performance.now(),duration=matchMedia('(prefers-reduced-motion:reduce)').matches?0:500;function tick(now){let t=duration?Math.min(1,(now-start)/duration):1;t=1-Math.pow(1-t,3);el.setAttribute('points',target.map((p,i)=>p.map((v,j)=>old[i][j]+(v-old[i][j])*t).join(',')).join(' '));if(t<1)af=requestAnimationFrame(tick)}tick(start);qa('[data-k]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.k===k));q('.status').innerHTML=`Forecast 120 · <b>${120-margin}–${120+margin}</b>`;root.dataset.state=String(k)}qa('[data-k]').forEach(b=>b.onclick=()=>{k=+b.dataset.k;draw()});draw();})();",
 };
+export type ForecastBandProps = Omit<UxElementProps, "spec">;
 export const ForecastBand = (props: ForecastBandProps) => (
   <UxElement spec={FORECAST_BAND_SPEC} {...props} />
 );

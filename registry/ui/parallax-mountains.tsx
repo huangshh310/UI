@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type ParallaxMountainsProps = Omit<UxElementProps, "spec">;
 const PARALLAX_MOUNTAINS_SPEC: UxElementSpec = {
   id: "309",
   slug: "parallax-mountains",
@@ -16,6 +15,7 @@ const PARALLAX_MOUNTAINS_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var sc = root.querySelector('.u309-sc'), scene = root.querySelector('.u309-scene'), sun = root.querySelector('.u309-sun'), title = root.querySelector('.u309-t');\n  var layers = Array.prototype.slice.call(root.querySelectorAll('.u309-ly'));\n  var raf = 0;\n  function mix(a, b, t) { return 'rgb(' + a.map(function (v, i) { return Math.round(v + (b[i] - v) * t); }).join(',') + ')'; }\n  function draw() {\n    raf = 0;\n    var y = sc.scrollTop, p = Math.min(1, y / 420);\n    layers.forEach(function (l) { l.style.transform = 'translateY(' + (y * (1 - +l.dataset.s) * -0.35 + p * 40 * (+l.dataset.s)).toFixed(1) + 'px)'; });\n    sun.style.transform = 'translateY(' + (60 + p * 230).toFixed(1) + 'px) scale(' + (1 + p * 0.25).toFixed(2) + ')';\n    title.style.transform = 'translateY(' + (p * 150).toFixed(1) + 'px)';\n    title.style.opacity = (1 - p * 1.1).toFixed(2);\n    scene.style.setProperty('--s1', mix([126, 196, 242], [70, 60, 130], p));\n    scene.style.setProperty('--s2', mix([215, 238, 255], [255, 160, 110], p));\n  }\n  sc.addEventListener('scroll', function () { if (!raf) raf = requestAnimationFrame(draw); }, { passive: true });\n  draw();\n})();",
 };
+export type ParallaxMountainsProps = Omit<UxElementProps, "spec">;
 export const ParallaxMountains = (props: ParallaxMountainsProps) => (
   <UxElement spec={PARALLAX_MOUNTAINS_SPEC} {...props} />
 );

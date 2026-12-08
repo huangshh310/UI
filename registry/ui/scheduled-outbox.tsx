@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type ScheduledOutboxProps = Omit<UxElementProps, "spec">;
 const SCHEDULED_OUTBOX_SPEC: UxElementSpec = {
   id: "190",
   slug: "scheduled-outbox",
@@ -17,6 +16,7 @@ const SCHEDULED_OUTBOX_SPEC: UxElementSpec = {
   script:
     "(()=>{const root=document.currentScript.previousElementSibling;const q=s=>root.querySelector(s),qa=s=>[...root.querySelectorAll(s)];const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;const state=s=>root.dataset.state=s;const pulse=(el,frames,duration=450)=>{if(!reduced)el.animate(frames,{duration,easing:'cubic-bezier(.2,.8,.2,1)'});};const details=q('details');details.ontoggle=()=>{if(!root.classList.contains('sent'))state(details.open?'editing-time':'scheduled')};q('.reschedule').onclick=()=>{const t=q('input').value;if(!t)return;q('.time').textContent='Today · '+t+' ⌄';details.open=false;pulse(q('.mail'),[{transform:'translateY(-6px)'},{transform:'none'}])};q('.send').onclick=()=>{details.open=false;root.classList.add('sent');q('.time').textContent='Sent';q('.send').textContent='✓';q('.send').disabled=true;q('summary').style.pointerEvents='none';q('summary').tabIndex=-1;state('sent')};})();",
 };
+export type ScheduledOutboxProps = Omit<UxElementProps, "spec">;
 export const ScheduledOutbox = (props: ScheduledOutboxProps) => (
   <UxElement spec={SCHEDULED_OUTBOX_SPEC} {...props} />
 );

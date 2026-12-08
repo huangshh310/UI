@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type RecipeScaleProps = Omit<UxElementProps, "spec">;
 const RECIPE_SCALE_SPEC: UxElementSpec = {
   id: "135",
   slug: "recipe-scale",
@@ -17,6 +16,7 @@ const RECIPE_SCALE_SPEC: UxElementSpec = {
   script:
     "(()=>{const root=document.currentScript.previousElementSibling,$=s=>root.querySelector(s),$$=s=>[...root.querySelectorAll(s)],esc=v=>String(v).replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[c]));const motion=(node,frames,opts={})=>{if(node?.animate&&!matchMedia('(prefers-reduced-motion:reduce)').matches)node.animate(frames,{duration:220,easing:'cubic-bezier(.2,.8,.2,1)',...opts})};let servings=2;function render(){$('output').textContent=servings;$$('[data-qty]').forEach(e=>e.textContent=(+e.dataset.qty*servings/2)+' '+(e.dataset.unit||'g'));$('[data-less]').disabled=servings<=1;$('[data-more]').disabled=servings>=8}$('[data-more]').onclick=()=>{servings=Math.min(8,servings+1);render();$$('[data-qty]').forEach(o=>motion(o,[{transform:'translateY(3px)'},{transform:'none'}]))};$('[data-less]').onclick=()=>{servings=Math.max(1,servings-1);render()};render();})();",
 };
+export type RecipeScaleProps = Omit<UxElementProps, "spec">;
 export const RecipeScale = (props: RecipeScaleProps) => (
   <UxElement spec={RECIPE_SCALE_SPEC} {...props} />
 );

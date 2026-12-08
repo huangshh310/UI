@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type WaterfallBreakdownProps = Omit<UxElementProps, "spec">;
 const WATERFALL_BREAKDOWN_SPEC: UxElementSpec = {
   id: "158",
   slug: "waterfall-breakdown",
@@ -17,6 +16,7 @@ const WATERFALL_BREAKDOWN_SPEC: UxElementSpec = {
   script:
     "(()=>{const root=document.currentScript.previousElementSibling;const q=s=>root.querySelector(s),qa=s=>[...root.querySelectorAll(s)];let costs=true;function draw(){q('.cost').setAttribute('aria-pressed',costs);q('.cost').textContent=costs?'With costs':'Without costs';qa('.negative').forEach(x=>x.style.opacity=costs?1:.18);q('.total').style.setProperty('--size',costs?75:120);q('.total b').textContent=costs?75:120;q('.status').innerHTML=`Total <b>$${costs?75:120}K</b>`;root.dataset.state=String(costs)}q('.cost').onclick=()=>{costs=!costs;draw()};draw();})();",
 };
+export type WaterfallBreakdownProps = Omit<UxElementProps, "spec">;
 export const WaterfallBreakdown = (props: WaterfallBreakdownProps) => (
   <UxElement spec={WATERFALL_BREAKDOWN_SPEC} {...props} />
 );

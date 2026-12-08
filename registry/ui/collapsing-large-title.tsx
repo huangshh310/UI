@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type CollapsingLargeTitleProps = Omit<UxElementProps, "spec">;
 const COLLAPSING_LARGE_TITLE_SPEC: UxElementSpec = {
   id: "332",
   slug: "collapsing-large-title",
@@ -16,6 +15,7 @@ const COLLAPSING_LARGE_TITLE_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var sc = root.querySelector('.u332-sc'), ul = root.querySelector('.u332-ul');\n  var MAIL = [['Design team', 'Sharing the Friday review deck', '9:12 AM'], ['Bank alerts', 'This month’s card statement', '8:40 AM'], ['Jiyun', 'Free this weekend?', 'Yesterday'], ['Bookstore', 'Your book order has shipped', 'Yesterday'], ['Minho', 'I tidied up the minutes', 'Tuesday'], ['Yoga studio', 'Next week’s class schedule', 'Tuesday'], ['Sua', 'Sending the photos!', 'Monday'], ['Airline', 'Your boarding pass is ready', 'Monday'], ['Newsletter', '5 reads for this week', 'Sunday']];\n  MAIL.forEach(function (m) {\n    var li = document.createElement('li');\n    li.className = 'u332-li';\n    li.innerHTML = '<i aria-hidden=\"true\"></i><div><b><em></em><span></span></b><p></p></div>';\n    li.querySelector('em').textContent = m[0]; li.querySelector('em').style.fontStyle = 'normal';\n    li.querySelector('b span').textContent = m[2];\n    li.querySelector('p').textContent = m[1];\n    ul.appendChild(li);\n  });\n  var raf = 0;\n  function draw() {\n    raf = 0;\n    var y = sc.scrollTop;\n    var s = Math.max(0, Math.min(1, y / 46));\n    root.style.setProperty('--sh', (46 * (1 - s)).toFixed(1) + 'px');\n    root.style.setProperty('--sop', (1 - s * 1.6).toFixed(2));\n    root.style.setProperty('--ssy', (1 - s * 0.5).toFixed(2));\n    var t = Math.max(0, Math.min(1, (y - 2) / 22));\n    root.style.setProperty('--lo', (1 - t).toFixed(2));\n    root.style.setProperty('--so', Math.max(0, Math.min(1, (y - 26) / 18)).toFixed(2));\n    root.style.setProperty('--ls', y < 0 ? (1 + Math.min(0.12, -y / 400)).toFixed(3) : (1 - Math.min(0.08, y / 300)).toFixed(3));\n    root.classList.toggle('is-stuck', y > 20);\n  }\n  sc.addEventListener('scroll', function () { if (!raf) raf = requestAnimationFrame(draw); }, { passive: true });\n  draw();\n})();",
 };
+export type CollapsingLargeTitleProps = Omit<UxElementProps, "spec">;
 export const CollapsingLargeTitle = (props: CollapsingLargeTitleProps) => (
   <UxElement spec={COLLAPSING_LARGE_TITLE_SPEC} {...props} />
 );

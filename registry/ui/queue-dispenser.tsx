@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type QueueDispenserProps = Omit<UxElementProps, "spec">;
 const QUEUE_DISPENSER_SPEC: UxElementSpec = {
   id: "182",
   slug: "queue-dispenser",
@@ -17,6 +16,7 @@ const QUEUE_DISPENSER_SPEC: UxElementSpec = {
   script:
     "(()=>{const root=document.currentScript.previousElementSibling;const q=s=>root.querySelector(s),qa=s=>[...root.querySelectorAll(s)];const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;const state=s=>root.dataset.state=s;const pulse=(el,frames,duration=450)=>{if(!reduced)el.animate(frames,{duration,easing:'cubic-bezier(.2,.8,.2,1)'});};let wait=[42,43],num=43,called=41;const fmt=n=>'A'+String(n).padStart(3,'0');function render(){q('.queue').innerHTML=wait.map(n=>'<span>'+fmt(n)+'</span>').join('');q('.called').textContent='A—'+String(called).padStart(3,'0');q('.next').disabled=!wait.length;q('.take').disabled=wait.length>=5;state('queue-'+wait.join('-')+'-call-'+called)}q('.take').onclick=()=>{wait.push(++num);render()};q('.next').onclick=()=>{called=wait.shift();render();pulse(q('.called'),[{transform:'translateY(10px)',opacity:.2},{transform:'none',opacity:1}])};})();",
 };
+export type QueueDispenserProps = Omit<UxElementProps, "spec">;
 export const QueueDispenser = (props: QueueDispenserProps) => (
   <UxElement spec={QUEUE_DISPENSER_SPEC} {...props} />
 );

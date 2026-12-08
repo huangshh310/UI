@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type MetroProps = Omit<UxElementProps, "spec">;
 const METRO_SPEC: UxElementSpec = {
   id: "107",
   slug: "metro",
@@ -17,4 +16,5 @@ const METRO_SPEC: UxElementSpec = {
   script:
     '(()=>{const root=document.currentScript.previousElementSibling,q=s=>root.querySelector(s),qa=s=>[...root.querySelectorAll(s)];function select(r){root.dataset.route=r;qa(".options button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.route===r))}qa(".options button").forEach(b=>b.onclick=()=>select(b.dataset.route));})();',
 };
+export type MetroProps = Omit<UxElementProps, "spec">;
 export const Metro = (props: MetroProps) => <UxElement spec={METRO_SPEC} {...props} />;

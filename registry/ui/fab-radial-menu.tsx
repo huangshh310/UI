@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type FabRadialMenuProps = Omit<UxElementProps, "spec">;
 const FAB_RADIAL_MENU_SPEC: UxElementSpec = {
   id: "011",
   slug: "fab-radial-menu",
@@ -16,6 +15,7 @@ const FAB_RADIAL_MENU_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var fab = root.querySelector('.u011-fab');\n  var items = Array.prototype.slice.call(root.querySelectorAll('.u011-it'));\n  var note = root.querySelector('.u011-note');\n  var noteT = root.querySelector('.u011-note span');\n  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n  var t = 0;\n  function setOpen(v) {\n    root.classList.toggle('is-open', v);\n    fab.setAttribute('aria-expanded', String(v));\n    fab.setAttribute('aria-label', v ? 'Close menu' : 'Create new');\n    items.forEach(function (it) { it.tabIndex = v ? 0 : -1; });\n    if (v) note.classList.remove('is-on');\n  }\n  setOpen(false);\n  fab.addEventListener('click', function () { setOpen(!root.classList.contains('is-open')); });\n  items.forEach(function (it, i) {\n    it.addEventListener('click', function () {\n      it.classList.remove('is-picked'); void it.offsetWidth; it.classList.add('is-picked');\n      clearTimeout(t);\n      t = setTimeout(function () {\n        if (!root.isConnected) return;\n        setOpen(false);\n        noteT.textContent = it.dataset.done;\n        note.classList.add('is-on');\n        fab.focus({ preventScroll: true });\n        t = setTimeout(function () { if (root.isConnected) note.classList.remove('is-on'); }, 1800);\n      }, rm ? 0 : 260);\n    });\n    it.addEventListener('keydown', function (e) {\n      var d = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;\n      if (d) { e.preventDefault(); items[(i + d + items.length) % items.length].focus(); }\n    });\n  });\n  root.addEventListener('keydown', function (e) {\n    if (e.key === 'Escape' && root.classList.contains('is-open')) { e.preventDefault(); setOpen(false); fab.focus(); }\n  });\n  document.addEventListener('pointerdown', function (e) {\n    if (root.isConnected && root.classList.contains('is-open') && !root.contains(e.target)) setOpen(false);\n  });\n})();",
 };
+export type FabRadialMenuProps = Omit<UxElementProps, "spec">;
 export const FabRadialMenu = (props: FabRadialMenuProps) => (
   <UxElement spec={FAB_RADIAL_MENU_SPEC} {...props} />
 );

@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type ThemeModeToggleProps = Omit<UxElementProps, "spec">;
 const THEME_MODE_TOGGLE_SPEC: UxElementSpec = {
   id: "447",
   slug: "theme-mode-toggle",
@@ -16,6 +15,7 @@ const THEME_MODE_TOGGLE_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var b = root.querySelector('.u447-b');\n  b.addEventListener('click', function () {\n    b.setAttribute('aria-checked', String(b.getAttribute('aria-checked') !== 'true'));\n  });\n})();",
 };
+export type ThemeModeToggleProps = Omit<UxElementProps, "spec">;
 export const ThemeModeToggle = (props: ThemeModeToggleProps) => (
   <UxElement spec={THEME_MODE_TOGGLE_SPEC} {...props} />
 );

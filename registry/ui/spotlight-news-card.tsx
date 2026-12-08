@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type SpotlightNewsCardProps = Omit<UxElementProps, "spec">;
 const SPOTLIGHT_NEWS_CARD_SPEC: UxElementSpec = {
   id: "050",
   slug: "spotlight-news-card",
@@ -16,6 +15,7 @@ const SPOTLIGHT_NEWS_CARD_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var card = root.querySelector('.u050-card'), btn = root.querySelector('.u050-btn'), dot = root.querySelector('.u050-dot');\n  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n  root.addEventListener('pointermove', function (e) {\n    if (e.pointerType === 'touch') return;\n    var r = root.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;\n    root.classList.add('is-live');\n    root.style.setProperty('--mx', (x * 100).toFixed(1) + '%');\n    root.style.setProperty('--my', (y * 100).toFixed(1) + '%');\n    if (rm) return;\n    root.style.setProperty('--tx', (x - 0.5).toFixed(3)); root.style.setProperty('--ty', (y - 0.5).toFixed(3));\n    root.style.setProperty('--ry', ((x - 0.5) * 14).toFixed(2) + 'deg');\n    root.style.setProperty('--rx', ((0.5 - y) * 10).toFixed(2) + 'deg');\n  });\n  root.addEventListener('pointerleave', function () {\n    root.classList.remove('is-live');\n    ['--rx', '--ry'].forEach(function (k) { root.style.setProperty(k, '0deg'); });\n    ['--tx', '--ty'].forEach(function (k) { root.style.setProperty(k, 0); });\n  });\n  btn.addEventListener('click', function () {\n    var on = !card.classList.contains('is-read');\n    card.classList.toggle('is-read', on);\n    btn.setAttribute('aria-pressed', String(on));\n    btn.lastChild.textContent = on ? 'Marked read' : 'Mark as read';\n    dot.setAttribute('aria-label', on ? 'Read' : 'Unread');\n  });\n})();",
 };
+export type SpotlightNewsCardProps = Omit<UxElementProps, "spec">;
 export const SpotlightNewsCard = (props: SpotlightNewsCardProps) => (
   <UxElement spec={SPOTLIGHT_NEWS_CARD_SPEC} {...props} />
 );

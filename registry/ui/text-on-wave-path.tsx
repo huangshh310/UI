@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type TextOnWavePathProps = Omit<UxElementProps, "spec">;
 const TEXT_ON_WAVE_PATH_SPEC: UxElementSpec = {
   id: "382",
   slug: "text-on-wave-path",
@@ -16,6 +15,7 @@ const TEXT_ON_WAVE_PATH_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var ln = root.querySelector('.u382-ln'), fill = root.querySelector('.u382-fill'), tp = root.querySelector('textPath'), tx = root.querySelector('.u382-tx');\n  var input = root.querySelector('.u382-in'), hR = root.querySelector('.u382-h'), sR = root.querySelector('.u382-s');\n  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n  var pid = 'u382-p' + Math.random().toString(36).slice(2, 7);\n  ln.id = pid;\n  tp.setAttribute('href', '#' + pid);\n  var amp = 20, ampNow = 20, speed = 40, phase = 0, off = 0, unit = 0, last = 0;\n  function setText() {\n    var s = (input.value.trim() || ' ') + '  ·  ';\n    tp.textContent = s + s + s + s;\n    unit = 0;\n  }\n  function draw(now) {\n    if (!root.isConnected) return;\n    var dt = Math.max(0, Math.min(50, now - (last || now))) / 1000;\n    last = now;\n    ampNow += (amp - ampNow) * 0.08;\n    phase += dt * 1.6;\n    var d = '', pts = [];\n    for (var i = 0; i <= 60; i++) {\n      var x = -60 + i * 8, y = 78 + ampNow * Math.sin(x / 52 + phase) + ampNow * 0.25 * Math.sin(x / 23 - phase * 1.4);\n      pts.push(x.toFixed(1) + ' ' + y.toFixed(1));\n    }\n    d = 'M' + pts.join(' L');\n    ln.setAttribute('d', d);\n    fill.setAttribute('d', d + ' L420 150 L-60 150 Z');\n    if (!unit) { try { unit = tx.getComputedTextLength() / 4; } catch (e) { unit = 300; } }\n    off = (off + dt * speed) % (unit || 300);\n    tp.setAttribute('startOffset', (-off).toFixed(1));\n    if (!rm) requestAnimationFrame(draw);\n  }\n  input.addEventListener('input', setText);\n  hR.addEventListener('input', function () { amp = +hR.value; if (rm) { ampNow = amp; draw(performance.now()); } });\n  sR.addEventListener('input', function () { speed = +sR.value; });\n  setText();\n  requestAnimationFrame(draw);\n})();",
 };
+export type TextOnWavePathProps = Omit<UxElementProps, "spec">;
 export const TextOnWavePath = (props: TextOnWavePathProps) => (
   <UxElement spec={TEXT_ON_WAVE_PATH_SPEC} {...props} />
 );

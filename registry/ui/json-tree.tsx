@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type JsonTreeProps = Omit<UxElementProps, "spec">;
 const JSON_TREE_SPEC: UxElementSpec = {
   id: "146",
   slug: "json-tree",
@@ -17,4 +16,5 @@ const JSON_TREE_SPEC: UxElementSpec = {
   script:
     "(()=>{const root=document.currentScript.previousElementSibling,$=s=>root.querySelector(s),$$=s=>[...root.querySelectorAll(s)],esc=v=>String(v).replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[c]));const motion=(node,frames,opts={})=>{if(node?.animate&&!matchMedia('(prefers-reduced-motion:reduce)').matches)node.animate(frames,{duration:220,easing:'cubic-bezier(.2,.8,.2,1)',...opts})};let live=true;function render(){root.dataset.json=JSON.stringify({project:{name:$('[data-name]').value,stars:Math.max(0,+$('[data-stars]').value||0),live}});$('[data-live]').textContent=String(live);$('[data-live]').setAttribute('aria-pressed',String(live))}$$('input').forEach(i=>i.oninput=()=>{render();motion(i,[{transform:'translateX(2px)'},{transform:'none'}])});$('[data-live]').onclick=()=>{live=!live;render()};$('[data-fold]').onclick=()=>{const open=$('[data-fold]').getAttribute('aria-expanded')!=='true';$('[data-fold]').setAttribute('aria-expanded',String(open));$('[data-fold]').textContent=(open?'⌄':'›')+' project {'+(open?'':' …');$('.leaves').hidden=!open};render();})();",
 };
+export type JsonTreeProps = Omit<UxElementProps, "spec">;
 export const JsonTree = (props: JsonTreeProps) => <UxElement spec={JSON_TREE_SPEC} {...props} />;

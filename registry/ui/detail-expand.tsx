@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type DetailExpandProps = Omit<UxElementProps, "spec">;
 const DETAIL_EXPAND_SPEC: UxElementSpec = {
   id: "288",
   slug: "detail-expand",
@@ -16,6 +15,7 @@ const DETAIL_EXPAND_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var sc = root.querySelector('.u288-sc'), dt = root.querySelector('.u288-dt'), inn = root.querySelector('.u288-in'), mr = root.querySelector('.u288-mr'), st = root.querySelector('.u288-st'), lb = mr.querySelector('span');\n  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n  var SHUT = 170, open = false, uid = 'u288' + Math.random().toString(36).slice(2, 7);\n  dt.id = uid; mr.setAttribute('aria-controls', uid);\n  function sync() { lb.textContent = open ? 'Show less' : 'Show more details'; mr.setAttribute('aria-expanded', open); root.classList.toggle('is-open', open); }\n  function scrollTo(y, ms) {\n    if (rm) { sc.scrollTop = y; return; }\n    var y0 = sc.scrollTop, t0 = performance.now();\n    (function f(now) { var k = Math.min(1, (now - t0) / ms), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; sc.scrollTop = y0 + (y - y0) * e; if (k < 1) requestAnimationFrame(f); })(t0);\n  }\n  mr.addEventListener('click', function () {\n    open = !open; sync();\n    if (open) { dt.style.height = inn.offsetHeight + 'px'; return; }\n    dt.style.height = SHUT + 'px';\n    scrollTo(Math.max(0, st.offsetTop - 12), 650);\n  });\n  sync();\n})();",
 };
+export type DetailExpandProps = Omit<UxElementProps, "spec">;
 export const DetailExpand = (props: DetailExpandProps) => (
   <UxElement spec={DETAIL_EXPAND_SPEC} {...props} />
 );

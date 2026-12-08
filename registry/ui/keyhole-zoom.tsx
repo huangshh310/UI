@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type KeyholeZoomProps = Omit<UxElementProps, "spec">;
 const KEYHOLE_ZOOM_SPEC: UxElementSpec = {
   id: "340",
   slug: "keyhole-zoom",
@@ -16,6 +15,7 @@ const KEYHOLE_ZOOM_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var sc = root.querySelector('.u340-sc'), st = root.querySelector('.u340-st'), wood = root.querySelector('.u340-wood');\n  for (var i = 0; i < 26; i++) {\n    var s = document.createElement('span');\n    s.className = 'u340-star'; s.setAttribute('aria-hidden', 'true');\n    s.style.left = (Math.random() * 100).toFixed(1) + '%'; s.style.top = (Math.random() * 60).toFixed(1) + '%';\n    s.style.animationDelay = (Math.random() * 2).toFixed(2) + 's';\n    st.insertBefore(s, st.firstChild);\n  }\n  function hole(k) {\n    var cx = 170, cy = 140, r = 22 * k, w1 = 9 * k, w2 = 20 * k, h = 52 * k;\n    var c = 'M' + (cx + r) + ' ' + cy + 'A' + r + ' ' + r + ' 0 1 0 ' + (cx - r) + ' ' + cy + 'A' + r + ' ' + r + ' 0 1 0 ' + (cx + r) + ' ' + cy + 'Z';\n    var t = 'M' + (cx - w1) + ' ' + (cy + r * 0.6) + 'L' + (cx - w2) + ' ' + (cy + r * 0.6 + h) + 'L' + (cx + w2) + ' ' + (cy + r * 0.6 + h) + 'L' + (cx + w1) + ' ' + (cy + r * 0.6) + 'Z';\n    return 'M-400 -400H740V730H-400Z' + c + t;\n  }\n  var raf = 0;\n  function draw() {\n    raf = 0;\n    var max = sc.scrollHeight - sc.clientHeight, p = max ? Math.min(1, sc.scrollTop / max) : 0, e = p * p;\n    wood.setAttribute('d', hole(1 + e * 24));\n    st.style.setProperty('--bl', (p * 6).toFixed(1) + 'px');\n    st.style.setProperty('--do', (1 - Math.max(0, p - 0.7) / 0.3).toFixed(2));\n    st.style.setProperty('--o', Math.max(0, (p - 0.65) / 0.35).toFixed(2));\n    st.style.setProperty('--ho', Math.max(0, 1 - p * 5).toFixed(2));\n  }\n  sc.addEventListener('scroll', function () { if (!raf) raf = requestAnimationFrame(draw); }, { passive: true });\n  draw();\n})();",
 };
+export type KeyholeZoomProps = Omit<UxElementProps, "spec">;
 export const KeyholeZoom = (props: KeyholeZoomProps) => (
   <UxElement spec={KEYHOLE_ZOOM_SPEC} {...props} />
 );

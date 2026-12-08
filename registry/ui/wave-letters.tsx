@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type WaveLettersProps = Omit<UxElementProps, "spec">;
 const WAVE_LETTERS_SPEC: UxElementSpec = {
   id: "205",
   slug: "wave-letters",
@@ -16,6 +15,7 @@ const WAVE_LETTERS_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var wd = root.querySelector('.u205-wd'), range = root.querySelector('.u205-r'), val = root.querySelector('.u205-v');\n  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n  var WORD = 'MOTION', SIG = 34;\n  var amp = 34, px = null, pulse = null, raf = 0;\n  var L = Array.from(WORD).map(function (ch) {\n    var s = document.createElement('span');\n    s.className = 'u205-l'; s.textContent = ch; s.setAttribute('aria-hidden', 'true');\n    wd.appendChild(s);\n    return { el: s, x: 0, y: 0, v: 0 };\n  });\n  function measure() { L.forEach(function (l) { l.x = l.el.offsetLeft + l.el.offsetWidth / 2; }); }\n  function g(d, s) { return Math.exp(-(d * d) / (2 * s * s)); }\n  function tick(now) {\n    raf = 0;\n    if (!root.isConnected) return;\n    var moving = false, pc = null;\n    if (pulse) {\n      var k = (now - pulse) / 1100;\n      if (k >= 1) pulse = null; else pc = -60 + (wd.offsetWidth + 120) * k;\n    }\n    L.forEach(function (l) {\n      var tgt = 0;\n      if (px != null) tgt -= amp * g(l.x - px, SIG);\n      if (pc != null) tgt -= amp * 1.35 * g(l.x - pc, SIG * 1.2);\n      l.v += (tgt - l.y) * 0.16;\n      l.v *= 0.8;\n      l.y += l.v;\n      if (Math.abs(l.v) > 0.02 || Math.abs(tgt - l.y) > 0.05) moving = true;\n      var t = Math.min(1, Math.max(0, -l.y / 50));\n      l.el.style.setProperty('--y', l.y.toFixed(2) + 'px');\n      l.el.style.setProperty('--sy', (1 + Math.max(-0.08, Math.min(0.14, -l.v * 0.02))).toFixed(3));\n      l.el.style.setProperty('--t', t.toFixed(3));\n    });\n    if (moving || pulse || px != null) raf = requestAnimationFrame(tick);\n  }\n  function kick() { if (!raf && !rm) raf = requestAnimationFrame(tick); }\n  function local(e) { var r = wd.getBoundingClientRect(); return (e.clientX - r.left) * (wd.offsetWidth / (r.width || 1)); }\n  wd.addEventListener('pointermove', function (e) { if (!L[0].x) measure(); px = local(e); kick(); });\n  wd.addEventListener('pointerleave', function () { px = null; kick(); });\n  range.addEventListener('input', function () { amp = +range.value; val.textContent = range.value; kick(); });\n  root.querySelector('.u205-go').addEventListener('click', function () { measure(); pulse = performance.now(); kick(); });\n  measure();\n})();",
 };
+export type WaveLettersProps = Omit<UxElementProps, "spec">;
 export const WaveLetters = (props: WaveLettersProps) => (
   <UxElement spec={WAVE_LETTERS_SPEC} {...props} />
 );

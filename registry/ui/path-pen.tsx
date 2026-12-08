@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type PathPenProps = Omit<UxElementProps, "spec">;
 const PATH_PEN_SPEC: UxElementSpec = {
   id: "114",
   slug: "path-pen",
@@ -17,4 +16,5 @@ const PATH_PEN_SPEC: UxElementSpec = {
   script:
     "(()=>{const root=document.currentScript.previousElementSibling,q=s=>root.querySelector(s),qa=s=>[...root.querySelectorAll(s)];let v=[40,160];function paint(){q('.path').setAttribute('d',`M37 107 C115 ${v[0]} 245 ${v[1]} 319 107`);q('.guide').setAttribute('d',`M37 107L115 ${v[0]}M319 107L245 ${v[1]}`);qa('.handle').forEach((b,i)=>{b.style.setProperty('--cy',v[i]/210*100+'%');b.setAttribute('aria-valuenow',v[i])})}function set(i,n){v[i]=Math.max(25,Math.min(185,Math.round(n/5)*5));paint()}qa('.handle').forEach((b,i)=>{b.onkeydown=e=>{if(['ArrowUp','ArrowDown','Home','End','Escape'].includes(e.key)){e.preventDefault();if(e.key==='Escape'){v=[40,160];paint();return}set(i,e.key==='Home'?25:e.key==='End'?185:v[i]+(e.key==='ArrowDown'?5:-5))}};b.onpointerdown=e=>b.setPointerCapture(e.pointerId);b.onpointermove=e=>{if(b.hasPointerCapture(e.pointerId)){const r=q('.art').getBoundingClientRect();set(i,(e.clientY-r.top)/r.height*210)}}});paint();})();",
 };
+export type PathPenProps = Omit<UxElementProps, "spec">;
 export const PathPen = (props: PathPenProps) => <UxElement spec={PATH_PEN_SPEC} {...props} />;

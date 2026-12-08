@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type RingDrawCheckProps = Omit<UxElementProps, "spec">;
 const RING_DRAW_CHECK_SPEC: UxElementSpec = {
   id: "081",
   slug: "ring-draw-check",
@@ -16,6 +15,7 @@ const RING_DRAW_CHECK_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var go = root.querySelector('.u081-go'), ring = root.querySelector('.u081-ring'), steps = root.querySelectorAll('.u081-steps span');\n  var rec = root.querySelector('.u081-rec'), back = rec.querySelector('button'), sr = root.querySelector('.u081-sr');\n  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n  var raf = 0, ts = [];\n  function later(fn, ms) { ts.push(setTimeout(function () { if (root.isConnected) fn(); }, ms)); }\n  function run() {\n    root.classList.add('is-run'); sr.textContent = 'Processing your payment';\n    var t0 = performance.now(), DUR = rm ? 600 : 2600, delay = rm ? 0 : 350;\n    (function step(now) {\n      if (!root.isConnected) return;\n      var k = Math.max(0, Math.min(1, (now - t0 - delay) / DUR)), e = 1 - Math.pow(1 - k, 2.2);\n      ring.style.setProperty('--p', e.toFixed(4));\n      steps.forEach(function (s, i) { s.classList.toggle('on', e >= [0.02, 0.45, 0.999][i]); });\n      if (k < 1) { raf = requestAnimationFrame(step); return; }\n      root.classList.remove('is-run'); root.classList.add('is-ok'); sr.textContent = 'Payment complete';\n      later(function () { root.classList.add('is-rec'); rec.setAttribute('aria-hidden', 'false'); back.tabIndex = 0; back.focus({ preventScroll: true }); }, rm ? 0 : 900);\n    })(t0);\n  }\n  go.addEventListener('click', run);\n  back.addEventListener('click', function () {\n    cancelAnimationFrame(raf); ts.forEach(clearTimeout); ts = [];\n    root.classList.remove('is-run', 'is-ok', 'is-rec'); rec.setAttribute('aria-hidden', 'true'); back.tabIndex = -1;\n    ring.style.setProperty('--p', 0); steps.forEach(function (s) { s.classList.remove('on'); });\n    go.focus({ preventScroll: true });\n  });\n})();",
 };
+export type RingDrawCheckProps = Omit<UxElementProps, "spec">;
 export const RingDrawCheck = (props: RingDrawCheckProps) => (
   <UxElement spec={RING_DRAW_CHECK_SPEC} {...props} />
 );

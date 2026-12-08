@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type FaqSectionProps = Omit<UxElementProps, "spec">;
 const FAQ_SECTION_SPEC: UxElementSpec = {
   id: "424",
   slug: "faq-section",
@@ -16,6 +15,7 @@ const FAQ_SECTION_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var its = Array.prototype.slice.call(root.querySelectorAll('.u424-it'));\n  var qs = its.map(function (it) { return it.querySelector('.u424-q'); });\n  var uid = 'u424-' + Math.random().toString(36).slice(2, 7);\n  its.forEach(function (it, i) {\n    var a = it.querySelector('.u424-a');\n    qs[i].id = uid + '-q' + i; a.id = uid + '-a' + i;\n    qs[i].setAttribute('aria-controls', a.id); a.setAttribute('aria-labelledby', qs[i].id);\n    a.inert = true;\n  });\n  function toggle(i) {\n    its.forEach(function (it, k) {\n      var v = k === i && !it.classList.contains('open');\n      it.classList.toggle('open', v);\n      qs[k].setAttribute('aria-expanded', String(v));\n      it.querySelector('.u424-a').inert = !v;\n    });\n  }\n  qs.forEach(function (q, i) {\n    q.addEventListener('click', function () { toggle(i); });\n    q.addEventListener('keydown', function (e) {\n      var n = qs.length, to = e.key === 'ArrowDown' ? i + 1 : e.key === 'ArrowUp' ? i - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : null;\n      if (to === null) return;\n      e.preventDefault(); qs[(to + n) % n].focus();\n    });\n  });\n})();",
 };
+export type FaqSectionProps = Omit<UxElementProps, "spec">;
 export const FaqSection = (props: FaqSectionProps) => (
   <UxElement spec={FAQ_SECTION_SPEC} {...props} />
 );

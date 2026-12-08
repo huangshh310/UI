@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type InlineEditFieldProps = Omit<UxElementProps, "spec">;
 const INLINE_EDIT_FIELD_SPEC: UxElementSpec = {
   id: "033",
   slug: "inline-edit-field",
@@ -16,6 +15,7 @@ const INLINE_EDIT_FIELD_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var view = root.querySelector('.u033-view');\n  var pen = root.querySelector('.u033-pen');\n  var input = root.querySelector('.u033-in');\n  var ok = root.querySelector('.ok'), no = root.querySelector('.no');\n  var when = root.querySelector('.u033-when');\n  var title = view.textContent;\n  function edit() {\n    root.classList.add('is-edit');\n    input.value = title;\n    input.focus();\n    input.select();\n  }\n  function shake() { root.classList.remove('is-shake'); void root.offsetWidth; root.classList.add('is-shake'); }\n  function done(save) {\n    if (!root.classList.contains('is-edit')) return;\n    var v = input.value.trim();\n    if (save && !v) { shake(); input.focus(); return; }\n    root.classList.remove('is-edit');\n    if (save && v !== title) {\n      title = v;\n      view.textContent = v;\n      view.setAttribute('aria-label', 'Edit title: ' + v);\n      view.classList.remove('flash'); void view.offsetWidth; view.classList.add('flash');\n      when.textContent = 'Saved just now';\n      when.classList.add('is-new');\n    } else if (!save) shake();\n    view.focus();\n  }\n  view.addEventListener('click', edit);\n  pen.addEventListener('click', edit);\n  ok.addEventListener('click', function () { done(true); });\n  no.addEventListener('click', function () { done(false); });\n  input.addEventListener('keydown', function (e) {\n    if (e.isComposing || e.keyCode === 229) return;\n    if (e.key === 'Enter') { e.preventDefault(); done(true); }\n    if (e.key === 'Escape') { e.preventDefault(); done(false); }\n  });\n  input.addEventListener('blur', function () { setTimeout(function () { if (root.isConnected && !root.contains(document.activeElement)) done(true); }, 0); });\n})();",
 };
+export type InlineEditFieldProps = Omit<UxElementProps, "spec">;
 export const InlineEditField = (props: InlineEditFieldProps) => (
   <UxElement spec={INLINE_EDIT_FIELD_SPEC} {...props} />
 );

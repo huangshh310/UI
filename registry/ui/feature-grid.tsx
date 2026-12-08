@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type FeatureGridProps = Omit<UxElementProps, "spec">;
 const FEATURE_GRID_SPEC: UxElementSpec = {
   id: "420",
   slug: "feature-grid",
@@ -16,6 +15,7 @@ const FEATURE_GRID_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  root.querySelectorAll('a').forEach(function (a) { a.addEventListener('click', function (e) { e.preventDefault(); }); });\n})();",
 };
+export type FeatureGridProps = Omit<UxElementProps, "spec">;
 export const FeatureGrid = (props: FeatureGridProps) => (
   <UxElement spec={FEATURE_GRID_SPEC} {...props} />
 );

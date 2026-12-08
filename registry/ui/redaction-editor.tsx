@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type RedactionEditorProps = Omit<UxElementProps, "spec">;
 const REDACTION_EDITOR_SPEC: UxElementSpec = {
   id: "138",
   slug: "redaction-editor",
@@ -17,6 +16,7 @@ const REDACTION_EDITOR_SPEC: UxElementSpec = {
   script:
     "(()=>{const root=document.currentScript.previousElementSibling,$=s=>root.querySelector(s),$$=s=>[...root.querySelectorAll(s)],esc=v=>String(v).replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[c]));const motion=(node,frames,opts={})=>{if(node?.animate&&!matchMedia('(prefers-reduced-motion:reduce)').matches)node.animate(frames,{duration:220,easing:'cubic-bezier(.2,.8,.2,1)',...opts})};function render(){$('[data-state]').textContent=$$('[aria-pressed=\"true\"]').length+' redacted'}$$('.sensitive').forEach(b=>b.onclick=()=>{const hidden=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',String(hidden));b.setAttribute('aria-label',(hidden?'Restore ':'Redact ')+(b.dataset.secret==='name'?'name':'email'));render()});render();})();",
 };
+export type RedactionEditorProps = Omit<UxElementProps, "spec">;
 export const RedactionEditor = (props: RedactionEditorProps) => (
   <UxElement spec={REDACTION_EDITOR_SPEC} {...props} />
 );

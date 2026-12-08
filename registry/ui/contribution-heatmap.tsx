@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type ContributionHeatmapProps = Omit<UxElementProps, "spec">;
 const CONTRIBUTION_HEATMAP_SPEC: UxElementSpec = {
   id: "151",
   slug: "contribution-heatmap",
@@ -17,6 +16,7 @@ const CONTRIBUTION_HEATMAP_SPEC: UxElementSpec = {
   script:
     "(()=>{const root=document.currentScript.previousElementSibling,q=s=>root.querySelector(s),data=Array.from({length:84},(_,i)=>(i*7+i%6)%5);q('.heat').innerHTML=data.map((v,i)=>`<i data-i=\"${i}\" style=\"--v:${v}\"></i>`).join('');function draw(){let i=+q('.range').value;root.querySelectorAll('.heat i').forEach((t,n)=>t.classList.toggle('chosen',n===i));let date=`${['Jul','Aug','Sep'][Math.floor(i/28)]} ${i%28+1}`;q('.date').textContent=date;q('.count').textContent=data[i]*3+' contributions';q('.range').setAttribute('aria-valuetext',date+', '+data[i]*3+' contributions');root.dataset.state=String(i)}q('.range').oninput=draw;q('.heat').onpointerdown=e=>{let t=e.target.closest('[data-i]');if(t){q('.range').value=t.dataset.i;draw()}};draw()})();",
 };
+export type ContributionHeatmapProps = Omit<UxElementProps, "spec">;
 export const ContributionHeatmap = (props: ContributionHeatmapProps) => (
   <UxElement spec={CONTRIBUTION_HEATMAP_SPEC} {...props} />
 );

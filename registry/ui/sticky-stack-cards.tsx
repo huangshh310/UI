@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type StickyStackCardsProps = Omit<UxElementProps, "spec">;
 const STICKY_STACK_CARDS_SPEC: UxElementSpec = {
   id: "223",
   slug: "sticky-stack-cards",
@@ -16,6 +15,7 @@ const STICKY_STACK_CARDS_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var sc = root.querySelector('.u223-sc'), list = root.querySelector('.u223-list');\n  var CARDS = [['01', 'Plan in one place', 'Gather scattered notes and docs onto one board.'], ['02', 'Refine together', 'Comments and versions stay in the same spot.'], ['03', 'Share instantly', 'Show it beyond your team with a single link.'], ['04', 'Check the numbers', 'Get a summary of the response every morning.']];\n  var BG = ['linear-gradient(150deg,#7048E8,#4C6EF5)', 'linear-gradient(150deg,#F76707,#F59F00)', 'linear-gradient(150deg,#0CA678,#15AABF)', 'linear-gradient(150deg,#E64980,#BE4BDB)'];\n  var cards = CARDS.map(function (c, i) {\n    var el = document.createElement('article');\n    el.className = 'u223-c';\n    el.style.top = (14 + i * 12) + 'px';\n    el.style.background = BG[i];\n    el.innerHTML = '<span class=\"u223-art\" aria-hidden=\"true\"></span><i></i><b></b><p></p><span class=\"u223-sh\" aria-hidden=\"true\"></span>';\n    el.querySelector('i').textContent = c[0];\n    el.querySelector('b').textContent = c[1];\n    el.querySelector('p').textContent = c[2];\n    list.appendChild(el);\n    return el;\n  });\n  var raf = 0;\n  function draw() {\n    raf = 0;\n    var top = sc.getBoundingClientRect().top, k = sc.offsetHeight / (sc.getBoundingClientRect().height || 1);\n    var pos = cards.map(function (c) { return (c.getBoundingClientRect().top - top) * k; });\n    cards.forEach(function (c, i) {\n      var depth = 0;\n      for (var j = i + 1; j < cards.length; j++) {\n        var stick = 14 + j * 12, d = (pos[j] - stick) / 330;\n        depth += Math.max(0, Math.min(1, 1 - d));\n      }\n      c.style.transform = 'scale(' + (1 - depth * 0.06).toFixed(3) + ')';\n      c.querySelector('.u223-sh').style.opacity = (depth * 0.18).toFixed(3);\n    });\n  }\n  sc.addEventListener('scroll', function () { if (!raf) raf = requestAnimationFrame(draw); }, { passive: true });\n  requestAnimationFrame(draw);\n})();",
 };
+export type StickyStackCardsProps = Omit<UxElementProps, "spec">;
 export const StickyStackCards = (props: StickyStackCardsProps) => (
   <UxElement spec={STICKY_STACK_CARDS_SPEC} {...props} />
 );

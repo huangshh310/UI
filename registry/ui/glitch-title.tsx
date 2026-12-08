@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type GlitchTitleProps = Omit<UxElementProps, "spec">;
 const GLITCH_TITLE_SPEC: UxElementSpec = {
   id: "327",
   slug: "glitch-title",
@@ -16,6 +15,7 @@ const GLITCH_TITLE_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var t = root.querySelector('.u327-t'), sw = root.querySelector('.u327-sw'), range = root.querySelector('.u327-r');\n  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n  var power = 0.5, iv = 0, end = 0, auto = 0, unstable = false;\n  var slices = [0, 1, 2, 3].map(function () {\n    var s = document.createElement('span');\n    s.className = 'u327-sl'; s.textContent = 'NO SIGNAL'; s.setAttribute('aria-hidden', 'true');\n    t.appendChild(s);\n    return s;\n  });\n  function frame() {\n    if (!root.isConnected) { clearInterval(iv); return; }\n    if (performance.now() > end) { stop(); return; }\n    t.style.setProperty('--d', ((Math.random() * 0.6 + 0.4) * power * 9).toFixed(1) + 'px');\n    slices.forEach(function (s) {\n      var a = Math.random() * 82, h = 5 + Math.random() * 18;\n      s.style.setProperty('--a', a.toFixed(1) + '%');\n      s.style.setProperty('--b', Math.max(0, 100 - a - h).toFixed(1) + '%');\n      s.style.setProperty('--x', ((Math.random() - 0.5) * 2 * power * 30).toFixed(1) + 'px');\n    });\n  }\n  function stop() {\n    clearInterval(iv); iv = 0;\n    root.classList.remove('is-g');\n    t.style.setProperty('--d', '0px');\n  }\n  function glitch(ms) {\n    end = performance.now() + (rm ? 120 : ms);\n    root.classList.add('is-g');\n    frame();\n    if (!iv && !rm) iv = setInterval(frame, 48);\n    if (rm) setTimeout(stop, 120);\n  }\n  function schedule() {\n    clearTimeout(auto);\n    if (!unstable) return;\n    auto = setTimeout(function () { if (!root.isConnected) return; glitch(150 + Math.random() * 250); schedule(); }, 500 + Math.random() * 1100);\n  }\n  t.addEventListener('click', function () { glitch(380); });\n  sw.addEventListener('click', function () {\n    unstable = !unstable;\n    sw.setAttribute('aria-pressed', String(unstable));\n    if (unstable) glitch(200); else stop();\n    schedule();\n  });\n  range.addEventListener('input', function () { power = range.value / 100; });\n  power = range.value / 100;\n})();",
 };
+export type GlitchTitleProps = Omit<UxElementProps, "spec">;
 export const GlitchTitle = (props: GlitchTitleProps) => (
   <UxElement spec={GLITCH_TITLE_SPEC} {...props} />
 );

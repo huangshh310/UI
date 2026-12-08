@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type ResponsiveSiteHeaderProps = Omit<UxElementProps, "spec">;
 const RESPONSIVE_SITE_HEADER_SPEC: UxElementSpec = {
   id: "412",
   slug: "responsive-site-header",
@@ -16,6 +15,7 @@ const RESPONSIVE_SITE_HEADER_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var bg = root.querySelector('.u412-bg'), sh = root.querySelector('.u412-sh');\n  var uid = 'u412-' + Math.random().toString(36).slice(2, 7);\n  var open = false;\n  sh.id = uid + '-m'; bg.setAttribute('aria-controls', sh.id);\n  sh.inert = true;\n  function set(v, back) {\n    open = v;\n    root.classList.toggle('is-open', v);\n    bg.setAttribute('aria-expanded', String(v));\n    bg.setAttribute('aria-label', v ? 'Close menu' : 'Open menu');\n    sh.inert = !v;\n    if (back) bg.focus({ preventScroll: true });\n  }\n  bg.addEventListener('click', function () { set(!open); });\n  root.addEventListener('keydown', function (e) { if (e.key === 'Escape' && open) { e.preventDefault(); e.stopPropagation(); set(false, true); } });\n  root.querySelectorAll('a').forEach(function (a) {\n    a.addEventListener('click', function (e) { e.preventDefault(); if (sh.contains(a)) set(false, true); });\n  });\n})();",
 };
+export type ResponsiveSiteHeaderProps = Omit<UxElementProps, "spec">;
 export const ResponsiveSiteHeader = (props: ResponsiveSiteHeaderProps) => (
   <UxElement spec={RESPONSIVE_SITE_HEADER_SPEC} {...props} />
 );

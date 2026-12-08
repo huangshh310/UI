@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type MorphingButtonFormProps = Omit<UxElementProps, "spec">;
 const MORPHING_BUTTON_FORM_SPEC: UxElementSpec = {
   id: "274",
   slug: "morphing-button-form",
@@ -16,6 +15,7 @@ const MORPHING_BUTTON_FORM_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var input = root.querySelector('.u274-in'), msg = root.querySelector('.u274-msg');\n  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n  function state(s) { root.setAttribute('data-s', s); }\n  root.querySelector('.u274-lb').addEventListener('click', function () {\n    state('form'); msg.textContent = '';\n    setTimeout(function () { input.focus(); }, 350);\n  });\n  function send() {\n    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/.test(input.value.trim())) {\n      msg.textContent = 'Please check the email format';\n      root.classList.remove('is-bad'); void root.offsetWidth; root.classList.add('is-bad');\n      return;\n    }\n    msg.textContent = '';\n    state('busy');\n    setTimeout(function () {\n      if (!root.isConnected) return;\n      state('ok');\n      setTimeout(function () { if (root.isConnected) { state('done'); msg.textContent = ''; root.querySelector('.u274-dn').setAttribute('aria-label', 'Subscribed'); } }, rm ? 100 : 900);\n    }, rm ? 100 : 1100);\n  }\n  root.querySelector('.u274-go').addEventListener('click', send);\n  input.addEventListener('keydown', function (e) {\n    if (e.key === 'Enter') { e.preventDefault(); send(); }\n    if (e.key === 'Escape') { state('idle'); msg.textContent = ''; root.querySelector('.u274-lb').focus(); }\n  });\n  root.addEventListener('animationend', function () { root.classList.remove('is-bad'); });\n  root.querySelector('.u274-re').addEventListener('click', function () { input.value = ''; state('idle'); });\n})();",
 };
+export type MorphingButtonFormProps = Omit<UxElementProps, "spec">;
 export const MorphingButtonForm = (props: MorphingButtonFormProps) => (
   <UxElement spec={MORPHING_BUTTON_FORM_SPEC} {...props} />
 );

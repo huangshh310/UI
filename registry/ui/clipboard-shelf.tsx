@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type ClipboardShelfProps = Omit<UxElementProps, "spec">;
 const CLIPBOARD_SHELF_SPEC: UxElementSpec = {
   id: "179",
   slug: "clipboard-shelf",
@@ -17,6 +16,7 @@ const CLIPBOARD_SHELF_SPEC: UxElementSpec = {
   script:
     "(()=>{const root=document.currentScript.previousElementSibling;const q=s=>root.querySelector(s),qa=s=>[...root.querySelectorAll(s)];const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;const state=s=>root.dataset.state=s;const pulse=(el,frames,duration=450)=>{if(!reduced)el.animate(frames,{duration,easing:'cubic-bezier(.2,.8,.2,1)'});};let picked=[];function render(){qa('.clip').forEach(b=>b.setAttribute('aria-pressed',picked.includes(b.dataset.text)));q('.assembly').textContent=picked.join(' ');q('.joined').hidden=!picked.length;state('clips-'+picked.length);pulse(q('.assembly'),[{transform:'translateY(5px)',opacity:.5},{transform:'none',opacity:1}])}qa('.clip').forEach(b=>b.onclick=()=>{const t=b.dataset.text;picked=picked.includes(t)?picked.filter(x=>x!==t):[...picked,t];render()});q('.clear').onclick=()=>{picked=[];render()};})();",
 };
+export type ClipboardShelfProps = Omit<UxElementProps, "spec">;
 export const ClipboardShelf = (props: ClipboardShelfProps) => (
   <UxElement spec={CLIPBOARD_SHELF_SPEC} {...props} />
 );

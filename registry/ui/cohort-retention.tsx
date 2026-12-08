@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type CohortRetentionProps = Omit<UxElementProps, "spec">;
 const COHORT_RETENTION_SPEC: UxElementSpec = {
   id: "161",
   slug: "cohort-retention",
@@ -17,6 +16,7 @@ const COHORT_RETENTION_SPEC: UxElementSpec = {
   script:
     "(()=>{const root=document.currentScript.previousElementSibling;const q=s=>root.querySelector(s),qa=s=>[...root.querySelectorAll(s)];const data=[[100,78,64,58,52],[100,82,71,63],[100,85,76],[100,88]],labels=['9/7','9/14','9/21','9/28'];q('.cohort').innerHTML='<span></span>'+[0,1,2,3,4].map(i=>`<span class=\"week\">W${i}</span>`).join('')+data.map((r,j)=>`<span class=\"label\">${labels[j]}</span>`+Array.from({length:5},(_,i)=>r[i]===undefined?'<span></span>':`<button class=\"${r[i]>=85?'high':''}\" data-row=\"${j}\" data-col=\"${i}\" style=\"--v:${r[i]}\" aria-label=\"Joined ${labels[j]}, ${r[i]}% retained after ${i} weeks\">${r[i]}%</button>`).join('')).join('');function choose(r,c){qa('.cohort button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.row===r&&+b.dataset.col===c));q('.status').innerHTML=r<0?'Retention by signup week':`Joined ${labels[r]} · week ${c} <b>${data[r][c]}%</b>`;root.dataset.state=r+':'+c}q('.cohort').onclick=e=>{const b=e.target.closest('button');if(b){if(root.dataset.state===b.dataset.row+':'+b.dataset.col)choose(-1,-1);else choose(+b.dataset.row,+b.dataset.col)}};choose(-1,-1);})();",
 };
+export type CohortRetentionProps = Omit<UxElementProps, "spec">;
 export const CohortRetention = (props: CohortRetentionProps) => (
   <UxElement spec={COHORT_RETENTION_SPEC} {...props} />
 );

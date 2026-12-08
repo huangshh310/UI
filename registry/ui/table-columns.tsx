@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type TableColumnsProps = Omit<UxElementProps, "spec">;
 const TABLE_COLUMNS_SPEC: UxElementSpec = {
   id: "144",
   slug: "table-columns",
@@ -17,6 +16,7 @@ const TABLE_COLUMNS_SPEC: UxElementSpec = {
   script:
     "(()=>{const root=document.currentScript.previousElementSibling,$=s=>root.querySelector(s),$$=s=>[...root.querySelectorAll(s)],esc=v=>String(v).replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[c]));const motion=(node,frames,opts={})=>{if(node?.animate&&!matchMedia('(prefers-reduced-motion:reduce)').matches)node.animate(frames,{duration:220,easing:'cubic-bezier(.2,.8,.2,1)',...opts})};const titles={name:'Name',role:'Role',city:'City'},rows=[{name:'Seoyun',role:'Design',city:'Seoul'},{name:'Jiho',role:'Engineering',city:'Busan'},{name:'Minseo',role:'Planning',city:'Jeju'}];let order=['name','role','city'],visible=new Set(order),active=null;function close(){$('.menu').hidden=true;active=null}function render(){const cols=order.filter(k=>visible.has(k));$('table').innerHTML='<thead><tr>'+cols.map(k=>'<th><button data-header=\"'+k+'\" aria-expanded=\"false\">'+titles[k]+'</button></th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+cols.map(k=>'<td>'+r[k]+'</td>').join('')+'</tr>').join('')+'</tbody>';$('.restores').innerHTML=order.filter(k=>!visible.has(k)).map(k=>'<button data-restore=\"'+k+'\">＋ '+titles[k]+'</button>').join('');$$('[data-header]').forEach(b=>b.onclick=()=>{const same=active===b.dataset.header;close();if(same)return;active=b.dataset.header;b.setAttribute('aria-expanded','true');$('.menu').hidden=false;$('.menu').style.left=Math.max(0,Math.min(root.clientWidth-145,b.getBoundingClientRect().left-root.getBoundingClientRect().left))+'px';$('[data-hide]').disabled=visible.size===1;$('[data-move]').disabled=cols.indexOf(active)===0});$$('[data-restore]').forEach(b=>b.onclick=()=>{visible.add(b.dataset.restore);render()});root.dataset.order=JSON.stringify(cols)}$('[data-hide]').onclick=()=>{if(visible.size>1)visible.delete(active);close();render();motion($('table'),[{transform:'scaleX(.98)'},{transform:'scaleX(1)'}])};$('[data-move]').onclick=()=>{const ix=order.indexOf(active);if(ix>0)[order[ix],order[ix-1]]=[order[ix-1],order[ix]];close();render();motion($('table'),[{transform:'translateX(4px)'},{transform:'none'}])};root.addEventListener('keydown',e=>{if(e.key==='Escape'){const b=$('[data-header=\"'+active+'\"]');close();$$('[data-header]').forEach(x=>x.setAttribute('aria-expanded','false'));b?.focus()}});render();})();",
 };
+export type TableColumnsProps = Omit<UxElementProps, "spec">;
 export const TableColumns = (props: TableColumnsProps) => (
   <UxElement spec={TABLE_COLUMNS_SPEC} {...props} />
 );

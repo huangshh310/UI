@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type VerticalRailExpandProps = Omit<UxElementProps, "spec">;
 const VERTICAL_RAIL_EXPAND_SPEC: UxElementSpec = {
   id: "040",
   slug: "vertical-rail-expand",
@@ -16,6 +15,7 @@ const VERTICAL_RAIL_EXPAND_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var tog = root.querySelector('.u040-tog');\n  var its = Array.prototype.slice.call(root.querySelectorAll('.u040-it'));\n  var hl = root.querySelector('.u040-hl');\n  var h3 = root.querySelector('.u040-main h3');\n  function place(it) { hl.style.setProperty('--y', it.parentNode.offsetTop + 'px'); }\n  tog.addEventListener('click', function () {\n    var w = !root.classList.contains('is-wide');\n    root.classList.toggle('is-wide', w);\n    tog.setAttribute('aria-expanded', String(w));\n    tog.setAttribute('aria-label', w ? 'Collapse menu' : 'Expand menu');\n  });\n  its.forEach(function (it, i) {\n    it.addEventListener('click', function () {\n      its.forEach(function (x) { x.removeAttribute('aria-current'); });\n      it.setAttribute('aria-current', 'page');\n      place(it);\n      h3.classList.add('swap');\n      setTimeout(function () { if (!root.isConnected) return; h3.textContent = it.querySelector('span').textContent; h3.classList.remove('swap'); }, 180);\n    });\n    it.addEventListener('keydown', function (e) {\n      var d = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;\n      if (d) { e.preventDefault(); its[(i + d + its.length) % its.length].focus(); }\n    });\n  });\n  place(its[0]);\n})();",
 };
+export type VerticalRailExpandProps = Omit<UxElementProps, "spec">;
 export const VerticalRailExpand = (props: VerticalRailExpandProps) => (
   <UxElement spec={VERTICAL_RAIL_EXPAND_SPEC} {...props} />
 );

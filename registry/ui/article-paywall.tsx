@@ -7,7 +7,6 @@
 
 import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
 
-export type ArticlePaywallProps = Omit<UxElementProps, "spec">;
 const ARTICLE_PAYWALL_SPEC: UxElementSpec = {
   id: "259",
   slug: "article-paywall",
@@ -16,6 +15,7 @@ const ARTICLE_PAYWALL_SPEC: UxElementSpec = {
   script:
     "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var PP = root.querySelectorAll('.u259-pp'), pr = root.querySelector('.u259-pr'), go = root.querySelector('.u259-go'), ok = root.querySelector('.u259-ok'), lk = root.querySelector('.u259-lk');\n  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n  var PRICE = [['$4.90', '/mo'], ['$49', '/yr · 2 months free']];\n  var cur = -1;\n  lk.setAttribute('aria-hidden', 'true');\n  function pick(i) {\n    if (i === cur) return;\n    var first = cur < 0; cur = i;\n    root.classList.toggle('is-yr', i === 1);\n    Array.prototype.forEach.call(PP, function (b, k) { b.setAttribute('aria-checked', k === i); });\n    var old = pr.firstElementChild, nw = document.createElement('span'); nw.innerHTML = '<b></b><small></small>'; nw.firstChild.textContent = PRICE[i][0]; nw.lastChild.textContent = PRICE[i][1];\n    if (first || rm) { pr.innerHTML = ''; pr.appendChild(nw); return; }\n    nw.className = 'is-in'; pr.appendChild(nw); void nw.offsetWidth; nw.className = ''; if (old) { old.className = 'is-out'; setTimeout(function () { old.remove(); }, 420); }\n  }\n  Array.prototype.forEach.call(PP, function (b, i) { b.addEventListener('click', function () { pick(i); }); });\n  go.addEventListener('click', function () {\n    if (go.classList.contains('is-busy') || root.classList.contains('is-open')) return;\n    go.classList.add('is-busy');\n    setTimeout(function () {\n      go.classList.remove('is-busy'); root.classList.add('is-open'); lk.removeAttribute('aria-hidden');\n      ok.classList.add('is-on'); setTimeout(function () { ok.classList.remove('is-on'); }, 2400);\n    }, rm ? 0 : 700);\n  });\n  pick(0);\n})();",
 };
+export type ArticlePaywallProps = Omit<UxElementProps, "spec">;
 export const ArticlePaywall = (props: ArticlePaywallProps) => (
   <UxElement spec={ARTICLE_PAYWALL_SPEC} {...props} />
 );
