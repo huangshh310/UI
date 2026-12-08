@@ -50,6 +50,7 @@ export * from "./components/field/index.js";
 export * from "./components/fieldset/index.js";
 export * from "./components/form/index.js";
 export * from "./components/hero-bento-block/index.js";
+export * from "./components/icon-stack/index.js";
 export * from "./components/input/index.js";
 export * from "./components/liquid-ripple-button/index.js";
 export * from "./components/lock-input/index.js";

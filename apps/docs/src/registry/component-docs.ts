@@ -45,6 +45,7 @@ import { FORM_DOC } from "./form.doc";
 import { HERO_BENTO_BLOCK_DOC } from "./hero-bento-block.doc";
 import { HOLD_TO_CONFIRM_DOC } from "./hold-to-confirm.doc";
 import { INPUT_DOC } from "./input.doc";
+import { ICON_STACK_DOC } from "./icon-stack.doc";
 import { INTRO_LOADER_DOC } from "./intro-loader.doc";
 import { LIQUID_RIPPLE_BUTTON_DOC } from "./liquid-ripple-button.doc";
 import { LIQUID_TOGGLE_DOC } from "./liquid-toggle.doc";
@@ -172,6 +173,7 @@ export const COMPONENTS: ComponentDoc[] = [
   SELECTION_BASKET_DOC,
   AVATAR_DOC,
   AVATAR_STACK_DOC,
+  ICON_STACK_DOC,
   INTRO_LOADER_DOC,
   CARD_DOC,
   BADGE_DOC,
