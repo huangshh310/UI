@@ -110,6 +110,14 @@ export const flattenComponent = (dir, name) => {
     let code = readFileSync(join(dir, file), "utf8");
     if (USE_CLIENT.test(code)) useClient = true;
     code = code.replace(USE_CLIENT, "");
+    // .ts 模块没有 JSX，赋值号后的 `<T>(` 必然是泛型箭头；合并产物是 .tsx，
+    // 需要补尾逗号消歧（tsx 里 `<T>(` 会被当作 JSX 解析）。prettier 在 .ts 源文件里
+    // 会剥掉这个逗号，所以只能在生成期转换。类型实参位置（如 foo<Bar>(x)）补逗号同样合法。
+    // 限制：只覆盖赋值位置的泛型箭头，且类型参数内不得含尖括号或括号
+    // （`<T extends Foo<Bar>>` 这类嵌套约束不匹配）。实参位置的泛型箭头（如
+    // `useMemo(<T>() => ...)`）不转换——组件源码应避免这种写法；漏网的转换
+    // 会让产物 tsx 语法非法，在消费方构建期响亮失败，不会静默出错。
+    if (file.endsWith(".ts")) code = code.replace(/(=\s*)<([A-Z][^<>()]*?)>\s*\(/g, "$1<$2,>(");
     const isMain = file === `${name}.tsx`;
     if (isMain) header = code.match(HEADER_COMMENT)?.[0] ?? "";
     code = extractImports(code.replace(HEADER_COMMENT, ""), imports, siblings);

@@ -27,6 +27,7 @@ export * from "./components/breadcrumb/index.js";
 export * from "./components/button/index.js";
 export * from "./components/calendar/index.js";
 export * from "./components/card/index.js";
+export * from "./components/cascader/index.js";
 export * from "./components/checkbox/index.js";
 export * from "./components/checkbox-group/index.js";
 export * from "./components/code-snippet-deck/index.js";

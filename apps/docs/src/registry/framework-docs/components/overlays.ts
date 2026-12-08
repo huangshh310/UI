@@ -38,6 +38,20 @@ const SELECT = `<matt-select label="套餐" value="free" placeholder="选择套�
     <matt-option value="team" role="option" aria-selected="false" aria-disabled="true" tabindex="-1" disabled>团队版</matt-option>
   </div>
 </matt-select>`;
+const CASCADER = `<matt-cascader label="属性" name="attr" placeholder="请选择…">
+  <button data-trigger type="button" role="combobox" aria-expanded="false" aria-label="属性">请选择…</button>
+  <div data-popup hidden>
+    <input data-input type="text" placeholder="搜索…" aria-label="搜索属性">
+    <nav data-breadcrumb hidden aria-label="面包屑"></nav>
+    <div data-listbox role="listbox" aria-label="属性">
+      <matt-cascader-option value="record-id" label="记录 ID">记录 ID</matt-cascader-option>
+      <matt-cascader-option value="person" label="人员">人员</matt-cascader-option>
+      <matt-cascader-option value="person.name" label="姓名" parent="person" hidden>姓名</matt-cascader-option>
+      <matt-cascader-option value="person.email" label="邮箱" parent="person" hidden>邮箱</matt-cascader-option>
+      <matt-cascader-option value="version" label="版本">版本</matt-cascader-option>
+    </div>
+  </div>
+</matt-cascader>`;
 const COMBOBOX = `<matt-combobox label="技术栈" placeholder="搜索技术">
   <input data-input role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="tech-listbox" aria-label="技术栈" placeholder="搜索技术">
   <div data-popup role="listbox" id="tech-listbox" aria-label="技术栈" hidden>
@@ -145,6 +159,34 @@ export const overlayDocs = {
     accessibility: [
       '触发器使用 aria-haspopup="listbox" 与 aria-expanded；popup 使用 role="listbox"。',
       "方向键、Home/End 与 typeahead 移动高亮；Enter/Space 选择，Escape 关闭并聚焦触发器。",
+    ],
+  },
+  cascader: {
+    markup: CASCADER,
+    interaction: {
+      eventName: "change",
+      readout: "(event as CustomEvent<{ value: string }>).detail.value",
+    },
+    summary:
+      "跨框架级联选择内核（drill 单选）：扁平行以 parent 指针声明层级，点击分支逐层下钻，面包屑返回，搜索过滤当前层级。多选级联、多列/树模式与异步加载为 React canonical 专属。",
+    examples: [
+      kernelExample("basic", "级联选择", "点击分支行下钻，点击叶子提交并回显完整路径。", CASCADER),
+    ],
+    api: [
+      stringAttribute("matt-cascader.value", "当前选中叶子值"),
+      stringAttribute("matt-cascader.label", "触发器 accessible name", '"级联选择"'),
+      stringAttribute("matt-cascader.placeholder", "空值占位文本", '"请选择…"'),
+      booleanAttribute("matt-cascader.open", "弹层是否打开"),
+      booleanAttribute("matt-cascader.disabled", "禁用级联选择"),
+      stringAttribute("matt-cascader-option.value", "行值"),
+      stringAttribute("matt-cascader-option.label", "行显示文本"),
+      stringAttribute("matt-cascader-option.parent", "父行 value；缺省为根层"),
+      booleanAttribute("matt-cascader-option.disabled", "禁用行"),
+    ],
+    sourceFiles: ["cascader.ts", "cascader-option.ts"],
+    accessibility: [
+      '触发器使用 role="combobox" 与 aria-expanded；输入框以 aria-activedescendant 指示高亮行。',
+      "方向键移动高亮，ArrowRight 下钻分支（RTL 镜像为 ArrowLeft），Backspace 退回父层，Enter 提交，Escape 关闭并聚焦触发器。",
     ],
   },
   combobox: {

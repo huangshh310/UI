@@ -10,6 +10,8 @@ import type {
   MattAvatarAttributes,
   MattButtonAttributes,
   MattCheckboxAttributes,
+  MattCascaderAttributes,
+  MattCascaderOptionAttributes,
   MattCollapsibleAttributes,
   MattComboboxAttributes,
   MattDataCellAttributes,
@@ -44,6 +46,8 @@ import type { MattAvatar } from "./components/avatar.js";
 import type { MattButton } from "./components/button.js";
 import type { MattCheckbox } from "./components/checkbox.js";
 import type { MattCollapsible } from "./components/collapsible.js";
+import type { MattCascaderOption } from "./components/cascader-option.js";
+import type { MattCascader } from "./components/cascader.js";
 import type { MattCombobox } from "./components/combobox.js";
 import type { MattDataTable } from "./components/data-table.js";
 import type { MattDataCell, MattDataColumn, MattDataRow } from "./components/data-table-data.js";
@@ -100,6 +104,8 @@ declare module "react" {
       "matt-button": ReactCustomElement<MattButton, MattButtonAttributes>;
       "matt-checkbox": ReactCustomElement<MattCheckbox, MattCheckboxAttributes>;
       "matt-collapsible": ReactCustomElement<MattCollapsible, MattCollapsibleAttributes>;
+      "matt-cascader": ReactCustomElement<MattCascader, MattCascaderAttributes>;
+      "matt-cascader-option": ReactCustomElement<MattCascaderOption, MattCascaderOptionAttributes>;
       "matt-combobox": ReactCustomElement<MattCombobox, MattComboboxAttributes>;
       "matt-data-table": ReactCustomElement<MattDataTable, MattDataTableAttributes>;
       "matt-data-column": ReactCustomElement<MattDataColumn, MattDataColumnAttributes>;

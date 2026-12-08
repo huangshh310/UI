@@ -10,6 +10,8 @@ import type {
   MattAvatarAttributes,
   MattButtonAttributes,
   MattCheckboxAttributes,
+  MattCascaderAttributes,
+  MattCascaderOptionAttributes,
   MattCollapsibleAttributes,
   MattComboboxAttributes,
   MattDataCellAttributes,
@@ -44,6 +46,8 @@ import type { MattAvatar } from "./components/avatar.js";
 import type { MattButton } from "./components/button.js";
 import type { MattCheckbox } from "./components/checkbox.js";
 import type { MattCollapsible } from "./components/collapsible.js";
+import type { MattCascaderOption } from "./components/cascader-option.js";
+import type { MattCascader } from "./components/cascader.js";
 import type { MattCombobox } from "./components/combobox.js";
 import type { MattDataTable } from "./components/data-table.js";
 import type { MattDataCell, MattDataColumn, MattDataRow } from "./components/data-table-data.js";
@@ -89,6 +93,8 @@ declare module "@solidjs/web" {
       "matt-button": SolidCustomElement<MattButton, MattButtonAttributes>;
       "matt-checkbox": SolidCustomElement<MattCheckbox, MattCheckboxAttributes>;
       "matt-collapsible": SolidCustomElement<MattCollapsible, MattCollapsibleAttributes>;
+      "matt-cascader": SolidCustomElement<MattCascader, MattCascaderAttributes>;
+      "matt-cascader-option": SolidCustomElement<MattCascaderOption, MattCascaderOptionAttributes>;
       "matt-combobox": SolidCustomElement<MattCombobox, MattComboboxAttributes>;
       "matt-data-table": SolidCustomElement<MattDataTable, MattDataTableAttributes>;
       "matt-data-column": SolidCustomElement<MattDataColumn, MattDataColumnAttributes>;

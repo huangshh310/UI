@@ -21,6 +21,7 @@ export const WEB_COMPONENT_KERNEL_SLUGS = [
   "accordion",
   "avatar",
   "button",
+  "cascader",
   "checkbox",
   "collapsible",
   "combobox",

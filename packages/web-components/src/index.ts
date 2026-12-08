@@ -8,6 +8,8 @@ import { MattAvatar } from "./components/avatar.js";
 import { MattButton } from "./components/button.js";
 import { MattCheckbox } from "./components/checkbox.js";
 import { MattCollapsible } from "./components/collapsible.js";
+import { MattCascaderOption } from "./components/cascader-option.js";
+import { MattCascader } from "./components/cascader.js";
 import { MattCombobox } from "./components/combobox.js";
 import { MattDataTable } from "./components/data-table.js";
 import { MattDataCell, MattDataColumn, MattDataRow } from "./components/data-table-data.js";
@@ -47,6 +49,8 @@ export {
   MattButton,
   MattCheckbox,
   MattCollapsible,
+  MattCascader,
+  MattCascaderOption,
   MattCombobox,
   MattDataCell,
   MattDataColumn,
@@ -82,6 +86,8 @@ export const registerMattElements = (): void => {
   defineElement("matt-button", MattButton);
   defineElement("matt-checkbox", MattCheckbox);
   defineElement("matt-collapsible", MattCollapsible);
+  defineElement("matt-cascader", MattCascader);
+  defineElement("matt-cascader-option", MattCascaderOption);
   defineElement("matt-combobox", MattCombobox);
   defineElement("matt-data-table", MattDataTable);
   defineElement("matt-data-column", MattDataColumn);

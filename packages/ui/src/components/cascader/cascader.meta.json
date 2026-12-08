@@ -1,0 +1,6 @@
+{
+  "name": "cascader",
+  "title": "Cascader",
+  "description": "层级数据的分层选择器：下钻、多列与树三种布局，单选路径回显、多选级联勾选、异步加载与深度搜索。",
+  "categories": ["forms"]
+}

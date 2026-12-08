@@ -26,6 +26,7 @@ import { CHECKBOX_GROUP_DOC } from "./checkbox-group.doc";
 import { COLOR_PICKER_DOC } from "./color-picker.doc";
 import { COLLAPSIBLE_DOC } from "./collapsible.doc";
 import { COMBOBOX_DOC } from "./combobox.doc";
+import { CASCADER_DOC } from "./cascader.doc";
 import { COMMAND_MENU_DOC } from "./command-menu.doc";
 import { DASHBOARD_SHELL_BLOCK_DOC } from "./dashboard-shell-block.doc";
 import { DATA_TABLE_DOC } from "./data-table.doc";
@@ -129,6 +130,7 @@ export const COMPONENTS: ComponentDoc[] = [
   SPRING_SELECT_DOC,
   SELECT_DOC,
   COMBOBOX_DOC,
+  CASCADER_DOC,
   AUTOCOMPLETE_DOC,
   OTP_INPUT_DOC,
   INPUT_DOC,

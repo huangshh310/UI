@@ -13,6 +13,7 @@ const SLUGS = [
   "stretch-switch",
   "spring-select",
   "combobox",
+  "cascader",
   "autocomplete",
   "otp-input",
   "form",
@@ -137,6 +138,48 @@ test("Combobox：输入过滤与高亮、键盘选中保持焦点在输入框、
   await input.click();
   await page.keyboard.type("zzz");
   await expect(page.getByText("没有匹配的框架")).toBeVisible();
+});
+
+test("Cascader：点击分支下钻、面包屑返回、叶子提交回显完整路径", async ({ page }) => {
+  const main = await openMain(page, "cascader");
+  const trigger = main.getByRole("combobox", { name: "属性" });
+
+  await trigger.click();
+  const person = page.getByRole("option", { name: /人员/ });
+  await expect(person).toBeVisible();
+  await person.click();
+
+  // 下钻后第二层叶子出现，面包屑可见
+  const name = page.getByRole("option", { name: /姓名/ });
+  await expect(name).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "面包屑" })).toBeVisible();
+
+  // 叶子提交：弹层关闭，触发器回显完整路径，受控值落地
+  await name.click();
+  await expect(page.getByRole("option").first()).toBeHidden();
+  await expect(trigger).toContainText("人员");
+  await expect(trigger).toContainText("姓名");
+  await expect(main.getByTestId("cascader-value")).toHaveText("已选值：person.name");
+});
+
+test("Cascader 多选：级联勾选整棵子树并以芯片回显", async ({ page }) => {
+  await page.goto("/components/cascader");
+  // 多选示例在独立 specimen 卡片里，不在主展示区
+  const specimen = page.getByRole("region", { name: "多选与级联勾选" });
+  const trigger = specimen.getByRole("combobox", { name: "属性（级联多选）" });
+
+  await trigger.click();
+  // 示例有预选值，弹层按 revealSelection 直接开在人员层；先回根层再操作分支行
+  await page.getByRole("navigation", { name: "面包屑" }).getByRole("button").first().click();
+  // 级联模式点击分支行勾选整棵子树
+  await page.getByRole("option", { name: /人员/ }).click();
+  await expect(trigger).toContainText("姓名");
+  await expect(trigger).toContainText("邮箱");
+
+  // 弹层保持打开，可以继续操作；chip 移除按钮可单独取消
+  const chipRemove = specimen.getByRole("button", { name: /移除.*姓名/ });
+  await chipRemove.click();
+  await expect(trigger).not.toContainText("姓名");
 });
 
 test("Autocomplete：输入过滤建议，键盘选择后回填输入文本而不是选中值", async ({ page }) => {

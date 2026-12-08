@@ -208,6 +208,23 @@ export interface MattMenuItemAttributes {
   value?: string;
 }
 
+export interface MattCascaderAttributes {
+  disabled?: boolean | string;
+  label?: string;
+  name?: string;
+  open?: boolean | string;
+  placeholder?: string;
+  required?: boolean | string;
+  value?: string;
+}
+
+export interface MattCascaderOptionAttributes {
+  disabled?: boolean | string;
+  label?: string;
+  parent?: string;
+  value?: string;
+}
+
 export interface MattComboboxAttributes {
   disabled?: boolean | string;
   label?: string;
@@ -258,6 +275,8 @@ export interface MattCoreElementAttributeMap {
   "matt-button": MattButtonAttributes;
   "matt-checkbox": MattCheckboxAttributes;
   "matt-collapsible": MattCollapsibleAttributes;
+  "matt-cascader": MattCascaderAttributes;
+  "matt-cascader-option": MattCascaderOptionAttributes;
   "matt-combobox": MattComboboxAttributes;
   "matt-data-table": MattDataTableAttributes;
   "matt-data-column": MattDataColumnAttributes;
