@@ -30,6 +30,9 @@ interface PageProps {
   params: Promise<{ slug: string }>;
 }
 
+/** 全部详情页在构建期静态预渲染；禁止动态写入 route-cache，避免大小写不敏感文件系统上误访大写路径污染静态缓存 */
+export const dynamicParams = false;
+
 export const generateStaticParams = () => COMPONENTS.map(({ slug }) => ({ slug }));
 
 export const generateMetadata = async ({ params }: PageProps): Promise<Metadata> => {

@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "dev": "next dev --port 3000",
-    "build": "next build",
+    "build": "rm -rf .next/server/route-cache && next build",
     "start": "next start --port 3300",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "e2e": "playwright test"

@@ -7,6 +7,7 @@ import { AI_COMPONENT_DOCS } from "./ai-docs";
 import { AI_WORKSPACE_BLOCK_DOC } from "./ai-workspace-block.doc";
 import { ALERT_DOC } from "./alert.doc";
 import { ALERT_DIALOG_DOC } from "./alert-dialog.doc";
+import { ATTACHMENT_DOC } from "./attachment.doc";
 import { ANIMATED_FILE_UPLOAD_DOC } from "./animated-file-upload.doc";
 import { ANIMATED_TEXT_DOC } from "./animated-text.doc";
 import { AUTOCOMPLETE_DOC } from "./autocomplete.doc";
@@ -192,6 +193,7 @@ export const COMPONENTS: ComponentDoc[] = [
   KBD_DOC,
   INTRO_LOADER_DOC,
   CARD_DOC,
+  ATTACHMENT_DOC,
   BADGE_DOC,
   ALERT_DOC,
   TOAST_DOC,

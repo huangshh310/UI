@@ -42,7 +42,7 @@ test.describe("组件目录", () => {
   });
 
   test("按分类章节列出全部核心组件，每张卡片里是实时渲染的代表示例", async ({ page }) => {
-    await expect(specimens(page)).toHaveCount(137);
+    await expect(specimens(page)).toHaveCount(138);
     await expect(page.getByRole("heading", { name: "按钮" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "表单" })).toBeVisible();
     await expect(specimens(page).first().locator('[data-slot="button"]').first()).toBeVisible();

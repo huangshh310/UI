@@ -16,6 +16,7 @@ export * from "./components/ai-tool-call/index.js";
 export * from "./components/ai-workspace-block/index.js";
 export * from "./components/alert/index.js";
 export * from "./components/alert-dialog/index.js";
+export * from "./components/attachment/index.js";
 export * from "./components/auth-block/index.js";
 export * from "./components/autocomplete/index.js";
 export * from "./components/avatar/index.js";
