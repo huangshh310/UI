@@ -1,5 +1,8 @@
 export { Calendar } from "./calendar.js";
 export type {
+  CalendarAccent,
+  CalendarCaptionLayout,
+  CalendarDayRenderState,
   CalendarProps,
   CalendarRadius,
   CalendarSize,

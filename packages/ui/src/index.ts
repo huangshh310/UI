@@ -25,6 +25,7 @@ export * from "./components/badge/index.js";
 export * from "./components/billing-usage-block/index.js";
 export * from "./components/book-call-button/index.js";
 export * from "./components/breadcrumb/index.js";
+export * from "./components/bubble/index.js";
 export * from "./components/button/index.js";
 export * from "./components/button-group/index.js";
 export * from "./components/calendar/index.js";

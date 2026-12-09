@@ -18,6 +18,7 @@ import { BADGE_DOC } from "./badge.doc";
 import { BILLING_USAGE_BLOCK_DOC } from "./billing-usage-block.doc";
 import { BOOK_CALL_BUTTON_DOC } from "./book-call-button.doc";
 import { BREADCRUMB_DOC } from "./breadcrumb.doc";
+import { BUBBLE_DOC } from "./bubble.doc";
 import { BUTTON_DOC } from "./button.doc";
 import { CALENDAR_DOC } from "./calendar.doc";
 import { CARD_DOC } from "./card.doc";
@@ -194,6 +195,7 @@ export const COMPONENTS: ComponentDoc[] = [
   INTRO_LOADER_DOC,
   CARD_DOC,
   ATTACHMENT_DOC,
+  BUBBLE_DOC,
   BADGE_DOC,
   ALERT_DOC,
   TOAST_DOC,

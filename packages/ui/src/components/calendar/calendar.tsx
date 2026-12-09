@@ -1,11 +1,10 @@
 "use client";
 
 /**
- * Calendar：支持单日/区间选择、悬停区间预览、双月并排、日程打点、禁用约束与方向键导航的月历组件。
+ * Calendar：支持单日/区间选择、悬停区间预览、双月并排、年月下拉直达、周号列、自定义单元格与方向键导航。
  * 交互与日期计算均由原生 grid ARIA 语义与 Intl.DateTimeFormat 实现，零额外外部日期库依赖。
  */
 import { cn } from "@matt-ui/utils";
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useMemo, useRef } from "react";
 import {
   addMonths,
@@ -16,8 +15,9 @@ import {
   startOfDay,
 } from "./calendar-date.js";
 import { CalendarGrid } from "./calendar-grid.js";
+import { CalendarHeader } from "./calendar-header.js";
 import type { CalendarProps, DateRange } from "./calendar.types.js";
-import { calendarNavButtonVariants, calendarRootVariants } from "./calendar.variants.js";
+import { calendarRootVariants } from "./calendar.variants.js";
 import { EMPTY_RANGE, useCalendarState } from "./use-calendar-state.js";
 
 const computePreviewRange = (
@@ -34,42 +34,6 @@ const computePreviewRange = (
     ? { start: startOfDay(hoveredDate), end: startOfDay(selectedRange.start) }
     : { start: startOfDay(selectedRange.start), end: startOfDay(hoveredDate) };
 };
-
-const CalendarHeader = ({
-  months,
-  locale,
-  onPrev,
-  onNext,
-}: {
-  months: Date[];
-  locale: string;
-  onPrev: () => void;
-  onNext: () => void;
-}) => (
-  <div className="mb-2 flex h-8 items-center justify-between gap-2">
-    <button
-      type="button"
-      aria-label="上个月"
-      onClick={onPrev}
-      className={calendarNavButtonVariants()}
-    >
-      <ChevronLeft aria-hidden="true" className="size-4" />
-    </button>
-    <div className="flex flex-1 items-center justify-around gap-4 text-[13px] font-semibold tracking-tight text-foreground tabular-nums">
-      {months.map((m) => (
-        <span key={dateKey(m)}>{formatMonthTitle(m, locale)}</span>
-      ))}
-    </div>
-    <button
-      type="button"
-      aria-label="下个月"
-      onClick={onNext}
-      className={calendarNavButtonVariants()}
-    >
-      <ChevronRight aria-hidden="true" className="size-4" />
-    </button>
-  </div>
-);
 
 const CalendarFooter = ({
   showTodayButton,
@@ -132,6 +96,7 @@ const CalendarMonths = ({
           mode={mode}
           size={props.size ?? "md"}
           radius={props.radius ?? "md"}
+          accent={props.accent ?? "primary"}
           selectedDate={state.selectedDate}
           selectedRange={state.selectedRange}
           previewRange={previewRange}
@@ -142,6 +107,8 @@ const CalendarMonths = ({
           maxDate={props.maxDate}
           isDateDisabled={props.isDateDisabled}
           showOutsideDays={props.showOutsideDays ?? true}
+          showWeekNumbers={Boolean(props.showWeekNumbers)}
+          renderDay={props.renderDay}
           onSelect={state.selectDate}
           onHoverDate={mode === "range" ? state.setHoveredDate : undefined}
           onFocusDate={(next) => state.focusDate(next, months)}
@@ -168,6 +135,8 @@ const resolveCalendarConfig = (props: CalendarProps) => ({
   weekStartsOn: props.weekStartsOn ?? (0 as const),
   variant: props.variant ?? ("default" as const),
   size: props.size ?? ("md" as const),
+  accent: props.accent ?? ("primary" as const),
+  captionLayout: props.captionLayout ?? ("label" as const),
   monthCount: props.numberOfMonths ?? 1,
 });
 
@@ -182,6 +151,24 @@ const useCalendarFocusSync = (
       ?.focus();
   }, [rootRef, focusRequest]);
 };
+
+const buildHeaderProps = (
+  props: CalendarProps,
+  months: Date[],
+  cfg: ReturnType<typeof resolveCalendarConfig>,
+  state: ReturnType<typeof useCalendarState>,
+) => ({
+  months,
+  locale: cfg.locale,
+  captionLayout: cfg.captionLayout,
+  fromYear: props.fromYear,
+  toYear: props.toYear,
+  minDate: props.minDate,
+  maxDate: props.maxDate,
+  onPrev: () => state.setMonth(addMonths(state.viewMonth, -1)),
+  onNext: () => state.setMonth(addMonths(state.viewMonth, 1)),
+  onSelectMonth: state.setMonth,
+});
 
 export const Calendar = (props: CalendarProps) => {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -201,18 +188,14 @@ export const Calendar = (props: CalendarProps) => {
       data-slot="calendar"
       data-variant={cfg.variant}
       data-size={cfg.size}
+      data-accent={cfg.accent}
       aria-label={props["aria-label"]}
       className={cn(
         calendarRootVariants({ variant: cfg.variant, size: cfg.size }),
         props.className,
       )}
     >
-      <CalendarHeader
-        months={months}
-        locale={cfg.locale}
-        onPrev={() => state.setMonth(addMonths(state.viewMonth, -1))}
-        onNext={() => state.setMonth(addMonths(state.viewMonth, 1))}
-      />
+      <CalendarHeader {...buildHeaderProps(props, months, cfg, state)} />
       <CalendarMonths
         months={months}
         weekdays={weekdays}

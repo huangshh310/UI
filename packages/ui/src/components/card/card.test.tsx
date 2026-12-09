@@ -7,6 +7,7 @@ import {
   CardDescription,
   CardFooter,
   CardHeader,
+  CardMedia,
   CardTitle,
 } from "../../index.js";
 
@@ -49,5 +50,25 @@ describe("Card", () => {
     const cards = container.querySelectorAll('[data-slot="card"]');
     expect(cards[0]?.getAttribute("data-variant")).toBe("glass");
     expect(cards[1]?.getAttribute("data-variant")).toBe("subtle");
+  });
+
+  it("支持 CardMedia 全宽封面槽与 size='sm' 紧凑规格", () => {
+    const { container } = render(
+      <Card size="sm" variant="elevated">
+        <CardMedia aspect="video">
+          <img src="/cover.jpg" alt="展品封面" />
+        </CardMedia>
+        <CardHeader>
+          <CardTitle>青釉陶瓶</CardTitle>
+        </CardHeader>
+        <CardContent>2026 秋季手作系列</CardContent>
+      </Card>,
+    );
+
+    const card = container.querySelector('[data-slot="card"]');
+    const media = container.querySelector('[data-slot="card-media"]');
+    expect(card?.getAttribute("data-size")).toBe("sm");
+    expect(media?.getAttribute("data-aspect")).toBe("video");
+    expect(screen.getByAltText("展品封面")).toBeTruthy();
   });
 });

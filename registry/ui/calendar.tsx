@@ -2,13 +2,13 @@
 "use client";
 
 /**
- * Calendar：支持单日/区间选择、悬停区间预览、双月并排、日程打点、禁用约束与方向键导航的月历组件。
+ * Calendar：支持单日/区间选择、悬停区间预览、双月并排、年月下拉直达、周号列、自定义单元格与方向键导航。
  * 交互与日期计算均由原生 grid ARIA 语义与 Intl.DateTimeFormat 实现，零额外外部日期库依赖。
  */
 
 import { cn } from "@/lib/utils";
 import { cva } from "class-variance-authority";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import {
   type KeyboardEvent,
   type ReactNode,
@@ -116,6 +116,20 @@ export interface DateRange {
 export type CalendarVariant = "default" | "elevated" | "ghost";
 export type CalendarSize = "sm" | "md" | "lg";
 export type CalendarRadius = "md" | "lg" | "full";
+export type CalendarAccent = "primary" | "signal";
+export type CalendarCaptionLayout = "label" | "dropdown";
+
+/** 传递给 renderDay 的单元格渲染状态 */
+export interface CalendarDayRenderState {
+  selected: boolean;
+  rangeStart: boolean;
+  rangeEnd: boolean;
+  inRange: boolean;
+  outside: boolean;
+  disabled: boolean;
+  isToday: boolean;
+  isHighlighted: boolean;
+}
 
 export interface CalendarProps {
   /** 选择模式：单日或区间 */
@@ -158,6 +172,18 @@ export interface CalendarProps {
   size?: CalendarSize;
   /** 日期单元格圆角风格 */
   radius?: CalendarRadius;
+  /** 选中与区间高亮强调色，默认 primary；signal 使用信号紫强调 */
+  accent?: CalendarAccent;
+  /** 头部月份标题形态：纯文本或年月下拉直达 */
+  captionLayout?: CalendarCaptionLayout;
+  /** 下拉模式下的起始年份（默认当前年份 -10） */
+  fromYear?: number;
+  /** 下拉模式下的结束年份（默认当前年份 +10） */
+  toYear?: number;
+  /** 是否在左侧展示 ISO 周数列表 */
+  showWeekNumbers?: boolean;
+  /** 自定义日期单元格内部渲染（例如标价、余位或微标签） */
+  renderDay?: (day: Date, state: CalendarDayRenderState) => ReactNode;
   /** 需要打点标注的日程或高亮日期 */
   highlightDates?: Date[];
   /** 是否在底部展示“回到今天”快捷栏 */
@@ -227,6 +253,21 @@ const getWeekdayLabels = (locale: string, weekStartsOn: 0 | 1): string[] => {
 const formatMonthTitle = (month: Date, locale: string) =>
   new Intl.DateTimeFormat(locale, { year: "numeric", month: "long" }).format(month);
 
+/** 生成 12 个本地化月份标签，供下拉快捷选择 */
+const getMonthLabels = (locale: string): string[] => {
+  const formatter = new Intl.DateTimeFormat(locale, { month: "short" });
+  return Array.from({ length: 12 }, (_, month) => formatter.format(new Date(2026, month, 1)));
+};
+
+/** 计算 ISO-8601 周序号（1-53） */
+const getISOWeekNumber = (date: Date): number => {
+  const utc = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+  const day = utc.getUTCDay() || 7;
+  utc.setUTCDate(utc.getUTCDate() + 4 - day);
+  const yearStart = new Date(Date.UTC(utc.getUTCFullYear(), 0, 1));
+  return Math.ceil(((utc.getTime() - yearStart.getTime()) / 86_400_000 + 1) / 7);
+};
+
 const formatDayLabel = (date: Date, locale: string) =>
   new Intl.DateTimeFormat(locale, { year: "numeric", month: "long", day: "numeric" }).format(date);
 
@@ -279,8 +320,213 @@ const resolveNavigableDate = (
   }
   return null;
 };
-const SELECTED_CLASSES = "bg-primary font-medium text-primary-foreground hover:bg-primary/90";
+const SELECTED_BY_ACCENT: Record<CalendarAccent, string> = {
+  primary: "bg-primary font-medium text-primary-foreground hover:bg-primary/90",
+  signal:
+    "bg-signal font-medium text-signal-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.24)] hover:bg-signal/92",
+};
 
+const BAND_BY_ACCENT: Record<CalendarAccent, string> = {
+  primary: "bg-secondary/85 dark:bg-white/8",
+  signal: "bg-signal/12 dark:bg-signal/22",
+};
+
+const BAND_START_RADIUS: Record<CalendarRadius, string> = {
+  md: "rounded-l-lg",
+  lg: "rounded-l-xl",
+  full: "rounded-l-full",
+};
+
+const BAND_END_RADIUS: Record<CalendarRadius, string> = {
+  md: "rounded-r-lg",
+  lg: "rounded-r-xl",
+  full: "rounded-r-full",
+};
+
+interface CalendarDayState {
+  selected: boolean;
+  rangeStart: boolean;
+  rangeEnd: boolean;
+  inRange: boolean;
+}
+
+const computeCalendarDayState = (
+  date: Date,
+  mode: "single" | "range",
+  selectedDate: Date | null,
+  activeRange: DateRange,
+): CalendarDayState => {
+  if (mode === "single") {
+    return {
+      selected: isSameDay(date, selectedDate),
+      rangeStart: false,
+      rangeEnd: false,
+      inRange: false,
+    };
+  }
+  const rangeStart = isSameDay(date, activeRange.start);
+  const rangeEnd = isSameDay(date, activeRange.end);
+  return {
+    selected: rangeStart || rangeEnd,
+    rangeStart,
+    rangeEnd,
+    inRange: isBetweenRange(date, activeRange),
+  };
+};
+
+const cellBandClass = (
+  state: CalendarDayState,
+  hasRangeSpan: boolean,
+  radius: CalendarRadius,
+  accent: CalendarAccent,
+) => {
+  const band = BAND_BY_ACCENT[accent];
+  return cn(
+    "p-0 text-center",
+    state.inRange && cn(band, "first:rounded-l-lg last:rounded-r-lg"),
+    hasRangeSpan && state.rangeStart && cn(band, BAND_START_RADIUS[radius]),
+    hasRangeSpan && state.rangeEnd && cn(band, BAND_END_RADIUS[radius]),
+  );
+};
+
+const dayButtonClass = (
+  outside: boolean,
+  state: CalendarDayState,
+  size: CalendarSize,
+  radius: CalendarRadius,
+  accent: CalendarAccent,
+  hasCustomRender: boolean,
+) =>
+  cn(
+    calendarDayVariants({ size, radius }),
+    hasCustomRender && "h-auto min-h-11 w-10 flex-col gap-0.5 py-1 leading-tight",
+    outside && !state.selected && "text-muted-foreground",
+    state.inRange && "rounded-none hover:bg-accent",
+    state.selected && SELECTED_BY_ACCENT[accent],
+  );
+
+interface CalendarDayCellProps {
+  day: Date;
+  outside: boolean;
+  disabled: boolean;
+  isToday: boolean;
+  isHighlighted: boolean;
+  isFocused: boolean;
+  size: CalendarSize;
+  radius: CalendarRadius;
+  accent: CalendarAccent;
+  state: CalendarDayState;
+  hasRangeSpan: boolean;
+  locale: string;
+  showOutsideDays: boolean;
+  renderDay?: (day: Date, state: CalendarDayRenderState) => ReactNode;
+  onSelect: (date: Date) => void;
+  onHoverDate?: (date: Date | null) => void;
+  onKeyDown: (event: KeyboardEvent<HTMLButtonElement>, date: Date) => void;
+}
+
+const DayIndicatorDot = ({
+  selected,
+  accent,
+  isToday,
+}: {
+  selected: boolean;
+  accent: CalendarAccent;
+  isToday: boolean;
+}) => {
+  const color = selected
+    ? accent === "signal"
+      ? "bg-signal-foreground"
+      : "bg-primary-foreground"
+    : isToday
+      ? "bg-signal"
+      : "bg-foreground/45";
+  return <span aria-hidden="true" className={cn("absolute bottom-1 size-1 rounded-full", color)} />;
+};
+
+const DayCellBody = ({
+  day,
+  locale,
+  renderDay,
+  renderState,
+  showDot,
+  accent,
+}: {
+  day: Date;
+  locale: string;
+  renderDay?: (day: Date, state: CalendarDayRenderState) => ReactNode;
+  renderState: CalendarDayRenderState;
+  showDot: boolean;
+  accent: CalendarAccent;
+}) => (
+  <>
+    {renderDay ? (
+      <>
+        <span className="sr-only">{formatDayLabel(day, locale)} </span>
+        {renderDay(day, renderState)}
+      </>
+    ) : (
+      <span>{day.getDate()}</span>
+    )}
+    {showDot && (
+      <DayIndicatorDot
+        selected={renderState.selected}
+        accent={accent}
+        isToday={renderState.isToday}
+      />
+    )}
+  </>
+);
+
+const CalendarDayCell = (props: CalendarDayCellProps) => {
+  const { day, outside, disabled, isToday, isHighlighted, isFocused, state, renderDay } = props;
+  if (outside && !props.showOutsideDays) {
+    return <td aria-hidden="true" className="p-0" />;
+  }
+
+  const renderState: CalendarDayRenderState = {
+    ...state,
+    outside,
+    disabled,
+    isToday,
+    isHighlighted,
+  };
+
+  return (
+    <td className={cellBandClass(state, props.hasRangeSpan, props.radius, props.accent)}>
+      <button
+        type="button"
+        data-day={dateKey(day)}
+        tabIndex={isFocused ? 0 : -1}
+        disabled={disabled}
+        aria-label={renderDay ? undefined : formatDayLabel(day, props.locale)}
+        aria-pressed={state.selected}
+        aria-current={isToday ? "date" : undefined}
+        onClick={() => props.onSelect(day)}
+        onMouseEnter={() => props.onHoverDate?.(day)}
+        onMouseLeave={() => props.onHoverDate?.(null)}
+        onKeyDown={(event) => props.onKeyDown(event, day)}
+        className={dayButtonClass(
+          outside,
+          state,
+          props.size,
+          props.radius,
+          props.accent,
+          Boolean(renderDay),
+        )}
+      >
+        <DayCellBody
+          day={day}
+          locale={props.locale}
+          renderDay={renderDay}
+          renderState={renderState}
+          showDot={!renderDay && (isToday || isHighlighted)}
+          accent={props.accent}
+        />
+      </button>
+    </td>
+  );
+};
 interface CalendarGridProps {
   month: Date;
   weekdays: string[];
@@ -289,6 +535,7 @@ interface CalendarGridProps {
   mode: "single" | "range";
   size: CalendarSize;
   radius: CalendarRadius;
+  accent: CalendarAccent;
   selectedDate: Date | null;
   selectedRange: DateRange;
   previewRange: DateRange;
@@ -299,6 +546,8 @@ interface CalendarGridProps {
   maxDate?: Date;
   isDateDisabled?: (date: Date) => boolean;
   showOutsideDays: boolean;
+  showWeekNumbers: boolean;
+  renderDay?: (day: Date, state: CalendarDayRenderState) => ReactNode;
   onSelect: (date: Date) => void;
   onHoverDate?: (date: Date | null) => void;
   onFocusDate: (date: Date) => void;
@@ -319,132 +568,22 @@ const resolveKeyMove = (date: Date, key: string, weekStartsOn: 0 | 1): Date | nu
   return moves[key]?.() ?? null;
 };
 
-interface DayState {
-  selected: boolean;
-  rangeStart: boolean;
-  rangeEnd: boolean;
-  inRange: boolean;
-}
-
-const getDayState = (
-  date: Date,
-  mode: "single" | "range",
-  selectedDate: Date | null,
-  activeRange: DateRange,
-): DayState => {
-  if (mode === "single") {
-    return {
-      selected: isSameDay(date, selectedDate),
-      rangeStart: false,
-      rangeEnd: false,
-      inRange: false,
-    };
-  }
-  const rangeStart = isSameDay(date, activeRange.start);
-  const rangeEnd = isSameDay(date, activeRange.end);
-  return {
-    selected: rangeStart || rangeEnd,
-    rangeStart,
-    rangeEnd,
-    inRange: isBetweenRange(date, activeRange),
-  };
-};
-
-const BAND_START_RADIUS: Record<CalendarRadius, string> = {
-  md: "rounded-l-lg",
-  lg: "rounded-l-xl",
-  full: "rounded-l-full",
-};
-
-const BAND_END_RADIUS: Record<CalendarRadius, string> = {
-  md: "rounded-r-lg",
-  lg: "rounded-r-xl",
-  full: "rounded-r-full",
-};
-
-const cellBandClass = (state: DayState, hasRangeSpan: boolean, radius: CalendarRadius) =>
-  cn(
-    "p-0 text-center",
-    state.inRange && "bg-secondary/85 first:rounded-l-lg last:rounded-r-lg dark:bg-white/8",
-    hasRangeSpan &&
-      state.rangeStart &&
-      cn("bg-secondary/85 dark:bg-white/8", BAND_START_RADIUS[radius]),
-    hasRangeSpan &&
-      state.rangeEnd &&
-      cn("bg-secondary/85 dark:bg-white/8", BAND_END_RADIUS[radius]),
-  );
-
-const dayButtonClass = (
-  outside: boolean,
-  state: DayState,
-  size: CalendarSize,
-  radius: CalendarRadius,
-) =>
-  cn(
-    calendarDayVariants({ size, radius }),
-    outside && !state.selected && "text-muted-foreground",
-    state.inRange && "rounded-none hover:bg-accent",
-    state.selected && SELECTED_CLASSES,
-  );
-
-interface DayCellProps {
-  day: Date;
-  outside: boolean;
-  disabled: boolean;
-  isToday: boolean;
-  isHighlighted: boolean;
-  isFocused: boolean;
+const WeekdayHeader = ({
+  weekdays,
+  size,
+  showWeekNumbers,
+}: {
+  weekdays: string[];
   size: CalendarSize;
-  radius: CalendarRadius;
-  state: DayState;
-  hasRangeSpan: boolean;
-  locale: string;
-  showOutsideDays: boolean;
-  onSelect: (date: Date) => void;
-  onHoverDate?: (date: Date | null) => void;
-  onKeyDown: (event: KeyboardEvent<HTMLButtonElement>, date: Date) => void;
-}
-
-const DayCell = (props: DayCellProps) => {
-  const { day, outside, disabled, isToday, isHighlighted, isFocused, state } = props;
-  if (outside && !props.showOutsideDays) {
-    return <td aria-hidden="true" className="p-0" />;
-  }
-
-  return (
-    <td className={cellBandClass(state, props.hasRangeSpan, props.radius)}>
-      <button
-        type="button"
-        data-day={dateKey(day)}
-        tabIndex={isFocused ? 0 : -1}
-        disabled={disabled}
-        aria-label={formatDayLabel(day, props.locale)}
-        aria-pressed={state.selected}
-        aria-current={isToday ? "date" : undefined}
-        onClick={() => props.onSelect(day)}
-        onMouseEnter={() => props.onHoverDate?.(day)}
-        onMouseLeave={() => props.onHoverDate?.(null)}
-        onKeyDown={(event) => props.onKeyDown(event, day)}
-        className={dayButtonClass(outside, state, props.size, props.radius)}
-      >
-        <span>{day.getDate()}</span>
-        {(isToday || isHighlighted) && (
-          <span
-            aria-hidden="true"
-            className={cn(
-              "absolute bottom-1 size-1 rounded-full",
-              state.selected ? "bg-primary-foreground" : isToday ? "bg-signal" : "bg-foreground/45",
-            )}
-          />
-        )}
-      </button>
-    </td>
-  );
-};
-
-const WeekdayHeader = ({ weekdays, size }: { weekdays: string[]; size: CalendarSize }) => (
+  showWeekNumbers: boolean;
+}) => (
   <thead>
     <tr>
+      {showWeekNumbers && (
+        <th scope="col" className={cn(calendarWeekdayVariants({ size }), "w-7 pr-1")}>
+          周
+        </th>
+      )}
       {weekdays.map((dayName, idx) => (
         <th key={`${dayName}-${idx}`} scope="col" className={calendarWeekdayVariants({ size })}>
           {dayName}
@@ -453,6 +592,39 @@ const WeekdayHeader = ({ weekdays, size }: { weekdays: string[]; size: CalendarS
     </tr>
   </thead>
 );
+
+const renderWeekDay = (
+  day: Date,
+  props: CalendarGridProps,
+  activeRange: DateRange,
+  hasRangeSpan: boolean,
+  onKeyDown: (event: KeyboardEvent<HTMLButtonElement>, date: Date) => void,
+) => {
+  const outside = !isSameMonth(day, props.month);
+  const key = dateKey(day);
+  return (
+    <CalendarDayCell
+      key={key}
+      day={day}
+      outside={outside}
+      disabled={isDateBlocked(day, props.minDate, props.maxDate, props.isDateDisabled)}
+      isToday={isSameDay(day, props.today)}
+      isHighlighted={props.highlightKeys.has(key)}
+      isFocused={isSameDay(day, props.focusedDate) && !outside}
+      size={props.size}
+      radius={props.radius}
+      accent={props.accent}
+      state={computeCalendarDayState(day, props.mode, props.selectedDate, activeRange)}
+      hasRangeSpan={hasRangeSpan}
+      locale={props.locale}
+      showOutsideDays={props.showOutsideDays}
+      renderDay={props.renderDay}
+      onSelect={props.onSelect}
+      onHoverDate={props.onHoverDate}
+      onKeyDown={onKeyDown}
+    />
+  );
+};
 
 const CalendarWeekRow = ({
   week,
@@ -466,34 +638,22 @@ const CalendarWeekRow = ({
   activeRange: DateRange;
   hasRangeSpan: boolean;
   onKeyDown: (event: KeyboardEvent<HTMLButtonElement>, date: Date) => void;
-}) => (
-  <tr className={calendarRowVariants({ size: props.size })}>
-    {week.map((day) => {
-      const outside = !isSameMonth(day, props.month);
-      const key = dateKey(day);
-      return (
-        <DayCell
-          key={key}
-          day={day}
-          outside={outside}
-          disabled={isDateBlocked(day, props.minDate, props.maxDate, props.isDateDisabled)}
-          isToday={isSameDay(day, props.today)}
-          isHighlighted={props.highlightKeys.has(key)}
-          isFocused={isSameDay(day, props.focusedDate) && !outside}
-          size={props.size}
-          radius={props.radius}
-          state={getDayState(day, props.mode, props.selectedDate, activeRange)}
-          hasRangeSpan={hasRangeSpan}
-          locale={props.locale}
-          showOutsideDays={props.showOutsideDays}
-          onSelect={props.onSelect}
-          onHoverDate={props.onHoverDate}
-          onKeyDown={onKeyDown}
-        />
-      );
-    })}
-  </tr>
-);
+}) => {
+  const anchorDay = week[3] ?? week[0] ?? props.month;
+  return (
+    <tr className={calendarRowVariants({ size: props.size })}>
+      {props.showWeekNumbers && (
+        <th
+          scope="row"
+          className="w-7 p-0 pr-1 text-center font-mono text-[11px] font-normal text-muted-foreground tabular-nums"
+        >
+          {getISOWeekNumber(anchorDay)}
+        </th>
+      )}
+      {week.map((day) => renderWeekDay(day, props, activeRange, hasRangeSpan, onKeyDown))}
+    </tr>
+  );
+};
 
 const CalendarGrid = (props: CalendarGridProps) => {
   const weeks = buildMonthWeeks(props.month, props.weekStartsOn);
@@ -521,9 +681,16 @@ const CalendarGrid = (props: CalendarGridProps) => {
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-to-interactive-role
       role="grid"
       aria-label={props.gridLabel}
-      className={calendarTableVariants({ size: props.size })}
+      className={cn(
+        calendarTableVariants({ size: props.size }),
+        (props.showWeekNumbers || props.renderDay) && "w-auto",
+      )}
     >
-      <WeekdayHeader weekdays={props.weekdays} size={props.size} />
+      <WeekdayHeader
+        weekdays={props.weekdays}
+        size={props.size}
+        showWeekNumbers={props.showWeekNumbers}
+      />
       <tbody>
         {weeks.map((week, rowIndex) => (
           <CalendarWeekRow
@@ -537,6 +704,142 @@ const CalendarGrid = (props: CalendarGridProps) => {
         ))}
       </tbody>
     </table>
+  );
+};
+const CAPTION_PILL_CLASS =
+  "relative inline-flex h-7 items-center gap-1 rounded-lg border border-solid border-border/80 bg-card px-2 font-sans text-xs font-medium text-foreground tabular-nums transition-colors duration-(--ui-duration-fast) hover:bg-accent focus-within:border-ring focus-within:ring-1 focus-within:ring-ring";
+
+interface CalendarHeaderProps {
+  months: Date[];
+  locale: string;
+  captionLayout: CalendarCaptionLayout;
+  fromYear?: number;
+  toYear?: number;
+  minDate?: Date;
+  maxDate?: Date;
+  onPrev: () => void;
+  onNext: () => void;
+  onSelectMonth: (month: Date) => void;
+}
+
+const CaptionSelect = ({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: number;
+  options: { value: number; text: string }[];
+  onChange: (value: number) => void;
+}) => {
+  const activeText = options.find((opt) => opt.value === value)?.text ?? String(value);
+  return (
+    <div className={CAPTION_PILL_CLASS}>
+      <span aria-hidden="true">{activeText}</span>
+      <ChevronDown aria-hidden="true" className="size-3.5 text-muted-foreground" />
+      <select
+        aria-label={label}
+        value={value}
+        onChange={(event) => onChange(Number(event.target.value))}
+        className="absolute inset-0 size-full cursor-pointer opacity-0"
+      >
+        {options.map((opt) => (
+          <option key={opt.value} value={opt.value}>
+            {opt.text}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+};
+
+const DropdownCaption = ({
+  month,
+  locale,
+  fromYear,
+  toYear,
+  onSelectMonth,
+}: {
+  month: Date;
+  locale: string;
+  fromYear: number;
+  toYear: number;
+  onSelectMonth: (next: Date) => void;
+}) => {
+  const year = month.getFullYear();
+  const monthIndex = month.getMonth();
+  const minY = Math.min(fromYear, year);
+  const maxY = Math.max(toYear, year);
+  const yearOptions = Array.from({ length: maxY - minY + 1 }, (_, i) => ({
+    value: minY + i,
+    text: `${minY + i}年`,
+  }));
+  const monthOptions = getMonthLabels(locale).map((text, value) => ({ value, text }));
+
+  return (
+    <div className="flex flex-1 items-center justify-center gap-1.5">
+      <CaptionSelect
+        label="选择年份"
+        value={year}
+        options={yearOptions}
+        onChange={(nextYear) => onSelectMonth(new Date(nextYear, monthIndex, 1))}
+      />
+      <CaptionSelect
+        label="选择月份"
+        value={monthIndex}
+        options={monthOptions}
+        onChange={(nextMonth) => onSelectMonth(new Date(year, nextMonth, 1))}
+      />
+    </div>
+  );
+};
+
+const resolveYearBounds = (props: CalendarHeaderProps, fallbackYear: number) => ({
+  fromYear: props.fromYear ?? props.minDate?.getFullYear() ?? fallbackYear - 10,
+  toYear: props.toYear ?? props.maxDate?.getFullYear() ?? fallbackYear + 10,
+});
+
+const CalendarHeader = (props: CalendarHeaderProps) => {
+  const firstMonth = props.months[0];
+  const bounds = resolveYearBounds(props, firstMonth ? firstMonth.getFullYear() : 2026);
+  const useDropdown =
+    props.captionLayout === "dropdown" && Boolean(firstMonth) && props.months.length === 1;
+
+  return (
+    <div className="mb-2 flex h-8 items-center justify-between gap-2">
+      <button
+        type="button"
+        aria-label="上个月"
+        onClick={props.onPrev}
+        className={calendarNavButtonVariants()}
+      >
+        <ChevronLeft aria-hidden="true" className="size-4" />
+      </button>
+      {useDropdown && firstMonth ? (
+        <DropdownCaption
+          month={firstMonth}
+          locale={props.locale}
+          fromYear={bounds.fromYear}
+          toYear={bounds.toYear}
+          onSelectMonth={props.onSelectMonth}
+        />
+      ) : (
+        <div className="flex flex-1 items-center justify-around gap-4 text-[13px] font-semibold tracking-tight text-foreground tabular-nums">
+          {props.months.map((m) => (
+            <span key={dateKey(m)}>{formatMonthTitle(m, props.locale)}</span>
+          ))}
+        </div>
+      )}
+      <button
+        type="button"
+        aria-label="下个月"
+        onClick={props.onNext}
+        className={calendarNavButtonVariants()}
+      >
+        <ChevronRight aria-hidden="true" className="size-4" />
+      </button>
+    </div>
   );
 };
 const EMPTY_RANGE: DateRange = { start: null, end: null };
@@ -652,42 +955,6 @@ const computePreviewRange = (
     : { start: startOfDay(selectedRange.start), end: startOfDay(hoveredDate) };
 };
 
-const CalendarHeader = ({
-  months,
-  locale,
-  onPrev,
-  onNext,
-}: {
-  months: Date[];
-  locale: string;
-  onPrev: () => void;
-  onNext: () => void;
-}) => (
-  <div className="mb-2 flex h-8 items-center justify-between gap-2">
-    <button
-      type="button"
-      aria-label="上个月"
-      onClick={onPrev}
-      className={calendarNavButtonVariants()}
-    >
-      <ChevronLeft aria-hidden="true" className="size-4" />
-    </button>
-    <div className="flex flex-1 items-center justify-around gap-4 text-[13px] font-semibold tracking-tight text-foreground tabular-nums">
-      {months.map((m) => (
-        <span key={dateKey(m)}>{formatMonthTitle(m, locale)}</span>
-      ))}
-    </div>
-    <button
-      type="button"
-      aria-label="下个月"
-      onClick={onNext}
-      className={calendarNavButtonVariants()}
-    >
-      <ChevronRight aria-hidden="true" className="size-4" />
-    </button>
-  </div>
-);
-
 const CalendarFooter = ({
   showTodayButton,
   onJumpToday,
@@ -749,6 +1016,7 @@ const CalendarMonths = ({
           mode={mode}
           size={props.size ?? "md"}
           radius={props.radius ?? "md"}
+          accent={props.accent ?? "primary"}
           selectedDate={state.selectedDate}
           selectedRange={state.selectedRange}
           previewRange={previewRange}
@@ -759,6 +1027,8 @@ const CalendarMonths = ({
           maxDate={props.maxDate}
           isDateDisabled={props.isDateDisabled}
           showOutsideDays={props.showOutsideDays ?? true}
+          showWeekNumbers={Boolean(props.showWeekNumbers)}
+          renderDay={props.renderDay}
           onSelect={state.selectDate}
           onHoverDate={mode === "range" ? state.setHoveredDate : undefined}
           onFocusDate={(next) => state.focusDate(next, months)}
@@ -785,6 +1055,8 @@ const resolveCalendarConfig = (props: CalendarProps) => ({
   weekStartsOn: props.weekStartsOn ?? (0 as const),
   variant: props.variant ?? ("default" as const),
   size: props.size ?? ("md" as const),
+  accent: props.accent ?? ("primary" as const),
+  captionLayout: props.captionLayout ?? ("label" as const),
   monthCount: props.numberOfMonths ?? 1,
 });
 
@@ -799,6 +1071,24 @@ const useCalendarFocusSync = (
       ?.focus();
   }, [rootRef, focusRequest]);
 };
+
+const buildHeaderProps = (
+  props: CalendarProps,
+  months: Date[],
+  cfg: ReturnType<typeof resolveCalendarConfig>,
+  state: ReturnType<typeof useCalendarState>,
+) => ({
+  months,
+  locale: cfg.locale,
+  captionLayout: cfg.captionLayout,
+  fromYear: props.fromYear,
+  toYear: props.toYear,
+  minDate: props.minDate,
+  maxDate: props.maxDate,
+  onPrev: () => state.setMonth(addMonths(state.viewMonth, -1)),
+  onNext: () => state.setMonth(addMonths(state.viewMonth, 1)),
+  onSelectMonth: state.setMonth,
+});
 
 export const Calendar = (props: CalendarProps) => {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -818,18 +1108,14 @@ export const Calendar = (props: CalendarProps) => {
       data-slot="calendar"
       data-variant={cfg.variant}
       data-size={cfg.size}
+      data-accent={cfg.accent}
       aria-label={props["aria-label"]}
       className={cn(
         calendarRootVariants({ variant: cfg.variant, size: cfg.size }),
         props.className,
       )}
     >
-      <CalendarHeader
-        months={months}
-        locale={cfg.locale}
-        onPrev={() => state.setMonth(addMonths(state.viewMonth, -1))}
-        onNext={() => state.setMonth(addMonths(state.viewMonth, 1))}
-      />
+      <CalendarHeader {...buildHeaderProps(props, months, cfg, state)} />
       <CalendarMonths
         months={months}
         weekdays={weekdays}

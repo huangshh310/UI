@@ -12,6 +12,20 @@ export interface DateRange {
 export type CalendarVariant = "default" | "elevated" | "ghost";
 export type CalendarSize = "sm" | "md" | "lg";
 export type CalendarRadius = "md" | "lg" | "full";
+export type CalendarAccent = "primary" | "signal";
+export type CalendarCaptionLayout = "label" | "dropdown";
+
+/** 传递给 renderDay 的单元格渲染状态 */
+export interface CalendarDayRenderState {
+  selected: boolean;
+  rangeStart: boolean;
+  rangeEnd: boolean;
+  inRange: boolean;
+  outside: boolean;
+  disabled: boolean;
+  isToday: boolean;
+  isHighlighted: boolean;
+}
 
 export interface CalendarProps {
   /** 选择模式：单日或区间 */
@@ -54,6 +68,18 @@ export interface CalendarProps {
   size?: CalendarSize;
   /** 日期单元格圆角风格 */
   radius?: CalendarRadius;
+  /** 选中与区间高亮强调色，默认 primary；signal 使用信号紫强调 */
+  accent?: CalendarAccent;
+  /** 头部月份标题形态：纯文本或年月下拉直达 */
+  captionLayout?: CalendarCaptionLayout;
+  /** 下拉模式下的起始年份（默认当前年份 -10） */
+  fromYear?: number;
+  /** 下拉模式下的结束年份（默认当前年份 +10） */
+  toYear?: number;
+  /** 是否在左侧展示 ISO 周数列表 */
+  showWeekNumbers?: boolean;
+  /** 自定义日期单元格内部渲染（例如标价、余位或微标签） */
+  renderDay?: (day: Date, state: CalendarDayRenderState) => ReactNode;
   /** 需要打点标注的日程或高亮日期 */
   highlightDates?: Date[];
   /** 是否在底部展示“回到今天”快捷栏 */

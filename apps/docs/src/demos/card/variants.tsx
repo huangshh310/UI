@@ -15,7 +15,7 @@ const SURFACES = [
     variant: "default",
     title: "Default",
     badge: "默认",
-    desc: "发丝边框与克制微影，适合通用信息容器。",
+    desc: "发丝边框与顶边微光，适合通用信息容器。",
   },
   {
     variant: "elevated",
@@ -28,12 +28,6 @@ const SURFACES = [
     title: "Subtle",
     badge: "柔和",
     desc: "轻量浅灰底面，适合内嵌分组与次级模块。",
-  },
-  {
-    variant: "glass",
-    title: "Glass",
-    badge: "磨砂",
-    desc: "半透明背景模糊材质，贴合悬浮浮层与渐变画布。",
   },
 ] as const;
 
@@ -51,11 +45,27 @@ export default function CardVariantsDemo() {
               </Badge>
             </CardAction>
           </CardHeader>
-          <CardContent className="pt-0 text-xs text-muted-foreground">
+          <CardContent className="pt-0 font-mono text-xs text-muted-foreground">
             variant=&quot;{item.variant}&quot;
           </CardContent>
         </Card>
       ))}
+      <div className="rounded-2xl border border-border/50 bg-[radial-gradient(circle_at_18%_25%,color-mix(in_oklab,var(--ui-signal)_26%,transparent),transparent_58%),radial-gradient(circle_at_84%_80%,color-mix(in_oklab,var(--ui-info)_20%,transparent),transparent_55%)] p-2">
+        <Card variant="glass" className="h-full">
+          <CardHeader>
+            <CardTitle>Glass</CardTitle>
+            <CardDescription>半透明磨砂浮层材质，贴合渐变与摄影背景。</CardDescription>
+            <CardAction>
+              <Badge variant="outline" size="sm">
+                磨砂
+              </Badge>
+            </CardAction>
+          </CardHeader>
+          <CardContent className="pt-0 font-mono text-xs text-muted-foreground">
+            variant=&quot;glass&quot;
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }

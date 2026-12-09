@@ -116,4 +116,56 @@ describe("Calendar", () => {
     await user.click(screen.getByRole("button", { name: "回到今天" }));
     expect(onValueChange).toHaveBeenCalledTimes(1);
   });
+
+  it("支持年月下拉直达切换月份与年份", async () => {
+    const user = userEvent.setup();
+    const onMonthChange = vi.fn<(month: Date) => void>();
+
+    render(
+      <Calendar
+        captionLayout="dropdown"
+        fromYear={2024}
+        toYear={2028}
+        defaultMonth={new Date(2026, 10, 1)}
+        onMonthChange={onMonthChange}
+      />,
+    );
+
+    const yearSelect = screen.getByRole("combobox", { name: "选择年份" });
+    const monthSelect = screen.getByRole("combobox", { name: "选择月份" });
+
+    await user.selectOptions(yearSelect, "2028");
+    expect(onMonthChange).toHaveBeenLastCalledWith(new Date(2028, 10, 1));
+
+    await user.selectOptions(monthSelect, "2");
+    expect(onMonthChange).toHaveBeenLastCalledWith(new Date(2028, 2, 1));
+  });
+
+  it("支持 showWeekNumbers、renderDay 自定义单元格与 signal 强调色", async () => {
+    const user = userEvent.setup();
+    const onValueChange = vi.fn<(date: Date | null) => void>();
+
+    const { container } = render(
+      <Calendar
+        accent="signal"
+        showWeekNumbers
+        defaultMonth={new Date(2026, 10, 1)}
+        onValueChange={onValueChange}
+        renderDay={(day) => (
+          <>
+            <span>{day.getDate()}</span>
+            {day.getDate() === 15 && <span>¥680</span>}
+          </>
+        )}
+      />,
+    );
+
+    const root = container.querySelector('[data-slot="calendar"]');
+    expect(root?.getAttribute("data-accent")).toBe("signal");
+    expect(screen.getByRole("columnheader", { name: "周" })).toBeTruthy();
+    expect(screen.getByText("¥680")).toBeTruthy();
+
+    await user.click(screen.getByRole("button", { name: /2026.*11.*15/ }));
+    expect(onValueChange).toHaveBeenCalledTimes(1);
+  });
 });

@@ -7,6 +7,7 @@ import { expect, test } from "./support/test";
 const DISPLAY_SLUGS = [
   "card",
   "attachment",
+  "bubble",
   "badge",
   "alert",
   "toast",
@@ -61,6 +62,53 @@ test("Attachment 详情页包含 6 组示例，液态进度、错误重试与对
   await expect(composer.getByText("4 个附件")).toBeVisible();
   await composer.getByRole("button", { name: "移除 tokens.css" }).click();
   await expect(composer.getByText("3 个附件")).toBeVisible();
+});
+
+test("Bubble 详情页包含 6 组示例，表情表态、长回复折叠与快捷回复交互正常", async ({ page }) => {
+  await page.goto("/components/bubble");
+  await expect(page.getByTestId("specimen-block")).toHaveCount(6);
+
+  const reactions = page.locator("#reactions");
+  const spark = reactions.getByRole("button", { name: /✨/ });
+  await expect(spark).toHaveAttribute("aria-pressed", "true");
+  await expect(spark).toContainText("4");
+  await spark.click();
+  await expect(spark).toHaveAttribute("aria-pressed", "false");
+  await expect(spark).toContainText("3");
+
+  const palette = reactions.getByRole("button", { name: /🎨/ });
+  await palette.click();
+  await expect(palette).toHaveAttribute("aria-pressed", "true");
+  await expect(palette).toContainText("3");
+
+  const collapsible = page.locator("#collapsible");
+  await collapsible.getByRole("button", { name: /展开完整巡检明细/ }).click();
+  await expect(collapsible.getByText("信号紫（#6547d4）")).toBeVisible();
+
+  const quick = page.locator("#quick-replies");
+  await quick.getByRole("button", { name: "生成拍立得画廊" }).click();
+  await expect(quick.getByRole("button", { name: "生成拍立得画廊" })).toHaveCount(0);
+  await expect(quick.locator('[data-slot="bubble"][data-align="end"]')).toContainText(
+    "生成拍立得画廊",
+  );
+});
+
+test("Card 详情页包含 7 组示例，封面收藏与右上角菜单交互正常", async ({ page }) => {
+  await page.goto("/components/card");
+  await expect(page.getByTestId("specimen-block")).toHaveCount(7);
+
+  const basic = page.locator("#basic");
+  const likeButton = basic.getByRole("button", { name: "收藏" });
+  await likeButton.click();
+  await expect(basic.getByRole("button", { name: "已收藏" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+
+  const menuCard = page.locator("#with-menu");
+  await menuCard.getByRole("button", { name: "卡片更多操作" }).click();
+  await page.getByRole("menuitem", { name: "置顶到看板" }).click();
+  await expect(menuCard.getByText("已置顶到工坊看板")).toBeVisible();
 });
 
 for (const slug of DISPLAY_SLUGS) {

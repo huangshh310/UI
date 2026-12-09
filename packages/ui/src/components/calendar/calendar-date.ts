@@ -64,6 +64,21 @@ export const getWeekdayLabels = (locale: string, weekStartsOn: 0 | 1): string[] 
 export const formatMonthTitle = (month: Date, locale: string) =>
   new Intl.DateTimeFormat(locale, { year: "numeric", month: "long" }).format(month);
 
+/** 生成 12 个本地化月份标签，供下拉快捷选择 */
+export const getMonthLabels = (locale: string): string[] => {
+  const formatter = new Intl.DateTimeFormat(locale, { month: "short" });
+  return Array.from({ length: 12 }, (_, month) => formatter.format(new Date(2026, month, 1)));
+};
+
+/** 计算 ISO-8601 周序号（1-53） */
+export const getISOWeekNumber = (date: Date): number => {
+  const utc = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+  const day = utc.getUTCDay() || 7;
+  utc.setUTCDate(utc.getUTCDate() + 4 - day);
+  const yearStart = new Date(Date.UTC(utc.getUTCFullYear(), 0, 1));
+  return Math.ceil(((utc.getTime() - yearStart.getTime()) / 86_400_000 + 1) / 7);
+};
+
 export const formatDayLabel = (date: Date, locale: string) =>
   new Intl.DateTimeFormat(locale, { year: "numeric", month: "long", day: "numeric" }).format(date);
 
