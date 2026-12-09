@@ -68,6 +68,7 @@ export * from "./components/input/index.js";
 export * from "./components/input-group/index.js";
 export * from "./components/liquid-ripple-button/index.js";
 export * from "./components/lock-input/index.js";
+export * from "./components/marker/index.js";
 export * from "./components/message/index.js";
 export * from "./components/menu/index.js";
 export * from "./components/menubar/index.js";

@@ -1,0 +1,6 @@
+{
+  "name": "marker",
+  "title": "Marker",
+  "description": "轻量单行状态标记与阶段分隔基元：提供 default、separator、border 三种形态与 MarkerIcon / MarkerContent 组合，支持多态渲染为链接与按钮。",
+  "categories": ["display"]
+}

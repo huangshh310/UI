@@ -67,6 +67,7 @@ import { LIQUID_RIPPLE_BUTTON_DOC } from "./liquid-ripple-button.doc";
 import { LIQUID_TOGGLE_DOC } from "./liquid-toggle.doc";
 import { LOCK_INPUT_DOC } from "./lock-input.doc";
 import { MAGNETIC_BUTTON_DOC } from "./magnetic-button.doc";
+import { MARKER_DOC } from "./marker.doc";
 import { MENU_DOC } from "./menu.doc";
 import { MENUBAR_DOC } from "./menubar.doc";
 import { CONTEXT_MENU_DOC } from "./context-menu.doc";
@@ -206,6 +207,7 @@ export const COMPONENTS: ComponentDoc[] = [
   EVENT_CALENDAR_DOC,
   GANTT_CHART_DOC,
   KANBAN_DOC,
+  MARKER_DOC,
   ATTACHMENT_DOC,
   BUBBLE_DOC,
   BADGE_DOC,
