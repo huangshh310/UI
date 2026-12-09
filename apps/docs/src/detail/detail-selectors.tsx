@@ -5,6 +5,7 @@ import { MissingFrameworkCard } from "@/detail/missing-framework-card";
 import { KERNEL_PACKAGE } from "@/registry/framework-docs";
 import type { FrameworkDoc } from "@/registry/framework-docs/types";
 import { supportedFrameworks, type FrameworkId } from "@/registry/framework-support";
+import { entryKind, SECTION_BLOCK_SLUGS } from "@/registry/helpers";
 import { installPrompt } from "@/registry/install-prompt";
 import type { ComponentDoc } from "@/registry/registry.types";
 import {
@@ -69,7 +70,14 @@ export const detailPrompt = (
 export const resolveFramework = (slug: string, requested?: FrameworkId): FrameworkId =>
   requested && supportedFrameworks(slug).includes(requested) ? requested : "react";
 
-export const isResponsiveDetail = (component: ComponentDoc): boolean =>
-  component.category === "blocks" ||
-  component.slug === "data-table" ||
-  component.slug === "advanced-data-table";
+export const isResponsiveDetail = (component: ComponentDoc): boolean => {
+  const kind = entryKind(component);
+  return (
+    kind === "template" ||
+    SECTION_BLOCK_SLUGS.has(component.slug) ||
+    component.category === "blocks" ||
+    component.category === "commerce" ||
+    component.slug === "data-table" ||
+    component.slug === "advanced-data-table"
+  );
+};

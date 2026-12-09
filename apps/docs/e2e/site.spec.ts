@@ -41,8 +41,8 @@ test.describe("组件目录", () => {
     await page.goto("/components");
   });
 
-  test("按分类章节列出全部组件，每张卡片里是实时渲染的代表示例", async ({ page }) => {
-    await expect(specimens(page)).toHaveCount(630);
+  test("按分类章节列出全部核心组件，每张卡片里是实时渲染的代表示例", async ({ page }) => {
+    await expect(specimens(page)).toHaveCount(137);
     await expect(page.getByRole("heading", { name: "按钮" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "表单" })).toBeVisible();
     await expect(specimens(page).first().locator('[data-slot="button"]').first()).toBeVisible();
@@ -312,22 +312,21 @@ test.describe("组件详情页", () => {
 
   test("侧边栏独立滚动，切换组件时保持侧边栏滚动位置不回顶", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto("/components/draw-checkbox");
+    await page.goto("/components/tree");
 
     const sidebar = page.getByRole("navigation", { name: "组件导航" });
     await expect(sidebar).toBeVisible();
     expect(await sidebar.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
 
-    // 侧边栏已滚动至表单分组附近，点击相邻组件并验证切换后侧边栏不跳回顶部
-    const stretchLink = sidebar.getByRole("link", { name: "Stretch Switch" });
-    await stretchLink.scrollIntoViewIfNeeded();
+    // 等待侧边栏初始自动定位到 Tree（位于导航与布局分组中段），再点击紧邻的 Reorder List 验证滚动位置不变
+    await expect.poll(() => sidebar.evaluate((el) => el.scrollTop)).toBeGreaterThan(200);
     const beforeScrollTop = await sidebar.evaluate((el) => el.scrollTop);
-    expect(beforeScrollTop).toBeGreaterThan(200);
 
-    await stretchLink.click();
-    await expect(page).toHaveURL(/\/components\/stretch-switch$/);
+    const nextLink = sidebar.getByRole("link", { name: "Reorder List" });
+    await nextLink.click();
+    await expect(page).toHaveURL(/\/components\/reorder-list$/);
     await expect(
-      page.getByRole("heading", { level: 1, name: "Stretch Switch", exact: true }),
+      page.getByRole("heading", { level: 1, name: "Reorder List", exact: true }),
     ).toBeVisible();
 
     const afterScrollTop = await sidebar.evaluate((el) => el.scrollTop);

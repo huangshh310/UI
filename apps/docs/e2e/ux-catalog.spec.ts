@@ -6,20 +6,22 @@
 import { expect, test } from "./support/test";
 
 test.describe("扩展交互组件与 6 框架支持", () => {
-  test("目录按高内聚分类展示，卡片显示简体中文描述与 6 个框架标识且不含编号", async ({ page }) => {
-    await page.goto("/components");
+  test("区块目录按高内聚分类展示扩展区块，工作台卡片显示简体中文描述与 6 个框架标识且不含编号", async ({
+    page,
+  }) => {
+    await page.goto("/blocks");
     await expect(page.getByRole("heading", { name: "数据与图表" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "编辑与工具" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "商业与营销" })).toBeVisible();
 
-    await page.getByRole("searchbox", { name: "搜索组件" }).fill("Liquid glass button");
+    await page.getByRole("searchbox", { name: "搜索区块" }).fill("Liquid glass button");
 
-    const cards = page.getByTestId("specimen-card");
+    const cards = page.getByTestId("workbench-card");
     await expect(cards).toHaveCount(1);
     await expect(cards.first()).toContainText("6 个框架");
     await expect(cards.first()).not.toContainText("#001");
 
-    await cards.first().getByRole("link").first().click();
+    await cards.first().getByRole("link", { name: "Liquid glass button", exact: true }).click();
     await expect(page).toHaveURL(/\/components\/liquid-glass-button$/);
     await expect(
       page.getByRole("heading", { level: 1, name: "Liquid glass button", exact: true }),

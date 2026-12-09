@@ -6,7 +6,7 @@ import { ArrowRightIcon } from "@phosphor-icons/react/dist/ssr";
 import type { CSSProperties } from "react";
 import { CopyButton } from "@/detail/copy-button";
 import { FRAMEWORKS } from "@/registry/framework-support";
-import { CATEGORIES, COMPONENTS } from "@/registry/registry";
+import { BLOCK_ITEMS, CORE_COMPONENTS, TEMPLATE_ITEMS } from "@/registry/registry";
 import { REGISTRY_ADDRESS } from "@/site/constants";
 import { LinkButton } from "@/site/link-button";
 
@@ -16,10 +16,16 @@ const QUICK_CLI = `pnpm dlx @matt-ui/cli add ${REGISTRY_ADDRESS}/button`;
 
 const HeroStats = () => (
   <p style={order(0)} className="rise m-0 text-xs tracking-wide text-muted-foreground">
-    <span className="font-mono font-medium text-foreground tabular-nums">{COMPONENTS.length}</span>{" "}
-    个组件 ·{" "}
-    <span className="font-mono font-medium text-foreground tabular-nums">{CATEGORIES.length}</span>{" "}
-    个分类 ·{" "}
+    <span className="font-mono font-medium text-foreground tabular-nums">
+      {CORE_COMPONENTS.length}
+    </span>{" "}
+    个核心组件 ·{" "}
+    <span className="font-mono font-medium text-foreground tabular-nums">{BLOCK_ITEMS.length}</span>{" "}
+    个区块 ·{" "}
+    <span className="font-mono font-medium text-foreground tabular-nums">
+      {TEMPLATE_ITEMS.length}
+    </span>{" "}
+    套模板 ·{" "}
     <span className="font-mono font-medium text-foreground tabular-nums">{FRAMEWORKS.length}</span>{" "}
     大框架
   </p>
@@ -57,6 +63,10 @@ export const HeroSection = () => (
         <LinkButton href="/components" tone="solid">
           <span>浏览组件</span>
           <ArrowRightIcon weight="bold" aria-hidden="true" />
+        </LinkButton>
+
+        <LinkButton href="/blocks" tone="outline">
+          <span>探索区块</span>
         </LinkButton>
 
         <div className="flex h-11 max-w-full min-w-0 items-center gap-2 rounded-full bg-(--site-surface) py-1 pr-1.5 pl-4 shadow-2xs ring-1 ring-border">

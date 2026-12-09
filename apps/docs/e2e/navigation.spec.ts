@@ -58,6 +58,21 @@ test("ResizablePanels 分隔手柄支持键盘方向键调整占比", async ({ p
   await expect(handle).not.toHaveAttribute("aria-valuenow", before ?? "");
 });
 
+test("Accordion 详情页包含 9 组示例，受控全展与分步向导交互正常", async ({ page }) => {
+  await page.goto("/components/accordion");
+  await expect(page.getByTestId("specimen-block")).toHaveCount(9);
+
+  const controlled = page.locator("#controlled");
+  await controlled.getByRole("button", { name: "全部展开" }).click();
+  await expect(controlled.getByText("已展开 3 / 3 项")).toBeVisible();
+  await controlled.getByRole("button", { name: "全部收起" }).click();
+  await expect(controlled.getByText("已展开 0 / 3 项")).toBeVisible();
+
+  const setup = page.locator("#setup-steps");
+  await setup.getByRole("button", { name: "保存并继续" }).click();
+  await expect(setup.getByRole("button", { name: "确认策略" })).toBeVisible();
+});
+
 for (const slug of NAV_SLUGS) {
   for (const theme of ["light", "dark"] as const) {
     test(`${slug} 的详情页在${theme === "light" ? "浅色" : "深色"}主题下没有 axe 违规`, async ({

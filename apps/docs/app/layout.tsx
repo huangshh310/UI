@@ -6,6 +6,7 @@
  */
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { BackToTop } from "@/site/back-to-top";
 import { SITE_NAME, THEME_INIT_SCRIPT } from "@/site/constants";
 import { HydrationMarker } from "@/site/hydration-marker";
 import { SiteFooter } from "@/site/site-footer";
@@ -55,6 +56,7 @@ const RootLayout = ({ children }: { children: ReactNode }) => (
         {children}
       </main>
       <SiteFooter />
+      <BackToTop />
       <HydrationMarker />
     </body>
   </html>

@@ -4,6 +4,9 @@
  */
 import type { ComponentType } from "react";
 
+/** 展示站的三层资产定位：基础与交互组件、可复用业务/交互区块、整页级应用模板 */
+export type EntryKind = "component" | "block" | "template";
+
 /** 目录页的分类 */
 export type CategoryId =
   | "buttons"
@@ -17,6 +20,9 @@ export type CategoryId =
   | "ai"
   | "commerce"
   | "blocks";
+
+/** 区块目录页的分类（含置顶的核心组合区块） */
+export type BlockCategoryId = "featured" | CategoryId;
 
 /** 目录页签的取值：全部、最近收录，或某个分类 */
 export type DirectoryFilter = "all" | "recent" | CategoryId;
@@ -54,6 +60,8 @@ export interface ComponentDoc {
   name: string;
   description: string;
   category: CategoryId;
+  /** 资产层级：默认由目录规则推导（核心组件 / 区块 / 页面模板） */
+  kind?: EntryKind;
   /** 在源码分发 Registry 中的条目名，也是 CLI 安装命令的最后一段 */
   registryName: string;
   /** 手动安装时需要的 npm 依赖 */

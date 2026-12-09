@@ -7,6 +7,8 @@ import { REPOSITORY_URL, SITE_NAME } from "./constants";
 
 const LINKS = [
   { href: "/components", label: "组件" },
+  { href: "/blocks", label: "区块" },
+  { href: "/templates", label: "模板" },
   { href: "/docs", label: "文档" },
   { href: REPOSITORY_URL, label: "GitHub" },
   { href: "/llms.txt", label: "LLMs" },

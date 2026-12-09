@@ -6,14 +6,21 @@ import { ArrowRightIcon } from "@phosphor-icons/react/dist/ssr";
 import Link from "next/link";
 import { SpecimenCard } from "@/gallery/specimen-card";
 import { FRAMEWORKS, hasFullParityKernel } from "@/registry/framework-support";
-import { COMPONENTS, FEATURED_DIRECTORY, recentComponentSlugs } from "@/registry/registry";
+import {
+  BLOCK_ITEMS,
+  COMPONENTS,
+  CORE_COMPONENTS,
+  FEATURED_DIRECTORY,
+  recentComponentSlugs,
+  TEMPLATE_ITEMS,
+} from "@/registry/registry";
 
 const QUICK_CATEGORIES = [
   { href: "/components#ai", label: "AI 与智能体" },
   { href: "/components#motion", label: "动效" },
   { href: "/components#forms", label: "表单" },
-  { href: "/components#display", label: "展示" },
-  { href: "/components#charts", label: "数据与图表" },
+  { href: "/blocks", label: "区块" },
+  { href: "/templates", label: "模板" },
 ] as const;
 
 const frameworkHref = (id: string) =>
@@ -30,7 +37,7 @@ const FeaturedToolbar = () => (
           精选组件
         </h2>
         <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
-          {String(FEATURED_DIRECTORY.length).padStart(2, "0")} / {COMPONENTS.length}
+          {String(FEATURED_DIRECTORY.length).padStart(2, "0")} / {CORE_COMPONENTS.length}
         </span>
       </div>
 
@@ -69,21 +76,30 @@ const FULL_PARITY_COUNT = COMPONENTS.filter(({ slug }) => hasFullParityKernel(sl
 const CatalogFooter = () => (
   <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-border pt-6">
     <p className="m-0 text-xs leading-relaxed text-muted-foreground">
-      当前展示 {FEATURED_DIRECTORY.length} 个实时交互实例，目录共收录 {COMPONENTS.length}{" "}
-      个组件，其中 {FULL_PARITY_COUNT} 个支持 6 大框架共享内核。
+      当前展示 {FEATURED_DIRECTORY.length} 个实时交互实例，全站共收录 {CORE_COMPONENTS.length}{" "}
+      个核心组件、{BLOCK_ITEMS.length} 个区块与 {TEMPLATE_ITEMS.length} 套模板，其中{" "}
+      {FULL_PARITY_COUNT} 个支持 6 大框架共享内核。
     </p>
 
-    <Link
-      href="/components"
-      className="group inline-flex items-center gap-2 rounded-full bg-(--site-surface) px-4 py-2 text-xs font-medium text-foreground shadow-2xs ring-1 ring-border transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-    >
-      <span>查看全部 {COMPONENTS.length} 个组件</span>
-      <ArrowRightIcon
-        weight="bold"
-        aria-hidden="true"
-        className="size-3.5 transition-transform duration-(--ui-duration-fast) group-hover:translate-x-0.5"
-      />
-    </Link>
+    <div className="flex flex-wrap items-center gap-2">
+      <Link
+        href="/blocks"
+        className="inline-flex items-center gap-1.5 rounded-full bg-(--site-surface) px-4 py-2 text-xs font-medium text-muted-foreground shadow-2xs ring-1 ring-border transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      >
+        <span>浏览 {BLOCK_ITEMS.length} 个区块</span>
+      </Link>
+      <Link
+        href="/components"
+        className="group inline-flex items-center gap-2 rounded-full bg-(--site-surface) px-4 py-2 text-xs font-medium text-foreground shadow-2xs ring-1 ring-border transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      >
+        <span>查看全部 {CORE_COMPONENTS.length} 个核心组件</span>
+        <ArrowRightIcon
+          weight="bold"
+          aria-hidden="true"
+          className="size-3.5 transition-transform duration-(--ui-duration-fast) group-hover:translate-x-0.5"
+        />
+      </Link>
+    </div>
   </div>
 );
 

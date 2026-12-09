@@ -3,6 +3,7 @@
  */
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { BLOCK_ITEMS, COMPONENTS, CORE_COMPONENTS, TEMPLATE_ITEMS } from "@/registry/registry";
 import { REGISTRY_ADDRESS, REPOSITORY_URL } from "@/site/constants";
 import { DocCommand } from "@/site/doc-command";
 
@@ -46,7 +47,10 @@ const InstallSections = () => (
     </Section>
 
     <Section title="安装组件（源码分发）">
-      <p>以安装 Button 为例（当前 Registry 共提供 621 个组件与区块条目）：</p>
+      <p>
+        以安装 Button 为例（当前共收录 {COMPONENTS.length} 个条目，涵盖 {CORE_COMPONENTS.length}{" "}
+        个核心组件、{BLOCK_ITEMS.length} 个区块与 {TEMPLATE_ITEMS.length} 套页面模板）：
+      </p>
       <DocCommand command={`pnpm dlx @matt-ui/cli add ${REGISTRY_ADDRESS}/button`} />
       <p>
         源文件写入 <Code>src/components/ui/</Code>（无 <Code>src/</Code> 目录时写入{" "}

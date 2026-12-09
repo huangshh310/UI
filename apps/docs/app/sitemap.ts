@@ -8,6 +8,8 @@ import { SITE_URL } from "@/site/constants";
 const sitemap = (): MetadataRoute.Sitemap => [
   { url: SITE_URL, priority: 1 },
   { url: `${SITE_URL}/components`, priority: 0.9 },
+  { url: `${SITE_URL}/blocks`, priority: 0.9 },
+  { url: `${SITE_URL}/templates`, priority: 0.85 },
   { url: `${SITE_URL}/docs`, priority: 0.8 },
   { url: `${SITE_URL}/ai-surface-spec.txt`, priority: 0.75 },
   ...COMPONENTS.map(({ slug, createdAt }) => ({

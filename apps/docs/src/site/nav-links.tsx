@@ -5,11 +5,17 @@
  */
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { SECTION_META, slugKind } from "@/registry/helpers";
 import { NAV_LINKS } from "./constants";
 
-/** 首页只精确匹配，其余按路径前缀匹配 */
-const isActive = (pathname: string, href: string) =>
-  href === "/" ? pathname === "/" : pathname.startsWith(href);
+/** 详情页按实际资产层级反推顶栏高亮入口，其余按路径前缀匹配 */
+const isActive = (pathname: string, href: string) => {
+  const segments = pathname.split("/").filter(Boolean);
+  if (segments[0] === "components" && segments[1]) {
+    return SECTION_META[slugKind(segments[1])].href === href;
+  }
+  return href === "/" ? pathname === "/" : pathname.startsWith(href);
+};
 
 export const NavLinks = () => {
   const pathname = usePathname();
@@ -24,7 +30,7 @@ export const NavLinks = () => {
           key={href}
           href={href}
           aria-current={isActive(pathname, href) ? "page" : undefined}
-          className="rounded-full px-3 py-1.5 text-sm font-medium whitespace-nowrap text-muted-foreground outline-none transition-colors duration-(--ui-duration-fast) hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:px-4 aria-[current=page]:bg-secondary aria-[current=page]:text-foreground"
+          className="rounded-full px-2.5 py-1.5 text-[13px] font-medium whitespace-nowrap text-muted-foreground outline-none transition-colors duration-(--ui-duration-fast) hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:px-4 sm:text-sm aria-[current=page]:bg-secondary aria-[current=page]:text-foreground"
         >
           {label}
         </Link>

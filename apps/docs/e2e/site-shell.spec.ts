@@ -63,6 +63,24 @@ test.describe("窄屏", () => {
       await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
     ).toBe(true);
   });
+
+  test("区块目录与模板页在窄屏下不出现横向溢出且分类筛选条可横向滚动", async ({ page }) => {
+    await page.goto("/blocks");
+    const strip = page.getByRole("group", { name: "区块分类筛选" });
+    await expect(strip).toBeVisible();
+    const nextButton = page.getByRole("button", { name: "向右滚动区块分类" });
+    await expect(nextButton).toBeVisible();
+    await nextButton.click();
+
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+    ).toBe(true);
+
+    await page.goto("/templates");
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+    ).toBe(true);
+  });
 });
 
 test.describe("中等宽度屏幕", () => {
@@ -76,6 +94,12 @@ test.describe("中等宽度屏幕", () => {
     for (const link of await categoryNav.getByRole("link").all()) {
       expect((await link.boundingBox())!.height).toBeLessThan(40);
     }
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+    ).toBe(true);
+
+    await page.goto("/blocks");
+    await expect(page.getByRole("button", { name: "向右滚动区块分类" })).toBeVisible();
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
     ).toBe(true);
@@ -95,8 +119,25 @@ test.describe("减少动态效果", () => {
   });
 });
 
+test.describe("返回顶部", () => {
+  test("长页面向下滚动后浮现返回顶部按钮，点击回到顶部并自动收起", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/components");
+
+    const button = page.getByRole("button", { name: "返回顶部" });
+    await expect(button).toHaveCount(0);
+
+    await page.evaluate(() => window.scrollTo(0, 1200));
+    await expect(button).toBeVisible();
+
+    await button.click();
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+    await expect(button).toHaveCount(0);
+  });
+});
+
 test.describe("可访问性", () => {
-  for (const path of ["/", "/components", "/components/button", "/docs"]) {
+  for (const path of ["/", "/components", "/blocks", "/templates", "/components/button", "/docs"]) {
     for (const theme of ["dark", "light"] as const) {
       test(`${path} 在${theme === "dark" ? "深色" : "浅色"}主题下没有 axe 违规`, async ({
         page,

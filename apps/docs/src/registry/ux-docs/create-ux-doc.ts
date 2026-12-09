@@ -62,6 +62,7 @@ export const createUxDoc = ({
   name: title,
   description: summary,
   category,
+  kind: "block",
   registryName: slug,
   dependencies: ["clsx", "tailwind-merge"],
   usage: `import { ${pascal} } from "@/components/ui/${slug}";

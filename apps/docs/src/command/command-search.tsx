@@ -32,7 +32,7 @@ export const CommandSearch = ({ items, onSelect }: CommandSearchProps) => {
         <MagnifyingGlassIcon className="size-4 text-muted-foreground" aria-hidden="true" />
         <Autocomplete.Input
           aria-label="搜索"
-          placeholder="搜索组件与页面"
+          placeholder="搜索组件、区块、模板与页面"
           className="h-11 w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground"
         />
         <kbd className="rounded-md bg-card px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground shadow-2xs">

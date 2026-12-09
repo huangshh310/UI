@@ -3,16 +3,17 @@
  */
 import { ArrowLeftIcon, ArrowRightIcon, ArrowUpRightIcon } from "@phosphor-icons/react/dist/ssr";
 import Link from "next/link";
+import { entryKind, SECTION_META } from "@/registry/helpers";
 import { neighbours, relatedComponents } from "@/registry/registry";
 import type { ComponentDoc } from "@/registry/registry.types";
 
 const CARD_CLASSES =
   "rounded-2xl bg-(--site-surface) p-5 shadow-xs transition-shadow duration-(--ui-duration-fast) hover:shadow-md";
 
-const RelatedList = ({ items }: { items: ComponentDoc[] }) => (
+const RelatedList = ({ items, title }: { items: ComponentDoc[]; title: string }) => (
   <section aria-labelledby="related-title">
     <h2 id="related-title" className="mb-4 px-1 text-lg font-semibold tracking-tight">
-      相关组件
+      {title}
     </h2>
     <ul className="grid gap-4 md:grid-cols-3">
       {items.map(({ slug, name, description }) => (
@@ -39,10 +40,11 @@ const RelatedList = ({ items }: { items: ComponentDoc[] }) => (
 export const ComponentFooterNav = ({ component }: { component: ComponentDoc }) => {
   const related = relatedComponents(component);
   const { previous, next } = neighbours(component.slug);
+  const sectionLabel = SECTION_META[entryKind(component)].label;
 
   return (
     <>
-      {related.length > 0 && <RelatedList items={related} />}
+      {related.length > 0 && <RelatedList items={related} title={`相关${sectionLabel}`} />}
       {(previous || next) && (
         <nav aria-label="组件翻页" className="grid gap-4 md:grid-cols-2">
           {previous && (

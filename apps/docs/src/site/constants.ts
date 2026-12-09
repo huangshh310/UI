@@ -12,10 +12,11 @@ export const REGISTRY_ADDRESS = "huangshh310/UI";
 /** 站点的公开地址，用于站点地图与 llms.txt。部署时通过环境变量 SITE_URL 指定 */
 export const SITE_URL = process.env.SITE_URL ?? "http://localhost:3000";
 
-/** 顶部导航 */
+/** 顶部导航：按「组件 / 区块 / 模板 / 文档」三层资产与文档分层 */
 export const NAV_LINKS = [
-  { href: "/", label: "首页" },
   { href: "/components", label: "组件" },
+  { href: "/blocks", label: "区块" },
+  { href: "/templates", label: "模板" },
   { href: "/docs", label: "文档" },
 ] as const;
 

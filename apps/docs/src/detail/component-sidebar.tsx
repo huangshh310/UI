@@ -5,13 +5,17 @@
  */
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
+import { SECTION_META } from "@/registry/helpers";
+import type { EntryKind } from "@/registry/registry.types";
 
 export interface SidebarGroup {
   id: string;
   label: string;
   items: { slug: string; name: string }[];
 }
+
+const SECTION_ORDER: EntryKind[] = ["component", "block", "template"];
 
 const GROUP_TITLE_CLASSES = "mb-1.5 px-3 text-xs font-medium text-muted-foreground";
 
@@ -23,13 +27,19 @@ const activeSlugFromPathname = (pathname: string): string => {
   return segments[0] === "components" ? (segments[1] ?? "") : "";
 };
 
-const useSidebarScroll = (activeSlug: string) => {
+const useSidebarScroll = (activeSlug: string, activeKind: EntryKind) => {
   const navRef = useRef<HTMLElement>(null);
   const initializedRef = useRef(false);
+  const prevKindRef = useRef<EntryKind>(activeKind);
 
   useEffect(() => {
     const nav = navRef.current;
     if (!nav || !activeSlug) return;
+    if (prevKindRef.current !== activeKind) {
+      prevKindRef.current = activeKind;
+      initializedRef.current = false;
+      nav.scrollTop = 0;
+    }
     const active = nav.querySelector<HTMLElement>('[aria-current="page"]');
     if (!active) return;
 
@@ -52,7 +62,7 @@ const useSidebarScroll = (activeSlug: string) => {
     } else if (isBelow) {
       nav.scrollTop += itemRect.bottom - navRect.bottom + 24;
     }
-  }, [activeSlug]);
+  }, [activeSlug, activeKind]);
 
   return navRef;
 };
@@ -82,9 +92,30 @@ const CategoryGroup = ({ group, activeSlug }: { group: SidebarGroup; activeSlug:
   </div>
 );
 
-export const ComponentSidebar = ({ groups }: { groups: SidebarGroup[] }) => {
+const resolveKind = (
+  groupsByKind: Record<EntryKind, SidebarGroup[]>,
+  activeSlug: string,
+): EntryKind => {
+  for (const kind of SECTION_ORDER) {
+    if (groupsByKind[kind].some((group) => group.items.some((item) => item.slug === activeSlug))) {
+      return kind;
+    }
+  }
+  return "component";
+};
+
+export const ComponentSidebar = ({
+  groupsByKind,
+}: {
+  groupsByKind: Record<EntryKind, SidebarGroup[]>;
+}) => {
   const activeSlug = activeSlugFromPathname(usePathname());
-  const navRef = useSidebarScroll(activeSlug);
+  const activeKind = useMemo(
+    () => resolveKind(groupsByKind, activeSlug),
+    [groupsByKind, activeSlug],
+  );
+  const groups = groupsByKind[activeKind];
+  const navRef = useSidebarScroll(activeSlug, activeKind);
 
   return (
     <nav
@@ -92,6 +123,25 @@ export const ComponentSidebar = ({ groups }: { groups: SidebarGroup[] }) => {
       aria-label="组件导航"
       className="sticky top-20 flex max-h-[calc(100dvh-5.5rem)] flex-col gap-6 overflow-y-auto overscroll-contain pr-1 pb-10 [scrollbar-width:thin]"
     >
+      <div className="grid grid-cols-3 gap-1 rounded-2xl bg-(--site-tile) p-1">
+        {SECTION_ORDER.map((kind) => {
+          const meta = SECTION_META[kind];
+          const active = kind === activeKind;
+          return (
+            <Link
+              key={kind}
+              href={meta.href}
+              className={`rounded-xl px-2 py-1.5 text-center text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                active
+                  ? "bg-(--site-surface) text-foreground shadow-2xs"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {meta.label}
+            </Link>
+          );
+        })}
+      </div>
       {groups.map((group) => (
         <CategoryGroup key={group.id} group={group} activeSlug={activeSlug} />
       ))}

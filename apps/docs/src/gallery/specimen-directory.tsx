@@ -5,7 +5,7 @@
  * 默认按分类分组并提供右侧索引；输入搜索后切换为扁平结果网格。
  */
 import { MagnifyingGlassIcon } from "@phosphor-icons/react/dist/ssr";
-import { CATEGORIES, COMPONENTS } from "@/registry/registry";
+import { CATEGORIES, CORE_COMPONENTS } from "@/registry/registry";
 import type { ComponentDoc } from "@/registry/registry.types";
 import { CategoryJumpNav } from "./category-jump-nav";
 import { ComponentCard } from "./component-card";
@@ -117,7 +117,7 @@ export const SpecimenDirectory = ({ recentSlugs }: { recentSlugs: string[] }) =>
       <div className="min-w-0">
         <div className="flex flex-col gap-3 pb-7 sm:flex-row sm:items-center sm:justify-between">
           <p className="m-0 font-mono text-[11px] font-medium text-muted-foreground">
-            {components.length} / {COMPONENTS.length} 个组件
+            {components.length} / {CORE_COMPONENTS.length} 个组件
           </p>
           <SearchBox query={query} onQueryChange={setQuery} />
         </div>

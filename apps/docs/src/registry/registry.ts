@@ -2,10 +2,36 @@
  * 展示站的查询清单：分类、目录条目、CLI 命令与组件关系 helper。
  */
 import { COMPONENTS } from "./component-docs";
-import { CATEGORIES, cliCommand, specimenHref, type DirectoryEntry } from "./helpers";
+import {
+  BLOCK_CATEGORIES,
+  blockCategoryId,
+  CATEGORIES,
+  cliCommand,
+  entryKind,
+  specimenHref,
+  type DirectoryEntry,
+} from "./helpers";
 import type { ComponentDoc } from "./registry.types";
 
-export { CATEGORIES, cliCommand, COMPONENTS, specimenHref, type DirectoryEntry };
+export {
+  BLOCK_CATEGORIES,
+  blockCategoryId,
+  CATEGORIES,
+  cliCommand,
+  COMPONENTS,
+  entryKind,
+  specimenHref,
+  type DirectoryEntry,
+};
+
+/** 按三层资产拆分的只读视图：核心组件（/components）、区块（/blocks）、页面模板（/templates） */
+export const CORE_COMPONENTS: ComponentDoc[] = COMPONENTS.filter(
+  (item) => entryKind(item) === "component",
+);
+export const BLOCK_ITEMS: ComponentDoc[] = COMPONENTS.filter((item) => entryKind(item) === "block");
+export const TEMPLATE_ITEMS: ComponentDoc[] = COMPONENTS.filter(
+  (item) => entryKind(item) === "template",
+);
 
 /** 收录后多少天内算「最近」 */
 const RECENT_DAYS = 30;
@@ -57,10 +83,27 @@ export const recentComponentSlugs = (): string[] => {
   return COMPONENTS.filter((component) => isRecent(component, now)).map(({ slug }) => slug);
 };
 
-export const neighbours = (slug: string) => {
-  const index = COMPONENTS.findIndex((component) => component.slug === slug);
-  return { previous: COMPONENTS[index - 1], next: COMPONENTS[index + 1] };
+const itemsByKind = (doc: ComponentDoc): ComponentDoc[] => {
+  const kind = entryKind(doc);
+  if (kind === "template") return TEMPLATE_ITEMS;
+  if (kind === "block") return BLOCK_ITEMS;
+  return CORE_COMPONENTS;
 };
 
-export const relatedComponents = ({ slug, category }: ComponentDoc): ComponentDoc[] =>
-  COMPONENTS.filter((other) => other.slug !== slug && other.category === category).slice(0, 3);
+export const neighbours = (slug: string) => {
+  const current = findComponent(slug);
+  if (!current) return { previous: undefined, next: undefined };
+  const list = itemsByKind(current);
+  const index = list.findIndex((component) => component.slug === slug);
+  return { previous: list[index - 1], next: list[index + 1] };
+};
+
+export const relatedComponents = (doc: ComponentDoc): ComponentDoc[] => {
+  const list = itemsByKind(doc);
+  if (entryKind(doc) === "template") {
+    return list.filter((other) => other.slug !== doc.slug).slice(0, 3);
+  }
+  return list
+    .filter((other) => other.slug !== doc.slug && other.category === doc.category)
+    .slice(0, 3);
+};
