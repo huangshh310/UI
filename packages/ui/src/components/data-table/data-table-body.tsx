@@ -10,7 +10,6 @@ import {
   createPaginatedRowModel,
   createSortedRowModel,
   filterFn_includesString,
-  flexRender,
   globalFilteringFeature,
   rowPaginationFeature,
   rowSelectionFeature,
@@ -22,9 +21,10 @@ import {
   type Row,
 } from "@tanstack/react-table";
 import { Inbox } from "lucide-react";
-import type { KeyboardEvent, MouseEvent } from "react";
+import type { ReactNode } from "react";
 import { DrawCheckbox } from "../draw-checkbox/index.js";
 import { ALIGN_CLASS, SortHeaderButton, TableLoadingRows } from "./data-table-parts.js";
+import { DataTableRow } from "./data-table-row.js";
 import type { DataTableColumn, DataTableDensity } from "./data-table.types.js";
 import { dataTableCellVariants, dataTableHeadCellVariants } from "./data-table.variants.js";
 
@@ -45,14 +45,6 @@ export type DataTableFeatures = typeof DATA_TABLE_FEATURES;
 
 const ariaSort = (sorted: false | "asc" | "desc") =>
   sorted === "asc" ? "ascending" : sorted === "desc" ? "descending" : undefined;
-
-const isInteractiveTarget = (target: EventTarget | null) =>
-  target instanceof Element &&
-  Boolean(
-    target.closest(
-      "button,a,input,select,textarea,label,[role='checkbox'],[role='switch'],[role='menuitem'],[contenteditable='true']",
-    ),
-  );
 
 const HeaderCell = <TData extends object>({
   header,
@@ -85,27 +77,36 @@ const HeaderCell = <TData extends object>({
   );
 };
 
+export interface DataTableHeadProps<TData extends object> {
+  headers: Header<DataTableFeatures, TData, unknown>[];
+  columns: DataTableColumn<TData>[];
+  density: DataTableDensity;
+  stickyHeader: boolean;
+  expandable: boolean;
+  selectable: boolean;
+  allSelected: boolean;
+  someSelected: boolean;
+  onToggleAll: (checked: boolean) => void;
+}
+
 export const DataTableHead = <TData extends object>({
   headers,
   columns,
   density,
   stickyHeader,
+  expandable,
   selectable,
   allSelected,
   someSelected,
   onToggleAll,
-}: {
-  headers: Header<DataTableFeatures, TData, unknown>[];
-  columns: DataTableColumn<TData>[];
-  density: DataTableDensity;
-  stickyHeader: boolean;
-  selectable: boolean;
-  allSelected: boolean;
-  someSelected: boolean;
-  onToggleAll: (checked: boolean) => void;
-}) => (
+}: DataTableHeadProps<TData>) => (
   <thead className={cn(stickyHeader && "sticky top-0 z-(--ui-z-sticky) backdrop-blur-md")}>
     <tr className="border-b border-solid border-border/80 bg-muted/50 dark:border-white/10 dark:bg-white/[0.03]">
+      {expandable && (
+        <th scope="col" className={cn("w-10 pr-1 pl-4", dataTableHeadCellVariants({ density }))}>
+          <span className="sr-only">展开详情</span>
+        </th>
+      )}
       {selectable && (
         <th
           scope="col"
@@ -127,96 +128,6 @@ export const DataTableHead = <TData extends object>({
   </thead>
 );
 
-const DataTableRowCells = <TData extends object>({
-  row,
-  columns,
-  density,
-}: {
-  row: Row<DataTableFeatures, TData>;
-  columns: DataTableColumn<TData>[];
-  density: DataTableDensity;
-}) => (
-  <>
-    {row.getAllCells().map((cell, idx) => {
-      const align = columns[idx]?.align ?? "left";
-      return (
-        <td
-          key={cell.id}
-          className={cn(
-            dataTableCellVariants({ density }),
-            ALIGN_CLASS[align],
-            align === "right" && "tabular-nums",
-          )}
-        >
-          {flexRender(cell.column.columnDef.cell, cell.getContext())}
-        </td>
-      );
-    })}
-  </>
-);
-
-const createRowInteraction = <TData,>(original: TData, onRowClick?: (row: TData) => void) => ({
-  onClick: onRowClick
-    ? (event: MouseEvent<HTMLTableRowElement>) => {
-        if (!isInteractiveTarget(event.target)) onRowClick(original);
-      }
-    : undefined,
-  onKeyDown: onRowClick
-    ? (event: KeyboardEvent<HTMLTableRowElement>) => {
-        if (!isInteractiveTarget(event.target) && (event.key === "Enter" || event.key === " ")) {
-          event.preventDefault();
-          onRowClick(original);
-        }
-      }
-    : undefined,
-});
-
-const DataTableRow = <TData extends object>({
-  row,
-  rowNumber,
-  columns,
-  density,
-  striped,
-  selectable,
-  onRowClick,
-}: {
-  row: Row<DataTableFeatures, TData>;
-  rowNumber: number;
-  columns: DataTableColumn<TData>[];
-  density: DataTableDensity;
-  striped: boolean;
-  selectable: boolean;
-  onRowClick?: (row: TData) => void;
-}) => {
-  const { onClick, onKeyDown } = createRowInteraction(row.original, onRowClick);
-  return (
-    <tr
-      data-selected={row.getIsSelected() ? "" : undefined}
-      tabIndex={onRowClick ? 0 : undefined}
-      onClick={onClick}
-      onKeyDown={onKeyDown}
-      className={cn(
-        "transition-colors duration-(--ui-duration-instant) hover:bg-muted/50 data-selected:bg-signal/[0.06] dark:hover:bg-white/[0.03] dark:data-selected:bg-signal/12",
-        striped && "even:bg-muted/35 dark:even:bg-white/[0.02]",
-        onRowClick &&
-          "cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset",
-      )}
-    >
-      {selectable && (
-        <td className={cn("w-11 pr-2 pl-5", dataTableCellVariants({ density }))}>
-          <DrawCheckbox
-            tone="signal"
-            aria-label={`选择第 ${rowNumber} 行`}
-            checked={row.getIsSelected()}
-            onCheckedChange={(checked) => row.toggleSelected(checked)}
-          />
-        </td>
-      )}
-      <DataTableRowCells row={row} columns={columns} density={density} />
-    </tr>
-  );
-};
-
 const DataTableEmptyRow = ({
   colSpan,
   emptyMessage,
@@ -237,16 +148,7 @@ const DataTableEmptyRow = ({
   </tr>
 );
 
-export const DataTableBody = <TData extends object>({
-  rows,
-  columns,
-  density,
-  striped,
-  selectable,
-  loading,
-  emptyMessage,
-  onRowClick,
-}: {
+export interface DataTableBodyProps<TData extends object> {
   rows: Row<DataTableFeatures, TData>[];
   columns: DataTableColumn<TData>[];
   density: DataTableDensity;
@@ -254,33 +156,42 @@ export const DataTableBody = <TData extends object>({
   selectable: boolean;
   loading: boolean;
   emptyMessage: string;
+  expandedIds: Set<string>;
+  onToggleExpand: (rowId: string) => void;
+  renderSubRow?: (row: TData) => ReactNode;
   onRowClick?: (row: TData) => void;
-}) => {
-  const colSpan = columns.length + (selectable ? 1 : 0);
-  if (loading) {
+}
+
+export const DataTableBody = <TData extends object>(props: DataTableBodyProps<TData>) => {
+  const colSpan = props.columns.length + (props.selectable ? 1 : 0) + (props.renderSubRow ? 1 : 0);
+  if (props.loading) {
     return (
       <TableLoadingRows
-        columns={columns}
-        selectable={selectable}
-        cellClass={dataTableCellVariants({ density })}
+        columns={props.columns}
+        selectable={props.selectable || Boolean(props.renderSubRow)}
+        cellClass={dataTableCellVariants({ density: props.density })}
       />
     );
   }
-  if (rows.length === 0) {
-    return <DataTableEmptyRow colSpan={colSpan} emptyMessage={emptyMessage} />;
+  if (props.rows.length === 0) {
+    return <DataTableEmptyRow colSpan={colSpan} emptyMessage={props.emptyMessage} />;
   }
   return (
     <>
-      {rows.map((row, idx) => (
+      {props.rows.map((row, idx) => (
         <DataTableRow
           key={row.id}
           row={row}
           rowNumber={idx + 1}
-          columns={columns}
-          density={density}
-          striped={striped}
-          selectable={selectable}
-          onRowClick={onRowClick}
+          columns={props.columns}
+          density={props.density}
+          striped={props.striped}
+          selectable={props.selectable}
+          colSpan={colSpan}
+          expanded={props.expandedIds.has(row.id)}
+          onToggleExpand={() => props.onToggleExpand(row.id)}
+          renderSubRow={props.renderSubRow}
+          onRowClick={props.onRowClick}
         />
       ))}
     </>

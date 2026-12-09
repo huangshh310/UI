@@ -90,4 +90,25 @@ describe("DataTable", () => {
     rerender(<DataTable data={ROWS} columns={COLUMNS} loading />);
     expect(screen.getAllByText("加载中").length).toBeGreaterThan(0);
   });
+
+  it("支持 renderSubRow 展开与收起行详情面板", async () => {
+    const user = userEvent.setup();
+    render(
+      <DataTable
+        data={ROWS}
+        columns={COLUMNS}
+        getRowId={(r) => r.id}
+        renderSubRow={(row) => <div>成员明细：{row.name}</div>}
+      />,
+    );
+
+    expect(screen.queryByText("成员明细：Alice")).toBeNull();
+    const toggle = screen.getByRole("button", { name: "展开第 1 行详情" });
+    await user.click(toggle);
+    expect(screen.getByText("成员明细：Alice")).toBeTruthy();
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+
+    await user.click(toggle);
+    expect(screen.queryByText("成员明细：Alice")).toBeNull();
+  });
 });

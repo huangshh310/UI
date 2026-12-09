@@ -6,7 +6,13 @@
  * 内置碰撞感知定位、Escape 关闭与关闭后焦点自动归位。
  */
 
-import { Calendar, type CalendarRadius, type DateRange } from "@/components/ui/calendar";
+import {
+  Calendar,
+  type CalendarAccent,
+  type CalendarCaptionLayout,
+  type CalendarRadius,
+  type DateRange,
+} from "@/components/ui/calendar";
 import { cn } from "@/lib/utils";
 import { Popover } from "@base-ui/react/popover";
 import { cva } from "class-variance-authority";
@@ -156,6 +162,16 @@ export interface DatePickerProps {
   showTodayButton?: boolean;
   /** 弹层日历单元格圆角风格 */
   calendarRadius?: CalendarRadius;
+  /** 弹层日历选中强调色 */
+  accent?: CalendarAccent;
+  /** 弹层日历头部形态：纯文本或年月下拉直达 */
+  captionLayout?: CalendarCaptionLayout;
+  /** 年月下拉起始年份 */
+  fromYear?: number;
+  /** 年月下拉结束年份 */
+  toYear?: number;
+  /** 弹层日历是否展示 ISO 周号列 */
+  showWeekNumbers?: boolean;
   minDate?: Date;
   maxDate?: Date;
   isDateDisabled?: (date: Date) => boolean;
@@ -390,6 +406,11 @@ const PopoverBody = ({ props, state, locale, months, radius }: PopoverBodyProps)
             variant="ghost"
             size="sm"
             radius={props.calendarRadius ?? "md"}
+            accent={props.accent}
+            captionLayout={props.captionLayout}
+            fromYear={props.fromYear}
+            toYear={props.toYear}
+            showWeekNumbers={props.showWeekNumbers}
             mode={state.mode}
             value={state.currentValue}
             range={state.currentRange}

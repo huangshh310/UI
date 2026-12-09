@@ -2,6 +2,9 @@
  * Date Picker 的文档数据。
  */
 import { DatePickerBasic } from "@/demos/date-picker/basic";
+import DatePickerDateTimeComboDemo from "@/demos/date-picker/date-time-combo";
+import DatePickerDropdownSelectorDemo from "@/demos/date-picker/dropdown-selector";
+import DatePickerQuarterPresetsDemo from "@/demos/date-picker/quarter-presets";
 import DatePickerRangeDemo from "@/demos/date-picker/range";
 import DatePickerVariantsDemo from "@/demos/date-picker/variants";
 import type { ComponentDoc } from "./registry.types";
@@ -10,7 +13,7 @@ export const DATE_PICKER_DOC: ComponentDoc = {
   slug: "date-picker",
   name: "Date Picker",
   description:
-    "极简日期与日期区间选择器，内置毛玻璃浮层、左侧快捷预设、视觉变体、校验提示与一键清空。",
+    "极简日期与日期区间选择器，内置毛玻璃浮层、左侧快捷预设、年月下拉直达、ISO 周号、视觉变体、校验提示与一键清空。",
   category: "forms",
   registryName: "date-picker",
   dependencies: [
@@ -23,7 +26,15 @@ export const DATE_PICKER_DOC: ComponentDoc = {
   usage: `import { DatePicker } from "@/components/ui/date-picker";
 
 export function Demo() {
-  return <DatePicker label="发布日期" variant="default" radius="lg" showTodayButton />;
+  return (
+    <DatePicker
+      label="发布日期"
+      accent="signal"
+      captionLayout="dropdown"
+      showWeekNumbers
+      showTodayButton
+    />
+  );
 }`,
   createdAt: "2026-11-22",
   specimens: [
@@ -33,6 +44,31 @@ export function Demo() {
       description: "点击触发器展开毛玻璃弹性浮层，支持一键预设与清空按钮。",
       file: "date-picker/basic.tsx",
       Demo: DatePickerBasic,
+    },
+    {
+      slug: "dropdown-selector",
+      name: "年月下拉直达与 ISO 周号",
+      description:
+        '透传 captionLayout="dropdown"、showWeekNumbers 与 accent="signal"，支持跨年直选。',
+      file: "date-picker/dropdown-selector.tsx",
+      Demo: DatePickerDropdownSelectorDemo,
+      directory: false,
+    },
+    {
+      slug: "quarter-presets",
+      name: "月度与季度区间预设选择器",
+      description: "结合双月信号紫区间日历与月度/季度快捷预设，对标周期筛选场景。",
+      file: "date-picker/quarter-presets.tsx",
+      Demo: DatePickerQuarterPresetsDemo,
+      directory: false,
+    },
+    {
+      slug: "date-time-combo",
+      name: "日期与时段联动预约",
+      description: "将 DatePicker 与 Select 组合为轻量日期时段选择行，实时同步预约摘要。",
+      file: "date-picker/date-time-combo.tsx",
+      Demo: DatePickerDateTimeComboDemo,
+      directory: false,
     },
     {
       slug: "variants",
@@ -53,10 +89,16 @@ export function Demo() {
   ],
   api: [
     {
-      name: "mode",
-      type: '"single" | "range"',
-      defaultValue: '"single"',
-      description: "单日或区间选择模式（区间模式默认双月面板）。",
+      name: "mode / accent",
+      type: '"single" | "range" / "primary" | "signal"',
+      defaultValue: '"single" / "primary"',
+      description: "单日或区间选择模式，以及弹层日历选中强调色。",
+    },
+    {
+      name: "captionLayout / fromYear / toYear / showWeekNumbers",
+      type: '"label" | "dropdown" / number / number / boolean',
+      defaultValue: '"label" / - / - / false',
+      description: "开启弹层内年月下拉直达选择器与左侧 ISO 周号列。",
     },
     {
       name: "variant / size / radius",
@@ -81,12 +123,6 @@ export function Demo() {
       type: 'boolean / boolean / "md" | "lg" | "full"',
       defaultValue: 'true / false / "md"',
       description: "触发器一键清空按钮、浮层底部“回到今天”快捷按钮与日历单元格圆角。",
-    },
-    {
-      name: "align / weekStartsOn",
-      type: '"start" | "center" | "end" / 0 | 1',
-      defaultValue: '"start" / 0',
-      description: "弹层水平对齐方式与日历每周起始日。",
     },
   ],
   accessibility: [

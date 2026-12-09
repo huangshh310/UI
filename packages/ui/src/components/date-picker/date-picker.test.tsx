@@ -69,4 +69,23 @@ describe("DatePicker", () => {
     expect(trigger.getAttribute("aria-invalid")).toBe("true");
     expect(screen.getByText("交付日期不能早于今天")).toBeTruthy();
   });
+
+  it("支持透传 captionLayout='dropdown'、showWeekNumbers 与 accent='signal'", async () => {
+    const user = userEvent.setup();
+    render(
+      <DatePicker
+        label="出生日期"
+        captionLayout="dropdown"
+        fromYear={2020}
+        toYear={2030}
+        showWeekNumbers
+        accent="signal"
+        defaultValue={new Date(2026, 10, 12)}
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: /出生日期/ }));
+    expect(await screen.findByRole("combobox", { name: "选择年份" })).toBeTruthy();
+    expect(screen.getByRole("columnheader", { name: "周" })).toBeTruthy();
+  });
 });

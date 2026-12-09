@@ -1,8 +1,10 @@
 /**
  * Animated File Upload 的文档数据。
  */
+import AnimatedFileUploadAvatarUploadDemo from "@/demos/animated-file-upload/avatar-upload";
 import { AnimatedFileUploadBasic } from "@/demos/animated-file-upload/basic";
 import AnimatedFileUploadDocsDemo from "@/demos/animated-file-upload/docs";
+import AnimatedFileUploadGalleryDropDemo from "@/demos/animated-file-upload/gallery-drop";
 import AnimatedFileUploadVariantsDemo from "@/demos/animated-file-upload/variants";
 import type { ComponentDoc } from "./registry.types";
 
@@ -10,7 +12,7 @@ export const ANIMATED_FILE_UPLOAD_DOC: ComponentDoc = {
   slug: "animated-file-upload",
   name: "Animated File Upload",
   description:
-    "支持拖拽高光、紧凑条模式、视觉变体、类型与体积校验、图片缩略图、适配器上传进度与弹簧列表动效的极简文件上传组件。",
+    "支持拖拽高光、紧凑条模式、视觉变体、类型与体积校验、图片缩略图、适配器上传进度与弹簧列表动效的文件上传组件。",
   category: "forms",
   registryName: "animated-file-upload",
   dependencies: ["motion", "lucide-react", "clsx", "tailwind-merge"],
@@ -28,6 +30,22 @@ export function Demo() {
         "拖入高亮虚线框，展示体积与份数徽章，选中文件后通过 uploadAdapter 汇报底部进度条。",
       file: "animated-file-upload/basic.tsx",
       Demo: AnimatedFileUploadBasic,
+    },
+    {
+      slug: "gallery-drop",
+      name: "画廊样张上传与 Attachment 联动",
+      description: "紧凑填充上传条结合 Attachment 器物卡片，展示摄影样张归档与移除交互。",
+      file: "animated-file-upload/gallery-drop.tsx",
+      Demo: AnimatedFileUploadGalleryDropDemo,
+      directory: false,
+    },
+    {
+      slug: "avatar-upload",
+      name: "工坊头像单图上传卡",
+      description: "限制 multiple={false} 与单图格式，实时同步 Avatar 标识预览。",
+      file: "animated-file-upload/avatar-upload.tsx",
+      Demo: AnimatedFileUploadAvatarUploadDemo,
+      directory: false,
     },
     {
       slug: "variants",

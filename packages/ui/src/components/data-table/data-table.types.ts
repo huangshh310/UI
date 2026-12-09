@@ -54,6 +54,8 @@ export interface DataTableProps<TData> {
   pageSize?: number;
   /** 加载骨架态 */
   loading?: boolean;
+  /** 展开行自定义详情渲染（传入时自动在左侧展示展开/收起按钮列） */
+  renderSubRow?: (row: TData) => ReactNode;
   /** 空数据文案 */
   emptyMessage?: string;
   className?: string;

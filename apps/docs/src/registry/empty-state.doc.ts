@@ -1,5 +1,8 @@
 import EmptyStateBasicDemo from "@/demos/empty-state/basic";
+import EmptyStateGalleryIllustrationDemo from "@/demos/empty-state/gallery-illustration";
+import EmptyStateOfflineDemo from "@/demos/empty-state/offline";
 import EmptyStateProjectDemo from "@/demos/empty-state/project";
+import EmptyStateSearchEmptyDemo from "@/demos/empty-state/search-empty";
 import EmptyStateVariantsDemo from "@/demos/empty-state/variants";
 import type { ComponentDoc } from "./registry.types";
 
@@ -7,7 +10,7 @@ export const EMPTY_STATE_DOC: ComponentDoc = {
   slug: "empty-state",
   name: "Empty State",
   description:
-    "统一的空列表与无结果占位组件，支持 default / card / dashed / compact 四种形态、层叠图标徽章与自定义插画槽。",
+    "统一的空列表、搜索无结果与离线占位组件，支持 default / card / dashed / compact 四种形态、自定义插画槽与主次引导操作。",
   category: "display",
   registryName: "empty-state",
   dependencies: ["class-variance-authority", "lucide-react"],
@@ -22,6 +25,30 @@ export const EMPTY_STATE_DOC: ComponentDoc = {
       description: "虚线轻边框搭配居中图标徽章与主次 CTA 按钮。",
       file: "empty-state/basic.tsx",
       Demo: EmptyStateBasicDemo,
+    },
+    {
+      slug: "search-empty",
+      name: "搜索无结果与推荐词回填",
+      description: "结合推荐关键词胶囊，点击即刻切换有结果视图并支持一键还原。",
+      file: "empty-state/search-empty.tsx",
+      Demo: EmptyStateSearchEmptyDemo,
+      directory: false,
+    },
+    {
+      slug: "gallery-illustration",
+      name: "自定义叠层插画空态",
+      description: "通过 illustration 插槽替换默认图标，呈现画廊与图集初始化引导。",
+      file: "empty-state/gallery-illustration.tsx",
+      Demo: EmptyStateGalleryIllustrationDemo,
+      directory: false,
+    },
+    {
+      slug: "offline",
+      name: "离线重连与权限受限态",
+      description: "以双列紧凑卡片对比网络断开重试与私密空间权限申请场景。",
+      file: "empty-state/offline.tsx",
+      Demo: EmptyStateOfflineDemo,
+      directory: false,
     },
     {
       slug: "project",

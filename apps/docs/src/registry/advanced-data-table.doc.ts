@@ -3,6 +3,7 @@
  */
 import AdvancedDataTableAuditDemo from "@/demos/advanced-data-table/audit";
 import { AdvancedDataTableBasic } from "@/demos/advanced-data-table/basic";
+import AdvancedDataTableStudioInventoryDemo from "@/demos/advanced-data-table/studio-inventory";
 import AdvancedDataTableVariantsDemo from "@/demos/advanced-data-table/variants";
 import type { ComponentDoc } from "./registry.types";
 
@@ -34,6 +35,14 @@ export function Demo() {
       description: "支持多选分面弹层筛选、毛玻璃列显隐弹窗、紧凑/标准/宽松密度切换与批量动作。",
       file: "advanced-data-table/basic.tsx",
       Demo: AdvancedDataTableBasic,
+    },
+    {
+      slug: "studio-inventory",
+      name: "作品档案多维数据网格",
+      description: "结合媒介与状态双分面、默认隐藏列、斑马纹、CSV 导出与批量归档动作。",
+      file: "advanced-data-table/studio-inventory.tsx",
+      Demo: AdvancedDataTableStudioInventoryDemo,
+      directory: false,
     },
     {
       slug: "variants",

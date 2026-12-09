@@ -1,7 +1,12 @@
 /**
  * DatePicker 组件的类型定义。
  */
-import type { CalendarRadius, DateRange } from "../calendar/index.js";
+import type {
+  CalendarAccent,
+  CalendarCaptionLayout,
+  CalendarRadius,
+  DateRange,
+} from "../calendar/index.js";
 
 /** 快捷日期预设 */
 export interface DatePickerPreset {
@@ -57,6 +62,16 @@ export interface DatePickerProps {
   showTodayButton?: boolean;
   /** 弹层日历单元格圆角风格 */
   calendarRadius?: CalendarRadius;
+  /** 弹层日历选中强调色 */
+  accent?: CalendarAccent;
+  /** 弹层日历头部形态：纯文本或年月下拉直达 */
+  captionLayout?: CalendarCaptionLayout;
+  /** 年月下拉起始年份 */
+  fromYear?: number;
+  /** 年月下拉结束年份 */
+  toYear?: number;
+  /** 弹层日历是否展示 ISO 周号列 */
+  showWeekNumbers?: boolean;
   minDate?: Date;
   maxDate?: Date;
   isDateDisabled?: (date: Date) => boolean;

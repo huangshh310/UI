@@ -74,6 +74,18 @@ const useTableState = <TData extends object>(props: DataTableProps<TData>) => {
   return { table, globalFilter, setGlobalFilter };
 };
 
+const useExpandedRows = () => {
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
+  const toggleExpand = (rowId: string) =>
+    setExpandedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(rowId)) next.delete(rowId);
+      else next.add(rowId);
+      return next;
+    });
+  return { expandedIds, toggleExpand };
+};
+
 const ScrollableTable = <TData extends object>({
   props,
   table,
@@ -82,6 +94,8 @@ const ScrollableTable = <TData extends object>({
   table: ReturnType<typeof useTableState<TData>>["table"];
 }) => {
   const density = props.density ?? "normal";
+  const { expandedIds, toggleExpand } = useExpandedRows();
+
   return (
     <div
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
@@ -95,6 +109,7 @@ const ScrollableTable = <TData extends object>({
           columns={props.columns}
           density={density}
           stickyHeader={Boolean(props.stickyHeader)}
+          expandable={Boolean(props.renderSubRow)}
           selectable={Boolean(props.selectable)}
           allSelected={table.getIsAllPageRowsSelected()}
           someSelected={table.getIsSomePageRowsSelected()}
@@ -109,6 +124,9 @@ const ScrollableTable = <TData extends object>({
             selectable={Boolean(props.selectable)}
             loading={Boolean(props.loading)}
             emptyMessage={props.emptyMessage ?? "暂无数据"}
+            expandedIds={expandedIds}
+            onToggleExpand={toggleExpand}
+            renderSubRow={props.renderSubRow}
             onRowClick={props.onRowClick}
           />
         </tbody>
