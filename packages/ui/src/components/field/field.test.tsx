@@ -34,4 +34,21 @@ describe("Field", () => {
 
     expect(screen.getByText("用户名至少 3 个字符")).toBeTruthy();
   });
+
+  it("支持外部 error 错误态、horizontal 布局与 optional 标记", () => {
+    render(
+      <Field
+        label="工坊代号"
+        optional
+        layout="horizontal"
+        error="该代号已被占用"
+        control={<Input defaultValue="kiln-01" />}
+      />,
+    );
+
+    expect(screen.getByText("选填")).toBeTruthy();
+    expect(screen.getByText("该代号已被占用")).toBeTruthy();
+    const input = screen.getByRole("textbox", { name: /工坊代号/ });
+    expect(input.getAttribute("aria-invalid")).toBe("true");
+  });
 });

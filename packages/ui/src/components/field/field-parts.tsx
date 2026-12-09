@@ -40,9 +40,14 @@ export const FieldDescription = ({ description }: { description: string }) => (
   </BaseField.Description>
 );
 
-export const FieldError = () => (
-  <BaseField.Error
-    data-slot="field-error"
-    className="m-0 text-xs font-medium text-destructive transition-opacity duration-(--ui-duration-fast) data-starting-style:opacity-0"
-  />
-);
+const FIELD_ERROR_CLASS =
+  "m-0 text-xs font-medium text-destructive transition-opacity duration-(--ui-duration-fast) data-starting-style:opacity-0";
+
+export const FieldError = ({ message }: { message?: string }) =>
+  message ? (
+    <BaseField.Error match={true} data-slot="field-error" className={FIELD_ERROR_CLASS}>
+      {message}
+    </BaseField.Error>
+  ) : (
+    <BaseField.Error data-slot="field-error" className={FIELD_ERROR_CLASS} />
+  );

@@ -13,6 +13,8 @@ export interface FieldProps {
   label: string;
   /** 字段辅助说明 */
   description?: string;
+  /** 外部受控错误文案（独立使用或服务端校验返回时展示） */
+  error?: string;
   /** 表单控制件，通常是 Input、Textarea 或其他兼容 Field 的组件 */
   control: ReactNode;
   /** 自定义校验；返回错误文案即视为不合法 */

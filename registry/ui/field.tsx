@@ -33,6 +33,8 @@ export interface FieldProps {
   label: string;
   /** 字段辅助说明 */
   description?: string;
+  /** 外部受控错误文案（独立使用或服务端校验返回时展示） */
+  error?: string;
   /** 表单控制件，通常是 Input、Textarea 或其他兼容 Field 的组件 */
   control: ReactNode;
   /** 自定义校验；返回错误文案即视为不合法 */
@@ -83,16 +85,22 @@ const FieldDescription = ({ description }: { description: string }) => (
   </BaseField.Description>
 );
 
-const FieldError = () => (
-  <BaseField.Error
-    data-slot="field-error"
-    className="m-0 text-xs font-medium text-destructive transition-opacity duration-(--ui-duration-fast) data-starting-style:opacity-0"
-  />
-);
+const FIELD_ERROR_CLASS =
+  "m-0 text-xs font-medium text-destructive transition-opacity duration-(--ui-duration-fast) data-starting-style:opacity-0";
+
+const FieldError = ({ message }: { message?: string }) =>
+  message ? (
+    <BaseField.Error match={true} data-slot="field-error" className={FIELD_ERROR_CLASS}>
+      {message}
+    </BaseField.Error>
+  ) : (
+    <BaseField.Error data-slot="field-error" className={FIELD_ERROR_CLASS} />
+  );
 export const Field = ({
   name,
   label,
   description,
+  error,
   control,
   validate,
   validationMode,
@@ -107,7 +115,7 @@ export const Field = ({
     name={name}
     validate={validate ? (value) => validate(value) : undefined}
     validationMode={validationMode}
-    invalid={invalid}
+    invalid={invalid ?? (error ? true : undefined)}
     disabled={disabled}
     data-slot="field"
     className={cn(fieldVariants({ layout }), className)}
@@ -115,6 +123,6 @@ export const Field = ({
     <FieldLabel label={label} required={required} optional={optional} />
     {control}
     {description && <FieldDescription description={description} />}
-    <FieldError />
+    <FieldError message={error} />
   </BaseField.Root>
 );

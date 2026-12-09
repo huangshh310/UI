@@ -1,15 +1,18 @@
 /**
  * ColorPicker 的文档数据：多色彩空间拾色器、OKLCH 色域画布与无障碍说明。
  */
+import ColorPickerAlphaPresetsDemo from "@/demos/color-picker/alpha-presets";
 import { ColorPickerBasic } from "@/demos/color-picker/basic";
 import { ColorPickerOklch } from "@/demos/color-picker/oklch";
+import ColorPickerPopoverTriggerDemo from "@/demos/color-picker/popover-trigger";
+import ColorPickerTokenPreviewDemo from "@/demos/color-picker/token-preview";
 import type { ComponentDoc } from "./registry.types";
 
 export const COLOR_PICKER_DOC: ComponentDoc = {
   slug: "color-picker",
   name: "Color Picker",
   description:
-    "多色彩空间拾色器，支持二维色盘、OKLCH 色域画布、色相与不透明度滑轨、键盘导航预设色板及 CSS 色值输入。",
+    "多色彩空间拾色器，支持二维色盘、OKLCH 色域画布、色相与不透明度滑轨、弹层触发、键盘导航预设色板及 CSS 色值输入。",
   category: "forms",
   registryName: "color-picker",
   dependencies: ["@ui-sdk/react@0.1.0-beta.13", "lucide-react", "clsx", "tailwind-merge"],
@@ -26,6 +29,30 @@ export function Example() {
       description: "支持二维饱和度/明度拖拽、色相滑轨、CSS 色值输入校验回退与预设色块快速切换。",
       file: "color-picker/basic.tsx",
       Demo: ColorPickerBasic,
+    },
+    {
+      slug: "popover-trigger",
+      name: "弹层触发取色胶囊",
+      description: "结合 Popover 在紧凑工具栏中按需呼出拾色面板，实时同步胶囊色块与 HEX 值。",
+      file: "color-picker/popover-trigger.tsx",
+      Demo: ColorPickerPopoverTriggerDemo,
+      directory: false,
+    },
+    {
+      slug: "token-preview",
+      name: "实时主题色卡联动",
+      description: "将选定颜色实时注入右侧预览卡片与透明色阶条，直观校验品牌 Token 效果。",
+      file: "color-picker/token-preview.tsx",
+      Demo: ColorPickerTokenPreviewDemo,
+      directory: false,
+    },
+    {
+      slug: "alpha-presets",
+      name: "矿釉色卡与透明通道",
+      description: '切换 space="hsl" 并开启 showAlpha，搭配矿釉色板调试半透明叠色。',
+      file: "color-picker/alpha-presets.tsx",
+      Demo: ColorPickerAlphaPresetsDemo,
+      directory: false,
     },
     {
       slug: "oklch",
@@ -45,22 +72,22 @@ export function Example() {
       description: "受控或非受控 CSS 颜色字符串",
     },
     {
-      name: "space",
-      type: '"hsv" | "hsl" | "srgb" | "oklch"',
-      defaultValue: '"hsv"',
-      description: "色盘与滑轨所编辑的色彩空间",
+      name: "space / format",
+      type: '"hsv" | "hsl" | "srgb" | "oklch" / "hex" | "hsl" | "srgb" | "oklch"',
+      defaultValue: '"hsv" / "hex"',
+      description: "色盘编辑色彩空间与输出字符串格式",
     },
     {
-      name: "showAlpha / showChannelInputs",
+      name: "showAlpha / showChannelInputs / showInput",
       type: "boolean",
-      defaultValue: "false",
-      description: "是否显示不透明度滑轨与数值通道输入框",
+      defaultValue: "false / false / true",
+      description: "控制不透明度滑轨、数值通道输入与底部 CSS 输入栏显隐",
     },
     {
-      name: "presets",
-      type: "string[]",
-      defaultValue: "—",
-      description: "底部可键盘方向键切换的预设颜色列表",
+      name: "presets / presetsLabel",
+      type: "string[] / string",
+      defaultValue: '— / "预设色板"',
+      description: "底部可键盘方向键切换的预设颜色列表及其无障碍分组名称",
     },
   ],
   accessibility: [

@@ -17,12 +17,12 @@ export const menuTriggerVariants = cva(
 );
 
 export const menuItemVariants = cva(
-  "flex min-h-8 cursor-default select-none items-center justify-between gap-3 rounded-lg px-2 py-1.5 text-sm text-foreground outline-none data-highlighted:bg-accent data-disabled:pointer-events-none data-disabled:opacity-50",
+  "flex min-h-8 cursor-default select-none items-center justify-between gap-3 rounded-lg px-2 py-1.5 text-sm outline-none data-highlighted:bg-accent data-disabled:pointer-events-none data-disabled:opacity-50",
   {
     variants: {
       destructive: {
         true: "text-destructive data-highlighted:bg-destructive/10",
-        false: "",
+        false: "text-foreground",
       },
     },
     defaultVariants: { destructive: false },

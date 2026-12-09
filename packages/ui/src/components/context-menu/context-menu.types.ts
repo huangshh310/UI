@@ -3,7 +3,10 @@ import type { ReactNode } from "react";
 export interface ContextMenuActionItem {
   id: string;
   label: ReactNode;
+  icon?: ReactNode;
   shortcut?: string;
+  checked?: boolean;
+  dividerBefore?: boolean;
   disabled?: boolean;
   destructive?: boolean;
   onSelect?: () => void;

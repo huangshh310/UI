@@ -16,6 +16,7 @@ export const Field = ({
   name,
   label,
   description,
+  error,
   control,
   validate,
   validationMode,
@@ -30,7 +31,7 @@ export const Field = ({
     name={name}
     validate={validate ? (value) => validate(value) : undefined}
     validationMode={validationMode}
-    invalid={invalid}
+    invalid={invalid ?? (error ? true : undefined)}
     disabled={disabled}
     data-slot="field"
     className={cn(fieldVariants({ layout }), className)}
@@ -38,6 +39,6 @@ export const Field = ({
     <FieldLabel label={label} required={required} optional={optional} />
     {control}
     {description && <FieldDescription description={description} />}
-    <FieldError />
+    <FieldError message={error} />
   </BaseField.Root>
 );
