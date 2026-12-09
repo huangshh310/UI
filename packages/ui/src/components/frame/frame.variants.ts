@@ -15,7 +15,7 @@ export const frameVariants = cva(
     "relative flex flex-col rounded-(--frame-radius) border border-solid border-border bg-muted/50",
     "gap-(--frame-gap) px-(--frame-px) py-(--frame-py)",
     "[--frame-radius:var(--ui-radius-2xl)]",
-    "[--frame-gap:0.75rem] [--frame-px:0.75rem] [--frame-py:0.75rem]",
+    "[--frame-gap:0.1875rem] [--frame-px:0.1875rem] [--frame-py:0.1875rem]",
     "[--frame-panel-header-gap:0rem] [--frame-panel-footer-gap:0.25rem]",
     "[--frame-panel-bg:var(--ui-card)] [--frame-panel-border-color:var(--ui-border)]",
     // 面板圆角同心嵌套：半径比外壳小一圈内边距加边框宽度，保持弧线平行

@@ -12,7 +12,7 @@ export default function ButtonGroupWithInputDemo() {
         <Input
           aria-label="域名"
           placeholder="your-project"
-          className="h-auto w-44 rounded-none border-y border-x-0 px-3 py-2 shadow-none"
+          className="h-auto w-44 rounded-none border-y border-x-0 px-3 py-2"
         />
         <ButtonGroupText>.com</ButtonGroupText>
         <Button variant="primary">注册</Button>

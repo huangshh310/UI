@@ -41,7 +41,8 @@ export const ButtonGroupText = ({ className, render, ...props }: ButtonGroupText
   const defaultProps = {
     "data-slot": "button-group-text",
     className: cn(
-      "flex items-center gap-2 rounded-md border border-border bg-muted px-4 text-sm font-medium shadow-2xs",
+      // 圆角必须与按钮的 rounded-lg 一致,接缝处圆角收缩才会露出缺口
+      "flex items-center gap-2 rounded-lg border border-border bg-muted px-4 text-sm font-medium shadow-2xs",
       "[&_svg]:pointer-events-none [&_svg:not([class*=size-])]:size-4",
       className,
     ),

@@ -8,7 +8,7 @@ import { startSsrServer } from "./ssr-static-server.js";
 
 const TOKENS = `
   :root {
-    --ui-warning: #b45309;
+    --ui-primary: #7a5ee4;
     --ui-muted-foreground: #525560;
     --ui-ring: rgba(19, 20, 24, 0.35);
     --ui-radius-sm: 0.25rem;
@@ -38,10 +38,10 @@ test("SSR rating 注册前呈现分数填充，注册后键盘步进并同步表
   try {
     await page.goto(url);
 
-    // 注册前：第四颗星半填充（fill 覆盖层宽度 50%）、实心星为 warning 色
+    // 注册前：第四颗星半填充（fill 覆盖层宽度 50%）、实心星跟随主题主色
     const fills = page.locator('[data-part="fill"]');
     await expect(fills.nth(3)).toHaveCSS("width", "10px");
-    await expect(fills.first()).toHaveCSS("color", "rgb(180, 83, 9)");
+    await expect(fills.first()).toHaveCSS("color", "rgb(122, 94, 228)");
     // slider 语义在 SSR HTML 中已经存在
     const track = page.locator('[data-part="track"]');
     await expect(track).toHaveAttribute("aria-valuenow", "3.5");

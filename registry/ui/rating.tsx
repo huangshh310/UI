@@ -333,7 +333,7 @@ const RatingStar = ({
       </span>
       <span
         aria-hidden="true"
-        className="absolute inset-y-0 left-0 overflow-hidden text-warning"
+        className="absolute inset-y-0 left-0 overflow-hidden text-primary"
         style={{ width: `${fillPercent}%` }}
       >
         {icon ?? <FilledStarIcon className={iconSize} />}

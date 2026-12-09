@@ -2,7 +2,7 @@
  * Rating 的样式定义。
  *
  * 填充层用绝对定位的 overflow-hidden 覆盖层按百分比裁切：
- * 底星是 muted 描边星，覆盖层里是 warning 实心星，
+ * 底星是 muted 描边星，覆盖层里是主题主色实心星，
  * 宽度由 --rating-fill 驱动，分数小数部分自然呈现为部分填充。
  */
 import { cva } from "class-variance-authority";

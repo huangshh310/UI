@@ -78,7 +78,7 @@
     position: absolute;
     inset: 0 auto 0 0;
     overflow: hidden;
-    color: var(--ui-warning);
+    color: var(--ui-primary);
   }
 
   matt-rating [data-part="fill"] svg {

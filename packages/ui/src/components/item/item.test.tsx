@@ -60,7 +60,6 @@ describe("Item", () => {
     expect(link?.className).toContain("focus-visible:ring-ring");
   });
 
-
   it("render 组合时行内容合并进自定义元素内", () => {
     const { container } = render(
       <Item render={<a href="/files/1">{/* merged */}</a>}>

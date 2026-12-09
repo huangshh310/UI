@@ -55,6 +55,14 @@
     border-bottom-right-radius: 0;
   }
 
+  /* 分隔线前相邻子件剥底边框:接缝处只留分隔线自身,不出现边框+分隔线的双条带 */
+  matt-button-group[orientation="vertical"] > *:has(+ [data-slot="button-group-separator"]),
+  matt-button-group[orientation="vertical"]
+    > matt-button:has(+ [data-slot="button-group-separator"])
+    > button {
+    border-bottom-width: 0;
+  }
+
   /* 哑色前缀/后缀文本格 */
   matt-button-group > [data-slot="button-group-text"] {
     box-sizing: border-box;
@@ -63,7 +71,7 @@
     gap: 0.5rem;
     padding-inline: 1rem;
     border: 1px solid var(--ui-border);
-    border-radius: var(--ui-radius-md);
+    border-radius: var(--ui-radius-lg);
     background-color: var(--ui-muted);
     font-size: 0.875rem;
     font-weight: 500;

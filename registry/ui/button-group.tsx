@@ -26,7 +26,8 @@ export const buttonGroupVariants = cva(
         horizontal:
           "[&>*:not(:first-child)]:rounded-l-none [&>*:not(:first-child)]:border-l-0 [&>*:not(:last-child)]:rounded-r-none",
         vertical:
-          "flex-col [&>*:not(:first-child)]:rounded-t-none [&>*:not(:first-child)]:border-t-0 [&>*:not(:last-child)]:rounded-b-none",
+          // 分隔线前后的按钮同时剥边,接缝处只留分隔线自身,不出现边框+分隔线的双条带
+          "flex-col [&>*:not(:first-child)]:rounded-t-none [&>*:not(:first-child)]:border-t-0 [&>*:not(:last-child)]:rounded-b-none [&>*:has(+[data-slot=button-group-separator])]:border-b-0",
       },
     },
     defaultVariants: {
@@ -70,7 +71,8 @@ export const ButtonGroupText = ({ className, render, ...props }: ButtonGroupText
   const defaultProps = {
     "data-slot": "button-group-text",
     className: cn(
-      "flex items-center gap-2 rounded-md border border-border bg-muted px-4 text-sm font-medium shadow-2xs",
+      // 圆角必须与按钮的 rounded-lg 一致,接缝处圆角收缩才会露出缺口
+      "flex items-center gap-2 rounded-lg border border-border bg-muted px-4 text-sm font-medium shadow-2xs",
       "[&_svg]:pointer-events-none [&_svg:not([class*=size-])]:size-4",
       className,
     ),
