@@ -8061,6 +8061,85 @@
       }
     },
     {
+      "name": "carousel",
+      "type": "registry:ui",
+      "title": "Carousel",
+      "description": "工作室触感画廊轮播原语：支持水平/垂直方向、滚动吸附、循环自动播放、磨砂导航浮钮、胶囊指示点与键盘切页。",
+      "categories": ["display"],
+      "dependencies": ["class-variance-authority@0.7.1", "lucide-react@1.73.0"],
+      "registryDependencies": ["utils"],
+      "files": [
+        {
+          "path": "registry/ui/carousel.tsx",
+          "type": "registry:ui",
+          "target": "@ui/carousel.tsx"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#ffffff",
+          "success": "#166534",
+          "success-foreground": "#ffffff",
+          "warning": "#92400e",
+          "warning-foreground": "#ffffff",
+          "info": "#6547d4",
+          "info-foreground": "#ffffff"
+        },
+        "dark": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#111216",
+          "success": "#34d399",
+          "success-foreground": "#111216",
+          "warning": "#fbbf24",
+          "warning-foreground": "#111216",
+          "info": "#b49eff",
+          "info-foreground": "#111216"
+        }
+      },
+      "css": {
+        "@layer base": {
+          ":root": {
+            "--ui-duration-instant": "80ms",
+            "--ui-duration-fast": "140ms",
+            "--ui-duration-normal": "220ms",
+            "--ui-duration-slow": "360ms",
+            "--ui-ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
+            "--ui-ease-out": "cubic-bezier(0.16, 1, 0.3, 1)",
+            "--ui-ease-in": "cubic-bezier(0.7, 0, 0.84, 0)",
+            "--ui-ease-in-out": "cubic-bezier(0.65, 0, 0.35, 1)",
+            "--ui-z-base": "0",
+            "--ui-z-sticky": "100",
+            "--ui-z-dropdown": "200",
+            "--ui-z-overlay": "300",
+            "--ui-z-modal": "400",
+            "--ui-z-popover": "500",
+            "--ui-z-toast": "600",
+            "--ui-z-tooltip": "700",
+            "--ui-radius": "0.5rem",
+            "--ui-radius-sm": "calc(var(--ui-radius) * 0.6)",
+            "--ui-radius-md": "calc(var(--ui-radius) * 0.8)",
+            "--ui-radius-lg": "var(--ui-radius)",
+            "--ui-radius-xl": "calc(var(--ui-radius) * 1.4)",
+            "--ui-radius-2xl": "calc(var(--ui-radius) * 1.8)",
+            "--ui-radius-3xl": "calc(var(--ui-radius) * 2.2)",
+            "--ui-radius-4xl": "calc(var(--ui-radius) * 2.6)",
+            "--ui-radius-full": "9999px"
+          }
+        },
+        "@media (prefers-reduced-motion: reduce)": {
+          ":root": {
+            "--ui-duration-instant": "0.01ms",
+            "--ui-duration-fast": "0.01ms",
+            "--ui-duration-normal": "0.01ms",
+            "--ui-duration-slow": "0.01ms"
+          }
+        }
+      }
+    },
+    {
       "name": "cart-drawer",
       "type": "registry:ui",
       "title": "Cart drawer with free-shipping bar",
@@ -9899,6 +9978,85 @@
           "path": "registry/ui/clipboard-shelf.tsx",
           "type": "registry:ui",
           "target": "@ui/clipboard-shelf.tsx"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#ffffff",
+          "success": "#166534",
+          "success-foreground": "#ffffff",
+          "warning": "#92400e",
+          "warning-foreground": "#ffffff",
+          "info": "#6547d4",
+          "info-foreground": "#ffffff"
+        },
+        "dark": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#111216",
+          "success": "#34d399",
+          "success-foreground": "#111216",
+          "warning": "#fbbf24",
+          "warning-foreground": "#111216",
+          "info": "#b49eff",
+          "info-foreground": "#111216"
+        }
+      },
+      "css": {
+        "@layer base": {
+          ":root": {
+            "--ui-duration-instant": "80ms",
+            "--ui-duration-fast": "140ms",
+            "--ui-duration-normal": "220ms",
+            "--ui-duration-slow": "360ms",
+            "--ui-ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
+            "--ui-ease-out": "cubic-bezier(0.16, 1, 0.3, 1)",
+            "--ui-ease-in": "cubic-bezier(0.7, 0, 0.84, 0)",
+            "--ui-ease-in-out": "cubic-bezier(0.65, 0, 0.35, 1)",
+            "--ui-z-base": "0",
+            "--ui-z-sticky": "100",
+            "--ui-z-dropdown": "200",
+            "--ui-z-overlay": "300",
+            "--ui-z-modal": "400",
+            "--ui-z-popover": "500",
+            "--ui-z-toast": "600",
+            "--ui-z-tooltip": "700",
+            "--ui-radius": "0.5rem",
+            "--ui-radius-sm": "calc(var(--ui-radius) * 0.6)",
+            "--ui-radius-md": "calc(var(--ui-radius) * 0.8)",
+            "--ui-radius-lg": "var(--ui-radius)",
+            "--ui-radius-xl": "calc(var(--ui-radius) * 1.4)",
+            "--ui-radius-2xl": "calc(var(--ui-radius) * 1.8)",
+            "--ui-radius-3xl": "calc(var(--ui-radius) * 2.2)",
+            "--ui-radius-4xl": "calc(var(--ui-radius) * 2.6)",
+            "--ui-radius-full": "9999px"
+          }
+        },
+        "@media (prefers-reduced-motion: reduce)": {
+          ":root": {
+            "--ui-duration-instant": "0.01ms",
+            "--ui-duration-fast": "0.01ms",
+            "--ui-duration-normal": "0.01ms",
+            "--ui-duration-slow": "0.01ms"
+          }
+        }
+      }
+    },
+    {
+      "name": "code-block",
+      "type": "registry:ui",
+      "title": "Code Block",
+      "description": "工作室质感代码展示原语：支持文件名头栏、语言徽章、行号、高亮行与 Diff 标注、一键复制反馈与长代码折叠展开。",
+      "categories": ["display"],
+      "dependencies": ["class-variance-authority@0.7.1", "lucide-react@1.73.0"],
+      "registryDependencies": ["utils"],
+      "files": [
+        {
+          "path": "registry/ui/code-block.tsx",
+          "type": "registry:ui",
+          "target": "@ui/code-block.tsx"
         }
       ],
       "cssVars": {
@@ -17847,6 +18005,89 @@
           "path": "registry/ui/filter-shuffle-grid.tsx",
           "type": "registry:ui",
           "target": "@ui/filter-shuffle-grid.tsx"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#ffffff",
+          "success": "#166534",
+          "success-foreground": "#ffffff",
+          "warning": "#92400e",
+          "warning-foreground": "#ffffff",
+          "info": "#6547d4",
+          "info-foreground": "#ffffff"
+        },
+        "dark": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#111216",
+          "success": "#34d399",
+          "success-foreground": "#111216",
+          "warning": "#fbbf24",
+          "warning-foreground": "#111216",
+          "info": "#b49eff",
+          "info-foreground": "#111216"
+        }
+      },
+      "css": {
+        "@layer base": {
+          ":root": {
+            "--ui-duration-instant": "80ms",
+            "--ui-duration-fast": "140ms",
+            "--ui-duration-normal": "220ms",
+            "--ui-duration-slow": "360ms",
+            "--ui-ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
+            "--ui-ease-out": "cubic-bezier(0.16, 1, 0.3, 1)",
+            "--ui-ease-in": "cubic-bezier(0.7, 0, 0.84, 0)",
+            "--ui-ease-in-out": "cubic-bezier(0.65, 0, 0.35, 1)",
+            "--ui-z-base": "0",
+            "--ui-z-sticky": "100",
+            "--ui-z-dropdown": "200",
+            "--ui-z-overlay": "300",
+            "--ui-z-modal": "400",
+            "--ui-z-popover": "500",
+            "--ui-z-toast": "600",
+            "--ui-z-tooltip": "700",
+            "--ui-radius": "0.5rem",
+            "--ui-radius-sm": "calc(var(--ui-radius) * 0.6)",
+            "--ui-radius-md": "calc(var(--ui-radius) * 0.8)",
+            "--ui-radius-lg": "var(--ui-radius)",
+            "--ui-radius-xl": "calc(var(--ui-radius) * 1.4)",
+            "--ui-radius-2xl": "calc(var(--ui-radius) * 1.8)",
+            "--ui-radius-3xl": "calc(var(--ui-radius) * 2.2)",
+            "--ui-radius-4xl": "calc(var(--ui-radius) * 2.6)",
+            "--ui-radius-full": "9999px"
+          }
+        },
+        "@media (prefers-reduced-motion: reduce)": {
+          ":root": {
+            "--ui-duration-instant": "0.01ms",
+            "--ui-duration-fast": "0.01ms",
+            "--ui-duration-normal": "0.01ms",
+            "--ui-duration-slow": "0.01ms"
+          }
+        }
+      }
+    },
+    {
+      "name": "filters",
+      "type": "registry:ui",
+      "title": "Filters",
+      "description": "结构化多条件筛选胶囊条：支持字段追加、运算符切换、枚举/文本/数值弹层编辑、清空重置与内置纯函数过滤辅助。",
+      "categories": ["forms"],
+      "dependencies": [
+        "class-variance-authority@0.7.1",
+        "@base-ui/react@1.9.0",
+        "lucide-react@1.73.0"
+      ],
+      "registryDependencies": ["utils"],
+      "files": [
+        {
+          "path": "registry/ui/filters.tsx",
+          "type": "registry:ui",
+          "target": "@ui/filters.tsx"
         }
       ],
       "cssVars": {

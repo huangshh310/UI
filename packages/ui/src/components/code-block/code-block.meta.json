@@ -1,0 +1,6 @@
+{
+  "name": "code-block",
+  "title": "Code Block",
+  "description": "工作室质感代码展示原语：支持文件名头栏、语言徽章、行号、高亮行与 Diff 标注、一键复制反馈与长代码折叠展开。",
+  "categories": ["display"]
+}

@@ -1,0 +1,6 @@
+{
+  "name": "filters",
+  "title": "Filters",
+  "description": "结构化多条件筛选胶囊条：支持字段追加、运算符切换、枚举/文本/数值弹层编辑、清空重置与内置纯函数过滤辅助。",
+  "categories": ["forms"]
+}

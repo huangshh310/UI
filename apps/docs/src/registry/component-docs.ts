@@ -22,6 +22,8 @@ import { BUBBLE_DOC } from "./bubble.doc";
 import { BUTTON_DOC } from "./button.doc";
 import { CALENDAR_DOC } from "./calendar.doc";
 import { CARD_DOC } from "./card.doc";
+import { CAROUSEL_DOC } from "./carousel.doc";
+import { CODE_BLOCK_DOC } from "./code-block.doc";
 import { CODE_SNIPPET_DECK_DOC } from "./code-snippet-deck.doc";
 import { CHECKBOX_DOC } from "./checkbox.doc";
 import { CHECKBOX_GROUP_DOC } from "./checkbox-group.doc";
@@ -44,6 +46,7 @@ import { FOLDER_TAB_CARD_DOC } from "./folder-tab-card.doc";
 import { FIELD_DOC } from "./field.doc";
 import { FIELDSET_DOC } from "./fieldset.doc";
 import { FILE_TYPE_DOC } from "./file-type.doc";
+import { FILTERS_DOC } from "./filters.doc";
 import { FORM_DOC } from "./form.doc";
 import { HERO_BENTO_BLOCK_DOC } from "./hero-bento-block.doc";
 import { HOLD_TO_CONFIRM_DOC } from "./hold-to-confirm.doc";
@@ -163,6 +166,7 @@ export const COMPONENTS: ComponentDoc[] = [
   CALENDAR_DOC,
   DATE_PICKER_DOC,
   COLOR_PICKER_DOC,
+  FILTERS_DOC,
   ANIMATED_FILE_UPLOAD_DOC,
   PROMPT_INPUT_DOC,
   DATA_TABLE_DOC,
@@ -194,6 +198,8 @@ export const COMPONENTS: ComponentDoc[] = [
   KBD_DOC,
   INTRO_LOADER_DOC,
   CARD_DOC,
+  CAROUSEL_DOC,
+  CODE_BLOCK_DOC,
   ATTACHMENT_DOC,
   BUBBLE_DOC,
   BADGE_DOC,
