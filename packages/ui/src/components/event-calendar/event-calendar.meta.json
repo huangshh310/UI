@@ -1,0 +1,6 @@
+{
+  "name": "event-calendar",
+  "title": "EventCalendar",
+  "description": "多视图交互日程日历：支持月/周/日/议程四种视图切换、多色事件胶囊、底部快览详情条与新建日程触发，零第三方日期库依赖。",
+  "categories": ["display"]
+}

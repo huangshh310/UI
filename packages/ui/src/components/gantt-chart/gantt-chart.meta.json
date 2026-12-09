@@ -1,0 +1,6 @@
+{
+  "name": "gantt-chart",
+  "title": "GanttChart",
+  "description": "分组式项目甘特图：支持按日/按周/按月刻度切换、可折叠任务泳道、进度填充条、菱形里程碑、今日基准线与底部详情快览。",
+  "categories": ["display"]
+}

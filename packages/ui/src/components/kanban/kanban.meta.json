@@ -1,0 +1,6 @@
+{
+  "name": "kanban",
+  "title": "Kanban",
+  "description": "极简可组合看板组件：支持卡片跨列/同列自由拖放与占位预览、整列手柄重排、自适应白底列与等高框架列双风格、自定义卡片渲染与键盘无障碍操作。",
+  "categories": ["display"]
+}

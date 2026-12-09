@@ -41,6 +41,7 @@ import { DIRECTIONAL_TOOLTIP_DOC } from "./directional-tooltip.doc";
 import { DRAG_TO_CONFIRM_DOC } from "./drag-to-confirm.doc";
 import { DRAW_CHECKBOX_DOC } from "./draw-checkbox.doc";
 import { EMPTY_STATE_DOC } from "./empty-state.doc";
+import { EVENT_CALENDAR_DOC } from "./event-calendar.doc";
 import { FILE_MANAGER_BLOCK_DOC } from "./file-manager-block.doc";
 import { FOLDER_TAB_CARD_DOC } from "./folder-tab-card.doc";
 import { FIELD_DOC } from "./field.doc";
@@ -48,6 +49,7 @@ import { FIELDSET_DOC } from "./fieldset.doc";
 import { FILE_TYPE_DOC } from "./file-type.doc";
 import { FILTERS_DOC } from "./filters.doc";
 import { FORM_DOC } from "./form.doc";
+import { GANTT_CHART_DOC } from "./gantt-chart.doc";
 import { HERO_BENTO_BLOCK_DOC } from "./hero-bento-block.doc";
 import { HOLD_TO_CONFIRM_DOC } from "./hold-to-confirm.doc";
 import { INPUT_DOC } from "./input.doc";
@@ -56,6 +58,7 @@ import { ICON_TILE_DOC } from "./icon-tile.doc";
 import { BUTTON_GROUP_DOC } from "./button-group.doc";
 import { INPUT_GROUP_DOC } from "./input-group.doc";
 import { ITEM_DOC } from "./item.doc";
+import { KANBAN_DOC } from "./kanban.doc";
 import { KBD_DOC } from "./kbd.doc";
 import { RATING_DOC } from "./rating.doc";
 import { FRAME_DOC } from "./frame.doc";
@@ -200,6 +203,9 @@ export const COMPONENTS: ComponentDoc[] = [
   CARD_DOC,
   CAROUSEL_DOC,
   CODE_BLOCK_DOC,
+  EVENT_CALENDAR_DOC,
+  GANTT_CHART_DOC,
+  KANBAN_DOC,
   ATTACHMENT_DOC,
   BUBBLE_DOC,
   BADGE_DOC,

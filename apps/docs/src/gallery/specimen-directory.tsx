@@ -11,7 +11,13 @@ import { CategoryJumpNav } from "./category-jump-nav";
 import { ComponentCard } from "./component-card";
 import { useDirectoryFilter } from "./use-directory-filter";
 
-const WIDE_SLUGS = new Set(["data-table", "advanced-data-table"]);
+const WIDE_SLUGS = new Set([
+  "data-table",
+  "advanced-data-table",
+  "event-calendar",
+  "gantt-chart",
+  "kanban",
+]);
 
 const isWideCard = (component: ComponentDoc): boolean =>
   component.slug.endsWith("-block") || WIDE_SLUGS.has(component.slug);
