@@ -1,0 +1,6 @@
+{
+  "name": "table",
+  "title": "Table",
+  "description": "组合式语义数据表格基元，自带可聚焦横向滚动容器、行悬停与选中态、两档密度。",
+  "categories": ["display"]
+}

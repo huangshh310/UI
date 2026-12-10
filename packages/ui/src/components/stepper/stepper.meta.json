@@ -1,0 +1,6 @@
+{
+  "name": "stepper",
+  "title": "Stepper",
+  "description": "步骤编排基元：parts 组合式，支持受控/非受控、横向/纵向、linear 线性约束与全键盘漫游。",
+  "categories": ["navigation"]
+}

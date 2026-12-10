@@ -203,13 +203,13 @@ export type {
   PricingBlockVariant,
   PricingTier,
 } from "./components/pricing-block/index.js";
-export { ReorderList } from "./components/reorder-list/index.js";
+export { Sortable } from "./components/sortable/index.js";
 export type {
-  ReorderListDensity,
-  ReorderListItem,
-  ReorderListProps,
-  ReorderListVariant,
-} from "./components/reorder-list/index.js";
+  SortableDensity,
+  SortableItem,
+  SortableProps,
+  SortableVariant,
+} from "./components/sortable/index.js";
 export { SegmentedControl } from "./components/segmented-control/index.js";
 export type {
   SegmentedControlItem,

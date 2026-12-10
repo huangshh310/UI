@@ -1,5 +1,5 @@
 /**
- * MattUxElement 与全部 480 个跨框架自定义元素的行为规约。
+ * MattUxElement 与全部 479 个跨框架自定义元素的行为规约。
  */
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { registerMattUxElements } from "../index.js";
@@ -74,8 +74,8 @@ afterEach(() => {
 });
 
 describe("MattUxElement 跨框架自定义元素", () => {
-  it("注册全部 480 个 <matt-*> 自定义元素并可正常挂载与卸载", () => {
-    expect(registeredTags).toHaveLength(480);
+  it("注册全部 479 个 <matt-*> 自定义元素并可正常挂载与卸载", () => {
+    expect(registeredTags).toHaveLength(479);
     const failures: string[] = [];
 
     for (const tag of registeredTags) {

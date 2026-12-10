@@ -227,7 +227,6 @@ export type MattUxTagNameB =
   | "matt-pull-cord-lamp"
   | "matt-focus-mode"
   | "matt-character-limit"
-  | "matt-signature-pad"
   | "matt-page-flip-booklet"
   | "matt-undo-button"
   | "matt-command-k-button"

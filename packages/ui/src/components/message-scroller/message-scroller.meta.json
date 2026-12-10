@@ -1,0 +1,6 @@
+{
+  "name": "message-scroller",
+  "title": "MessageScroller",
+  "description": "聊天气泡场景的滚动容器原语，支持贴底跟随、未读归位按钮、顶部锚定加载更早与回合导航。",
+  "categories": ["ai"]
+}

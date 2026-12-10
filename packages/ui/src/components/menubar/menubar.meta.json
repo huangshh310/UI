@@ -1,6 +1,6 @@
 {
   "name": "menubar",
   "title": "Menubar",
-  "description": "横向组织多个动作菜单的应用菜单条。",
+  "description": "横向组织多个动作菜单的应用菜单条，支持子菜单、复选/单选与跨菜单键盘漫游。",
   "categories": ["navigation"]
 }

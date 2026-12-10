@@ -2,92 +2,106 @@
 
 /**
  * Tree：遵循 ADR-001，由精确锁版本的 @ui-sdk/react/tree 驱动层级键盘导航与 ARIA 语义，
- * 支持 card / ghost 外观、compact / comfortable 密度与可切换缩进参考线。
+ * 支持 card / ghost 外观、compact / comfortable 密度、可切换缩进参考线、
+ * 三态复选勾选（级联/独立策略）、受控展开与 hasChildren 分支的异步子节点加载。
  */
-import {
-  Tree as SdkTree,
-  TreeGroup,
-  TreeItem,
-  TreeItemIndicator,
-  TreeItemLabel,
-} from "@ui-sdk/react/tree";
+import { Tree as SdkTree } from "@ui-sdk/react/tree";
 import { cn } from "@matt-ui/utils";
-import { ChevronRight, FileText, Folder } from "lucide-react";
-import type { TreeDensity, TreeNode, TreeProps } from "./tree.types.js";
-import { treeGroupVariants, treeRootVariants, treeRowVariants } from "./tree.variants.js";
+import type { ReactNode } from "react";
+import { useTreeBehavior } from "./tree-behavior.js";
+import { useLazyTreeNodes } from "./tree-data.js";
+import { TreeBranchRows, type BranchContext } from "./tree-rows.js";
+import type { TreeDensity, TreeProps } from "./tree.types.js";
+import { treeRootVariants } from "./tree.variants.js";
 
-const TreeBranch = ({
-  nodes,
-  density,
-  showGuides,
-}: {
-  nodes: TreeNode[];
+interface TreeSurfaceProps {
+  mode: "none" | undefined;
+  checkStrategy: TreeProps["checkStrategy"];
+  loadChildren?: (nodeId: string) => Promise<unknown> | undefined;
+  sdkSelection: Record<string, unknown>;
+  sdkExpansion: Record<string, unknown>;
+  sdkChecking: Record<string, unknown>;
+  ariaLabel: string;
+  variant: NonNullable<TreeProps["variant"]>;
   density: TreeDensity;
-  showGuides: boolean;
-}) => (
-  <>
-    {nodes.map((node) => {
-      const hasChildren = Boolean(node.children && node.children.length > 0);
-      return (
-        <TreeItem key={node.id} value={node.id} disabled={node.disabled} className="outline-none">
-          <TreeItemLabel data-slot="tree-row" className={treeRowVariants({ density })}>
-            {hasChildren ? (
-              <TreeItemIndicator className="inline-flex size-4 shrink-0 items-center justify-center text-muted-foreground transition-transform duration-(--ui-duration-fast) group-hover:text-foreground data-[expanded]:rotate-90 motion-reduce:transition-none">
-                <ChevronRight aria-hidden="true" className="size-3.5" />
-              </TreeItemIndicator>
-            ) : (
-              <span aria-hidden="true" className="size-4 shrink-0" />
-            )}
-            <span
-              aria-hidden="true"
-              className="inline-flex shrink-0 items-center text-muted-foreground group-data-[selected]:text-signal"
-            >
-              {node.icon ??
-                (hasChildren ? <Folder className="size-3.5" /> : <FileText className="size-3.5" />)}
-            </span>
-            <span className="flex min-w-0 flex-1 items-center justify-between gap-2">
-              <span className="truncate">{node.label}</span>
-              {node.badge && (
-                <span className="shrink-0 rounded-md bg-secondary/85 px-1.5 py-0.5 font-mono text-[10px] leading-none text-muted-foreground dark:bg-white/[0.08]">
-                  {node.badge}
-                </span>
-              )}
-            </span>
-          </TreeItemLabel>
-          {hasChildren && (
-            <TreeGroup className={treeGroupVariants({ showGuides })}>
-              <TreeBranch nodes={node.children!} density={density} showGuides={showGuides} />
-            </TreeGroup>
-          )}
-        </TreeItem>
-      );
-    })}
-  </>
-);
+  className?: string;
+  ref?: TreeProps["ref"];
+  children: ReactNode;
+}
 
-export const Tree = ({
-  nodes,
-  value,
-  defaultValue,
-  onValueChange,
-  defaultExpanded,
-  variant = "card",
-  density = "comfortable",
-  showGuides = true,
-  ariaLabel = "树形视图",
+/** 底座根节点的纯渲染层：受控分组透传与外观 data 属性装配 */
+function TreeSurface({
+  mode,
+  checkStrategy,
+  loadChildren,
+  sdkSelection,
+  sdkExpansion,
+  sdkChecking,
+  ariaLabel,
+  variant,
+  density,
   className,
-}: TreeProps) => (
-  <SdkTree
-    aria-label={ariaLabel}
-    value={value}
-    defaultValue={defaultValue}
-    defaultExpanded={defaultExpanded}
-    onValueChange={(next: string | null) => onValueChange?.(next)}
-    data-slot="tree"
-    data-variant={variant}
-    data-density={density}
-    className={cn(treeRootVariants({ variant }), className)}
-  >
-    <TreeBranch nodes={nodes} density={density} showGuides={showGuides} />
-  </SdkTree>
-);
+  ref,
+  children,
+}: TreeSurfaceProps) {
+  return (
+    <SdkTree
+      ref={ref}
+      aria-label={ariaLabel}
+      mode={mode}
+      checkStrategy={checkStrategy}
+      loadChildren={loadChildren}
+      {...sdkSelection}
+      {...sdkExpansion}
+      {...sdkChecking}
+      data-slot="tree"
+      data-variant={variant}
+      data-density={density}
+      className={cn(treeRootVariants({ variant }), className)}
+    >
+      {children}
+    </SdkTree>
+  );
+}
+
+export const Tree = (props: TreeProps) => {
+  const {
+    nodes,
+    checkable = false,
+    checkStrategy,
+    loadChildren,
+    variant = "card",
+    density = "comfortable",
+    showGuides = true,
+    ariaLabel = "树形视图",
+    className,
+    ref,
+  } = props;
+  const { mergedNodes, failed, handleLoad } = useLazyTreeNodes(nodes, loadChildren);
+  const { mode, sdkSelection, sdkExpansion, sdkChecking } = useTreeBehavior(props);
+  const ctx: BranchContext = {
+    density,
+    showGuides,
+    checkable,
+    lazy: Boolean(loadChildren),
+    failed,
+  };
+
+  return (
+    <TreeSurface
+      mode={mode}
+      checkStrategy={checkStrategy}
+      loadChildren={loadChildren ? handleLoad : undefined}
+      ariaLabel={ariaLabel}
+      variant={variant}
+      density={density}
+      className={className}
+      ref={ref}
+      sdkSelection={sdkSelection}
+      sdkExpansion={sdkExpansion}
+      sdkChecking={sdkChecking}
+    >
+      <TreeBranchRows nodes={mergedNodes} ctx={ctx} />
+    </TreeSurface>
+  );
+};

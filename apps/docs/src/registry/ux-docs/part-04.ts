@@ -1,6 +1,5 @@
 /** 交互组件文档分片 04。 */
 import { ShortcutRecorderBasic } from "@/demos/shortcut-recorder/basic";
-import { SignaturePadBasic } from "@/demos/signature-pad/basic";
 import { SlotBookingBasic } from "@/demos/slot-booking/basic";
 import { SpectrumColorPickerBasic } from "@/demos/spectrum-color-picker/basic";
 import { SquashToggleBasic } from "@/demos/squash-toggle/basic";
@@ -35,15 +34,6 @@ export const UX_DOCS_PART_04: ComponentDoc[] = [
     hint: "点击键帽后按下组合快捷键",
     category: "forms",
     Demo: ShortcutRecorderBasic,
-  }),
-  createUxDoc({
-    slug: "signature-pad",
-    pascal: "SignaturePad",
-    title: "Signature pad",
-    summary: "根据书写速度自动调节笔触粗细的手写签名板，完成后可将笔迹盖印为红色签章。",
-    hint: "手写签名后点击完成盖章",
-    category: "forms",
-    Demo: SignaturePadBasic,
   }),
   createUxDoc({
     slug: "slot-booking",

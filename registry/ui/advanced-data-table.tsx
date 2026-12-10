@@ -85,12 +85,12 @@ export const ADV_FACET_BTN =
 export const ADV_POPOVER_CLASSES =
   "min-w-48 origin-(--transform-origin) rounded-xl border border-solid border-border bg-popover/98 p-1.5 text-popover-foreground backdrop-blur-xl shadow-[0_10px_30px_-8px_rgba(0,0,0,0.12),0_2px_6px_-1px_rgba(0,0,0,0.04)] outline-none transition-[transform,opacity] duration-(--ui-duration-normal) ease-[cubic-bezier(0.34,1.56,0.64,1)] data-starting-style:-translate-y-1 data-starting-style:scale-[0.97] data-starting-style:opacity-0 data-ending-style:-translate-y-0.5 data-ending-style:scale-[0.98] data-ending-style:opacity-0 dark:border-white/10 dark:bg-popover/96 dark:shadow-[0_18px_40px_-10px_rgba(0,0,0,0.65)]";
 
-export const DENSITY_CELL_PADDING: Record<TableDensity, string> = {
+export const DENSITY_CELL_PADDING: Record<AdvancedDataTableDensity, string> = {
   compact: "py-2 text-xs",
   normal: "py-3 text-[13px]",
   comfortable: "py-3.5 text-sm",
 };
-export type TableDensity = "compact" | "normal" | "comfortable";
+export type AdvancedDataTableDensity = "compact" | "normal" | "comfortable";
 export type AdvancedDataTableVariant = "default" | "minimal" | "elevated";
 
 export interface AdvancedTableColumn<TData> extends DataTableColumn<TData> {
@@ -141,7 +141,7 @@ export interface AdvancedDataTableProps<TData> {
   /** 多选批量操作 */
   batchActions?: AdvancedTableBatchAction<TData>[];
   /** 默认行密度 */
-  defaultDensity?: TableDensity;
+  defaultDensity?: AdvancedDataTableDensity;
   /** 导出 CSV 回调；传入时显示导出按钮，接收当前过滤后的 CSV 文本与行数据 */
   onExportCsv?: (csv: string, rows: TData[]) => void;
   pageSize?: number;
@@ -417,7 +417,7 @@ const AdvRows = <TData extends object>(p: AdvRowsProps<TData>) => {
     </>
   );
 };
-const DENSITIES: { id: TableDensity; label: string }[] = [
+const DENSITIES: { id: AdvancedDataTableDensity; label: string }[] = [
   { id: "compact", label: "紧凑" },
   { id: "normal", label: "标准" },
   { id: "comfortable", label: "宽松" },
@@ -427,8 +427,8 @@ const DensityToggle = ({
   value,
   onChange,
 }: {
-  value: TableDensity;
-  onChange: (next: TableDensity) => void;
+  value: AdvancedDataTableDensity;
+  onChange: (next: AdvancedDataTableDensity) => void;
 }) => (
   <div className="inline-flex h-8 shrink-0 items-center gap-0.5 rounded-lg border border-solid border-border bg-muted/70 p-0.5 dark:border-white/10 dark:bg-white/[0.05]">
     {DENSITIES.map((item) => (
@@ -638,8 +638,8 @@ interface AdvancedControlBarProps<TData> {
   facetControls?: ReactNode;
   query: string;
   onQueryChange: (next: string) => void;
-  density: TableDensity;
-  onDensityChange: (next: TableDensity) => void;
+  density: AdvancedDataTableDensity;
+  onDensityChange: (next: AdvancedDataTableDensity) => void;
   columns: AdvancedTableColumn<TData>[];
   hiddenIds: Record<string, boolean>;
   onToggleColumn: (id: string, visible: boolean) => void;
@@ -1169,7 +1169,9 @@ const useAdvancedTable = <TData extends object>(props: AdvancedDataTableProps<TD
   const pageSize = props.pageSize ?? 5;
   const [query, setQuery] = useState("");
   const [sorting, setSorting] = useState<SortingState>([]);
-  const [density, setDensity] = useState<TableDensity>(props.defaultDensity ?? "normal");
+  const [density, setDensity] = useState<AdvancedDataTableDensity>(
+    props.defaultDensity ?? "normal",
+  );
   const [activeFacets, setActiveFacets] = useState<Record<string, string[]>>({});
   const [hiddenIds, setHiddenIds] = useState<Record<string, boolean>>(() =>
     initHidden(props.columns),

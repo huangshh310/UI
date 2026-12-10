@@ -42,7 +42,7 @@ test.describe("组件目录", () => {
   });
 
   test("按分类章节列出全部核心组件，每张卡片里是实时渲染的代表示例", async ({ page }) => {
-    await expect(specimens(page)).toHaveCount(146);
+    await expect(specimens(page)).toHaveCount(154);
     await expect(page.getByRole("heading", { name: "按钮" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "表单" })).toBeVisible();
     await expect(specimens(page).first().locator('[data-slot="button"]').first()).toBeVisible();
@@ -318,15 +318,15 @@ test.describe("组件详情页", () => {
     await expect(sidebar).toBeVisible();
     expect(await sidebar.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
 
-    // 等待侧边栏初始自动定位到 Tree（位于导航与布局分组中段），再点击紧邻的 Reorder List 验证滚动位置不变
+    // 等待侧边栏初始自动定位到 Tree（位于导航与布局分组中段），再点击紧邻的 Sortable 验证滚动位置不变
     await expect.poll(() => sidebar.evaluate((el) => el.scrollTop)).toBeGreaterThan(200);
     const beforeScrollTop = await sidebar.evaluate((el) => el.scrollTop);
 
-    const nextLink = sidebar.getByRole("link", { name: "Reorder List" });
+    const nextLink = sidebar.getByRole("link", { name: "Sortable" });
     await nextLink.click();
-    await expect(page).toHaveURL(/\/components\/reorder-list$/);
+    await expect(page).toHaveURL(/\/components\/sortable$/);
     await expect(
-      page.getByRole("heading", { level: 1, name: "Reorder List", exact: true }),
+      page.getByRole("heading", { level: 1, name: "Sortable", exact: true }),
     ).toBeVisible();
 
     const afterScrollTop = await sidebar.evaluate((el) => el.scrollTop);

@@ -1,6 +1,6 @@
 {
   "name": "menu",
   "title": "Menu",
-  "description": "由按钮触发的动作菜单，支持键盘漫游、禁用与破坏性动作。",
+  "description": "由按钮触发的动作菜单，支持子菜单、复选/单选、分组、行首图标与快捷键提示。",
   "categories": ["navigation"]
 }

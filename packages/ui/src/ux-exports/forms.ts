@@ -49,7 +49,6 @@ export * from "../components/searchable-select/index.js";
 export * from "../components/select-listbox/index.js";
 export * from "../components/settings-switch-list/index.js";
 export * from "../components/shortcut-recorder/index.js";
-export * from "../components/signature-pad/index.js";
 export * from "../components/slot-booking/index.js";
 export * from "../components/spectrum-color-picker/index.js";
 export * from "../components/squash-toggle/index.js";

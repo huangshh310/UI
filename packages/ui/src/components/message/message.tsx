@@ -13,6 +13,8 @@ import {
   MessageBranchSelector,
   MessageCtx,
   MessageEditForm,
+  MessageReceipt,
+  MessageStreamingText,
 } from "./message-parts.js";
 import type {
   MessageActionProps,
@@ -235,4 +237,11 @@ export const MessageAction = ({
   );
 };
 
-export { MessageBranch, MessageBranchContent, MessageBranchSelector, MessageEditForm };
+export {
+  MessageBranch,
+  MessageBranchContent,
+  MessageBranchSelector,
+  MessageEditForm,
+  MessageReceipt,
+  MessageStreamingText,
+};

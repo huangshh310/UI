@@ -1,6 +1,6 @@
 "use client";
 
-import { Badge, Spinner } from "@matt-ui/ui";
+import { Spinner } from "@matt-ui/ui";
 
 export default function SpinnerInlineDemo() {
   return (
@@ -9,10 +9,10 @@ export default function SpinnerInlineDemo() {
         <Spinner size="xs" label="校验中" />
         <span>正在同步 Registry 索引…</span>
       </div>
-      <Badge variant="secondary" className="gap-1.5 py-1">
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-solid border-border bg-secondary px-2.5 py-1 text-xs font-medium text-secondary-foreground dark:border-white/12 dark:bg-white/[0.06]">
         <Spinner size="xs" label="构建中" />
         <span>构建中</span>
-      </Badge>
+      </span>
     </div>
   );
 }

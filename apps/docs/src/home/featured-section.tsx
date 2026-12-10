@@ -116,7 +116,7 @@ export const FeaturedSection = () => {
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
         {FEATURED_DIRECTORY.map((entry, index) => (
           <SpecimenCard
-            key={entry.specimen.slug}
+            key={entry.component.slug}
             entry={entry}
             index={index}
             isNew={recentSlugs.includes(entry.component.slug)}

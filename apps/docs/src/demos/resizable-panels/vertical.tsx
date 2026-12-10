@@ -7,7 +7,7 @@ export default function ResizablePanelsVerticalDemo() {
     <ResizablePanels
       orientation="vertical"
       handleStyle="line"
-      className="h-56 max-w-md"
+      className="h-56 w-full"
       panels={[
         {
           id: "editor",

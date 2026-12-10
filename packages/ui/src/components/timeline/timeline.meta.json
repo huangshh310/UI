@@ -1,0 +1,6 @@
+{
+  "name": "timeline",
+  "title": "Timeline",
+  "description": "只读里程碑与活动流时间轴，支持竖向与横向排布、自定义节点指标与进度状态高亮。",
+  "categories": ["display"]
+}

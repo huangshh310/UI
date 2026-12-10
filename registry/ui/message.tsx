@@ -8,7 +8,15 @@
 
 import { cn } from "@/lib/utils";
 import { cva } from "class-variance-authority";
-import { AlertCircle, Check, ChevronLeft, ChevronRight, RotateCcw } from "lucide-react";
+import {
+  AlertCircle,
+  Check,
+  CheckCheck,
+  ChevronLeft,
+  ChevronRight,
+  Clock3,
+  RotateCcw,
+} from "lucide-react";
 import {
   Children,
   createContext,
@@ -86,6 +94,13 @@ export const messageActionVariants = cva(
     },
   },
 );
+
+export const MESSAGE_STREAMING_TEXT_CLASS = "whitespace-pre-wrap";
+
+export const MESSAGE_RECEIPT_CLASS =
+  "flex items-center gap-1 font-sans text-[11px] leading-4 text-muted-foreground/85 tabular-nums";
+
+export const MESSAGE_RECEIPT_ICON_CLASS = "size-3 shrink-0";
 export type MessageRole = "user" | "assistant" | "system";
 export type MessageStatus = "ready" | "streaming" | "stopped" | "error";
 export type MessageVariant = "default" | "compact" | "flat";
@@ -163,6 +178,28 @@ export interface MessageEditFormProps {
   /** 提交按钮文案，默认「保存并重发」 */
   submitLabel?: string;
   className?: string;
+}
+
+export type MessageReceiptStatus = "sending" | "sent" | "read";
+
+export interface MessageStreamingTextProps extends ComponentProps<"span"> {
+  /** 完整目标文本；增长为前缀续写时不重置，非前缀变化时重置重新打字 */
+  text: string;
+  /** 每个 tick 追加的字符数，默认 4 */
+  charsPerTick?: number;
+  /** 追加节拍毫秒数，默认 28 */
+  interval?: number;
+  /** 完整显示后触发一次 */
+  onComplete?: () => void;
+}
+
+export interface MessageReceiptProps extends ComponentProps<"div"> {
+  /** 送达状态：sending 发送中、sent 已送达、read 已读 */
+  status: MessageReceiptStatus;
+  /** 是否追加「已编辑」标记 */
+  edited?: boolean;
+  /** 可选时间文案（如 "14:22"），跟在状态词后 */
+  time?: string;
 }
 const MessageCtx = createContext<MessageContextValue>({
   from: "assistant",
@@ -357,6 +394,105 @@ export const MessageEditForm = ({
         onCancel={onCancel}
         onSave={() => canSave && onSave(text.trim())}
       />
+    </div>
+  );
+};
+
+/** 减弱动效偏好探测（SSR/jsdom 无 window 或 matchMedia 时保守视为不减弱） */
+const prefersReducedMotion = () =>
+  typeof window !== "undefined" &&
+  typeof window.matchMedia === "function" &&
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/**
+ * MessageStreamingText：打字机式逐段显示的纯展示文本部件。
+ * text 前缀增长时续写不重置，非前缀变化时重置；prefers-reduced-motion 一次性全量。
+ */
+export const MessageStreamingText = ({
+  text,
+  charsPerTick = 4,
+  interval = 28,
+  onComplete,
+  className,
+  ...props
+}: MessageStreamingTextProps) => {
+  const reduced = prefersReducedMotion();
+  const [shown, setShown] = useState(0);
+  const [prevText, setPrevText] = useState(text);
+
+  // 渲染期派生状态（React 认可模式）：前缀增长续写保持进度，非前缀变化重置从头打字
+  if (prevText !== text) {
+    if (!text.startsWith(prevText) || shown > text.length) setShown(0);
+    setPrevText(text);
+  }
+
+  const fullLength = text.length;
+  const done = reduced || shown >= fullLength;
+
+  // done 翻转时触发一次完成回调；续写场景再次写满会按新一轮自然重发
+  useEffect(() => {
+    if (!done) {
+      const timer = setInterval(() => {
+        setShown((prev) => Math.min(prev + charsPerTick, fullLength));
+      }, interval);
+      return () => clearInterval(timer);
+    }
+    onComplete?.();
+  }, [done, charsPerTick, interval, fullLength, onComplete]);
+
+  const content = reduced ? text : text.slice(0, shown);
+  return (
+    <span
+      data-slot="message-streaming-text"
+      data-testid="streaming-text"
+      className={cn(MESSAGE_STREAMING_TEXT_CLASS, className)}
+      {...props}
+    >
+      {content}
+    </span>
+  );
+};
+
+const RECEIPT_LABEL: Record<MessageReceiptStatus, string> = {
+  sending: "发送中…",
+  sent: "已送达",
+  read: "已读",
+};
+
+const ReceiptIcon = ({ status }: { status: MessageReceiptStatus }) => {
+  if (status === "sending") {
+    return <Clock3 aria-hidden="true" className={MESSAGE_RECEIPT_ICON_CLASS} />;
+  }
+  if (status === "read") {
+    return (
+      <CheckCheck aria-hidden="true" className={cn(MESSAGE_RECEIPT_ICON_CLASS, "text-signal")} />
+    );
+  }
+  return <Check aria-hidden="true" className={MESSAGE_RECEIPT_ICON_CLASS} />;
+};
+
+/** MessageReceipt：消息送达回执小字行；user 消息右对齐跟随气泡。 */
+export const MessageReceipt = ({
+  status,
+  edited,
+  time,
+  className,
+  ...props
+}: MessageReceiptProps) => {
+  const { from, variant } = useContext(MessageCtx);
+  const alignRight = from === "user" && variant !== "flat";
+  return (
+    <div
+      data-slot="message-receipt"
+      className={cn(MESSAGE_RECEIPT_CLASS, alignRight && "justify-end", className)}
+      {...props}
+    >
+      <ReceiptIcon status={status} />
+      <span>
+        {RECEIPT_LABEL[status]}
+        {time ? ` ${time}` : ""}
+      </span>
+      {edited && <span className="text-muted-foreground/70">· 已编辑</span>}
     </div>
   );
 };

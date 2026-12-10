@@ -1,0 +1,6 @@
+{
+  "name": "sortable",
+  "title": "Sortable",
+  "description": "拖拽与键盘双通道可重排列表，支持网格平铺布局、物理弹簧落位、Space 拿起、方向键换位与 Esc 取消。",
+  "categories": ["navigation"]
+}

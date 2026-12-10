@@ -4,7 +4,7 @@
 import type { ReactNode } from "react";
 import type { DataTableColumn } from "../data-table/index.js";
 
-export type TableDensity = "compact" | "normal" | "comfortable";
+export type AdvancedDataTableDensity = "compact" | "normal" | "comfortable";
 export type AdvancedDataTableVariant = "default" | "minimal" | "elevated";
 
 export interface AdvancedTableColumn<TData> extends DataTableColumn<TData> {
@@ -55,7 +55,7 @@ export interface AdvancedDataTableProps<TData> {
   /** 多选批量操作 */
   batchActions?: AdvancedTableBatchAction<TData>[];
   /** 默认行密度 */
-  defaultDensity?: TableDensity;
+  defaultDensity?: AdvancedDataTableDensity;
   /** 导出 CSV 回调；传入时显示导出按钮，接收当前过滤后的 CSV 文本与行数据 */
   onExportCsv?: (csv: string, rows: TData[]) => void;
   pageSize?: number;

@@ -29,7 +29,7 @@ component:
 - **动效边界**：需要弹簧物理、拖拽手势或布局过渡动效 → `packages/motion`；其余全部组件与区块 → `packages/ui`（**`MUST NOT` 引入 `motion` 依赖**）。
 - **目录与主包体积边界**：
   - 手写核心/AI/区块组件（当前 109 个）导出自 `@matt-ui/ui` 主入口；
-  - 由 `*.data.ts` 驱动的扩展规格组件（当前 480 个）导出自 `@matt-ui/ui/catalog`，并通过 `pnpm ux:sync` 同步至 `@matt-ui/web-components/ux`，不得污染主入口体积。
+  - 由 `*.data.ts` 驱动的扩展规格组件（当前 479 个）导出自 `@matt-ui/ui/catalog`，并通过 `pnpm ux:sync` 同步至 `@matt-ui/web-components/ux`，不得污染主入口体积。
 - **交互底座边界（ADR-001）**：
   - 原生语义元素足够时零底座；
   - 通用交互原语使用 `@base-ui/react`；
@@ -74,7 +74,7 @@ component:
 6. **静态复杂度红线（`.oxlintrc.json`）**：
    - 单文件有效代码 `<= 300` 行、单函数 `<= 50` 行、块嵌套深度 `<= 3`、圈复杂度 `<= 10`、禁用 `var`。
 7. **展示站示例导入一致性**：
-   - `apps/docs/src/demos/<name>/*.tsx` 中从 `@matt-ui/ui` 导入的标识符会在构建时改写为 `@/components/ui/<name>`，仅允许引入该组件自身公开导出的成员（480 个规格目录示例从 `@matt-ui/ui/catalog` 引入）。
+   - `apps/docs/src/demos/<name>/*.tsx` 中从 `@matt-ui/ui` 导入的标识符会在构建时改写为 `@/components/ui/<name>`，仅允许引入该组件自身公开导出的成员（479 个规格目录示例从 `@matt-ui/ui/catalog` 引入）。
 
 ---
 

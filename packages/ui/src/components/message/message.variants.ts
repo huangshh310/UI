@@ -68,3 +68,10 @@ export const messageActionVariants = cva(
     },
   },
 );
+
+export const MESSAGE_STREAMING_TEXT_CLASS = "whitespace-pre-wrap";
+
+export const MESSAGE_RECEIPT_CLASS =
+  "flex items-center gap-1 font-sans text-[11px] leading-4 text-muted-foreground/85 tabular-nums";
+
+export const MESSAGE_RECEIPT_ICON_CLASS = "size-3 shrink-0";

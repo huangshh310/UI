@@ -7,6 +7,8 @@ export {
   MessageBranchSelector,
   MessageContent,
   MessageEditForm,
+  MessageReceipt,
+  MessageStreamingText,
 } from "./message.js";
 export type {
   MessageActionProps,
@@ -19,6 +21,9 @@ export type {
   MessageContextValue,
   MessageEditFormProps,
   MessageProps,
+  MessageReceiptProps,
+  MessageReceiptStatus,
+  MessageStreamingTextProps,
   MessageRole,
   MessageStatus,
   MessageVariant,

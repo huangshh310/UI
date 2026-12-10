@@ -33,6 +33,7 @@ export default function TreePermissionsDemo() {
         nodes={PERMISSION_TREE}
         value={selected}
         onValueChange={setSelected}
+        defaultExpanded={["workspace", "registry"]}
       />
       <span className="font-mono text-xs text-muted-foreground">已选策略：{selected}</span>
     </div>

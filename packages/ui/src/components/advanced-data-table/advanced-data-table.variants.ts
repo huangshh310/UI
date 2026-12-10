@@ -2,7 +2,7 @@
  * AdvancedDataTable 的样式定义：利落发丝边框卡片、统一 32px 控件体系、毛玻璃弹层与单焦点环。
  */
 import { cva } from "class-variance-authority";
-import type { TableDensity } from "./advanced-data-table.types.js";
+import type { AdvancedDataTableDensity } from "./advanced-data-table.types.js";
 
 export const advancedTableShellVariants = cva(
   "w-full overflow-hidden font-sans text-card-foreground",
@@ -37,7 +37,7 @@ export const ADV_FACET_BTN =
 export const ADV_POPOVER_CLASSES =
   "min-w-48 origin-(--transform-origin) rounded-xl border border-solid border-border bg-popover/98 p-1.5 text-popover-foreground backdrop-blur-xl shadow-[0_10px_30px_-8px_rgba(0,0,0,0.12),0_2px_6px_-1px_rgba(0,0,0,0.04)] outline-none transition-[transform,opacity] duration-(--ui-duration-normal) ease-[cubic-bezier(0.34,1.56,0.64,1)] data-starting-style:-translate-y-1 data-starting-style:scale-[0.97] data-starting-style:opacity-0 data-ending-style:-translate-y-0.5 data-ending-style:scale-[0.98] data-ending-style:opacity-0 dark:border-white/10 dark:bg-popover/96 dark:shadow-[0_18px_40px_-10px_rgba(0,0,0,0.65)]";
 
-export const DENSITY_CELL_PADDING: Record<TableDensity, string> = {
+export const DENSITY_CELL_PADDING: Record<AdvancedDataTableDensity, string> = {
   compact: "py-2 text-xs",
   normal: "py-3 text-[13px]",
   comfortable: "py-3.5 text-sm",

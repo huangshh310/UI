@@ -1,19 +1,10 @@
-import type { ReactNode } from "react";
-
 /** Menubar 的公开类型定义。 */
-export interface MenubarActionItem {
-  id: string;
-  label: ReactNode;
-  shortcut?: string;
-  disabled?: boolean;
-  destructive?: boolean;
-  onSelect?: () => void;
-}
+import type { MenuItemNode } from "../menu/index.js";
 
 export interface MenubarMenu {
   id: string;
   label: string;
-  items: MenubarActionItem[];
+  items: MenuItemNode[];
 }
 
 export interface MenubarProps {

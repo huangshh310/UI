@@ -26549,9 +26549,13 @@
       "name": "menu",
       "type": "registry:ui",
       "title": "Menu",
-      "description": "由按钮触发的动作菜单，支持键盘漫游、禁用与破坏性动作。",
+      "description": "由按钮触发的动作菜单，支持子菜单、复选/单选、分组、行首图标与快捷键提示。",
       "categories": ["navigation"],
-      "dependencies": ["class-variance-authority@0.7.1", "@base-ui/react@1.9.0"],
+      "dependencies": [
+        "class-variance-authority@0.7.1",
+        "@base-ui/react@1.9.0",
+        "lucide-react@1.73.0"
+      ],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -26628,7 +26632,7 @@
       "name": "menubar",
       "type": "registry:ui",
       "title": "Menubar",
-      "description": "横向组织多个动作菜单的应用菜单条。",
+      "description": "横向组织多个动作菜单的应用菜单条，支持子菜单、复选/单选与跨菜单键盘漫游。",
       "categories": ["navigation"],
       "dependencies": ["class-variance-authority@0.7.1", "@base-ui/react@1.9.0"],
       "registryDependencies": ["utils", "huangshh310/UI/menu"],
@@ -26786,7 +26790,7 @@
       "name": "message",
       "type": "registry:ui",
       "title": "Message",
-      "description": "单回合对话复合组件，涵盖无框助手流式排版、温润用户胶囊、多版本分支切换、原位编辑与异常重试。",
+      "description": "单回合对话复合组件，涵盖无框助手流式排版、打字机部件、已读回执、多版本分支、原位编辑与异常重试。",
       "categories": ["ai"],
       "dependencies": ["class-variance-authority@0.7.1", "lucide-react@1.73.0"],
       "registryDependencies": ["utils"],
@@ -26795,6 +26799,85 @@
           "path": "registry/ui/message.tsx",
           "type": "registry:ui",
           "target": "@ui/message.tsx"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#ffffff",
+          "success": "#166534",
+          "success-foreground": "#ffffff",
+          "warning": "#92400e",
+          "warning-foreground": "#ffffff",
+          "info": "#6547d4",
+          "info-foreground": "#ffffff"
+        },
+        "dark": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#111216",
+          "success": "#34d399",
+          "success-foreground": "#111216",
+          "warning": "#fbbf24",
+          "warning-foreground": "#111216",
+          "info": "#b49eff",
+          "info-foreground": "#111216"
+        }
+      },
+      "css": {
+        "@layer base": {
+          ":root": {
+            "--ui-duration-instant": "80ms",
+            "--ui-duration-fast": "140ms",
+            "--ui-duration-normal": "220ms",
+            "--ui-duration-slow": "360ms",
+            "--ui-ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
+            "--ui-ease-out": "cubic-bezier(0.16, 1, 0.3, 1)",
+            "--ui-ease-in": "cubic-bezier(0.7, 0, 0.84, 0)",
+            "--ui-ease-in-out": "cubic-bezier(0.65, 0, 0.35, 1)",
+            "--ui-z-base": "0",
+            "--ui-z-sticky": "100",
+            "--ui-z-dropdown": "200",
+            "--ui-z-overlay": "300",
+            "--ui-z-modal": "400",
+            "--ui-z-popover": "500",
+            "--ui-z-toast": "600",
+            "--ui-z-tooltip": "700",
+            "--ui-radius": "0.5rem",
+            "--ui-radius-sm": "calc(var(--ui-radius) * 0.6)",
+            "--ui-radius-md": "calc(var(--ui-radius) * 0.8)",
+            "--ui-radius-lg": "var(--ui-radius)",
+            "--ui-radius-xl": "calc(var(--ui-radius) * 1.4)",
+            "--ui-radius-2xl": "calc(var(--ui-radius) * 1.8)",
+            "--ui-radius-3xl": "calc(var(--ui-radius) * 2.2)",
+            "--ui-radius-4xl": "calc(var(--ui-radius) * 2.6)",
+            "--ui-radius-full": "9999px"
+          }
+        },
+        "@media (prefers-reduced-motion: reduce)": {
+          ":root": {
+            "--ui-duration-instant": "0.01ms",
+            "--ui-duration-fast": "0.01ms",
+            "--ui-duration-normal": "0.01ms",
+            "--ui-duration-slow": "0.01ms"
+          }
+        }
+      }
+    },
+    {
+      "name": "message-scroller",
+      "type": "registry:ui",
+      "title": "MessageScroller",
+      "description": "聊天气泡场景的滚动容器原语，支持贴底跟随、未读归位按钮、顶部锚定加载更早与回合导航。",
+      "categories": ["ai"],
+      "dependencies": ["lucide-react@1.73.0"],
+      "registryDependencies": ["utils"],
+      "files": [
+        {
+          "path": "registry/ui/message-scroller.tsx",
+          "type": "registry:ui",
+          "target": "@ui/message-scroller.tsx"
         }
       ],
       "cssVars": {
@@ -33835,6 +33918,85 @@
       }
     },
     {
+      "name": "questionnaire",
+      "type": "registry:ui",
+      "title": "Questionnaire",
+      "description": "数据驱动的一屏一题问卷：单选/多选/文本题型，支持条件分支、write-in、跨题校验与字母快捷键。",
+      "categories": ["forms"],
+      "dependencies": ["lucide-react@1.73.0"],
+      "registryDependencies": ["utils"],
+      "files": [
+        {
+          "path": "registry/ui/questionnaire.tsx",
+          "type": "registry:ui",
+          "target": "@ui/questionnaire.tsx"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#ffffff",
+          "success": "#166534",
+          "success-foreground": "#ffffff",
+          "warning": "#92400e",
+          "warning-foreground": "#ffffff",
+          "info": "#6547d4",
+          "info-foreground": "#ffffff"
+        },
+        "dark": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#111216",
+          "success": "#34d399",
+          "success-foreground": "#111216",
+          "warning": "#fbbf24",
+          "warning-foreground": "#111216",
+          "info": "#b49eff",
+          "info-foreground": "#111216"
+        }
+      },
+      "css": {
+        "@layer base": {
+          ":root": {
+            "--ui-duration-instant": "80ms",
+            "--ui-duration-fast": "140ms",
+            "--ui-duration-normal": "220ms",
+            "--ui-duration-slow": "360ms",
+            "--ui-ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
+            "--ui-ease-out": "cubic-bezier(0.16, 1, 0.3, 1)",
+            "--ui-ease-in": "cubic-bezier(0.7, 0, 0.84, 0)",
+            "--ui-ease-in-out": "cubic-bezier(0.65, 0, 0.35, 1)",
+            "--ui-z-base": "0",
+            "--ui-z-sticky": "100",
+            "--ui-z-dropdown": "200",
+            "--ui-z-overlay": "300",
+            "--ui-z-modal": "400",
+            "--ui-z-popover": "500",
+            "--ui-z-toast": "600",
+            "--ui-z-tooltip": "700",
+            "--ui-radius": "0.5rem",
+            "--ui-radius-sm": "calc(var(--ui-radius) * 0.6)",
+            "--ui-radius-md": "calc(var(--ui-radius) * 0.8)",
+            "--ui-radius-lg": "var(--ui-radius)",
+            "--ui-radius-xl": "calc(var(--ui-radius) * 1.4)",
+            "--ui-radius-2xl": "calc(var(--ui-radius) * 1.8)",
+            "--ui-radius-3xl": "calc(var(--ui-radius) * 2.2)",
+            "--ui-radius-4xl": "calc(var(--ui-radius) * 2.6)",
+            "--ui-radius-full": "9999px"
+          }
+        },
+        "@media (prefers-reduced-motion: reduce)": {
+          ":root": {
+            "--ui-duration-instant": "0.01ms",
+            "--ui-duration-fast": "0.01ms",
+            "--ui-duration-normal": "0.01ms",
+            "--ui-duration-slow": "0.01ms"
+          }
+        }
+      }
+    },
+    {
       "name": "queue-dispenser",
       "type": "registry:ui",
       "title": "Queue caller",
@@ -35510,90 +35672,6 @@
           "path": "registry/ui/release-promotion.tsx",
           "type": "registry:ui",
           "target": "@ui/release-promotion.tsx"
-        }
-      ],
-      "cssVars": {
-        "light": {
-          "signal": "#6547d4",
-          "signal-foreground": "#ffffff",
-          "destructive-foreground": "#ffffff",
-          "success": "#166534",
-          "success-foreground": "#ffffff",
-          "warning": "#92400e",
-          "warning-foreground": "#ffffff",
-          "info": "#6547d4",
-          "info-foreground": "#ffffff"
-        },
-        "dark": {
-          "signal": "#6547d4",
-          "signal-foreground": "#ffffff",
-          "destructive-foreground": "#111216",
-          "success": "#34d399",
-          "success-foreground": "#111216",
-          "warning": "#fbbf24",
-          "warning-foreground": "#111216",
-          "info": "#b49eff",
-          "info-foreground": "#111216"
-        }
-      },
-      "css": {
-        "@layer base": {
-          ":root": {
-            "--ui-duration-instant": "80ms",
-            "--ui-duration-fast": "140ms",
-            "--ui-duration-normal": "220ms",
-            "--ui-duration-slow": "360ms",
-            "--ui-ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
-            "--ui-ease-out": "cubic-bezier(0.16, 1, 0.3, 1)",
-            "--ui-ease-in": "cubic-bezier(0.7, 0, 0.84, 0)",
-            "--ui-ease-in-out": "cubic-bezier(0.65, 0, 0.35, 1)",
-            "--ui-z-base": "0",
-            "--ui-z-sticky": "100",
-            "--ui-z-dropdown": "200",
-            "--ui-z-overlay": "300",
-            "--ui-z-modal": "400",
-            "--ui-z-popover": "500",
-            "--ui-z-toast": "600",
-            "--ui-z-tooltip": "700",
-            "--ui-radius": "0.5rem",
-            "--ui-radius-sm": "calc(var(--ui-radius) * 0.6)",
-            "--ui-radius-md": "calc(var(--ui-radius) * 0.8)",
-            "--ui-radius-lg": "var(--ui-radius)",
-            "--ui-radius-xl": "calc(var(--ui-radius) * 1.4)",
-            "--ui-radius-2xl": "calc(var(--ui-radius) * 1.8)",
-            "--ui-radius-3xl": "calc(var(--ui-radius) * 2.2)",
-            "--ui-radius-4xl": "calc(var(--ui-radius) * 2.6)",
-            "--ui-radius-full": "9999px"
-          }
-        },
-        "@media (prefers-reduced-motion: reduce)": {
-          ":root": {
-            "--ui-duration-instant": "0.01ms",
-            "--ui-duration-fast": "0.01ms",
-            "--ui-duration-normal": "0.01ms",
-            "--ui-duration-slow": "0.01ms"
-          }
-        }
-      }
-    },
-    {
-      "name": "reorder-list",
-      "type": "registry:ui",
-      "title": "Reorder List",
-      "description": "拖拽与键盘双通道可重排列表，支持物理弹簧落位、Space 拿起、方向键换位与 Esc 取消。",
-      "categories": ["navigation"],
-      "dependencies": [
-        "@ui-sdk/core@0.1.0-beta.13",
-        "@ui-sdk/react@0.1.0-beta.13",
-        "lucide-react@1.73.0",
-        "motion@14.14.0"
-      ],
-      "registryDependencies": ["utils"],
-      "files": [
-        {
-          "path": "registry/ui/reorder-list.tsx",
-          "type": "registry:ui",
-          "target": "@ui/reorder-list.tsx"
         }
       ],
       "cssVars": {
@@ -39878,8 +39956,8 @@
       "title": "Signature pad",
       "description": "根据书写速度自动调节笔触粗细的手写签名板，完成后可将笔迹盖印为红色签章。",
       "categories": ["forms"],
-      "dependencies": [],
-      "registryDependencies": ["utils", "huangshh310/UI/ux-element"],
+      "dependencies": ["class-variance-authority@0.7.1"],
+      "registryDependencies": ["utils"],
       "files": [
         {
           "path": "registry/ui/signature-pad.tsx",
@@ -41228,6 +41306,90 @@
           "path": "registry/ui/sort-flip-list.tsx",
           "type": "registry:ui",
           "target": "@ui/sort-flip-list.tsx"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#ffffff",
+          "success": "#166534",
+          "success-foreground": "#ffffff",
+          "warning": "#92400e",
+          "warning-foreground": "#ffffff",
+          "info": "#6547d4",
+          "info-foreground": "#ffffff"
+        },
+        "dark": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#111216",
+          "success": "#34d399",
+          "success-foreground": "#111216",
+          "warning": "#fbbf24",
+          "warning-foreground": "#111216",
+          "info": "#b49eff",
+          "info-foreground": "#111216"
+        }
+      },
+      "css": {
+        "@layer base": {
+          ":root": {
+            "--ui-duration-instant": "80ms",
+            "--ui-duration-fast": "140ms",
+            "--ui-duration-normal": "220ms",
+            "--ui-duration-slow": "360ms",
+            "--ui-ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
+            "--ui-ease-out": "cubic-bezier(0.16, 1, 0.3, 1)",
+            "--ui-ease-in": "cubic-bezier(0.7, 0, 0.84, 0)",
+            "--ui-ease-in-out": "cubic-bezier(0.65, 0, 0.35, 1)",
+            "--ui-z-base": "0",
+            "--ui-z-sticky": "100",
+            "--ui-z-dropdown": "200",
+            "--ui-z-overlay": "300",
+            "--ui-z-modal": "400",
+            "--ui-z-popover": "500",
+            "--ui-z-toast": "600",
+            "--ui-z-tooltip": "700",
+            "--ui-radius": "0.5rem",
+            "--ui-radius-sm": "calc(var(--ui-radius) * 0.6)",
+            "--ui-radius-md": "calc(var(--ui-radius) * 0.8)",
+            "--ui-radius-lg": "var(--ui-radius)",
+            "--ui-radius-xl": "calc(var(--ui-radius) * 1.4)",
+            "--ui-radius-2xl": "calc(var(--ui-radius) * 1.8)",
+            "--ui-radius-3xl": "calc(var(--ui-radius) * 2.2)",
+            "--ui-radius-4xl": "calc(var(--ui-radius) * 2.6)",
+            "--ui-radius-full": "9999px"
+          }
+        },
+        "@media (prefers-reduced-motion: reduce)": {
+          ":root": {
+            "--ui-duration-instant": "0.01ms",
+            "--ui-duration-fast": "0.01ms",
+            "--ui-duration-normal": "0.01ms",
+            "--ui-duration-slow": "0.01ms"
+          }
+        }
+      }
+    },
+    {
+      "name": "sortable",
+      "type": "registry:ui",
+      "title": "Sortable",
+      "description": "拖拽与键盘双通道可重排列表，支持网格平铺布局、物理弹簧落位、Space 拿起、方向键换位与 Esc 取消。",
+      "categories": ["navigation"],
+      "dependencies": [
+        "@ui-sdk/core@0.1.0-beta.13",
+        "@ui-sdk/react@0.1.0-beta.13",
+        "lucide-react@1.73.0",
+        "motion@14.14.0"
+      ],
+      "registryDependencies": ["utils"],
+      "files": [
+        {
+          "path": "registry/ui/sortable.tsx",
+          "type": "registry:ui",
+          "target": "@ui/sortable.tsx"
         }
       ],
       "cssVars": {
@@ -43353,6 +43515,85 @@
       }
     },
     {
+      "name": "stepper",
+      "type": "registry:ui",
+      "title": "Stepper",
+      "description": "步骤编排基元：parts 组合式，支持受控/非受控、横向/纵向、linear 线性约束与全键盘漫游。",
+      "categories": ["navigation"],
+      "dependencies": ["class-variance-authority@0.7.1", "lucide-react@1.73.0"],
+      "registryDependencies": ["utils"],
+      "files": [
+        {
+          "path": "registry/ui/stepper.tsx",
+          "type": "registry:ui",
+          "target": "@ui/stepper.tsx"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#ffffff",
+          "success": "#166534",
+          "success-foreground": "#ffffff",
+          "warning": "#92400e",
+          "warning-foreground": "#ffffff",
+          "info": "#6547d4",
+          "info-foreground": "#ffffff"
+        },
+        "dark": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#111216",
+          "success": "#34d399",
+          "success-foreground": "#111216",
+          "warning": "#fbbf24",
+          "warning-foreground": "#111216",
+          "info": "#b49eff",
+          "info-foreground": "#111216"
+        }
+      },
+      "css": {
+        "@layer base": {
+          ":root": {
+            "--ui-duration-instant": "80ms",
+            "--ui-duration-fast": "140ms",
+            "--ui-duration-normal": "220ms",
+            "--ui-duration-slow": "360ms",
+            "--ui-ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
+            "--ui-ease-out": "cubic-bezier(0.16, 1, 0.3, 1)",
+            "--ui-ease-in": "cubic-bezier(0.7, 0, 0.84, 0)",
+            "--ui-ease-in-out": "cubic-bezier(0.65, 0, 0.35, 1)",
+            "--ui-z-base": "0",
+            "--ui-z-sticky": "100",
+            "--ui-z-dropdown": "200",
+            "--ui-z-overlay": "300",
+            "--ui-z-modal": "400",
+            "--ui-z-popover": "500",
+            "--ui-z-toast": "600",
+            "--ui-z-tooltip": "700",
+            "--ui-radius": "0.5rem",
+            "--ui-radius-sm": "calc(var(--ui-radius) * 0.6)",
+            "--ui-radius-md": "calc(var(--ui-radius) * 0.8)",
+            "--ui-radius-lg": "var(--ui-radius)",
+            "--ui-radius-xl": "calc(var(--ui-radius) * 1.4)",
+            "--ui-radius-2xl": "calc(var(--ui-radius) * 1.8)",
+            "--ui-radius-3xl": "calc(var(--ui-radius) * 2.2)",
+            "--ui-radius-4xl": "calc(var(--ui-radius) * 2.6)",
+            "--ui-radius-full": "9999px"
+          }
+        },
+        "@media (prefers-reduced-motion: reduce)": {
+          ":root": {
+            "--ui-duration-instant": "0.01ms",
+            "--ui-duration-fast": "0.01ms",
+            "--ui-duration-normal": "0.01ms",
+            "--ui-duration-slow": "0.01ms"
+          }
+        }
+      }
+    },
+    {
       "name": "stepper-rolling",
       "type": "registry:ui",
       "title": "Rolling quantity stepper",
@@ -44629,6 +44870,85 @@
           "path": "registry/ui/synced-multiples.tsx",
           "type": "registry:ui",
           "target": "@ui/synced-multiples.tsx"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#ffffff",
+          "success": "#166534",
+          "success-foreground": "#ffffff",
+          "warning": "#92400e",
+          "warning-foreground": "#ffffff",
+          "info": "#6547d4",
+          "info-foreground": "#ffffff"
+        },
+        "dark": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#111216",
+          "success": "#34d399",
+          "success-foreground": "#111216",
+          "warning": "#fbbf24",
+          "warning-foreground": "#111216",
+          "info": "#b49eff",
+          "info-foreground": "#111216"
+        }
+      },
+      "css": {
+        "@layer base": {
+          ":root": {
+            "--ui-duration-instant": "80ms",
+            "--ui-duration-fast": "140ms",
+            "--ui-duration-normal": "220ms",
+            "--ui-duration-slow": "360ms",
+            "--ui-ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
+            "--ui-ease-out": "cubic-bezier(0.16, 1, 0.3, 1)",
+            "--ui-ease-in": "cubic-bezier(0.7, 0, 0.84, 0)",
+            "--ui-ease-in-out": "cubic-bezier(0.65, 0, 0.35, 1)",
+            "--ui-z-base": "0",
+            "--ui-z-sticky": "100",
+            "--ui-z-dropdown": "200",
+            "--ui-z-overlay": "300",
+            "--ui-z-modal": "400",
+            "--ui-z-popover": "500",
+            "--ui-z-toast": "600",
+            "--ui-z-tooltip": "700",
+            "--ui-radius": "0.5rem",
+            "--ui-radius-sm": "calc(var(--ui-radius) * 0.6)",
+            "--ui-radius-md": "calc(var(--ui-radius) * 0.8)",
+            "--ui-radius-lg": "var(--ui-radius)",
+            "--ui-radius-xl": "calc(var(--ui-radius) * 1.4)",
+            "--ui-radius-2xl": "calc(var(--ui-radius) * 1.8)",
+            "--ui-radius-3xl": "calc(var(--ui-radius) * 2.2)",
+            "--ui-radius-4xl": "calc(var(--ui-radius) * 2.6)",
+            "--ui-radius-full": "9999px"
+          }
+        },
+        "@media (prefers-reduced-motion: reduce)": {
+          ":root": {
+            "--ui-duration-instant": "0.01ms",
+            "--ui-duration-fast": "0.01ms",
+            "--ui-duration-normal": "0.01ms",
+            "--ui-duration-slow": "0.01ms"
+          }
+        }
+      }
+    },
+    {
+      "name": "table",
+      "type": "registry:ui",
+      "title": "Table",
+      "description": "组合式语义数据表格基元，自带可聚焦横向滚动容器、行悬停与选中态、两档密度。",
+      "categories": ["display"],
+      "dependencies": ["class-variance-authority@0.7.1"],
+      "registryDependencies": ["utils"],
+      "files": [
+        {
+          "path": "registry/ui/table.tsx",
+          "type": "registry:ui",
+          "target": "@ui/table.tsx"
         }
       ],
       "cssVars": {
@@ -46447,6 +46767,168 @@
       }
     },
     {
+      "name": "time-picker",
+      "type": "registry:ui",
+      "title": "TimePicker",
+      "description": "时间选择器：可键盘输入触发器搭配滚动列浮层，支持步长吸附、时段约束与秒精度。",
+      "categories": ["forms"],
+      "dependencies": [
+        "class-variance-authority@0.7.1",
+        "lucide-react@1.73.0",
+        "@base-ui/react@1.9.0"
+      ],
+      "registryDependencies": ["utils"],
+      "files": [
+        {
+          "path": "registry/ui/time-picker.tsx",
+          "type": "registry:ui",
+          "target": "@ui/time-picker.tsx"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#ffffff",
+          "success": "#166534",
+          "success-foreground": "#ffffff",
+          "warning": "#92400e",
+          "warning-foreground": "#ffffff",
+          "info": "#6547d4",
+          "info-foreground": "#ffffff"
+        },
+        "dark": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#111216",
+          "success": "#34d399",
+          "success-foreground": "#111216",
+          "warning": "#fbbf24",
+          "warning-foreground": "#111216",
+          "info": "#b49eff",
+          "info-foreground": "#111216"
+        }
+      },
+      "css": {
+        "@layer base": {
+          ":root": {
+            "--ui-duration-instant": "80ms",
+            "--ui-duration-fast": "140ms",
+            "--ui-duration-normal": "220ms",
+            "--ui-duration-slow": "360ms",
+            "--ui-ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
+            "--ui-ease-out": "cubic-bezier(0.16, 1, 0.3, 1)",
+            "--ui-ease-in": "cubic-bezier(0.7, 0, 0.84, 0)",
+            "--ui-ease-in-out": "cubic-bezier(0.65, 0, 0.35, 1)",
+            "--ui-z-base": "0",
+            "--ui-z-sticky": "100",
+            "--ui-z-dropdown": "200",
+            "--ui-z-overlay": "300",
+            "--ui-z-modal": "400",
+            "--ui-z-popover": "500",
+            "--ui-z-toast": "600",
+            "--ui-z-tooltip": "700",
+            "--ui-radius": "0.5rem",
+            "--ui-radius-sm": "calc(var(--ui-radius) * 0.6)",
+            "--ui-radius-md": "calc(var(--ui-radius) * 0.8)",
+            "--ui-radius-lg": "var(--ui-radius)",
+            "--ui-radius-xl": "calc(var(--ui-radius) * 1.4)",
+            "--ui-radius-2xl": "calc(var(--ui-radius) * 1.8)",
+            "--ui-radius-3xl": "calc(var(--ui-radius) * 2.2)",
+            "--ui-radius-4xl": "calc(var(--ui-radius) * 2.6)",
+            "--ui-radius-full": "9999px"
+          }
+        },
+        "@media (prefers-reduced-motion: reduce)": {
+          ":root": {
+            "--ui-duration-instant": "0.01ms",
+            "--ui-duration-fast": "0.01ms",
+            "--ui-duration-normal": "0.01ms",
+            "--ui-duration-slow": "0.01ms"
+          }
+        }
+      }
+    },
+    {
+      "name": "timeline",
+      "type": "registry:ui",
+      "title": "Timeline",
+      "description": "只读里程碑与活动流时间轴，支持竖向与横向排布、自定义节点指标与进度状态高亮。",
+      "categories": ["display"],
+      "dependencies": ["class-variance-authority@0.7.1", "lucide-react@1.73.0"],
+      "registryDependencies": ["utils"],
+      "files": [
+        {
+          "path": "registry/ui/timeline.tsx",
+          "type": "registry:ui",
+          "target": "@ui/timeline.tsx"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#ffffff",
+          "success": "#166534",
+          "success-foreground": "#ffffff",
+          "warning": "#92400e",
+          "warning-foreground": "#ffffff",
+          "info": "#6547d4",
+          "info-foreground": "#ffffff"
+        },
+        "dark": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#111216",
+          "success": "#34d399",
+          "success-foreground": "#111216",
+          "warning": "#fbbf24",
+          "warning-foreground": "#111216",
+          "info": "#b49eff",
+          "info-foreground": "#111216"
+        }
+      },
+      "css": {
+        "@layer base": {
+          ":root": {
+            "--ui-duration-instant": "80ms",
+            "--ui-duration-fast": "140ms",
+            "--ui-duration-normal": "220ms",
+            "--ui-duration-slow": "360ms",
+            "--ui-ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
+            "--ui-ease-out": "cubic-bezier(0.16, 1, 0.3, 1)",
+            "--ui-ease-in": "cubic-bezier(0.7, 0, 0.84, 0)",
+            "--ui-ease-in-out": "cubic-bezier(0.65, 0, 0.35, 1)",
+            "--ui-z-base": "0",
+            "--ui-z-sticky": "100",
+            "--ui-z-dropdown": "200",
+            "--ui-z-overlay": "300",
+            "--ui-z-modal": "400",
+            "--ui-z-popover": "500",
+            "--ui-z-toast": "600",
+            "--ui-z-tooltip": "700",
+            "--ui-radius": "0.5rem",
+            "--ui-radius-sm": "calc(var(--ui-radius) * 0.6)",
+            "--ui-radius-md": "calc(var(--ui-radius) * 0.8)",
+            "--ui-radius-lg": "var(--ui-radius)",
+            "--ui-radius-xl": "calc(var(--ui-radius) * 1.4)",
+            "--ui-radius-2xl": "calc(var(--ui-radius) * 1.8)",
+            "--ui-radius-3xl": "calc(var(--ui-radius) * 2.2)",
+            "--ui-radius-4xl": "calc(var(--ui-radius) * 2.6)",
+            "--ui-radius-full": "9999px"
+          }
+        },
+        "@media (prefers-reduced-motion: reduce)": {
+          ":root": {
+            "--ui-duration-instant": "0.01ms",
+            "--ui-duration-fast": "0.01ms",
+            "--ui-duration-normal": "0.01ms",
+            "--ui-duration-slow": "0.01ms"
+          }
+        }
+      }
+    },
+    {
       "name": "timeline-light-up",
       "type": "registry:ui",
       "title": "Timeline that lights up",
@@ -47557,6 +48039,85 @@
       }
     },
     {
+      "name": "trace",
+      "type": "registry:ui",
+      "title": "Trace",
+      "description": "可展开的步骤轨迹，呈现智能体推理、工具调用或 CI 流水线各阶段的状态与详情。",
+      "categories": ["ai"],
+      "dependencies": ["class-variance-authority@0.7.1", "lucide-react@1.73.0"],
+      "registryDependencies": ["utils"],
+      "files": [
+        {
+          "path": "registry/ui/trace.tsx",
+          "type": "registry:ui",
+          "target": "@ui/trace.tsx"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#ffffff",
+          "success": "#166534",
+          "success-foreground": "#ffffff",
+          "warning": "#92400e",
+          "warning-foreground": "#ffffff",
+          "info": "#6547d4",
+          "info-foreground": "#ffffff"
+        },
+        "dark": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#111216",
+          "success": "#34d399",
+          "success-foreground": "#111216",
+          "warning": "#fbbf24",
+          "warning-foreground": "#111216",
+          "info": "#b49eff",
+          "info-foreground": "#111216"
+        }
+      },
+      "css": {
+        "@layer base": {
+          ":root": {
+            "--ui-duration-instant": "80ms",
+            "--ui-duration-fast": "140ms",
+            "--ui-duration-normal": "220ms",
+            "--ui-duration-slow": "360ms",
+            "--ui-ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
+            "--ui-ease-out": "cubic-bezier(0.16, 1, 0.3, 1)",
+            "--ui-ease-in": "cubic-bezier(0.7, 0, 0.84, 0)",
+            "--ui-ease-in-out": "cubic-bezier(0.65, 0, 0.35, 1)",
+            "--ui-z-base": "0",
+            "--ui-z-sticky": "100",
+            "--ui-z-dropdown": "200",
+            "--ui-z-overlay": "300",
+            "--ui-z-modal": "400",
+            "--ui-z-popover": "500",
+            "--ui-z-toast": "600",
+            "--ui-z-tooltip": "700",
+            "--ui-radius": "0.5rem",
+            "--ui-radius-sm": "calc(var(--ui-radius) * 0.6)",
+            "--ui-radius-md": "calc(var(--ui-radius) * 0.8)",
+            "--ui-radius-lg": "var(--ui-radius)",
+            "--ui-radius-xl": "calc(var(--ui-radius) * 1.4)",
+            "--ui-radius-2xl": "calc(var(--ui-radius) * 1.8)",
+            "--ui-radius-3xl": "calc(var(--ui-radius) * 2.2)",
+            "--ui-radius-4xl": "calc(var(--ui-radius) * 2.6)",
+            "--ui-radius-full": "9999px"
+          }
+        },
+        "@media (prefers-reduced-motion: reduce)": {
+          ":root": {
+            "--ui-duration-instant": "0.01ms",
+            "--ui-duration-fast": "0.01ms",
+            "--ui-duration-normal": "0.01ms",
+            "--ui-duration-slow": "0.01ms"
+          }
+        }
+      }
+    },
+    {
       "name": "trace-spans",
       "type": "registry:ui",
       "title": "Trace span breakdown",
@@ -47718,7 +48279,7 @@
       "name": "tree",
       "type": "registry:ui",
       "title": "Tree",
-      "description": "层级树形视图，带缩进参考线、分支展开折叠与完整 WAI-ARIA 键盘导航。",
+      "description": "层级树形视图，支持三态复选级联勾选、受控展开、异步子节点加载与完整 WAI-ARIA 键盘导航。",
       "categories": ["navigation"],
       "dependencies": [
         "class-variance-authority@0.7.1",

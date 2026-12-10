@@ -1,8 +1,14 @@
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 
 export type TreeVariant = "card" | "ghost";
 
 export type TreeDensity = "compact" | "comfortable";
+
+/**
+ * 勾选回报的取值策略："leaf" 只列叶子、"trunk" 只列最外层全选分支、
+ * "branch" 列所有全选项、"independent" 各项独立不级联。
+ */
+export type TreeCheckStrategy = "leaf" | "trunk" | "branch" | "independent";
 
 export interface TreeNode {
   id: string;
@@ -11,6 +17,8 @@ export interface TreeNode {
   badge?: string;
   disabled?: boolean;
   children?: TreeNode[];
+  /** 标记为分支但子节点尚未加载，配合 loadChildren 异步拉取 */
+  hasChildren?: boolean;
 }
 
 export interface TreeProps {
@@ -24,6 +32,25 @@ export interface TreeProps {
   onValueChange?: (value: string | null) => void;
   /** 默认展开的分支 id 列表 */
   defaultExpanded?: string[];
+  /** 受控展开的分支 id 列表，传入后展开状态由外部接管 */
+  expanded?: string[];
+  /** 展开状态变化回调 */
+  onExpandedChange?: (expanded: string[]) => void;
+  /** 是否为每项渲染三态复选框（与选中态相互独立），空格键切换焦点项 */
+  checkable?: boolean;
+  /** 受控勾选 id 列表，语义由 checkStrategy 决定 */
+  checked?: string[];
+  /** 初始勾选 id 列表，分支代表其全部后代 */
+  defaultChecked?: string[];
+  /** 勾选变化回调 */
+  onCheckedChange?: (checked: string[]) => void;
+  /** 勾选级联与回报策略 */
+  checkStrategy?: TreeCheckStrategy;
+  /**
+   * 展开 hasChildren 且尚无子节点的分支时异步加载其子节点。
+   * 加载中箭头替换为加载态，失败行内提示可点击重试；成功结果内部缓存。
+   */
+  loadChildren?: (nodeId: string) => Promise<TreeNode[]>;
   /** 容器外观：卡片容器或无边框侧栏模式 */
   variant?: TreeVariant;
   /** 行高密度 */
@@ -34,4 +61,6 @@ export interface TreeProps {
   ariaLabel?: string;
   /** 自定义容器类名 */
   className?: string;
+  /** React 19 自动透传的容器 ref */
+  ref?: Ref<HTMLDivElement>;
 }

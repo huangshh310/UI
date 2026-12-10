@@ -1,4 +1,6 @@
 import SpinnerBasicDemo from "@/demos/spinner/basic";
+import SpinnerButtonsDemo from "@/demos/spinner/buttons";
+import SpinnerOverlayDemo from "@/demos/spinner/overlay";
 import SpinnerInlineDemo from "@/demos/spinner/inline";
 import SpinnerVariantsDemo from "@/demos/spinner/variants";
 import type { ComponentDoc } from "./registry.types";
@@ -37,6 +39,22 @@ export const SPINNER_DOC: ComponentDoc = {
       description: "对比 ring、dots 与 bars 三种加载器形态，支持搭配 showLabel 展示提示文案。",
       file: "spinner/variants.tsx",
       Demo: SpinnerVariantsDemo,
+      directory: false,
+    },
+    {
+      slug: "buttons",
+      name: "按钮内加载态",
+      description: "点击后切换为加载器与 pending 文案并禁用，覆盖主按钮、描边按钮与图标按钮。",
+      file: "spinner/buttons.tsx",
+      Demo: SpinnerButtonsDemo,
+      directory: false,
+    },
+    {
+      slug: "overlay",
+      name: "卡片覆盖层刷新",
+      description: "数据卡片保持原位，毛玻璃遮罩居中加载器与说明文案。",
+      file: "spinner/overlay.tsx",
+      Demo: SpinnerOverlayDemo,
       directory: false,
     },
   ],

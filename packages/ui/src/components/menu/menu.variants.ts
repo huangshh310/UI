@@ -6,11 +6,11 @@ export const menuPopupVariants = cva(
 );
 
 export const menuTriggerVariants = cva(
-  "inline-flex h-9 items-center justify-center rounded-lg border border-solid border-border/70 bg-background px-3 text-sm font-medium text-foreground outline-none transition-colors duration-(--ui-duration-fast) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50",
+  "box-border inline-flex h-9 cursor-pointer appearance-none items-center justify-center rounded-lg border-0 bg-transparent px-3 text-sm font-medium text-foreground outline-none transition-colors duration-(--ui-duration-fast) ring-1 ring-border/70 hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50",
 );
 
 export const menuItemVariants = cva(
-  "flex min-h-8 cursor-default select-none items-center justify-between gap-3 rounded-lg px-2 py-1.5 text-sm outline-none data-highlighted:bg-accent data-disabled:pointer-events-none data-disabled:opacity-50",
+  "flex min-h-8 cursor-default items-center gap-2 rounded-lg px-2 py-1.5 text-sm outline-none select-none data-disabled:pointer-events-none data-disabled:opacity-50 data-highlighted:bg-accent",
   {
     variants: {
       destructive: {
@@ -21,3 +21,18 @@ export const menuItemVariants = cva(
     defaultVariants: { destructive: false },
   },
 );
+
+/** 行首 16px 指示槽：勾选/单选指示器与行首图标共用，保证 label 对齐网格 */
+export const menuItemSlotVariants = cva(
+  "flex size-4 shrink-0 items-center justify-center text-muted-foreground",
+);
+
+export const menuItemLabelVariants = cva("flex-1 truncate");
+
+export const menuShortcutVariants = cva("ms-auto ps-3 font-mono text-[11px] text-muted-foreground");
+
+export const menuGroupLabelVariants = cva(
+  "px-2 ps-8 py-1.5 font-sans text-xs font-medium text-muted-foreground select-none",
+);
+
+export const menuSeparatorVariants = cva("mx-1 my-1 h-px border-0 bg-border");

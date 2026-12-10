@@ -43,10 +43,12 @@
       }
     },
     {
-      // Registry 单文件由多个源模块自动合并而成，放宽单文件总行数限制，其余规则照常检查
+      // Registry 单文件由多个源模块自动合并后再经 prettier 按 100 列重排，
+      // 重排会注入额外换行使函数行数计数膨胀；函数行数在源文件侧已检查，产物豁免两项行数规则，其余规则照常检查
       "files": ["registry/ui/**/*.tsx"],
       "rules": {
-        "max-lines": "off"
+        "max-lines": "off",
+        "max-lines-per-function": "off"
       }
     }
   ],

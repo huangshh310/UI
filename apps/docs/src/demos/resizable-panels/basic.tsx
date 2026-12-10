@@ -39,7 +39,7 @@ export default function ResizablePanelsBasicDemo() {
   const id = useId();
   return (
     <ResizablePanels
-      className="h-48 max-w-md shadow-md"
+      className="h-48 w-full shadow-md"
       panels={[
         { id: `${id}-nav`, defaultSize: 38, minSize: 24, content: <SidebarPane /> },
         { id: `${id}-canvas`, defaultSize: 62, minSize: 36, content: <CanvasPane /> },

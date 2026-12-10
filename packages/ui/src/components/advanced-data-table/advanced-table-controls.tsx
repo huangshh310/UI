@@ -11,7 +11,7 @@ import { DrawCheckbox } from "../draw-checkbox/index.js";
 import type {
   AdvancedTableBatchAction,
   AdvancedTableColumn,
-  TableDensity,
+  AdvancedDataTableDensity,
 } from "./advanced-data-table.types.js";
 import {
   ADV_CTRL_BTN,
@@ -19,7 +19,7 @@ import {
   ADV_POPOVER_CLASSES,
 } from "./advanced-data-table.variants.js";
 
-const DENSITIES: { id: TableDensity; label: string }[] = [
+const DENSITIES: { id: AdvancedDataTableDensity; label: string }[] = [
   { id: "compact", label: "紧凑" },
   { id: "normal", label: "标准" },
   { id: "comfortable", label: "宽松" },
@@ -29,8 +29,8 @@ export const DensityToggle = ({
   value,
   onChange,
 }: {
-  value: TableDensity;
-  onChange: (next: TableDensity) => void;
+  value: AdvancedDataTableDensity;
+  onChange: (next: AdvancedDataTableDensity) => void;
 }) => (
   <div className="inline-flex h-8 shrink-0 items-center gap-0.5 rounded-lg border border-solid border-border bg-muted/70 p-0.5 dark:border-white/10 dark:bg-white/[0.05]">
     {DENSITIES.map((item) => (
@@ -240,8 +240,8 @@ interface AdvancedControlBarProps<TData> {
   facetControls?: ReactNode;
   query: string;
   onQueryChange: (next: string) => void;
-  density: TableDensity;
-  onDensityChange: (next: TableDensity) => void;
+  density: AdvancedDataTableDensity;
+  onDensityChange: (next: AdvancedDataTableDensity) => void;
   columns: AdvancedTableColumn<TData>[];
   hiddenIds: Record<string, boolean>;
   onToggleColumn: (id: string, visible: boolean) => void;

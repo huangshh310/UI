@@ -1,0 +1,6 @@
+{
+  "name": "time-picker",
+  "title": "TimePicker",
+  "description": "时间选择器：可键盘输入触发器搭配滚动列浮层，支持步长吸附、时段约束与秒精度。",
+  "categories": ["forms"]
+}

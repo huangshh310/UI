@@ -4,7 +4,7 @@ import { ResizablePanels } from "@matt-ui/ui";
 
 export default function ResizablePanelsThreePaneDemo() {
   return (
-    <div className="h-52 w-full max-w-2xl">
+    <div className="h-52 w-full">
       <ResizablePanels
         panels={[
           {

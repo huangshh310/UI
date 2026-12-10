@@ -64,7 +64,7 @@
 
 1. **严格样式作用域**：所有组件样式位于 `@layer matt-ui.components`；选择器 `MUST` 使用精准直接子代或宿主限定（禁止 `matt-accordion-item [data-icon]` 类宽泛后代选择器误伤内部嵌套控件）。
 2. **与 canonical React 视觉一致**：`full-parity` 组件的计算样式（背景、前景、描边、圆角、阴影、过渡时长、焦点环）`MUST` 与 `@matt-ui/ui` 逐项一致，并由 Playwright 像素/样式一致性测试守护（如 `apps/docs/e2e/button-parity.spec.ts`）。
-3. **480 个 UX 规格元素按需分离**：
+3. **479 个 UX 规格元素按需分离**：
    - 规格数据由 `pnpm ux:sync` 从 `packages/ui/src/components/*/*.data.ts` 同步至 `packages/web-components/src/ux/part-01..20.ts`，通过 `@matt-ui/web-components/ux` 或 `registerMattUxElements()` 按需加载；
    - 运行时脚本经 `ux-runtime-sandbox.ts` 隔离执行，断开时强制回收全部定时器、动画帧、Observer 与监听器；动画类元素使用 `IntersectionObserver` + `visibilitychange` 在不可见时暂停渲染循环。
 
@@ -82,6 +82,6 @@
 
 展示站通过 `apps/docs/src/registry/framework-support.ts` 作为支持分级唯一事实源，严格区分：
 
-- **`full-parity`**：通过 ADR-007 全部 5 项验收（当前：`button`、`number-input`、`reasoning-effort` 及 480 个 `/ux` 元素）；
+- **`full-parity`**：通过 ADR-007 全部 5 项验收（当前：`button`、`number-input`、`reasoning-effort` 及 479 个 `/ux` 元素）；
 - **`behavior-kernel`**：已接入共享内核并验证 SSR 接管与核心交互，尚未完成完整视觉 parity（其余 18 组核心元素）；
 - **`react-only`**：当前仅提供 canonical React 实现，不得伪造其他框架支持状态。

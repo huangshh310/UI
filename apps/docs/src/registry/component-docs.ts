@@ -89,8 +89,10 @@ import { PREVIEW_CARD_DOC } from "./preview-card.doc";
 import { PRICING_BLOCK_DOC } from "./pricing-block.doc";
 import { PROGRESS_DOC } from "./progress.doc";
 import { PROMPT_INPUT_DOC } from "./prompt-input.doc";
+import { QUESTIONNAIRE_DOC } from "./questionnaire.doc";
 import { RADIO_GROUP_DOC } from "./radio-group.doc";
-import { REORDER_LIST_DOC } from "./reorder-list.doc";
+import { MESSAGE_SCROLLER_DOC } from "./message-scroller.doc";
+import { SORTABLE_DOC } from "./sortable.doc";
 import { RESIZABLE_PANELS_DOC } from "./resizable-panels.doc";
 import { SEGMENTED_CONTROL_DOC } from "./segmented-control.doc";
 import { SELECTION_BASKET_DOC } from "./selection-basket.doc";
@@ -98,6 +100,7 @@ import { SEPARATOR_DOC } from "./separator.doc";
 import { SETTINGS_BLOCK_DOC } from "./settings-block.doc";
 import { SETTLE_MODAL_DOC } from "./settle-modal.doc";
 import { SHEET_DOC } from "./sheet.doc";
+import { SIGNATURE_PAD_DOC } from "./signature-pad.doc";
 import { SKELETON_DOC } from "./skeleton.doc";
 import { SLIDER_DOC } from "./slider.doc";
 import { SPINNER_DOC } from "./spinner.doc";
@@ -115,10 +118,15 @@ import { PASSWORD_INPUT_DOC } from "./password-input.doc";
 import { SCROLL_AREA_DOC } from "./scroll-area.doc";
 import { SEARCH_FIELD_DOC } from "./search-field.doc";
 import { TABS_DOC } from "./tabs.doc";
+import { TABLE_DOC } from "./table.doc";
+import { TIMELINE_DOC } from "./timeline.doc";
+import { STEPPER_DOC } from "./stepper.doc";
+import { TIME_PICKER_DOC } from "./time-picker.doc";
 import { TEXTAREA_DOC } from "./textarea.doc";
 import { TEXTAREA_AUTOSIZE_DOC } from "./textarea-autosize.doc";
 import { TEAM_MEMBERS_BLOCK_DOC } from "./team-members-block.doc";
 import { TOAST_DOC } from "./toast.doc";
+import { TRACE_DOC } from "./trace.doc";
 import { TOOLBAR_DOC } from "./toolbar.doc";
 import { TOGGLE_DOC } from "./toggle.doc";
 import { TOGGLE_GROUP_DOC } from "./toggle-group.doc";
@@ -163,7 +171,10 @@ export const COMPONENTS: ComponentDoc[] = [
   FILE_TYPE_DOC,
   TAGS_INPUT_DOC,
   PASSWORD_INPUT_DOC,
+  QUESTIONNAIRE_DOC,
+  MESSAGE_SCROLLER_DOC,
   SEARCH_FIELD_DOC,
+  SIGNATURE_PAD_DOC,
   TOGGLE_DOC,
   TOGGLE_GROUP_DOC,
   FORM_DOC,
@@ -175,6 +186,7 @@ export const COMPONENTS: ComponentDoc[] = [
   PROMPT_INPUT_DOC,
   DATA_TABLE_DOC,
   ADVANCED_DATA_TABLE_DOC,
+  TABLE_DOC,
   DIALOG_DOC,
   DRAWER_DOC,
   ALERT_DIALOG_DOC,
@@ -227,7 +239,11 @@ export const COMPONENTS: ComponentDoc[] = [
   SLIDER_DOC,
   NUMBER_INPUT_DOC,
   TREE_DOC,
-  REORDER_LIST_DOC,
+  STEPPER_DOC,
+  TIMELINE_DOC,
+  TIME_PICKER_DOC,
+  TRACE_DOC,
+  SORTABLE_DOC,
   RESIZABLE_PANELS_DOC,
   BREADCRUMB_DOC,
   TOOLBAR_DOC,

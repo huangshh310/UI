@@ -1,0 +1,6 @@
+{
+  "name": "questionnaire",
+  "title": "Questionnaire",
+  "description": "数据驱动的一屏一题问卷：单选/多选/文本题型，支持条件分支、write-in、跨题校验与字母快捷键。",
+  "categories": ["forms"]
+}

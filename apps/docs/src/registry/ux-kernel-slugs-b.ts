@@ -227,7 +227,6 @@ export const UX_WEB_COMPONENT_SLUGS_B = [
   "pull-cord-lamp",
   "focus-mode",
   "character-limit",
-  "signature-pad",
   "page-flip-booklet",
   "undo-button",
   "command-k-button",

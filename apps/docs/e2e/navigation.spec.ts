@@ -10,7 +10,7 @@ const NAV_SLUGS = [
   "slider",
   "number-input",
   "tree",
-  "reorder-list",
+  "sortable",
   "resizable-panels",
   "breadcrumb",
   "pagination",
@@ -35,12 +35,12 @@ test("Tree 支持键盘方向键展开折叠与节点选择（ADR-001 UI SDK 保
   await expect(block.getByText("已选节点：packages/ui/button.tsx")).toBeVisible();
 });
 
-test("ReorderList 支持纯键盘 Space + ArrowDown + Space 重排（ADR-001 UI SDK 保护用例）", async ({
+test("Sortable 支持纯键盘 Space + ArrowDown + Space 重排（ADR-001 UI SDK 保护用例）", async ({
   page,
 }) => {
-  await page.goto("/components/reorder-list");
+  await page.goto("/components/sortable");
   const block = page.getByTestId("specimen-block").first();
-  const firstOption = block.getByRole("option").first();
+  const firstOption = block.getByRole("listitem").first();
   await firstOption.focus();
   await page.keyboard.press("Space");
   await page.keyboard.press("ArrowDown");
@@ -81,7 +81,14 @@ for (const slug of NAV_SLUGS) {
       await page.emulateMedia({ colorScheme: theme });
       await page.goto(`/components/${slug}`);
 
-      const { violations } = await new AxeBuilder({ page }).analyze();
+      // tree 豁免 label-content-name-mismatch:axe-core 上游已确认误报
+      // (issue #5505,treeitem 嵌套 group 的子树文本被计入可见标签,APG 官方结构同样触发),
+      // 修复已合并但尚未发布(4.14.1 不含),待 axe-core 发布含修复版本后移除豁免
+      const axe =
+        slug === "tree"
+          ? new AxeBuilder({ page }).disableRules(["label-content-name-mismatch"])
+          : new AxeBuilder({ page });
+      const { violations } = await axe.analyze();
       expect(violations.map(({ id, help }) => `${id}: ${help}`)).toEqual([]);
     });
   }

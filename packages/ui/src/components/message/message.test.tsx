@@ -1,7 +1,7 @@
 /**
  * Message 行为规约：验证角色对齐语义、元信息头、分支版本切换、复制与反馈动作、原位编辑重发以及异常重试态。
  */
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
@@ -13,9 +13,13 @@ import {
   MessageBranchSelector,
   MessageContent,
   MessageEditForm,
+  MessageReceipt,
+  MessageStreamingText,
 } from "../../index.js";
 
 afterEach(cleanup);
+
+const getStreamingText = () => screen.getByTestId("streaming-text");
 
 describe("Message", () => {
   it("MessageBranch 在多个候选回复间切换并同步页码与回调", async () => {
@@ -110,5 +114,128 @@ describe("Message", () => {
     editor.focus();
     await user.keyboard("{Escape}");
     expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("MessageStreamingText", () => {
+  it("按 interval 逐步推进已显示字符直到完整文本", () => {
+    vi.useFakeTimers();
+    try {
+      render(<MessageStreamingText text="你好世界" charsPerTick={2} interval={50} />);
+      expect(getStreamingText().textContent).toBe("");
+      act(() => vi.advanceTimersByTime(50));
+      expect(getStreamingText().textContent).toBe("你好");
+      act(() => vi.advanceTimersByTime(50));
+      expect(getStreamingText().textContent).toBe("你好世界");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("prefers-reduced-motion 时一次性全量显示", () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query.includes("reduce"),
+      media: query,
+      addEventListener() {},
+      removeEventListener() {},
+      addListener() {},
+      removeListener() {},
+      onchange: null,
+      dispatchEvent: () => false,
+    }));
+    vi.useFakeTimers();
+    try {
+      render(<MessageStreamingText text="直接全量的文本" />);
+      expect(screen.getByTestId("streaming-text").textContent).toBe("直接全量的文本");
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("text 前缀增长时从当前位置续写不重置，非前缀变化时重置", () => {
+    vi.useFakeTimers();
+    try {
+      const { rerender } = render(
+        <MessageStreamingText text="流式" charsPerTick={1} interval={40} />,
+      );
+      act(() => vi.advanceTimersByTime(80));
+      expect(screen.getByTestId("streaming-text").textContent).toBe("流式");
+
+      // 前缀增长（流式续写）：继续追加而不是从头重置
+      rerender(<MessageStreamingText text="流式输出中" charsPerTick={1} interval={40} />);
+      expect(screen.getByTestId("streaming-text").textContent).toBe("流式");
+      act(() => vi.advanceTimersByTime(40));
+      expect(screen.getByTestId("streaming-text").textContent).toBe("流式输");
+
+      // 非前缀变化：重置重新打字
+      rerender(<MessageStreamingText text="完全不同的文本" charsPerTick={2} interval={40} />);
+      expect(screen.getByTestId("streaming-text").textContent).toBe("");
+      act(() => vi.advanceTimersByTime(40));
+      expect(screen.getByTestId("streaming-text").textContent).toBe("完全");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("完整显示后触发一次 onComplete", () => {
+    vi.useFakeTimers();
+    try {
+      const onComplete = vi.fn<() => void>();
+      render(
+        <MessageStreamingText text="完成" charsPerTick={2} interval={30} onComplete={onComplete} />,
+      );
+      act(() => vi.advanceTimersByTime(30));
+      expect(onComplete).toHaveBeenCalledTimes(1);
+      // 已完成状态下时间继续流逝不重复触发
+      act(() => vi.advanceTimersByTime(300));
+      expect(onComplete).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe("MessageReceipt", () => {
+  it("按状态渲染发送中/已送达/已读文案并组合时间与已编辑标记", () => {
+    const { rerender } = render(
+      <Message from="user">
+        <MessageContent>第一条</MessageContent>
+        <MessageReceipt status="sending" />
+      </Message>,
+    );
+    expect(screen.getByText("发送中…")).toBeTruthy();
+
+    rerender(
+      <Message from="user">
+        <MessageContent>第一条</MessageContent>
+        <MessageReceipt status="sent" time="14:20" />
+      </Message>,
+    );
+    expect(screen.getByText(/已送达/)).toBeTruthy();
+    expect(screen.getByText(/14:20/)).toBeTruthy();
+
+    rerender(
+      <Message from="user">
+        <MessageContent>第一条</MessageContent>
+        <MessageReceipt status="read" time="14:22" edited />
+      </Message>,
+    );
+    expect(screen.getByText(/已读/)).toBeTruthy();
+    expect(screen.getByText(/14:22/)).toBeTruthy();
+    expect(screen.getByText(/已编辑/)).toBeTruthy();
+    // 用户消息回执行右对齐跟随
+    const receipt = document.querySelector('[data-slot="message-receipt"]') as HTMLElement;
+    expect(receipt.className).toContain("justify-end");
+  });
+
+  it("assistant 消息不提供 time 时仅渲染状态词", () => {
+    render(
+      <Message from="assistant">
+        <MessageContent>回复</MessageContent>
+        <MessageReceipt status="read" />
+      </Message>,
+    );
+    expect(screen.getByText("已读")).toBeTruthy();
   });
 });

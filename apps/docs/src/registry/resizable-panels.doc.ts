@@ -1,4 +1,6 @@
 import ResizablePanelsBasicDemo from "@/demos/resizable-panels/basic";
+import ResizablePanelsNestedDemo from "@/demos/resizable-panels/nested";
+import ResizablePanelsSizeTrackingDemo from "@/demos/resizable-panels/size-tracking";
 import ResizablePanelsThreePaneDemo from "@/demos/resizable-panels/three-pane";
 import ResizablePanelsVerticalDemo from "@/demos/resizable-panels/vertical";
 import type { ComponentDoc } from "./registry.types";
@@ -39,6 +41,22 @@ export const RESIZABLE_PANELS_DOC: ComponentDoc = {
       Demo: ResizablePanelsThreePaneDemo,
       directory: false,
     },
+    {
+      slug: "nested",
+      name: "嵌套双向分栏工作区",
+      description: "外层左右分栏，右列内部继续上下拆分为编辑器与实时预览。",
+      file: "resizable-panels/nested.tsx",
+      Demo: ResizablePanelsNestedDemo,
+      directory: false,
+    },
+    {
+      slug: "size-tracking",
+      name: "实时尺寸回读",
+      description: "onLayoutChange 将拖拽中的实时百分比读入状态，面板内同步呈现占比。",
+      file: "resizable-panels/size-tracking.tsx",
+      Demo: ResizablePanelsSizeTrackingDemo,
+      directory: false,
+    },
   ],
   api: [
     {
@@ -60,6 +78,12 @@ export const RESIZABLE_PANELS_DOC: ComponentDoc = {
       description: "容器边框形态与分隔手柄风格",
     },
     { name: "step", type: "number", defaultValue: "5", description: "键盘方向键单次调整百分比" },
+    {
+      name: "onLayoutChange",
+      type: "(layout: number[]) => void",
+      defaultValue: "—",
+      description: "拖拽或键盘调整后回传各面板实时占比",
+    },
   ],
   accessibility: ['分隔手柄具有 role="separator" 与 aria-valuenow，聚焦后可直接用方向键微调比例。'],
 };

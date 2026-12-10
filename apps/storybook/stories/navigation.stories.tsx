@@ -1,4 +1,4 @@
-import { ReorderList } from "@matt-ui/motion";
+import { Sortable } from "@matt-ui/motion";
 import {
   Accordion,
   Breadcrumb,
@@ -73,7 +73,7 @@ export const UiSdkPrimitives: StoryObj = {
           },
         ]}
       />
-      <ReorderList
+      <Sortable
         items={[
           { id: "1", title: "步骤一" },
           { id: "2", title: "步骤二" },

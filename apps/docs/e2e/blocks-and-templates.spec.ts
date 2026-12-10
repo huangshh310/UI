@@ -12,7 +12,7 @@ test.describe("区块与页面模板", () => {
     await page.goto("/blocks");
 
     await expect(page.getByRole("heading", { level: 1, name: "区块目录" })).toBeVisible();
-    await expect(page.getByText("487 / 487 个区块")).toBeVisible();
+    await expect(page.getByText("486 / 486 个区块")).toBeVisible();
     const cards = page.getByTestId("workbench-card");
 
     // 分类筛选：只看核心组合（7 个官方组合区块）

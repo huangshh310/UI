@@ -1,6 +1,6 @@
 /**
  * 全量校验扩展交互画廊组件集合（@matt-ui/ui/catalog）：
- * - 验证全部 480 个组件均从 ./ux-exports/index.js 公开子入口导出，且不再污染 @matt-ui/ui 主入口；
+ * - 验证全部 479 个组件均从 ./ux-exports/index.js 公开子入口导出，且不再污染 @matt-ui/ui 主入口；
  * - 逐一在 React 环境中真实挂载与卸载，确保零运行时异常、正确渲染 .ux 根节点并注入/回收作用域样式；
  * - 抽样验证跨分类代表组件的真实交互行为。
  */
@@ -125,8 +125,8 @@ const checkSingleComponent = (name: string, Component: UxComponent): string | nu
 };
 
 describe("扩展交互画廊组件全量校验", () => {
-  it("从 @matt-ui/ui/catalog 子入口完整导出全部 480 个画廊组件且不污染主入口", () => {
-    expect(UX_NAMES).toHaveLength(480);
+  it("从 @matt-ui/ui/catalog 子入口完整导出全部 479 个画廊组件且不污染主入口", () => {
+    expect(UX_NAMES).toHaveLength(479);
     for (const [name, Component] of CATALOG_UX_ENTRIES) {
       expect(typeof Component, `${name} 应从 catalog 入口导出`).toBe("function");
     }
@@ -135,7 +135,7 @@ describe("扩展交互画廊组件全量校验", () => {
     expect("UxElement" in UI).toBe(false);
   });
 
-  it("全部 480 个组件均可无错挂载、渲染语义根节点、注入并在卸载后回收样式", () => {
+  it("全部 479 个组件均可无错挂载、渲染语义根节点、注入并在卸载后回收样式", () => {
     const failures = CATALOG_UX_ENTRIES.map(([name, Component]) =>
       checkSingleComponent(name, Component),
     ).filter((item): item is string => item !== null);

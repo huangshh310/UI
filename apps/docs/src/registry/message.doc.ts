@@ -1,13 +1,17 @@
+import MessageAttachmentsDemo from "@/demos/message/attachments";
 import MessageBasicDemo from "@/demos/message/basic";
+import MessageGroupedDemo from "@/demos/message/grouped";
 import MessageMetadataDemo from "@/demos/message/metadata";
+import MessageReplyActionsDemo from "@/demos/message/reply-actions";
 import MessageStatesDemo from "@/demos/message/states";
+import MessageStreamingTypewriterDemo from "@/demos/message/streaming-typewriter";
 import type { ComponentDoc } from "./registry.types";
 
 export const MESSAGE_DOC: ComponentDoc = {
   slug: "message",
   name: "Message",
   description:
-    "单回合对话复合组件，提供无框助手流式正文、温润用户胶囊、元信息头、多版本分支切换、原位编辑与异常重试。",
+    "单回合对话复合组件，提供无框助手流式正文、打字机部件、已读回执、元信息头、多版本分支切换、原位编辑与异常重试。",
   category: "ai",
   registryName: "message",
   dependencies: ["class-variance-authority", "lucide-react", "clsx", "tailwind-merge"],
@@ -51,6 +55,40 @@ export function Example() {
       Demo: MessageMetadataDemo,
       directory: false,
     },
+    {
+      slug: "streaming-typewriter",
+      name: "流式打字机正文",
+      description:
+        "MessageStreamingText 逐段打出分段到达的回复，前缀续写不打断节奏，完成后浮现复制与重新生成。",
+      file: "message/streaming-typewriter.tsx",
+      Demo: MessageStreamingTypewriterDemo,
+      directory: false,
+    },
+    {
+      slug: "reply-actions",
+      name: "重新生成、复制与投票反馈",
+      description:
+        "重新生成在两份候选草稿间循环切换，复制翻转反馈，点赞点踩互斥 toggle，用户侧附已读回执。",
+      file: "message/reply-actions.tsx",
+      Demo: MessageReplyActionsDemo,
+      directory: false,
+    },
+    {
+      slug: "attachments",
+      name: "气泡内图片与文档卡片",
+      description: "消息体内嵌图片网格卡片与文档下载卡片，展示富媒体附件气泡的组合方式。",
+      file: "message/attachments.tsx",
+      Demo: MessageAttachmentsDemo,
+      directory: false,
+    },
+    {
+      slug: "grouped",
+      name: "连续消息分组对齐",
+      description: "同一发送者连续发言：首条携带头像姓名，后续行保留空槽对齐，组末展示已读回执。",
+      file: "message/grouped.tsx",
+      Demo: MessageGroupedDemo,
+      directory: false,
+    },
   ],
   api: [
     {
@@ -78,6 +116,20 @@ export function Example() {
       description: "管理并切换同一回合下的多个候选回复分支。",
     },
     {
+      name: "MessageStreamingText",
+      type: "{ text, charsPerTick?, interval?, onComplete? }",
+      defaultValue: "charsPerTick 4 / interval 28ms",
+      description:
+        "打字机纯展示部件：逐段推进、前缀续写不重置、非前缀变化重置、prefers-reduced-motion 一次全量。",
+    },
+    {
+      name: "MessageReceipt",
+      type: "{ status, edited?, time? }",
+      defaultValue: "—",
+      description:
+        "已读回执小字行：sending/sent/read 三态图标与文案，可叠加时间与「已编辑」标记，user 消息右对齐。",
+    },
+    {
       name: "MessageEditForm",
       type: "Compound Component",
       defaultValue: "—",
@@ -85,6 +137,8 @@ export function Example() {
     },
   ],
   accessibility: [
+    "MessageStreamingText 遵循 prefers-reduced-motion：减弱动效偏好下跳过逐字动画一次性全量显示。",
+    "MessageReceipt 的 sending/sent/read 状态以图标加文字双重编码，不依赖颜色单独传达语义。",
     "所有图标操作按钮强制要求传入中文 label 属性生成 aria-label，激活态暴露 aria-pressed。",
     "revealOnHover 模式下键盘 focus-within 同样立即显露操作栏，不阻断纯键盘用户。",
   ],

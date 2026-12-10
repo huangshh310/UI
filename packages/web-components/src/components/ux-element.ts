@@ -1,6 +1,6 @@
 /**
  * MattUxElement：跨框架（Web / React / Vue / Svelte / Solid / Angular）共享的
- * Light-DOM 自定义元素基类，供全部 480 个交互式 UI 元素复用。
+ * Light-DOM 自定义元素基类，供全部 479 个交互式 UI 元素复用。
  *
  * 视觉由 @matt-ui/web-components/styles.css（Token 桥接）与元素作用域 .uNNN 样式表提供；
  * 支持 theme、reduced-motion 与 fit 属性，并在 disconnectedCallback 时完整清理资源。

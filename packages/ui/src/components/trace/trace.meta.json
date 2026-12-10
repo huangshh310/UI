@@ -1,0 +1,6 @@
+{
+  "name": "trace",
+  "title": "Trace",
+  "description": "可展开的步骤轨迹，呈现智能体推理、工具调用或 CI 流水线各阶段的状态与详情。",
+  "categories": ["ai"]
+}

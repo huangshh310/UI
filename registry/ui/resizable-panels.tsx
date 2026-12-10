@@ -157,11 +157,7 @@ const PanelDivider = ({
   orientation: "horizontal" | "vertical";
   handleStyle: ResizableHandleStyle;
 }) => (
-  <ResizableHandle
-    aria-label="调整面板比例"
-    data-slot="resizable-handle"
-    className={resizableHandleVariants({ orientation })}
-  >
+  <ResizableHandle aria-label="调整面板比例" className={resizableHandleVariants({ orientation })}>
     <HandleGrip orientation={orientation} handleStyle={handleStyle} />
   </ResizableHandle>
 );
@@ -179,7 +175,6 @@ export const ResizablePanels = ({
     orientation={orientation}
     step={step}
     onLayoutChange={(layout) => onLayoutChange?.(layout)}
-    data-slot="resizable-panels"
     data-variant={variant}
     data-handle-style={handleStyle}
     className={cn(resizableRootVariants({ variant, orientation }), className)}
@@ -191,9 +186,7 @@ export const ResizablePanels = ({
           defaultSize={panel.defaultSize}
           minSize={panel.minSize}
           maxSize={panel.maxSize}
-          data-slot="resizable-panel"
-          style={{ flexBasis: "var(--resizable-panel-size)" }}
-          className="min-h-0 min-w-0 shrink grow overflow-auto"
+          className="min-h-0 min-w-0 overflow-auto"
         >
           {panel.content}
         </ResizablePanel>

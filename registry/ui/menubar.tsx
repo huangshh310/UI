@@ -3,11 +3,10 @@
 
 /** Menubar：横向组织多个动作菜单的应用菜单条。 */
 
-import { Menu } from "@/components/ui/menu";
+import { Menu, type MenuItemNode } from "@/components/ui/menu";
 import { cn } from "@/lib/utils";
 import { Menubar as BaseMenubar } from "@base-ui/react/menubar";
 import { cva } from "class-variance-authority";
-import { type ReactNode } from "react";
 
 export const menubarVariants = cva(
   "flex w-fit items-center gap-1 rounded-xl border border-solid border-border/70 bg-background p-1 shadow-sm",
@@ -21,20 +20,10 @@ export const menubarVariants = cva(
     defaultVariants: { orientation: "horizontal" },
   },
 );
-/** Menubar 的公开类型定义。 */
-export interface MenubarActionItem {
-  id: string;
-  label: ReactNode;
-  shortcut?: string;
-  disabled?: boolean;
-  destructive?: boolean;
-  onSelect?: () => void;
-}
-
 export interface MenubarMenu {
   id: string;
   label: string;
-  items: MenubarActionItem[];
+  items: MenuItemNode[];
 }
 
 export interface MenubarProps {

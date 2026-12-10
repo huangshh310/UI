@@ -18,7 +18,7 @@ import type {
   AdvancedDataTableProps,
   AdvancedTableColumn,
   AdvancedTableFacet,
-  TableDensity,
+  AdvancedDataTableDensity,
 } from "./advanced-data-table.types.js";
 import { ADV_TABLE_FEATURES, type AdvTableFeatures } from "./advanced-table-body.js";
 
@@ -132,7 +132,9 @@ export const useAdvancedTable = <TData extends object>(props: AdvancedDataTableP
   const pageSize = props.pageSize ?? 5;
   const [query, setQuery] = useState("");
   const [sorting, setSorting] = useState<SortingState>([]);
-  const [density, setDensity] = useState<TableDensity>(props.defaultDensity ?? "normal");
+  const [density, setDensity] = useState<AdvancedDataTableDensity>(
+    props.defaultDensity ?? "normal",
+  );
   const [activeFacets, setActiveFacets] = useState<Record<string, string[]>>({});
   const [hiddenIds, setHiddenIds] = useState<Record<string, boolean>>(() =>
     initHidden(props.columns),

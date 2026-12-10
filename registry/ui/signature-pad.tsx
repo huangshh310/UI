@@ -2,20 +2,813 @@
 "use client";
 
 /**
- * SignaturePad：根据书写速度自动调节笔触粗细的手写签名板，完成后可将笔迹盖印为红色签章。
+ * SignaturePad：手写签名板。Pointer Events + setPointerCapture 采集笔画，
+ * 速度自适应线宽 + 二次贝塞尔平滑，DPR 适配并在容器尺寸变化时按原始笔画重绘。
+ * 值为笔画 JSON 字符串（受控成对），ref 暴露 undo/redo/clear/toDataURL/toSVG 命令式 API。
  */
 
-import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
+import { cn } from "@/lib/utils";
+import { cva } from "class-variance-authority";
+import {
+  type ReactNode,
+  type Ref,
+  useCallback,
+  useEffect,
+  useId,
+  useImperativeHandle,
+  useRef,
+  useState,
+} from "react";
 
-const SIGNATURE_PAD_SPEC: UxElementSpec = {
-  id: "468",
-  slug: "signature-pad",
-  css: ".u468{position:relative;width:340px;height:300px;display:grid;place-items:center}\n.u468-cd{width:300px;padding:10px;border-radius:22px;background:var(--ux-surface);background:light-dark(#FFFFFF,var(--ux-surface-2));box-shadow:0 0 0 1px var(--ux-line),0 22px 44px -24px var(--ux-shadow-strong),0 2px 6px -2px var(--ux-shadow)}\n.u468-pd{position:relative;height:158px;border-radius:15px;background:var(--ux-surface-2);background:light-dark(#F7F6F3,#181922);box-shadow:inset 0 0 0 1px var(--ux-line);overflow:hidden;touch-action:none;cursor:crosshair}\n.u468-pd.is-thump{animation:u468-thump .42s cubic-bezier(.3,1.6,.5,1)}\n@keyframes u468-thump{30%{transform:translateY(2px) scale(.992)}}\n.u468-ph{position:absolute;left:0;right:0;top:50px;text-align:center;font-size:14px;font-weight:550;color:var(--ux-ink-3);pointer-events:none;transition:opacity .3s var(--ux-ease),transform .4s var(--ux-ease)}\n.u468.is-ink .u468-ph,.u468.is-done .u468-ph{opacity:0;transform:translateY(-6px)}\n.u468-bl{position:absolute;left:22px;right:22px;top:118px;height:1.5px;border-radius:1px;background:var(--ux-line-2);pointer-events:none;transition:opacity .3s var(--ux-ease)}\n.u468-x{position:absolute;left:22px;top:96px;width:12px;height:12px;stroke:var(--ux-ink-3);stroke-width:1.8;stroke-linecap:round;pointer-events:none;transition:opacity .3s var(--ux-ease)}\n.u468.is-done .u468-bl,.u468.is-done .u468-x{opacity:0}\n.u468-cv,.u468-sc{position:absolute;inset:0;width:100%;height:100%}\n.u468-cv{color:var(--ux-ink);transition:color .01s,opacity .25s var(--ux-ease),transform .3s var(--ux-ease)}\n.u468.is-done .u468-cv{opacity:0;transform:scale(.94)}\n.u468-cv.is-fade{opacity:0;transition:opacity .22s var(--ux-ease)}\n.u468-sc{color:#D2433A;color:light-dark(#D2433A,#FF8A7A);opacity:0;pointer-events:none;transition:color .01s}\n.u468.is-done .u468-sc{opacity:1;animation:u468-stamp .5s cubic-bezier(.3,1.5,.55,1) .16s both}\n@keyframes u468-stamp{0%{opacity:0;transform:scale(1.45) rotate(4deg)}55%{opacity:1;transform:scale(.95) rotate(0)}100%{opacity:1;transform:none}}\n.u468-rp{position:absolute;left:50%;top:50%;width:200px;height:110px;margin:-55px 0 0 -100px;border-radius:16px;box-shadow:0 0 0 2px #D2433A;box-shadow:0 0 0 2px light-dark(#D2433A,#FF8A7A);opacity:0;pointer-events:none}\n.u468.is-done .u468-rp{animation:u468-rp .6s var(--ux-ease) .36s}\n@keyframes u468-rp{0%{opacity:.5;transform:rotate(-5deg) scale(1)}100%{opacity:0;transform:rotate(-5deg) scale(1.25)}}\n.u468-ac{display:grid;grid-template-columns:1fr 1.4fr;gap:8px;margin-top:10px}\n.u468-ac button{position:relative;height:40px;border:0;border-radius:12px;font-size:13.5px;font-weight:650;white-space:nowrap;transition:background-color .25s var(--ux-ease),color .25s var(--ux-ease),transform .35s var(--ux-spring),opacity .25s}\n.u468-ac button:active:not(:disabled){transform:scale(.96)}\n.u468 .u468-ac button:focus-visible{outline:2px solid var(--ux-accent);outline-offset:2px}\n.u468-cl{background:var(--ux-surface-2);color:var(--ux-ink);box-shadow:inset 0 0 0 1px var(--ux-line)}\n.u468-cl:hover:not(:disabled){background:var(--ux-surface-3)}\n.u468-ok{display:flex;align-items:center;justify-content:center;gap:6px;background:var(--ux-ink);color:var(--ux-surface)}\n.u468-ac button:disabled{opacity:.42;cursor:not-allowed}\n.u468.is-done .u468-ok:disabled{opacity:1;background:color-mix(in srgb,var(--ux-mint) 16%,transparent);color:var(--ux-mint);cursor:default}\n.u468-ok svg{width:0;height:16px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;transition:width .3s var(--ux-ease)}\n.u468-ok svg path{stroke-dasharray:20;stroke-dashoffset:20;transition:stroke-dashoffset .35s var(--ux-ease) .55s}\n.u468.is-done .u468-ok svg{width:16px}\n.u468.is-done .u468-ok svg path{stroke-dashoffset:0}\n.u468-live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}\n.u468-tmp{position:absolute;width:0;height:0;overflow:hidden}",
-  html: '<div class="ux u468">\n  <div class="u468-cd">\n    <div class="u468-pd">\n      <span class="u468-ph" aria-hidden="true">Sign here</span>\n      <i class="u468-bl"></i>\n      <svg class="u468-x" viewBox="0 0 12 12" aria-hidden="true"><path d="m2 2 8 8m0-8-8 8"/></svg>\n      <canvas class="u468-cv" role="img" aria-label="Signature area"></canvas>\n      <canvas class="u468-sc" aria-hidden="true"></canvas>\n      <i class="u468-rp"></i>\n    </div>\n    <div class="u468-ac">\n      <button type="button" class="u468-cl" disabled>Clear</button>\n      <button type="button" class="u468-ok" disabled><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.2 8.4 3 3 6.6-7"/></svg><span>Done</span></button>\n    </div>\n  </div>\n  <svg class="u468-tmp" aria-hidden="true"><path class="u468-gp"/></svg>\n  <p class="u468-live" role="status"></p>\n</div>',
-  script:
-    "(function () {\n  var root = document.currentScript.previousElementSibling;\n  var pd = root.querySelector('.u468-pd'), cv = root.querySelector('.u468-cv'), sc = root.querySelector('.u468-sc'), cl = root.querySelector('.u468-cl'), ok = root.querySelector('.u468-ok'), okL = ok.querySelector('span'), live = root.querySelector('.u468-live'), gp = root.querySelector('.u468-gp');\n  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n  var T = { clear: 'Clear', again: 'Sign again', ok: 'Done', done: 'Signed', seal: 'SIGNED', said: 'Signature complete' };\n  var W = 280, H = 158, DPR = Math.min(3, Math.max(2, window.devicePixelRatio || 1));\n  var cx = cv.getContext('2d'), sx = sc.getContext('2d');\n  [cv, sc].forEach(function (c) { c.width = W * DPR; c.height = H * DPR; });\n  cx.scale(DPR, DPR); sx.scale(DPR, DPR);\n  var strokes = [], cur = null, done = false, ink = '', demoT = 0;\n  var MAXW = 3.8, MINW = 0.9;\n  function colorOf(c) { return getComputedStyle(c).color; }\n  function dots(g, x0, y0, w0, x1, y1, w1, cxp, cyp) {\n    var len = Math.hypot(cxp - x0, cyp - y0) + Math.hypot(x1 - cxp, y1 - cyp), n = Math.max(1, Math.ceil(len / 0.45));\n    g.beginPath();\n    for (var i = 0; i <= n; i++) {\n      var t = i / n, a = (1 - t) * (1 - t), b = 2 * (1 - t) * t, c = t * t;\n      var x = a * x0 + b * cxp + c * x1, y = a * y0 + b * cyp + c * y1, r = (w0 + (w1 - w0) * t) / 2;\n      g.moveTo(x + r, y); g.arc(x, y, r, 0, Math.PI * 2);\n    }\n    g.fill();\n  }\n  function seg(g, s, k) {\n    var p = s[k], q = s[k - 1];\n    if (k === 0) { g.beginPath(); g.arc(p.x, p.y, p.w / 2, 0, Math.PI * 2); g.fill(); return; }\n    if (k === 1) { dots(g, q.x, q.y, q.w, (q.x + p.x) / 2, (q.y + p.y) / 2, (q.w + p.w) / 2, (q.x * 3 + p.x) / 4, (q.y * 3 + p.y) / 4); return; }\n    var o = s[k - 2];\n    dots(g, (o.x + q.x) / 2, (o.y + q.y) / 2, (o.w + q.w) / 2, (q.x + p.x) / 2, (q.y + p.y) / 2, (q.w + p.w) / 2, q.x, q.y);\n  }\n  function redraw() {\n    cx.clearRect(0, 0, W, H);\n    cx.fillStyle = ink = colorOf(cv);\n    strokes.forEach(function (s) { for (var k = 0; k < s.length; k++) seg(cx, s, k); });\n  }\n  function add(x, y, t, pr) {\n    var l = cur[cur.length - 1], w = MAXW * 0.7;\n    if (l) {\n      var d = Math.hypot(x - l.x, y - l.y);\n      if (d < 0.8) return;\n      var v = d / Math.max(1, t - l.t);\n      var tw = Math.max(MINW, Math.min(MAXW, MAXW / (1 + v * 1.7)));\n      if (pr) tw = MINW + (MAXW - MINW) * pr;\n      w = l.w * 0.65 + tw * 0.35;\n    }\n    cur.push({ x: x, y: y, t: t, w: w });\n    cx.fillStyle = ink;\n    seg(cx, cur, cur.length - 1);\n  }\n  function begin(x, y, t) {\n    if (done) return;\n    ink = colorOf(cv);\n    cur = [];\n    strokes.push(cur);\n    root.classList.add('is-ink');\n    cl.disabled = ok.disabled = false;\n    add(x, y, t, 0);\n  }\n  function end() {\n    if (!cur) return;\n    cur = null;\n    cl.disabled = ok.disabled = !strokes.length;\n  }\n  function local(e) {\n    var r = pd.getBoundingClientRect();\n    return { x: (e.clientX - r.left) * W / (r.width || 1), y: (e.clientY - r.top) * H / (r.height || 1) };\n  }\n  cv.addEventListener('pointerdown', function (e) {\n    if (e.button !== 0 || done) return;\n    stopDemo();\n    try { cv.setPointerCapture(e.pointerId); } catch (er) {  }\n    var p = local(e);\n    begin(p.x, p.y, e.timeStamp || performance.now());\n  });\n  cv.addEventListener('pointermove', function (e) {\n    if (!cur) return;\n    var list = e.getCoalescedEvents ? e.getCoalescedEvents() : [];\n    if (!list.length) list = [e];\n    list.forEach(function (ev) {\n      var p = local(ev), pr = ev.pointerType === 'pen' && ev.pressure > 0 && ev.pressure < 1 ? ev.pressure : 0;\n      add(p.x, p.y, ev.timeStamp || performance.now(), pr);\n    });\n  });\n  cv.addEventListener('pointerup', end);\n  cv.addEventListener('pointercancel', end);\n  cv.addEventListener('transitionend', function (e) { if (e.propertyName === 'color') redraw(); });\n  sc.addEventListener('transitionend', function (e) { if (e.propertyName === 'color' && done) stamp(); });\n  function speck(g) {\n    g.save();\n    g.globalCompositeOperation = 'destination-out';\n    for (var i = 0; i < 420; i++) {\n      var x = Math.random() * W, y = Math.random() * H, r = Math.random() < 0.85 ? 0.35 + Math.random() * 0.5 : 0.9 + Math.random() * 0.9;\n      g.globalAlpha = 0.5 + Math.random() * 0.5;\n      g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();\n    }\n    g.restore();\n  }\n  function rrect(g, x, y, w, h, r) {\n    g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();\n  }\n  function bounds() {\n    var a = { x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9 };\n    strokes.forEach(function (s) { s.forEach(function (p) { a.x0 = Math.min(a.x0, p.x); a.y0 = Math.min(a.y0, p.y); a.x1 = Math.max(a.x1, p.x); a.y1 = Math.max(a.y1, p.y); }); });\n    return a;\n  }\n  function stamp() {\n    var col = colorOf(sc), b = bounds(), FW = 204, FH = 112;\n    var k = Math.min((FW - 36) / Math.max(1, b.x1 - b.x0), (FH - 44) / Math.max(1, b.y1 - b.y0), 0.9);\n    sx.clearRect(0, 0, W, H);\n    sx.save();\n    sx.translate(W / 2, H / 2);\n    sx.rotate(-5 * Math.PI / 180);\n    sx.fillStyle = col; sx.strokeStyle = col;\n    sx.lineWidth = 2.6; rrect(sx, -FW / 2, -FH / 2, FW, FH, 14); sx.stroke();\n    sx.lineWidth = 1; rrect(sx, -FW / 2 + 5, -FH / 2 + 5, FW - 10, FH - 10, 10); sx.stroke();\n    sx.font = '800 10.5px -apple-system,BlinkMacSystemFont,\"Apple SD Gothic Neo\",\"Segoe UI\",Roboto,sans-serif';\n    sx.textAlign = 'center'; sx.textBaseline = 'middle';\n    var tw = sx.measureText(T.seal).width + 14;\n    sx.clearRect(-tw / 2, -FH / 2 - 4, tw, 14);\n    sx.fillText(T.seal, 0, -FH / 2 + 2.5);\n    var d = new Date(), ds = d.getFullYear() + '. ' + (d.getMonth() + 1) + '. ' + d.getDate();\n    sx.font = '700 9.5px -apple-system,BlinkMacSystemFont,\"Segoe UI\",Roboto,sans-serif';\n    var dw = sx.measureText(ds).width + 12;\n    sx.clearRect(-dw / 2, FH / 2 - 9, dw, 14);\n    sx.fillText(ds, 0, FH / 2 - 1);\n    sx.translate(-(b.x0 + b.x1) / 2 * k, -(b.y0 + b.y1) / 2 * k + 3);\n    sx.scale(k, k);\n    strokes.forEach(function (s) { for (var i = 0; i < s.length; i++) seg(sx, s, i); });\n    sx.restore();\n    speck(sx);\n  }\n  ok.addEventListener('click', function () {\n    if (done || !strokes.length) return;\n    stopDemo();\n    end();\n    done = true;\n    stamp();\n    root.classList.add('is-done');\n    if (!rm) { pd.classList.remove('is-thump'); void pd.offsetWidth; setTimeout(function () { if (root.isConnected) pd.classList.add('is-thump'); }, 300); }\n    ok.disabled = true;\n    okL.textContent = T.done;\n    cl.textContent = T.again;\n    live.textContent = T.said;\n  });\n  cl.addEventListener('click', function () {\n    stopDemo();\n    var was = done;\n    done = false;\n    cur = null;\n    root.classList.remove('is-done', 'is-ink');\n    pd.classList.remove('is-thump');\n    okL.textContent = T.ok;\n    cl.textContent = T.clear;\n    cl.disabled = ok.disabled = true;\n    live.textContent = '';\n    if (was) { strokes = []; cx.clearRect(0, 0, W, H); return; }\n    cv.classList.add('is-fade');\n    setTimeout(function () { strokes = []; cx.clearRect(0, 0, W, H); cv.classList.remove('is-fade'); }, rm ? 0 : 230);\n  });\n\n  var SIGN = [\n    { d: 'M86 36C88 52 84 78 77 98C71 115 54 120 47 109C41 99 57 91 79 90C90 89 95 82 98 75C98 84 96 93 101 95C106 97 109 86 112 79C112 88 114 96 119 96C124 96 127 86 129 80C129 89 132 96 137 96C143 96 147 86 147 78C150 82 154 86 158 86C152 86 148 92 151 96C155 100 163 97 163 90C163 85 158 84 157 88C162 91 168 90 172 87C167 89 165 95 169 97C174 99 181 94 180 88C179 84 174 85 175 89C181 92 192 86 204 78', ms: 1350 },\n    { d: 'M98 64C99 63 100 62 101 61', ms: 90, gap: 160 },\n    { d: 'M42 122C88 112 160 108 238 100', ms: 260, gap: 170 }\n  ];\n  function stopDemo() { if (demoT) { cancelAnimationFrame(demoT); demoT = 0; if (cur) end(); } }\n  function plan(st) {\n    gp.setAttribute('d', st.d);\n    var L = gp.getTotalLength(), pts = [], n = Math.max(2, Math.ceil(L / 1.6)), prev = null, acc = 0;\n    for (var i = 0; i <= n; i++) {\n      var p = gp.getPointAtLength(L * i / n);\n      pts.push({ x: (p.x - 140) * 1.12 + 150, y: (p.y - 90) * 1.08 + 84, c: 1 });\n    }\n    for (var j = 1; j < pts.length - 1; j++) {\n      var a = Math.atan2(pts[j].y - pts[j - 1].y, pts[j].x - pts[j - 1].x), b = Math.atan2(pts[j + 1].y - pts[j].y, pts[j + 1].x - pts[j].x), t = Math.abs(b - a);\n      if (t > Math.PI) t = 2 * Math.PI - t;\n      pts[j].c = 1 + t * 14;\n    }\n    pts.forEach(function (p) { acc += p.c; p.at = acc; });\n    pts.forEach(function (p) { p.at = p.at / acc * st.ms; });\n    return pts;\n  }\n  root.__u468demo = function () {\n    if (done || !root.isConnected) return;\n    stopDemo();\n    if (strokes.length) { strokes = []; cx.clearRect(0, 0, W, H); }\n    var plans = SIGN.map(plan), si = 0, pi = 0, t0 = performance.now(), base = 0;\n    function tick(now) {\n      demoT = 0;\n      if (!root.isConnected || done) return;\n      var st = SIGN[si], pts = plans[si], el = now - t0 - base;\n      if (pi === 0) { if (el < 0) { demoT = requestAnimationFrame(tick); return; } begin(pts[0].x, pts[0].y, now - el); pi = 1; }\n      while (pi < pts.length && pts[pi].at <= el) { add(pts[pi].x, pts[pi].y, t0 + base + pts[pi].at, 0); pi++; }\n      if (pi >= pts.length) {\n        end();\n        si++; pi = 0;\n        if (si >= SIGN.length) return;\n        base += st.ms + (SIGN[si].gap || 120);\n      }\n      demoT = requestAnimationFrame(tick);\n    }\n    if (rm) { plans.forEach(function (pts) { begin(pts[0].x, pts[0].y, 0); pts.forEach(function (p, i) { if (i) add(p.x, p.y, p.at, 0); }); end(); }); return; }\n    demoT = requestAnimationFrame(tick);\n  };\n  ink = colorOf(cv);\n})();",
-};
-export type SignaturePadProps = Omit<UxElementProps, "spec">;
-export const SignaturePad = (props: SignaturePadProps) => (
-  <UxElement spec={SIGNATURE_PAD_SPEC} {...props} />
+export const signaturePadRootVariants = cva(
+  "relative flex w-full flex-col overflow-hidden rounded-xl border border-solid border-border/80 bg-card font-sans transition-colors duration-(--ui-duration-fast) focus-within:border-ring dark:border-white/12",
+  {
+    variants: {
+      disabled: {
+        true: "opacity-50",
+        false: "",
+      },
+    },
+    defaultVariants: {
+      disabled: false,
+    },
+  },
 );
+
+export const signaturePadCanvasVariants = cva(
+  "block size-full touch-none outline-none select-none",
+  {
+    variants: {
+      interactive: {
+        true: "cursor-crosshair focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+        false: "cursor-default",
+      },
+    },
+    defaultVariants: {
+      interactive: true,
+    },
+  },
+);
+
+export const signaturePadPlaceholderVariants = cva(
+  "pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 text-center font-sans text-sm text-muted-foreground/50 select-none",
+);
+export type SignatureFormat = "svg" | "json" | "png" | "jpeg";
+
+/** 命令式 API：通过 ref 暴露给使用方 */
+export interface SignaturePadRef {
+  /** 撤销上一笔 */
+  undo: () => void;
+  /** 重做被撤销的笔画 */
+  redo: () => void;
+  /** 清空全部笔画 */
+  clear: () => void;
+  /** 当前是否没有任何笔画 */
+  isEmpty: () => boolean;
+  canUndo: () => boolean;
+  canRedo: () => boolean;
+  /** 栅格化导出 dataURL；jpeg 自动铺白底 */
+  toDataURL: (format?: "png" | "jpeg", scale?: number) => string;
+  /** 矢量导出 SVG 字符串 */
+  toSVG: (size?: number) => string;
+}
+
+export interface SignaturePadProps {
+  /** 受控值：笔画 JSON 字符串（空字符串表示空白） */
+  value?: string;
+  /** 非受控初始值 */
+  defaultValue?: string;
+  /** 笔画变化回调（每次笔画结束/撤销/重做/清空） */
+  onValueChange?: (json: string) => void;
+  /** 单次笔画结束回调 */
+  onStrokeEnd?: () => void;
+  /** 禁用：变暗且拒绝输入 */
+  disabled?: boolean;
+  /** 只读：墨色正常但拒绝输入 */
+  readOnly?: boolean;
+  /** 表单字段名：提供后渲染隐藏 input 同步笔画数据 */
+  name?: string;
+  /** 隐藏字段格式：svg/json 直写文本，png/jpeg 栅格化 dataURL */
+  format?: SignatureFormat;
+  /** 笔迹颜色，默认前景色 */
+  penColor?: string;
+  /** 笔锋最小宽度（快速书写） */
+  minWidth?: number;
+  /** 笔锋最大宽度（慢速书写） */
+  maxWidth?: number;
+  /** 仅接受触控笔（pen）输入，抑制手指/鼠标书写 */
+  stylusOnly?: boolean;
+  /** 右下角操作区（如清除/完成按钮） */
+  actions?: ReactNode;
+  /** 占位提示文案（空白时居中显示） */
+  placeholder?: string;
+  /** 容器类名：尺寸由使用方控制 */
+  className?: string;
+  /** 画布无障碍名称 */
+  ariaLabel?: string;
+  /** 命令式 API 引用 */
+  ref?: Ref<SignaturePadRef>;
+}
+interface PenOptions {
+  /** 省略时绘制瞬间取画布计算样式的 color（跟随主题） */
+  penColor?: string;
+  minWidth: number;
+  maxWidth: number;
+}
+
+/** 解析笔迹颜色：显式值 > 画布计算样式 > 兜底深色 */
+const resolvePenColor = (canvas: HTMLCanvasElement | null, penColor?: string) => {
+  if (penColor) return penColor;
+  if (!canvas || typeof getComputedStyle !== "function") return "#171717";
+  return getComputedStyle(canvas).color || "#171717";
+};
+
+type Ctx2d = CanvasRenderingContext2D;
+
+const renderDot = (
+  ctx: Ctx2d,
+  point: StrokePoint,
+  radius: number,
+  scaleX: number,
+  scaleY: number,
+) => {
+  ctx.beginPath();
+  ctx.arc(point.x * scaleX, point.y * scaleY, radius, 0, Math.PI * 2);
+  ctx.fill();
+};
+
+const renderStroke = (
+  ctx: Ctx2d,
+  stroke: Stroke,
+  pen: PenOptions,
+  scaleX: number,
+  scaleY: number,
+) => {
+  const [first] = stroke.points;
+  if (!first) return;
+  const segments = strokeSegments(stroke, pen.minWidth, pen.maxWidth);
+  if (segments.length === 0) {
+    renderDot(ctx, first, pen.maxWidth / 2, scaleX, scaleY);
+    return;
+  }
+  for (const seg of segments) {
+    ctx.beginPath();
+    ctx.lineWidth = seg.width;
+    ctx.moveTo(seg.x1 * scaleX, seg.y1 * scaleY);
+    ctx.quadraticCurveTo(seg.cx * scaleX, seg.cy * scaleY, seg.x2 * scaleX, seg.y2 * scaleY);
+    ctx.stroke();
+  }
+};
+
+/** 全量重绘：清空后按顺序重放所有笔画（含进行中的当前笔） */
+const paintStrokes = (
+  canvas: HTMLCanvasElement,
+  strokes: Stroke[],
+  active: Stroke | null,
+  pen: PenOptions,
+) => {
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  // 虚拟空间各向同性：x/y 共用同一缩放（y 上限随容器宽高比变化），笔迹宽高比永不失真
+  const scaleX = canvas.width / VIRTUAL_SPACE;
+  const scaleY = scaleX;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  const color = resolvePenColor(canvas, pen.penColor);
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  for (const stroke of strokes) renderStroke(ctx, stroke, pen, scaleX, scaleY);
+  if (active) renderStroke(ctx, active, pen, scaleX, scaleY);
+};
+
+/** 按容器尺寸与 DPR 同步画布像素尺寸；尺寸变化返回 true */
+const fitCanvas = (canvas: HTMLCanvasElement) => {
+  const rect = canvas.getBoundingClientRect();
+  const dpr = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;
+  const width = Math.max(1, Math.round(rect.width * dpr));
+  const height = Math.max(1, Math.round(rect.height * dpr));
+  if (canvas.width === width && canvas.height === height) return false;
+  canvas.width = width;
+  canvas.height = height;
+  return true;
+};
+
+type PaintState = { strokes: Stroke[]; activeStroke: Stroke | null; pen: PenOptions };
+
+/** DPR 适配与尺寸观察：初次同步画布像素尺寸，容器变化时按原始笔画重绘 */
+const observeCanvasResize = (
+  canvasRef: React.RefObject<HTMLCanvasElement | null>,
+  paintRef: React.RefObject<PaintState>,
+) => {
+  const canvas = canvasRef.current;
+  if (!canvas) return;
+  const repaint = () => {
+    fitCanvas(canvas);
+    paintStrokes(
+      canvas,
+      paintRef.current.strokes,
+      paintRef.current.activeStroke,
+      paintRef.current.pen,
+    );
+  };
+  repaint();
+  if (typeof ResizeObserver === "undefined") return;
+  const observer = new ResizeObserver(repaint);
+  observer.observe(canvas);
+  return () => observer.disconnect();
+};
+
+interface SignatureCanvasProps {
+  strokes: Stroke[];
+  activeStroke: Stroke | null;
+  pen: PenOptions;
+  interactive: boolean;
+  ariaLabel: string;
+  descriptionId: string;
+  canvasRef: React.RefObject<HTMLCanvasElement | null>;
+  onPointerStart: (event: React.PointerEvent<HTMLCanvasElement>) => void;
+  onPointerMove: (event: React.PointerEvent<HTMLCanvasElement>) => void;
+  onPointerEnd: (event: React.PointerEvent<HTMLCanvasElement>) => void;
+  onKeyDown: (event: React.KeyboardEvent<HTMLDivElement>) => void;
+}
+
+const SignatureCanvas = ({
+  strokes,
+  activeStroke,
+  pen,
+  interactive,
+  ariaLabel,
+  descriptionId,
+  canvasRef,
+  onPointerStart,
+  onPointerMove,
+  onPointerEnd,
+  onKeyDown,
+}: SignatureCanvasProps) => {
+  const paintRef = useRef<PaintState>({ strokes, activeStroke, pen });
+  useEffect(() => {
+    paintRef.current = { strokes, activeStroke, pen };
+  }, [strokes, activeStroke, pen]);
+
+  // 笔画数据变化即时重绘（jsdom 无 2d 上下文时安全跳过）
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (canvas) paintStrokes(canvas, strokes, activeStroke, pen);
+  }, [strokes, activeStroke, pen, canvasRef]);
+
+  useEffect(() => observeCanvasResize(canvasRef, paintRef), [canvasRef]);
+
+  /* oxlint-disable jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/no-noninteractive-tabindex -- role=application 是绘制部件的正确角色；无原生交互元素可表达签名板语义 */
+  return (
+    <div
+      role="application"
+      aria-label={ariaLabel}
+      aria-describedby={descriptionId}
+      tabIndex={interactive ? 0 : -1}
+      data-interactive={interactive || undefined}
+      className="absolute inset-0 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+      onKeyDown={onKeyDown}
+    >
+      <canvas
+        ref={canvasRef}
+        aria-hidden="true"
+        className={signaturePadCanvasVariants({ interactive })}
+        onPointerDown={onPointerStart}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerEnd}
+        onPointerCancel={onPointerEnd}
+      />
+    </div>
+  );
+  /* oxlint-enable jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/no-noninteractive-tabindex */
+};
+interface StrokePoint {
+  x: number;
+  y: number;
+  /** 性能时间戳（毫秒），用于速度估算 */
+  t: number;
+}
+
+interface Stroke {
+  points: StrokePoint[];
+  width: number;
+}
+
+interface StrokeDocument {
+  version: 1;
+  /** 虚拟画布边长（坐标最大值），固定 1000 */
+  space: number;
+  strokes: Stroke[];
+}
+
+const VIRTUAL_SPACE = 1000;
+
+/** 速度参考：每秒穿越虚拟画布宽度的速度视为「最快」 */
+const SPEED_REFERENCE = 1200;
+
+const clamp = (n: number, lo: number, hi: number) => Math.min(Math.max(n, lo), hi);
+
+/** 速度自适应线宽：慢速粗、快速细 */
+const widthForSpeed = (speed: number, minWidth: number, maxWidth: number) => {
+  const ratio = clamp(speed / SPEED_REFERENCE, 0, 1);
+  return maxWidth - (maxWidth - minWidth) * ratio;
+};
+
+/** 相邻两点速度（虚拟单位/秒）；首点返回 0 表示「静止起笔」 */
+const pointSpeed = (prev: StrokePoint | undefined, next: StrokePoint) => {
+  if (!prev) return 0;
+  const dt = (next.t - prev.t) / 1000;
+  if (dt <= 0) return 0;
+  return Math.hypot(next.x - prev.x, next.y - prev.y) / dt;
+};
+
+interface StrokeSegment {
+  x1: number;
+  y1: number;
+  cx: number;
+  cy: number;
+  x2: number;
+  y2: number;
+  width: number;
+}
+
+/**
+ * 将笔画点列展开为平滑段：二次贝塞尔以相邻点中点为端点、采样点为控制点。
+ * 单点笔画返回空数组（由调用方按圆点渲染）。
+ */
+const strokeSegments = (stroke: Stroke, minWidth: number, maxWidth: number): StrokeSegment[] => {
+  const { points } = stroke;
+  if (points.length < 2) return [];
+  const segments: StrokeSegment[] = [];
+  let width = widthForSpeed(pointSpeed(undefined, points[0]!), minWidth, maxWidth);
+  for (let i = 1; i < points.length; i += 1) {
+    const prev = points[i - 1]!;
+    const curr = points[i]!;
+    const target = widthForSpeed(pointSpeed(prev, curr), minWidth, maxWidth);
+    width = width + (target - width) * 0.45;
+    const isLast = i === points.length - 1;
+    const end = isLast
+      ? { x: curr.x, y: curr.y }
+      : { x: (curr.x + points[i + 1]!.x) / 2, y: (curr.y + points[i + 1]!.y) / 2 };
+    const start =
+      i === 1 ? { x: prev.x, y: prev.y } : { x: (prev.x + curr.x) / 2, y: (prev.y + curr.y) / 2 };
+    segments.push({
+      x1: start.x,
+      y1: start.y,
+      cx: curr.x,
+      cy: curr.y,
+      x2: end.x,
+      y2: end.y,
+      width,
+    });
+  }
+  return segments;
+};
+
+const round = (n: number) => Math.round(n * 100) / 100;
+
+/**
+ * 生成 SVG path 串：宽度取笔画平均宽度（矢量格式不携带逐段宽度时以描边宽度近似），
+ * 单点笔画退化为零长度路径并依赖 round linecap 成点。
+ */
+const strokeToPath = (stroke: Stroke, minWidth: number, maxWidth: number, scale: number) => {
+  const segments = strokeSegments(stroke, minWidth, maxWidth);
+  const [first] = stroke.points;
+  if (!first) return { d: "", width: 0 };
+  if (segments.length === 0) {
+    const x = round(first.x * scale);
+    const y = round(first.y * scale);
+    return { d: `M${x} ${y}L${x} ${y}`, width: maxWidth };
+  }
+  const parts = segments.map((seg, index) => {
+    const prefix = index === 0 ? `M${round(seg.x1 * scale)} ${round(seg.y1 * scale)}` : "";
+    return `${prefix}Q${round(seg.cx * scale)} ${round(seg.cy * scale)} ${round(seg.x2 * scale)} ${round(seg.y2 * scale)}`;
+  });
+  const avgWidth = segments.reduce((sum, seg) => sum + seg.width, 0) / segments.length;
+  return { d: parts.join(""), width: avgWidth };
+};
+
+/** 整份笔画文档导出为独立 SVG 字符串 */
+const strokesToSVG = (
+  strokes: Stroke[],
+  opts: { size: number; penColor: string; minWidth: number; maxWidth: number },
+) => {
+  const scale = opts.size / VIRTUAL_SPACE;
+  const paths = strokes
+    .map((stroke) => {
+      const { d, width } = strokeToPath(stroke, opts.minWidth, opts.maxWidth, scale);
+      if (!d) return "";
+      return `<path d="${d}" fill="none" stroke="${opts.penColor}" stroke-width="${round(width)}" stroke-linecap="round" stroke-linejoin="round"/>`;
+    })
+    .filter(Boolean)
+    .join("");
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${opts.size} ${opts.size}">${paths}</svg>`;
+};
+
+/** 序列化为受控/表单使用的 JSON 字符串 */
+const serializeStrokes = (strokes: Stroke[]): string =>
+  JSON.stringify({ version: 1, space: VIRTUAL_SPACE, strokes } satisfies StrokeDocument);
+
+/** 解析 JSON 笔画文档；非法或结构不符返回 null */
+const parseStrokes = (json: string): Stroke[] | null => {
+  try {
+    const doc = JSON.parse(json) as Partial<StrokeDocument>;
+    if (!Array.isArray(doc.strokes)) return null;
+    const valid = doc.strokes.every(
+      (stroke) =>
+        Array.isArray(stroke?.points) &&
+        stroke.points.every(
+          (p) => typeof p?.x === "number" && typeof p?.y === "number" && typeof p?.t === "number",
+        ),
+    );
+    return valid ? (doc.strokes as Stroke[]) : null;
+  } catch {
+    return null;
+  }
+};
+
+/** 画布坐标事件换算到虚拟空间：宽固定 0-1000，高按容器宽高比等比映射，笔迹不随拉伸变形 */
+const toVirtualPoint = (
+  clientX: number,
+  clientY: number,
+  rect: { left: number; top: number; width: number; height: number },
+  time: number,
+): StrokePoint | null => {
+  if (rect.width <= 0 || rect.height <= 0) return null;
+  const virtualHeight = (rect.height / rect.width) * VIRTUAL_SPACE;
+  return {
+    x: clamp(((clientX - rect.left) / rect.width) * VIRTUAL_SPACE, 0, VIRTUAL_SPACE),
+    y: clamp(((clientY - rect.top) / rect.height) * virtualHeight, 0, virtualHeight),
+    t: time,
+  };
+};
+interface StrokeMachine {
+  strokes: Stroke[];
+  activeStroke: Stroke | null;
+  startStroke: (point: StrokePoint) => void;
+  extendStroke: (point: StrokePoint) => void;
+  endStroke: () => boolean;
+  cancelStroke: () => void;
+  undo: () => void;
+  redo: () => void;
+  clear: () => void;
+  isEmpty: boolean;
+  canUndo: boolean;
+  canRedo: boolean;
+}
+
+type History = { undo: Stroke[][]; redo: Stroke[][] };
+type SetStrokes = React.Dispatch<React.SetStateAction<Stroke | null>>;
+
+interface StrokeActionDeps {
+  strokes: Stroke[];
+  activeStroke: Stroke | null;
+  maxWidth?: number;
+  setActiveStroke: SetStrokes;
+  pushHistory: (snapshot: Stroke[]) => void;
+  emit: (next: Stroke[]) => void;
+  onStrokeEnd?: () => void;
+}
+
+/** 笔画生命周期动作：起笔/续笔/收笔，收笔时快照入撤销栈并提交 */
+const buildStrokeActions = (deps: StrokeActionDeps) => ({
+  startStroke: (point: StrokePoint) => {
+    deps.setActiveStroke({ points: [point], width: deps.maxWidth ?? 3.2 });
+  },
+  extendStroke: (point: StrokePoint) => {
+    deps.setActiveStroke((prev) => (prev ? { ...prev, points: [...prev.points, point] } : prev));
+  },
+  endStroke: () => {
+    if (!deps.activeStroke || deps.activeStroke.points.length === 0) return false;
+    deps.pushHistory(deps.strokes);
+    deps.setActiveStroke(null);
+    deps.emit([...deps.strokes, deps.activeStroke]);
+    deps.onStrokeEnd?.();
+    return true;
+  },
+});
+
+interface HistoryActionDeps {
+  strokes: Stroke[];
+  history: History;
+  setHistory: React.Dispatch<React.SetStateAction<History>>;
+  setActiveStroke: SetStrokes;
+  pushHistory: (snapshot: Stroke[]) => void;
+  emit: (next: Stroke[]) => void;
+}
+
+/** 撤销/重做/清空动作：undo 与 redo 互相入栈，clear 视为一次可撤销提交 */
+const buildHistoryActions = (deps: HistoryActionDeps) => ({
+  undo: () => {
+    const before = deps.history.undo.at(-1);
+    if (!before) return;
+    deps.setHistory({
+      undo: deps.history.undo.slice(0, -1),
+      redo: [...deps.history.redo, deps.strokes],
+    });
+    deps.emit(before);
+  },
+  redo: () => {
+    const after = deps.history.redo.at(-1);
+    if (!after) return;
+    deps.setHistory({
+      undo: [...deps.history.undo, deps.strokes],
+      redo: deps.history.redo.slice(0, -1),
+    });
+    deps.emit(after);
+  },
+  clear: () => {
+    if (deps.strokes.length === 0) return;
+    deps.pushHistory(deps.strokes);
+    deps.setActiveStroke(null);
+    deps.emit([]);
+  },
+});
+
+const EMPTY_JSON = serializeStrokes([]);
+
+const useSignatureStrokes = (props: SignaturePadProps): StrokeMachine => {
+  const [innerJson, setInnerJson] = useState<string>(props.defaultValue ?? EMPTY_JSON);
+  const currentJson = props.value !== undefined ? props.value : innerJson;
+  const strokes = parseStrokes(currentJson) ?? [];
+
+  const [activeStroke, setActiveStroke] = useState<Stroke | null>(null);
+  const [history, setHistory] = useState<History>({ undo: [], redo: [] });
+  // 本组件提交标记：区分「自己 emit 的值回流」与「外部重置」
+  const selfEmittedRef = useRef(false);
+
+  useEffect(() => {
+    if (!selfEmittedRef.current) {
+      setHistory({ undo: [], redo: [] });
+      setActiveStroke(null);
+    }
+    selfEmittedRef.current = false;
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- 仅在值快照变化时重置历史，刻意只依赖 currentJson
+  }, [currentJson]);
+
+  const emit = (next: Stroke[]) => {
+    const json = serializeStrokes(next);
+    selfEmittedRef.current = true;
+    if (props.value === undefined) setInnerJson(json);
+    props.onValueChange?.(json);
+  };
+
+  const pushHistory = (snapshot: Stroke[]) =>
+    setHistory((prev) => ({ undo: [...prev.undo, snapshot], redo: [] }));
+
+  const shared = { strokes, setActiveStroke, pushHistory, emit };
+  // oxlint-disable-next-line react/refs -- 误报：buildStrokeActions 仅接收值与回调，构建过程不读取任何 ref
+  const strokeActions = buildStrokeActions({
+    ...shared,
+    activeStroke,
+    maxWidth: props.maxWidth,
+    onStrokeEnd: props.onStrokeEnd,
+  });
+  // oxlint-disable-next-line react/refs -- 误报：buildHistoryActions 仅接收值与回调，构建过程不读取任何 ref
+  const historyActions = buildHistoryActions({ ...shared, history, setHistory });
+
+  return {
+    strokes,
+    activeStroke,
+    ...strokeActions,
+    cancelStroke: () => setActiveStroke(null),
+    ...historyActions,
+    isEmpty: strokes.length === 0,
+    canUndo: history.undo.length > 0,
+    canRedo: history.redo.length > 0,
+  };
+};
+const ARIA_DESCRIPTION = "使用鼠标或触控笔书写签名；Command 或 Ctrl+Z 撤销，加 Shift 重做";
+
+interface PenSpec {
+  penColor?: string;
+  minWidth: number;
+  maxWidth: number;
+}
+
+/** 栅格化导出：离屏画布按 scale 放大重绘；jpeg 铺白底 */
+const rasterize = (
+  source: HTMLCanvasElement | null,
+  pen: PenSpec,
+  strokes: Stroke[],
+  format: "png" | "jpeg",
+  scale: number,
+) => {
+  if (!source || typeof document === "undefined") return "";
+  const offscreen = document.createElement("canvas");
+  const ratio = (source.width / VIRTUAL_SPACE) * scale;
+  offscreen.width = Math.max(1, Math.round(VIRTUAL_SPACE * ratio));
+  offscreen.height = Math.max(
+    1,
+    Math.round((source.height / Math.max(source.width, 1)) * offscreen.width),
+  );
+  const ctx = offscreen.getContext("2d");
+  if (!ctx || typeof offscreen.toDataURL !== "function") return "";
+  if (format === "jpeg") {
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, offscreen.width, offscreen.height);
+  }
+  paintStrokes(offscreen, strokes, null, pen);
+  return offscreen.toDataURL(`image/${format}`);
+};
+
+/** 文本格式隐藏值：svg/json 直写（颜色用显式值或兜底深色），空画布输出空串 */
+const serializeTextual = (strokes: Stroke[], format: "svg" | "json", pen: PenSpec) => {
+  if (strokes.length === 0) return "";
+  if (format === "json") return serializeStrokes(strokes);
+  return strokesToSVG(strokes, {
+    size: 300,
+    minWidth: pen.minWidth,
+    maxWidth: pen.maxWidth,
+    penColor: pen.penColor ?? "#171717",
+  });
+};
+
+type Machine = ReturnType<typeof useSignatureStrokes>;
+
+interface PointerDeps {
+  interactive: boolean;
+  stylusOnly?: boolean;
+  machine: Machine;
+}
+
+/** 指针事件处理：按下起笔（捕获指针）、移动续笔、抬起/取消收笔 */
+const buildPointerHandlers = ({ interactive, stylusOnly, machine }: PointerDeps) => ({
+  onPointerStart: (event: React.PointerEvent<HTMLCanvasElement>) => {
+    if (!interactive || (stylusOnly && event.pointerType !== "pen")) return;
+    if (event.button !== 0) return;
+    const point = toVirtualPoint(
+      event.clientX,
+      event.clientY,
+      event.currentTarget.getBoundingClientRect(),
+      event.timeStamp,
+    );
+    if (!point) return;
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+    machine.startStroke(point);
+  },
+  onPointerMove: (event: React.PointerEvent<HTMLCanvasElement>) => {
+    if (!machine.activeStroke) return;
+    const point = toVirtualPoint(
+      event.clientX,
+      event.clientY,
+      event.currentTarget.getBoundingClientRect(),
+      event.timeStamp,
+    );
+    if (point) machine.extendStroke(point);
+  },
+  onPointerEnd: (event: React.PointerEvent<HTMLCanvasElement>) => {
+    if (!machine.activeStroke) return;
+    if (event.type === "pointercancel") machine.cancelStroke();
+    else machine.endStroke();
+  },
+});
+
+interface ImperativeDeps {
+  machine: Machine;
+  canvasRef: React.RefObject<HTMLCanvasElement | null>;
+  pen: () => PenSpec;
+  minWidth: number;
+  maxWidth: number;
+  penColor?: string;
+}
+
+/** 命令式 API：撤销/重做/清空与导出，全部委托状态机与画布导出工具 */
+const useImperativeApi = (
+  { machine, canvasRef, pen, minWidth, maxWidth, penColor }: ImperativeDeps,
+  ref?: SignaturePadProps["ref"],
+) =>
+  useImperativeHandle(ref, (): SignaturePadRef => ({
+    undo: machine.undo,
+    redo: machine.redo,
+    clear: machine.clear,
+    isEmpty: () => machine.isEmpty,
+    canUndo: () => machine.canUndo,
+    canRedo: () => machine.canRedo,
+    toDataURL: (rasterFormat: "png" | "jpeg" = "png", scale = 2) =>
+      rasterize(canvasRef.current, pen(), machine.strokes, rasterFormat, scale),
+    toSVG: (size = 300) =>
+      strokesToSVG(machine.strokes, {
+        size,
+        minWidth,
+        maxWidth,
+        penColor: resolvePenColor(canvasRef.current, penColor),
+      }),
+  }));
+
+/** 表单隐藏值：栅格格式在笔画提交后同步（画布外部系统），文本格式渲染期纯派生 */
+const useHiddenValue = (
+  props: SignaturePadProps,
+  machine: Machine,
+  pen: () => PenSpec,
+  canvasRef: React.RefObject<HTMLCanvasElement | null>,
+) => {
+  const format = props.format ?? "svg";
+  const isRaster = format === "png" || format === "jpeg";
+  const [rasterValue, setRasterValue] = useState("");
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- 误报：依赖数组已完整列出，规则要求补的空数组反而会造成死循环语义偏差
+  useEffect(() => {
+    if (!props.name || !isRaster) return;
+    // oxlint-disable-next-line react/set-state-in-effect -- 栅格化依赖真实画布这一外部系统，无法在渲染期纯派生
+    setRasterValue(rasterize(canvasRef.current, pen(), machine.strokes, format, 2));
+    // 画布初次挂载时为空、栅格化输出空串，属正确初始态
+  }, [props.name, isRaster, machine.strokes, format, pen, canvasRef]);
+  if (!props.name) return "";
+  if (isRaster) return rasterValue;
+  const textual = serializeTextual(machine.strokes, format, pen()); // oxlint-disable-line react/refs -- 误报：纯数据序列化，不读取任何 ref
+  return textual;
+};
+
+/** 键盘处理：Cmd/Ctrl+Z 撤销，加 Shift 重做 */
+const buildKeyDownHandler = (machine: Machine) => (event: React.KeyboardEvent<HTMLDivElement>) => {
+  if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== "z") return;
+  event.preventDefault();
+  if (event.shiftKey) machine.redo();
+  else machine.undo();
+};
+
+interface PadViewInput {
+  props: SignaturePadProps;
+  machine: Machine;
+  interactive: boolean;
+  descriptionId: string;
+  hiddenValue: string;
+  pen: PenOptions;
+  canvasRef: React.RefObject<HTMLCanvasElement | null>;
+}
+
+/** 呈现层：隐藏表单值、画布、占位符与右下操作区，纯函数组装 JSX */
+const renderPadBody = ({
+  props,
+  machine,
+  interactive,
+  descriptionId,
+  hiddenValue,
+  pen,
+  canvasRef,
+}: PadViewInput) => (
+  <div
+    data-slot="signature-pad"
+    className={cn(signaturePadRootVariants({ disabled: Boolean(props.disabled) }), props.className)}
+  >
+    {/* oxlint-disable-next-line react/refs -- 误报：hiddenValue 为纯字符串派生值，不读取任何 ref */}
+    {props.name && <input type="hidden" name={props.name} value={hiddenValue} />}
+    <span id={descriptionId} hidden>
+      {ARIA_DESCRIPTION}
+    </span>
+    <SignatureCanvas
+      strokes={machine.strokes}
+      activeStroke={machine.activeStroke}
+      pen={pen}
+      interactive={interactive}
+      ariaLabel={props.ariaLabel ?? "签名板"}
+      descriptionId={descriptionId}
+      canvasRef={canvasRef}
+      {...buildPointerHandlers({ interactive, stylusOnly: props.stylusOnly, machine })}
+      onKeyDown={buildKeyDownHandler(machine)}
+    />
+    {machine.isEmpty && !machine.activeStroke && props.placeholder && (
+      <span className={signaturePadPlaceholderVariants()}>{props.placeholder}</span>
+    )}
+    {props.actions && (
+      <div
+        data-slot="signature-pad-actions"
+        className="absolute right-2 bottom-2 flex items-center gap-1.5"
+      >
+        {props.actions}
+      </div>
+    )}
+  </div>
+);
+
+export const SignaturePad = (props: SignaturePadProps) => {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const descriptionId = useId();
+  const machine = useSignatureStrokes(props);
+  const interactive = !props.disabled && !props.readOnly;
+  const minWidth = props.minWidth ?? 0.8;
+  const maxWidth = props.maxWidth ?? 3.2;
+
+  const pen = useCallback(
+    () => ({ penColor: props.penColor, minWidth, maxWidth }),
+    [props.penColor, minWidth, maxWidth],
+  );
+
+  useImperativeApi(
+    { machine, canvasRef, pen, minWidth, maxWidth, penColor: props.penColor },
+    props.ref,
+  );
+  const hiddenValue = useHiddenValue(props, machine, pen, canvasRef);
+
+  // oxlint-disable-next-line react/refs -- 误报：传递 ref 对象本身而非读取 .current，呈现函数仅在 JSX 属性中继续透传
+  return renderPadBody({
+    props,
+    machine,
+    interactive,
+    descriptionId,
+    hiddenValue,
+    pen: pen(),
+    canvasRef,
+  });
+};

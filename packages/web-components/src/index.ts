@@ -49,7 +49,7 @@ export {
   getFileTypeCategory,
 } from "./components/file-type-resolve.js";
 
-/** 按需加载并注册全部 480 个跨框架 UX/UI 自定义元素，不阻塞核心元素首屏升级 */
+/** 按需加载并注册全部 479 个跨框架 UX/UI 自定义元素，不阻塞核心元素首屏升级 */
 export const registerMattUxElements = async (): Promise<readonly string[]> => {
   const { registerMattUxElements: registerAll } = await import("./ux/register.js");
   return registerAll();

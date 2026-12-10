@@ -64,7 +64,7 @@ light DOM 比 Shadow DOM 更适合这个目标：
 ## 当前落地与验证
 
 - **核心基座与回归保障**：已全部完成 Light DOM SSR-first 迁移（Node SSR 安全 `SafeHTMLElement`、原生表单 `FormData` 与 `form.reset()`、Top Layer 浮层与 RTL 碰撞翻转、活动浮层 `Escape` 栈、双轨无冲突事件 `matt-change`/`matt-select`、五大框架类型声明与 `@layer matt-ui.components` 作用域样式）。
-- **已达 `full-parity` 验收**：`button`（与 canonical React 双主题计算样式 100% 一致，由 `apps/docs/e2e/button-parity.spec.ts` 守护）、`number-input`、`reasoning-effort` 及通过 `@matt-ui/web-components/ux` 按需注册的 480 个规格元素。
+- **已达 `full-parity` 验收**：`button`（与 canonical React 双主题计算样式 100% 一致，由 `apps/docs/e2e/button-parity.spec.ts` 守护）、`number-input`、`reasoning-effort` 及通过 `@matt-ui/web-components/ux` 按需注册的 479 个规格元素。
 - **自动化验证**：`packages/web-components` 通过 24 个 Vitest 单元回归套件（75 项测试）与 14 项 Playwright 跨框架/SSR 端到端测试。
 
 ## 何时重新评估

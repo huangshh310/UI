@@ -81,3 +81,25 @@ export interface MessageEditFormProps {
   submitLabel?: string;
   className?: string;
 }
+
+export type MessageReceiptStatus = "sending" | "sent" | "read";
+
+export interface MessageStreamingTextProps extends ComponentProps<"span"> {
+  /** 完整目标文本；增长为前缀续写时不重置，非前缀变化时重置重新打字 */
+  text: string;
+  /** 每个 tick 追加的字符数，默认 4 */
+  charsPerTick?: number;
+  /** 追加节拍毫秒数，默认 28 */
+  interval?: number;
+  /** 完整显示后触发一次 */
+  onComplete?: () => void;
+}
+
+export interface MessageReceiptProps extends ComponentProps<"div"> {
+  /** 送达状态：sending 发送中、sent 已送达、read 已读 */
+  status: MessageReceiptStatus;
+  /** 是否追加「已编辑」标记 */
+  edited?: boolean;
+  /** 可选时间文案（如 "14:22"），跟在状态词后 */
+  time?: string;
+}
