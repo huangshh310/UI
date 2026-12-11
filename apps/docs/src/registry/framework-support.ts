@@ -85,6 +85,7 @@ export const kernelSupportLevel = (slug: string): KernelSupportLevel => {
 export const supportedFrameworks = (slug: string): FrameworkId[] =>
   hasWebComponentKernel(slug) ? FRAMEWORKS.map(({ id }) => id) : ["react"];
 
+/** 框架支持状态的简短中文标签，用于区块工作台卡片的角标 */
 export const frameworkSupportLabel = (slug: string): string => {
   const level = kernelSupportLevel(slug);
   if (level === "full-parity") return "6 个框架";

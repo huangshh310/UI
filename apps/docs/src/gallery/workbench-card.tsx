@@ -265,7 +265,11 @@ export const WorkbenchCard = ({
         >
           <ViewportFrame viewport={viewport}>
             <div className="flex w-full max-w-full min-w-0 justify-center">
-              {Demo ? <ViewportDemo Demo={Demo} eager={eager} /> : null}
+              {Demo ? (
+                <ViewportDemo eager={eager}>
+                  <Demo />
+                </ViewportDemo>
+              ) : null}
             </div>
           </ViewportFrame>
         </div>

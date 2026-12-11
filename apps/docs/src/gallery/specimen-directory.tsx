@@ -8,7 +8,7 @@ import { MagnifyingGlassIcon } from "@phosphor-icons/react/dist/ssr";
 import { CATEGORIES, CORE_COMPONENTS } from "@/registry/registry";
 import type { ComponentDoc } from "@/registry/registry.types";
 import { CategoryJumpNav } from "./category-jump-nav";
-import { ComponentCard } from "./component-card";
+import { SpecimenCard } from "./specimen-card";
 import { useDirectoryFilter } from "./use-directory-filter";
 
 const WIDE_SLUGS = new Set([
@@ -62,6 +62,10 @@ const CategoryIndex = ({ groups }: { groups: [string, ComponentDoc[]][] }) => (
   </aside>
 );
 
+/**
+ * 目录网格：一张卡对应一个组件，取第一个示例作为代表性实时演示，
+ * 卡片与首页精选共用同一极简实现，点击卡片进入组件详情主页。
+ */
 const ComponentGrid = ({
   components,
   recentSlugs,
@@ -72,16 +76,21 @@ const ComponentGrid = ({
   eagerFirst?: boolean;
 }) => (
   <div className={GRID_CLASS}>
-    {components.map((component, index) => (
-      <ComponentCard
-        key={component.slug}
-        component={component}
-        index={index}
-        isNew={recentSlugs.includes(component.slug)}
-        wide={isWideCard(component)}
-        eager={eagerFirst && index < 6}
-      />
-    ))}
+    {components.flatMap((component, index) => {
+      const specimen = component.specimens[0];
+      if (!specimen) return [];
+      return [
+        <SpecimenCard
+          key={component.slug}
+          entry={{ specimen, component }}
+          index={index}
+          isNew={recentSlugs.includes(component.slug)}
+          href={`/components/${component.slug}`}
+          wide={isWideCard(component)}
+          eager={eagerFirst && index < 6}
+        />,
+      ];
+    })}
   </div>
 );
 

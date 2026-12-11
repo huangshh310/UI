@@ -120,7 +120,7 @@ export const FeaturedSection = () => {
             entry={entry}
             index={index}
             isNew={recentSlugs.includes(entry.component.slug)}
-            titleMode="component"
+            eager
           />
         ))}
       </div>

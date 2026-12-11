@@ -1,6 +1,6 @@
 /**
  * 扩展交互组件在真实浏览器中的端到端验证：
- * - 验证中文描述、高内聚分类（数据与图表、编辑与工具、商业与营销）与 6 框架支持；
+ * - 验证区块目录的高内聚分类（数据与图表、编辑与工具、商业与营销）与工作台式卡片；
  * - 验证详情页全 6 框架实时自定义元素渲染、流式元素高度不坍塌与深浅主题切换。
  */
 import { expect, test } from "./support/test";
@@ -18,7 +18,6 @@ test.describe("扩展交互组件与 6 框架支持", () => {
 
     const cards = page.getByTestId("workbench-card");
     await expect(cards).toHaveCount(1);
-    await expect(cards.first()).toContainText("6 个框架");
     await expect(cards.first()).not.toContainText("#001");
 
     await cards.first().getByRole("link", { name: "Liquid glass button", exact: true }).click();

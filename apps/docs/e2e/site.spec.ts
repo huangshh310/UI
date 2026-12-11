@@ -48,16 +48,6 @@ test.describe("组件目录", () => {
     await expect(specimens(page).first().locator('[data-slot="button"]').first()).toBeVisible();
   });
 
-  test("卡片暴露真实框架支持状态", async ({ page }) => {
-    await expect(specimens(page).first()).toContainText("6 个框架");
-
-    await page.getByRole("searchbox", { name: "搜索组件" }).fill("Accordion");
-    await expect(specimens(page).first()).toContainText("内核过渡");
-
-    await page.getByRole("searchbox", { name: "搜索组件" }).fill("Liquid Ripple Button");
-    await expect(specimens(page).first()).toContainText("React");
-  });
-
   test("右侧分类索引可以跳转到对应章节", async ({ page }) => {
     await page.getByRole("link", { name: "表单" }).first().click();
     await expect(page).toHaveURL(/\/components#forms$/);
