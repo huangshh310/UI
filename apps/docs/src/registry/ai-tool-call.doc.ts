@@ -1,4 +1,5 @@
 import AiToolCallBasicDemo from "@/demos/ai-tool-call/basic";
+import AiToolCallLiveRunDemo from "@/demos/ai-tool-call/live-run";
 import AiToolCallPipelineDemo from "@/demos/ai-tool-call/pipeline";
 import AiToolCallStatesDemo from "@/demos/ai-tool-call/states";
 import type { ComponentDoc } from "./registry.types";
@@ -41,6 +42,15 @@ export function Example() {
         "连续呈现航班检索（已完成）、酒店核对（执行中）与行程卡生成（排队中）的串联体验。",
       file: "ai-tool-call/pipeline.tsx",
       Demo: AiToolCallPipelineDemo,
+      directory: false,
+    },
+    {
+      slug: "live-run",
+      name: "实时耗时、载荷复制与失败重试",
+      description:
+        "运行中的调用每 100ms 走秒并在完成后冻结时长；错误回执保留载荷，重试后重新计时并恢复到成功结果。",
+      file: "ai-tool-call/live-run.tsx",
+      Demo: AiToolCallLiveRunDemo,
       directory: false,
     },
   ],

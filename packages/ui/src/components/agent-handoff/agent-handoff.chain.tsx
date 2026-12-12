@@ -1,155 +1,111 @@
 "use client";
 
-/**
- * AgentHandoff 的接力链与交接腿网格：代理卡行在上，交接卡行在下，
- * hover 交接腿时两端代理与连接曲线同步高亮。
- */
-import { cn } from "@matt-ui/utils";
-import { useMemo, useRef, useState } from "react";
+import { Fragment, useMemo, useState, type CSSProperties } from "react";
 import { AgentCard } from "./agent-handoff.agent.js";
-import { HandoffConnectorLayer, useConnectorLayout } from "./agent-handoff.connector.js";
+import { HandoffConnector } from "./agent-handoff.connector.js";
 import { HandoffCard } from "./agent-handoff.parts.js";
-import type { AgentHandoffAgent, AgentHandoffGroup } from "./agent-handoff.types.js";
+import type {
+  AgentHandoffAgent,
+  AgentHandoffGroup,
+  AgentHandoffProps,
+} from "./agent-handoff.types.js";
 
-export const HandoffAgentChain = ({
-  agents,
-  highlightedAgents,
-  onAssign,
-}: {
-  agents: AgentHandoffAgent[];
-  highlightedAgents: Set<string> | null;
-  onAssign?: (id: string) => void;
-}) => (
-  <div className="relative z-10 grid grid-cols-1 gap-3 @2xl:grid-flow-col @2xl:auto-cols-fr">
-    {agents.map((agent) => (
-      <div key={agent.id} data-handoff-agent={agent.id} className="min-w-0">
-        <AgentCard
-          agent={agent}
-          highlighted={highlightedAgents?.has(agent.id)}
-          onAssign={onAssign}
-        />
-      </div>
-    ))}
-  </div>
-);
+interface Transfer {
+  group: AgentHandoffGroup;
+  from: AgentHandoffAgent;
+  to: AgentHandoffAgent;
+}
 
-const LegGridItem = ({
-  group,
-  fromAgent,
-  toAgent,
-  hovered,
-  onHover,
+const TransferDetails = ({
+  transfer,
+  index,
+  count,
+  active,
+  onHighlight,
   onRestore,
 }: {
-  group: AgentHandoffGroup;
-  fromAgent: AgentHandoffAgent;
-  toAgent: AgentHandoffAgent;
-  hovered: boolean;
-  onHover: (legId: string | null) => void;
-  onRestore?: (id: string) => void;
+  transfer: Transfer;
+  index: number;
+  count: number;
+  active: boolean;
+  onHighlight: (group: AgentHandoffGroup | null) => void;
+  onRestore: AgentHandoffProps["onRestore"];
 }) => (
   <div
-    data-handoff-leg={group.id}
-    data-handoff-from={group.from}
-    data-handoff-to={group.to}
+    data-handoff-leg={transfer.group.id}
+    data-handoff-from={transfer.from.id}
+    data-handoff-to={transfer.to.id}
+    data-active={active || undefined}
     className="min-w-0"
-    onMouseEnter={() => onHover(group.id)}
-    onMouseLeave={() => onHover(null)}
+    style={{ "--handoff-index": index } as CSSProperties}
+    onMouseEnter={() => onHighlight(transfer.group)}
+    onMouseLeave={() => onHighlight(null)}
+    onFocus={() => onHighlight(transfer.group)}
+    onBlur={() => onHighlight(null)}
   >
+    <HandoffConnector index={index} count={count} />
     <HandoffCard
-      group={group}
-      fromAgent={fromAgent}
-      toAgent={toAgent}
-      highlighted={hovered}
+      group={transfer.group}
+      fromAgent={transfer.from}
+      toAgent={transfer.to}
+      highlighted={active}
       onRestore={onRestore}
     />
   </div>
 );
 
-export const HandoffLegGrid = ({
-  handoffs,
-  agentById,
-  hoveredLeg,
-  onHover,
-  onRestore,
-}: {
-  handoffs: AgentHandoffGroup[];
-  agentById: Map<string, AgentHandoffAgent>;
-  hoveredLeg: string | null;
-  onHover: (legId: string | null) => void;
-  onRestore?: (id: string) => void;
-}) => {
-  const columns = handoffs.length <= 1 ? "grid-cols-1" : "grid-cols-1 @3xl:grid-cols-2";
-  return (
-    <div className={cn("relative z-10 grid gap-3", columns)}>
-      {handoffs.map((group) => {
-        const fromAgent = agentById.get(group.from);
-        const toAgent = agentById.get(group.to);
-        if (!fromAgent || !toAgent) return null;
-        return (
-          <LegGridItem
-            key={group.id}
-            group={group}
-            fromAgent={fromAgent}
-            toAgent={toAgent}
-            hovered={hoveredLeg === group.id}
-            onHover={onHover}
-            onRestore={onRestore}
-          />
-        );
-      })}
-    </div>
-  );
+const groupTransfers = (agents: AgentHandoffAgent[], handoffs: AgentHandoffGroup[]) => {
+  const byId = new Map(agents.map((agent) => [agent.id, agent]));
+  const outgoing = new Map<string, Transfer[]>();
+  for (const group of handoffs) {
+    const from = byId.get(group.from);
+    const to = byId.get(group.to);
+    if (!from || !to) continue;
+    const transfer = { group, from, to };
+    const previous = outgoing.get(from.id);
+    if (previous) previous.push(transfer);
+    else outgoing.set(from.id, [transfer]);
+  }
+  return outgoing;
 };
 
-/**
- * 接力舞台：容器测量、hover 高亮与连接线布局集中在这里，
- * 让外层 section 只负责语义包裹。
- */
 export const HandoffStage = ({
   agents,
   handoffs,
-  agentById,
   onAssign,
   onRestore,
-}: {
-  agents: AgentHandoffAgent[];
-  handoffs: AgentHandoffGroup[];
-  agentById: Map<string, AgentHandoffAgent>;
-  onAssign?: (id: string) => void;
-  onRestore?: (id: string) => void;
-}) => {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [hoveredLeg, setHoveredLeg] = useState<string | null>(null);
-  const legIds = useMemo(() => handoffs.map((group) => group.id), [handoffs]);
-  const layout = useConnectorLayout(
-    containerRef,
-    agents.map((agent) => agent.id).join(","),
-    legIds,
-  );
-
-  // 被 hover 的交接腿两端对应的代理
-  const highlightedAgents = useMemo(() => {
-    if (!hoveredLeg) return null;
-    const group = handoffs.find((item) => item.id === hoveredLeg);
-    return group ? new Set([group.from, group.to]) : null;
-  }, [hoveredLeg, handoffs]);
-
+}: Pick<AgentHandoffProps, "agents" | "handoffs" | "onAssign" | "onRestore">) => {
+  const [highlight, setHighlight] = useState<AgentHandoffGroup | null>(null);
+  const outgoing = useMemo(() => groupTransfers(agents, handoffs), [agents, handoffs]);
+  const chain =
+    handoffs.length === agents.length - 1 &&
+    agents.every(
+      (agent, i) => i === agents.length - 1 || outgoing.get(agent.id)?.[0]?.to === agents[i + 1],
+    );
   return (
-    <div ref={containerRef} className="relative flex flex-col gap-8">
-      <HandoffConnectorLayer layout={layout} hoveredLeg={hoveredLeg} />
-      <HandoffAgentChain
-        agents={agents}
-        highlightedAgents={highlightedAgents}
-        onAssign={onAssign}
-      />
-      <HandoffLegGrid
-        handoffs={handoffs}
-        agentById={agentById}
-        hoveredLeg={hoveredLeg}
-        onHover={setHoveredLeg}
-        onRestore={onRestore}
-      />
+    <div data-slot="agent-handoff-stage" data-columns={chain ? agents.length : undefined}>
+      {agents.map((agent, index) => (
+        <Fragment key={agent.id}>
+          <div data-handoff-agent={agent.id} className="min-w-0">
+            <AgentCard
+              agent={agent}
+              highlighted={highlight?.from === agent.id || highlight?.to === agent.id}
+              onAssign={onAssign}
+            />
+          </div>
+          {outgoing.get(agent.id)?.map((transfer) => (
+            <TransferDetails
+              key={transfer.group.id}
+              transfer={transfer}
+              index={index}
+              count={handoffs.length}
+              active={highlight?.id === transfer.group.id}
+              onHighlight={setHighlight}
+              onRestore={onRestore}
+            />
+          ))}
+        </Fragment>
+      ))}
     </div>
   );
 };

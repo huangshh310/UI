@@ -204,10 +204,10 @@ const LegHeaderButton = ({
     )}
   >
     <AgentToneBadge agent={fromAgent} small />
-    <span className="min-w-0 flex-none truncate text-[11px] font-semibold text-foreground">
+    <span className="min-w-0 truncate text-[11px] font-semibold text-foreground">
       {fromAgent.name}
     </span>
-    <ArrowRight aria-hidden="true" className="size-3 shrink-0 text-sky-600 dark:text-sky-300" />
+    <ArrowRight aria-hidden="true" className="size-3 shrink-0 text-info" />
     <span className="min-w-0 flex-1 truncate text-left text-[11px] font-semibold text-foreground">
       {toAgent.name}
     </span>
@@ -247,10 +247,8 @@ export const HandoffCard = ({
       data-leg={group.id}
       data-highlighted={highlighted || undefined}
       className={cn(
-        "flex min-w-0 flex-col rounded-xl border border-solid bg-card shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-[border-color,box-shadow] duration-200 motion-reduce:transition-none dark:shadow-[0_8px_20px_-16px_rgba(0,0,0,0.7)]",
-        highlighted
-          ? "border-sky-500/60 shadow-[0_0_0_3px_rgba(56,189,248,0.12)] dark:border-sky-400/60"
-          : "border-border/75 dark:border-white/10",
+        "flex min-w-0 flex-col rounded-xl border border-solid bg-card shadow-sm transition-[border-color,box-shadow] duration-(--ui-duration-fast) motion-reduce:transition-none",
+        highlighted ? "border-info/50 ring-2 ring-info/10" : "border-border",
       )}
     >
       <LegHeaderButton

@@ -5,6 +5,7 @@
 export * from "./components/accordion/index.js";
 export * from "./components/activity-feed-block/index.js";
 export * from "./components/advanced-data-table/index.js";
+export * from "./components/agent-activity-log/index.js";
 export * from "./components/agent-inbox/index.js";
 export * from "./components/agent-tree/index.js";
 export * from "./components/agent-handoff/index.js";

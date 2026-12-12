@@ -3,6 +3,7 @@
  */
 import RatingBasicDemo from "@/demos/rating/basic";
 import RatingInteractiveDemo from "@/demos/rating/interactive";
+import RatingAiAnswerDemo from "@/demos/rating/ai-answer";
 import type { ComponentDoc } from "./registry.types";
 
 export const RATING_DOC: ComponentDoc = {
@@ -35,6 +36,14 @@ export function Demo() {
       description: "半星精度的受控输入：指针横向比例换算候选值，键盘方向键按 step 步进。",
       file: "rating/interactive.tsx",
       Demo: RatingInteractiveDemo,
+    },
+    {
+      slug: "ai-answer",
+      name: "AI 回答质量反馈",
+      description: "在一条摘要回答下方收集 1–5 星反馈，分值实时回写提示文案。",
+      file: "rating/ai-answer.tsx",
+      Demo: RatingAiAnswerDemo,
+      directory: false,
     },
   ],
   api: [

@@ -1,0 +1,6 @@
+{
+  "name": "agent-activity-log",
+  "title": "AgentActivityLog",
+  "description": "按时间展示多位智能体的执行记录，追踪并行任务的分支与合并，在日志内处理审批。",
+  "categories": ["ai"]
+}

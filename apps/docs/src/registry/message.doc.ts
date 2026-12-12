@@ -1,3 +1,4 @@
+import MessageActionFeedbackDemo from "@/demos/message/action-feedback";
 import MessageAttachmentsDemo from "@/demos/message/attachments";
 import MessageBasicDemo from "@/demos/message/basic";
 import MessageGroupedDemo from "@/demos/message/grouped";
@@ -87,6 +88,15 @@ export function Example() {
       description: "同一发送者连续发言：首条携带头像姓名，后续行保留空槽对齐，组末展示已读回执。",
       file: "message/grouped.tsx",
       Demo: MessageGroupedDemo,
+      directory: false,
+    },
+    {
+      slug: "action-feedback",
+      name: "完整操作条：反馈原因与朗读",
+      description:
+        "复制翻转为勾选，重新生成旋转并切换候选版本，点踩展开原因行，朗读切换为跳动词条；Esc 收起原因行并把焦点还给点踩按钮。",
+      file: "message/action-feedback.tsx",
+      Demo: MessageActionFeedbackDemo,
       directory: false,
     },
   ],

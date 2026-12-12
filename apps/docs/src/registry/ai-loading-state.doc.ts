@@ -1,4 +1,5 @@
 import AiLoadingStateBasicDemo from "@/demos/ai-loading-state/basic";
+import AiLoadingStatePhasesDemo from "@/demos/ai-loading-state/phases";
 import type { ComponentDoc } from "./registry.types";
 
 export const AI_LOADING_STATE_DOC: ComponentDoc = {
@@ -23,6 +24,15 @@ export function Example() {
         "在 Drive、Dots、Orbit、Surfer 四种 3×3 余晖编排间切换，对比内联流、胶囊与上下文卡片形态。",
       file: "ai-loading-state/basic.tsx",
       Demo: AiLoadingStateBasicDemo,
+    },
+    {
+      slug: "phases",
+      name: "阶段轮播与思考完成态",
+      description:
+        "阶段动词自动轮播并实时计秒，完成后像素矩阵让位给对勾与「已思考 N 秒」，阶段记录随行高过渡展开。",
+      file: "ai-loading-state/phases.tsx",
+      Demo: AiLoadingStatePhasesDemo,
+      directory: false,
     },
   ],
   api: [

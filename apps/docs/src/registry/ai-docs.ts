@@ -1,3 +1,4 @@
+import { AGENT_ACTIVITY_LOG_DOC } from "./agent-activity-log.doc";
 import { AGENT_SCREEN_DOC } from "./agent-screen.doc";
 import { AI_AGENT_ACTIVITY_DOC } from "./ai-agent-activity.doc";
 import { AI_AGENT_PLAN_DOC } from "./ai-agent-plan.doc";
@@ -112,6 +113,7 @@ export const AI_COMPONENT_DOCS: ComponentDoc[] = [
   VOICE_RECORDER_DOC,
   WORK_TICKER_DOC,
   TOKEN_INPUT_DOC,
+  AGENT_ACTIVITY_LOG_DOC,
   AGENT_HANDOFF_DOC,
   AGENT_INBOX_DOC,
   AGENT_TREE_DOC,

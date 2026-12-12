@@ -94,14 +94,12 @@ export const AgentCard = ({
     data-status={agent.status}
     data-highlighted={highlighted || undefined}
     className={cn(
-      "flex min-w-0 flex-col rounded-xl border border-solid bg-card p-3 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-[border-color,box-shadow] duration-200 motion-reduce:transition-none dark:shadow-[0_8px_20px_-16px_rgba(0,0,0,0.7)]",
-      highlighted
-        ? "border-sky-500/60 shadow-[0_0_0_3px_rgba(56,189,248,0.12)] dark:border-sky-400/60"
-        : "border-border/75 dark:border-white/10",
+      "flex h-full min-w-0 flex-col rounded-xl border border-solid bg-card p-3 shadow-sm transition-[border-color,box-shadow] duration-(--ui-duration-fast) motion-reduce:transition-none",
+      highlighted ? "border-info/50 ring-2 ring-info/10" : "border-border",
     )}
   >
     <AgentIdentity agent={agent} />
-    <p className="m-0 mt-2 text-[11px] leading-relaxed text-muted-foreground">
+    <p className="m-0 mt-2 flex-1 text-[11px] leading-relaxed text-muted-foreground">
       {agent.description}
     </p>
     <AgentTaskFooter agent={agent} onAssign={onAssign} />

@@ -1,17 +1,10 @@
 "use client";
 
-/**
- * AgentHandoff：任务像接力一样在多个代理之间传递。
- * 代理卡片排成接力链，之间用平滑曲线连接；线上流动光点表示任务传递，
- * 每个交接点列出随交接传递（绿）与途中丢失（红）的上下文条目。
- */
 import { cn } from "@matt-ui/utils";
-import { useId, useMemo } from "react";
+import { useId } from "react";
 import { HandoffStage } from "./agent-handoff.chain.js";
 import type { AgentHandoffProps } from "./agent-handoff.types.js";
-
-const HANDOFF_KEYFRAMES =
-  "@keyframes agent-handoff-flow{from{offset-distance:0%}to{offset-distance:100%}}@media (prefers-reduced-motion:reduce){.agent-handoff-flow-dot{animation:none;offset-distance:100%}}";
+import { handoffStyle } from "./agent-handoff.variants.js";
 
 const HandoffHeader = ({
   title,
@@ -42,24 +35,18 @@ export const AgentHandoff = ({
   ...props
 }: AgentHandoffProps) => {
   const landmarkId = useId();
-  const agentById = useMemo(() => new Map(agents.map((agent) => [agent.id, agent])), [agents]);
 
   return (
     <section
       data-slot="agent-handoff"
+      data-agent-count={Math.max(2, agents.length)}
       aria-label={`${title} ${landmarkId}`}
-      className={cn("flex w-full flex-col gap-2.5 font-sans text-foreground", className)}
+      className={cn("flex w-full min-w-0 flex-col gap-4 font-sans text-foreground", className)}
       {...props}
     >
       <HandoffHeader title={title} agentCount={agents.length} handoffCount={handoffs.length} />
-      <HandoffStage
-        agents={agents}
-        handoffs={handoffs}
-        agentById={agentById}
-        onAssign={onAssign}
-        onRestore={onRestore}
-      />
-      <style>{HANDOFF_KEYFRAMES}</style>
+      <HandoffStage agents={agents} handoffs={handoffs} onAssign={onAssign} onRestore={onRestore} />
+      <style>{handoffStyle(Math.max(2, agents.length))}</style>
     </section>
   );
 };

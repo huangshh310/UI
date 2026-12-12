@@ -1,6 +1,7 @@
 import SuggestionBasicDemo from "@/demos/suggestion/basic";
 import SuggestionCardsDemo from "@/demos/suggestion/cards";
 import SuggestionListDemo from "@/demos/suggestion/list";
+import SuggestionSmartPickDemo from "@/demos/suggestion/smart-pick";
 import type { ComponentDoc } from "./registry.types";
 
 export const SUGGESTION_DOC: ComponentDoc = {
@@ -43,6 +44,15 @@ export function Example() {
       description: "variant='list' 以 1px 发丝分割线呈现紧凑的上下文追问建议列表。",
       file: "suggestion/list.tsx",
       Demo: SuggestionListDemo,
+      directory: false,
+    },
+    {
+      slug: "smart-pick",
+      name: "带置信度的推荐与采纳撤销",
+      description:
+        "候选按信号强度排序，采纳后卡片网格以行高过渡折叠为一行回执，撤销后重新展开可继续选择。",
+      file: "suggestion/smart-pick.tsx",
+      Demo: SuggestionSmartPickDemo,
       directory: false,
     },
   ],

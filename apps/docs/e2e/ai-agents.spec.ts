@@ -1,10 +1,11 @@
 /**
- * AI 与智能体批次：13 个组件详情页在浅色与深色主题下的 axe 无障碍扫描与横向溢出检查。
+ * AI 与智能体组件详情页的双主题无障碍与横向溢出检查。
  */
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test } from "./support/test";
 
 const SLUGS = [
+  "agent-activity-log",
   "agent-handoff",
   "agent-inbox",
   "agent-tree",
@@ -19,6 +20,50 @@ const SLUGS = [
   "tips-panel",
   "trace-waterfall",
 ] as const;
+
+test("agent-handoff 两次交接在代理和明细之间分别显示，窄屏按交接顺序排列", async ({ page }) => {
+  await page.setViewportSize({ width: 1361, height: 1100 });
+  await page.goto("/components/agent-handoff");
+  const panel = page.locator('[data-slot="agent-handoff"]').first();
+  const cards = panel.locator('[data-slot="agent-handoff-agent"], [data-slot="agent-handoff-leg"]');
+  const rects = () =>
+    cards.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().toJSON()));
+  const [first, firstRecord, second, secondRecord, third] = await rects();
+  expect(first.right).toBeLessThan(second.left);
+  expect(second.right).toBeLessThan(third.left);
+  const tracks = panel.locator('[data-slot="agent-handoff-connectors"]:visible');
+  await expect(tracks).toHaveCount(2);
+  const [left, right] = await tracks.evaluateAll((els) =>
+    els.map((el) => el.getBoundingClientRect().toJSON()),
+  );
+  expect(left.right).toBeLessThanOrEqual(right.left);
+  for (const [line, record] of [
+    [left, firstRecord],
+    [right, secondRecord],
+  ]) {
+    expect(line.top).toBeGreaterThanOrEqual(second.bottom - 1);
+    expect(line.bottom).toBeLessThanOrEqual(record.top + 1);
+  }
+  await page.setViewportSize({ width: 375, height: 900 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const ordered = await rects();
+  for (const [index, card] of ordered.entries()) {
+    if (index) expect(card.top).toBeGreaterThan(ordered[index - 1].bottom);
+  }
+  expect(
+    await cards.evaluateAll((els) =>
+      els.map((el) => el.getAttribute("data-agent") ?? el.getAttribute("data-leg")),
+    ),
+  ).toEqual(["researcher", "researcher-writer", "writer", "writer-reviewer", "reviewer"]);
+  expect(
+    await panel.evaluate(
+      (el) =>
+        el
+          .getAnimations({ subtree: true })
+          .filter((a) => a.effect?.getTiming().iterations === Infinity).length,
+    ),
+  ).toBe(0);
+});
 
 for (const slug of SLUGS) {
   for (const theme of ["light", "dark"] as const) {

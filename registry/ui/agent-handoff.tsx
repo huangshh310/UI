@@ -1,12 +1,6 @@
 // 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
-/**
- * AgentHandoff：任务像接力一样在多个代理之间传递。
- * 代理卡片排成接力链，之间用平滑曲线连接；线上流动光点表示任务传递，
- * 每个交接点列出随交接传递（绿）与途中丢失（红）的上下文条目。
- */
-
 import { cn } from "@/lib/utils";
 import {
   ArrowRight,
@@ -22,12 +16,12 @@ import {
   UserPlus,
 } from "lucide-react";
 import {
+  Fragment,
+  type CSSProperties,
   type ComponentProps,
   type ReactNode,
-  useEffect,
   useId,
   useMemo,
-  useRef,
   useState,
 } from "react";
 
@@ -81,7 +75,52 @@ export const AGENT_HANDOFF_KIND_META: Record<
   note: { label: "笔记", chip: "bg-muted text-muted-foreground" },
 };
 
-export const AGENT_HANDOFF_CONNECTOR = "bg-sky-400/55 dark:bg-sky-400/45";
+export const handoffStyle = (columns: number) => `
+[data-slot="agent-handoff"] { container: handoff / inline-size }
+[data-slot="agent-handoff-stage"] {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+}
+[data-slot="agent-handoff-stage"] > [data-handoff-agent]:where(:not(:first-child)) { margin-top:1rem }
+[data-slot="agent-handoff-connectors"] { height:56px }
+[data-slot="agent-handoff-connectors"] [data-track="wide"] { display:none }
+[data-slot="agent-handoff-connectors"] span { transform:rotate(90deg) }
+[data-slot="agent-handoff-connectors"] [data-flow] { opacity:0 }
+[data-handoff-leg][data-active] [data-slot="agent-handoff-connectors"] span {
+  color:var(--ui-primary-foreground);
+  background:var(--ui-primary);
+}
+@container handoff (min-width:${columns * 15}rem) {
+  [data-slot="agent-handoff-stage"][data-columns="${columns}"] {
+    grid-template-columns:repeat(${columns * (columns - 1)},minmax(0,1fr));
+    column-gap:.75rem;
+  }
+  [data-slot="agent-handoff-stage"][data-columns="${columns}"] > [data-handoff-agent] {
+    grid-row:1;
+    grid-column:span ${columns - 1};
+    margin-top:0;
+  }
+  [data-slot="agent-handoff-stage"][data-columns="${columns}"] > [data-handoff-leg] {
+    grid-row:2;
+    grid-column:span ${columns};
+  }
+  [data-columns="${columns}"] [data-slot="agent-handoff-connectors"] { height:72px }
+  [data-columns="${columns}"] [data-slot="agent-handoff-connectors"] [data-track="wide"] { display:block }
+  [data-columns="${columns}"] [data-slot="agent-handoff-connectors"] [data-track="narrow"] { display:none }
+  [data-columns="${columns}"] [data-slot="agent-handoff-connectors"] span { transform:none }
+}
+@keyframes agent-handoff-flow-${columns} {
+  0% { opacity:0;stroke-dashoffset:var(--handoff-tail,0) }
+  ${12 / (columns - 1)}%,${78 / (columns - 1)}% { opacity:1 }
+  ${92 / (columns - 1)}%,100% { opacity:0;stroke-dashoffset:calc(var(--handoff-tail,0) - 1) }
+}
+@media (prefers-reduced-motion:no-preference) {
+  [data-agent-count="${columns}"] [data-slot="agent-handoff-connectors"] [data-flow] {
+    animation:agent-handoff-flow-${columns} ${(columns - 1) * 1.8}s cubic-bezier(.33,0,.67,1) calc(var(--handoff-index) * 1.8s) infinite;
+  }
+  [data-slot="agent-handoff-connectors"] [data-flow="trail"] { --handoff-tail:.12 }
+}
+`;
 
 export const AGENT_HANDOFF_FOCUS_RING =
   "outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
@@ -241,362 +280,185 @@ const AgentCard = ({
     data-status={agent.status}
     data-highlighted={highlighted || undefined}
     className={cn(
-      "flex min-w-0 flex-col rounded-xl border border-solid bg-card p-3 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-[border-color,box-shadow] duration-200 motion-reduce:transition-none dark:shadow-[0_8px_20px_-16px_rgba(0,0,0,0.7)]",
-      highlighted
-        ? "border-sky-500/60 shadow-[0_0_0_3px_rgba(56,189,248,0.12)] dark:border-sky-400/60"
-        : "border-border/75 dark:border-white/10",
+      "flex h-full min-w-0 flex-col rounded-xl border border-solid bg-card p-3 shadow-sm transition-[border-color,box-shadow] duration-(--ui-duration-fast) motion-reduce:transition-none",
+      highlighted ? "border-info/50 ring-2 ring-info/10" : "border-border",
     )}
   >
     <AgentIdentity agent={agent} />
-    <p className="m-0 mt-2 text-[11px] leading-relaxed text-muted-foreground">
+    <p className="m-0 mt-2 flex-1 text-[11px] leading-relaxed text-muted-foreground">
       {agent.description}
     </p>
     <AgentTaskFooter agent={agent} onAssign={onAssign} />
   </article>
 );
-const HandoffAgentChain = ({
-  agents,
-  highlightedAgents,
-  onAssign,
-}: {
-  agents: AgentHandoffAgent[];
-  highlightedAgents: Set<string> | null;
-  onAssign?: (id: string) => void;
-}) => (
-  <div className="relative z-10 grid grid-cols-1 gap-3 @2xl:grid-flow-col @2xl:auto-cols-fr">
-    {agents.map((agent) => (
-      <div key={agent.id} data-handoff-agent={agent.id} className="min-w-0">
-        <AgentCard
-          agent={agent}
-          highlighted={highlightedAgents?.has(agent.id)}
-          onAssign={onAssign}
-        />
-      </div>
-    ))}
-  </div>
-);
+interface Transfer {
+  group: AgentHandoffGroup;
+  from: AgentHandoffAgent;
+  to: AgentHandoffAgent;
+}
 
-const LegGridItem = ({
-  group,
-  fromAgent,
-  toAgent,
-  hovered,
-  onHover,
+const TransferDetails = ({
+  transfer,
+  index,
+  count,
+  active,
+  onHighlight,
   onRestore,
 }: {
-  group: AgentHandoffGroup;
-  fromAgent: AgentHandoffAgent;
-  toAgent: AgentHandoffAgent;
-  hovered: boolean;
-  onHover: (legId: string | null) => void;
-  onRestore?: (id: string) => void;
+  transfer: Transfer;
+  index: number;
+  count: number;
+  active: boolean;
+  onHighlight: (group: AgentHandoffGroup | null) => void;
+  onRestore: AgentHandoffProps["onRestore"];
 }) => (
   <div
-    data-handoff-leg={group.id}
-    data-handoff-from={group.from}
-    data-handoff-to={group.to}
+    data-handoff-leg={transfer.group.id}
+    data-handoff-from={transfer.from.id}
+    data-handoff-to={transfer.to.id}
+    data-active={active || undefined}
     className="min-w-0"
-    onMouseEnter={() => onHover(group.id)}
-    onMouseLeave={() => onHover(null)}
+    style={{ "--handoff-index": index } as CSSProperties}
+    onMouseEnter={() => onHighlight(transfer.group)}
+    onMouseLeave={() => onHighlight(null)}
+    onFocus={() => onHighlight(transfer.group)}
+    onBlur={() => onHighlight(null)}
   >
+    <HandoffConnector index={index} count={count} />
     <HandoffCard
-      group={group}
-      fromAgent={fromAgent}
-      toAgent={toAgent}
-      highlighted={hovered}
+      group={transfer.group}
+      fromAgent={transfer.from}
+      toAgent={transfer.to}
+      highlighted={active}
       onRestore={onRestore}
     />
   </div>
 );
 
-const HandoffLegGrid = ({
-  handoffs,
-  agentById,
-  hoveredLeg,
-  onHover,
-  onRestore,
-}: {
-  handoffs: AgentHandoffGroup[];
-  agentById: Map<string, AgentHandoffAgent>;
-  hoveredLeg: string | null;
-  onHover: (legId: string | null) => void;
-  onRestore?: (id: string) => void;
-}) => {
-  const columns = handoffs.length <= 1 ? "grid-cols-1" : "grid-cols-1 @3xl:grid-cols-2";
-  return (
-    <div className={cn("relative z-10 grid gap-3", columns)}>
-      {handoffs.map((group) => {
-        const fromAgent = agentById.get(group.from);
-        const toAgent = agentById.get(group.to);
-        if (!fromAgent || !toAgent) return null;
-        return (
-          <LegGridItem
-            key={group.id}
-            group={group}
-            fromAgent={fromAgent}
-            toAgent={toAgent}
-            hovered={hoveredLeg === group.id}
-            onHover={onHover}
-            onRestore={onRestore}
-          />
-        );
-      })}
-    </div>
-  );
+const groupTransfers = (agents: AgentHandoffAgent[], handoffs: AgentHandoffGroup[]) => {
+  const byId = new Map(agents.map((agent) => [agent.id, agent]));
+  const outgoing = new Map<string, Transfer[]>();
+  for (const group of handoffs) {
+    const from = byId.get(group.from);
+    const to = byId.get(group.to);
+    if (!from || !to) continue;
+    const transfer = { group, from, to };
+    const previous = outgoing.get(from.id);
+    if (previous) previous.push(transfer);
+    else outgoing.set(from.id, [transfer]);
+  }
+  return outgoing;
 };
 
-/**
- * 接力舞台：容器测量、hover 高亮与连接线布局集中在这里，
- * 让外层 section 只负责语义包裹。
- */
 const HandoffStage = ({
   agents,
   handoffs,
-  agentById,
   onAssign,
   onRestore,
-}: {
-  agents: AgentHandoffAgent[];
-  handoffs: AgentHandoffGroup[];
-  agentById: Map<string, AgentHandoffAgent>;
-  onAssign?: (id: string) => void;
-  onRestore?: (id: string) => void;
-}) => {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [hoveredLeg, setHoveredLeg] = useState<string | null>(null);
-  const legIds = useMemo(() => handoffs.map((group) => group.id), [handoffs]);
-  const layout = useConnectorLayout(
-    containerRef,
-    agents.map((agent) => agent.id).join(","),
-    legIds,
-  );
-
-  // 被 hover 的交接腿两端对应的代理
-  const highlightedAgents = useMemo(() => {
-    if (!hoveredLeg) return null;
-    const group = handoffs.find((item) => item.id === hoveredLeg);
-    return group ? new Set([group.from, group.to]) : null;
-  }, [hoveredLeg, handoffs]);
-
+}: Pick<AgentHandoffProps, "agents" | "handoffs" | "onAssign" | "onRestore">) => {
+  const [highlight, setHighlight] = useState<AgentHandoffGroup | null>(null);
+  const outgoing = useMemo(() => groupTransfers(agents, handoffs), [agents, handoffs]);
+  const chain =
+    handoffs.length === agents.length - 1 &&
+    agents.every(
+      (agent, i) => i === agents.length - 1 || outgoing.get(agent.id)?.[0]?.to === agents[i + 1],
+    );
   return (
-    <div ref={containerRef} className="relative flex flex-col gap-8">
-      <HandoffConnectorLayer layout={layout} hoveredLeg={hoveredLeg} />
-      <HandoffAgentChain
-        agents={agents}
-        highlightedAgents={highlightedAgents}
-        onAssign={onAssign}
-      />
-      <HandoffLegGrid
-        handoffs={handoffs}
-        agentById={agentById}
-        hoveredLeg={hoveredLeg}
-        onHover={setHoveredLeg}
-        onRestore={onRestore}
-      />
+    <div data-slot="agent-handoff-stage" data-columns={chain ? agents.length : undefined}>
+      {agents.map((agent, index) => (
+        <Fragment key={agent.id}>
+          <div data-handoff-agent={agent.id} className="min-w-0">
+            <AgentCard
+              agent={agent}
+              highlighted={highlight?.from === agent.id || highlight?.to === agent.id}
+              onAssign={onAssign}
+            />
+          </div>
+          {outgoing.get(agent.id)?.map((transfer) => (
+            <TransferDetails
+              key={transfer.group.id}
+              transfer={transfer}
+              index={index}
+              count={handoffs.length}
+              active={highlight?.id === transfer.group.id}
+              onHighlight={setHighlight}
+              onRestore={onRestore}
+            />
+          ))}
+        </Fragment>
+      ))}
     </div>
   );
 };
-/** 圆角折线：拐角处用二次贝塞尔平滑过渡，模拟接力交接的曲线连接 */
-const roundedPolyline = (points: Array<[number, number]>, radius: number) => {
-  if (points.length < 2) return "";
-  const first = points[0] as [number, number];
-  let d = `M ${first[0]} ${first[1]}`;
-  for (let i = 1; i < points.length - 1; i++) {
-    const [x, y] = points[i] as [number, number];
-    const [nx, ny] = points[i + 1] as [number, number];
-    const [px, py] = points[i - 1] as [number, number];
-    // 入口方向
-    const inLen = Math.hypot(x - px, y - py) || 1;
-    const r1 = Math.min(radius, inLen / 2);
-    const sx = x - ((x - px) / inLen) * r1;
-    const sy = y - ((y - py) / inLen) * r1;
-    // 出口方向
-    const outLen = Math.hypot(nx - x, ny - y) || 1;
-    const r2 = Math.min(radius, outLen / 2);
-    const ex = x + ((nx - x) / outLen) * r2;
-    const ey = y + ((ny - y) / outLen) * r2;
-    d += ` L ${sx} ${sy} Q ${x} ${y} ${ex} ${ey}`;
-  }
-  const last = points[points.length - 1] as [number, number];
-  return `${d} L ${last[0]} ${last[1]}`;
+// 每段交接占下排一列，上排多一列。中间代理的入点和出点各向外移开，避免两条线重合。
+const transferPath = (index: number, count: number) => {
+  const scale = 400 / (count + 1);
+  const start = (count / 2 - index) * scale;
+  const inset = 0.13 * count * scale;
+  const left = start + (index > 0 ? inset : 0);
+  const right = start + count * scale - (index < count - 1 ? inset : 0);
+  const bend = Math.min(28, (right - left) / 4);
+  return `M${left} 0 Q${left} 36 ${left + bend} 36 H${right - bend} Q${right} 36 ${right} 0`;
 };
 
-interface ConnectorPath {
-  key: string;
-  legId: string;
-  d: string;
-  /** 路径末端（交接卡）的锚点，用于光点起点定位 */
-  x1: number;
-  y1: number;
-}
-
-interface ConnectorMeasure {
-  width: number;
-  height: number;
-  paths: ConnectorPath[];
-}
-
-interface AnchorPoint {
-  x: number;
-  y: number;
-}
-
-const measureLegPath = (
-  container: HTMLElement,
-  rect: DOMRect,
-  centers: Map<string, AnchorPoint>,
-  legId: string,
-): ConnectorPath[] => {
-  const el = container.querySelector<HTMLElement>(`[data-handoff-leg="${legId}"]`);
-  if (!el) return [];
-  const lr = el.getBoundingClientRect();
-  const legX = lr.left - rect.left + lr.width / 2;
-  const legY = lr.top - rect.top;
-  const stem = Math.min(10, Math.max(0, legY));
-  const paths: ConnectorPath[] = [];
-  (["from", "to"] as const).forEach((side) => {
-    const anchor = centers.get(el.dataset[`handoff${side === "from" ? "From" : "To"}`] ?? "");
-    if (!anchor) return;
-    const d = roundedPolyline(
-      [
-        [anchor.x, anchor.y],
-        [anchor.x, legY - stem],
-        [legX, legY - stem],
-        [legX, legY],
-      ],
-      7,
-    );
-    paths.push({ key: `${legId}:${side}`, legId, d, x1: legX, y1: legY });
-  });
-  return paths;
-};
-
-const measureConnectors = (
-  container: HTMLElement,
-  agentIds: string[],
-  legIds: string[],
-): ConnectorMeasure | null => {
-  const rect = container.getBoundingClientRect();
-  if (rect.width === 0) return null;
-  const centers = new Map<string, AnchorPoint>();
-  agentIds.forEach((id) => {
-    const el = container.querySelector<HTMLElement>(`[data-handoff-agent="${id}"]`);
-    if (!el) return;
-    const r = el.getBoundingClientRect();
-    centers.set(id, { x: r.left - rect.left + r.width / 2, y: r.bottom - rect.top });
-  });
-  const paths = legIds.flatMap((legId) => measureLegPath(container, rect, centers, legId));
-  return { width: rect.width, height: rect.height, paths };
-};
-
-/** 连接布局：容器尺寸、代理增删换序或交接腿变化时重算锚点折线 */
-const useConnectorLayout = (
-  containerRef: React.RefObject<HTMLDivElement | null>,
-  agentsKey: string,
-  legIds: string[],
-) => {
-  const [layout, setLayout] = useState<ConnectorMeasure | null>(null);
-  useEffect(() => {
-    const container = containerRef.current;
-    if (!container || typeof ResizeObserver === "undefined") return;
-    const agentIds = agentsKey.split(",").filter(Boolean);
-    const measure = () => {
-      setLayout(measureConnectors(container, agentIds, legIds));
-    };
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(container);
-    window.addEventListener("resize", measure);
-    return () => {
-      observer.disconnect();
-      window.removeEventListener("resize", measure);
-    };
-  }, [containerRef, agentsKey, legIds]);
-  return layout;
-};
-
-/** 沿连接路径循环流动的光点（prefers-reduced-motion 下静止在末端） */
-const FlowDot = ({ path }: { path: ConnectorPath }) => (
-  <span
-    aria-hidden="true"
-    className="agent-handoff-flow-dot absolute size-1.5 rounded-full bg-sky-400 shadow-[0_0_6px_rgba(56,189,248,0.9)] dark:bg-sky-300"
-    style={{
-      offsetPath: `path("${path.d}")`,
-      animation: "agent-handoff-flow 2.6s linear infinite",
-    }}
-  />
+const Pulse = ({ d }: { d: string }) => (
+  <g fill="none" stroke="currentColor" strokeLinecap="round">
+    <path d={d} vectorEffect="non-scaling-stroke" strokeWidth="1.5" strokeOpacity="0.36" />
+    <path
+      data-flow="trail"
+      d={d}
+      pathLength="1"
+      strokeWidth="3"
+      strokeOpacity="0.35"
+      strokeDasharray="0.12 2"
+    />
+    <path
+      data-flow="glow"
+      d={d}
+      pathLength="1"
+      strokeWidth="12"
+      strokeOpacity="0.14"
+      strokeDasharray="0.001 2"
+    />
+    <path data-flow="head" d={d} pathLength="1" strokeWidth="6" strokeDasharray="0.001 2" />
+  </g>
 );
 
-const LEG_STROKE = "stroke-sky-400/45 dark:stroke-sky-400/35";
-const LEG_STROKE_ACTIVE = "stroke-sky-500/90 dark:stroke-sky-400/90";
-
-const ConnectorSvgPaths = ({
-  layout,
-  hoveredLeg,
-}: {
-  layout: ConnectorMeasure;
-  hoveredLeg: string | null;
-}) => (
-  <svg
-    aria-hidden="true"
+const HandoffConnector = ({ index, count }: { index: number; count: number }) => (
+  <div
     data-slot="agent-handoff-connectors"
-    className="pointer-events-none absolute inset-0 z-0 overflow-visible"
-    width={layout.width}
-    height={layout.height}
-    viewBox={`0 0 ${layout.width} ${layout.height}`}
+    aria-hidden="true"
+    className="pointer-events-none relative flex items-center justify-center text-info"
   >
-    {layout.paths.map((path) => (
+    <svg
+      data-track="wide"
+      viewBox="0 0 400 72"
+      preserveAspectRatio="none"
+      className="absolute inset-0 size-full overflow-visible"
+    >
       <path
-        key={path.key}
-        data-leg={path.legId}
-        d={path.d}
-        fill="none"
-        strokeLinecap="round"
-        strokeWidth={1.5}
-        className={cn(
-          "transition-colors duration-200 motion-reduce:transition-none",
-          hoveredLeg === path.legId ? LEG_STROKE_ACTIVE : LEG_STROKE,
-        )}
+        d="M200 36 V72"
+        stroke="currentColor"
+        strokeOpacity="0.36"
+        strokeWidth="1.5"
+        vectorEffect="non-scaling-stroke"
       />
-    ))}
-    {layout.paths.map((path) => (
-      <circle
-        key={`${path.key}-end`}
-        cx={path.x1}
-        cy={path.y1}
-        r={3}
-        className={cn(
-          "fill-card transition-colors duration-200 motion-reduce:transition-none",
-          hoveredLeg === path.legId
-            ? "stroke-sky-500 dark:stroke-sky-400"
-            : "stroke-sky-400/70 dark:stroke-sky-400/60",
-        )}
-        strokeWidth={1.5}
-      />
-    ))}
-  </svg>
+      <Pulse d={transferPath(index, count)} />
+    </svg>
+    <svg
+      data-track="narrow"
+      width="12"
+      height="56"
+      viewBox="0 0 12 56"
+      className="absolute overflow-visible"
+    >
+      <Pulse d="M6 0 V56" />
+    </svg>
+    <span className="relative inline-flex size-6 items-center justify-center rounded-full border border-solid border-info/25 bg-card shadow-sm">
+      <ArrowRight className="size-3.5" strokeWidth={2.25} />
+    </span>
+  </div>
 );
-
-/** 连接曲线与流动光点两层叠加，布局未量定时不渲染 */
-const HandoffConnectorLayer = ({
-  layout,
-  hoveredLeg,
-}: {
-  layout: ConnectorMeasure | null;
-  hoveredLeg: string | null;
-}) => {
-  if (!layout || layout.paths.length === 0) return null;
-  return (
-    <>
-      <ConnectorSvgPaths layout={layout} hoveredLeg={hoveredLeg} />
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0">
-        {layout.paths.map((path) => (
-          <FlowDot key={`${path.key}-dot`} path={path} />
-        ))}
-      </div>
-    </>
-  );
-};
 const KIND_ICON: Record<AgentHandoffItemKind, ReactNode> = {
   file: <FileText className="size-3" />,
   source: <Link2 className="size-3" />,
@@ -769,10 +631,10 @@ const LegHeaderButton = ({
     )}
   >
     <AgentToneBadge agent={fromAgent} small />
-    <span className="min-w-0 flex-none truncate text-[11px] font-semibold text-foreground">
+    <span className="min-w-0 truncate text-[11px] font-semibold text-foreground">
       {fromAgent.name}
     </span>
-    <ArrowRight aria-hidden="true" className="size-3 shrink-0 text-sky-600 dark:text-sky-300" />
+    <ArrowRight aria-hidden="true" className="size-3 shrink-0 text-info" />
     <span className="min-w-0 flex-1 truncate text-left text-[11px] font-semibold text-foreground">
       {toAgent.name}
     </span>
@@ -812,10 +674,8 @@ const HandoffCard = ({
       data-leg={group.id}
       data-highlighted={highlighted || undefined}
       className={cn(
-        "flex min-w-0 flex-col rounded-xl border border-solid bg-card shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-[border-color,box-shadow] duration-200 motion-reduce:transition-none dark:shadow-[0_8px_20px_-16px_rgba(0,0,0,0.7)]",
-        highlighted
-          ? "border-sky-500/60 shadow-[0_0_0_3px_rgba(56,189,248,0.12)] dark:border-sky-400/60"
-          : "border-border/75 dark:border-white/10",
+        "flex min-w-0 flex-col rounded-xl border border-solid bg-card shadow-sm transition-[border-color,box-shadow] duration-(--ui-duration-fast) motion-reduce:transition-none",
+        highlighted ? "border-info/50 ring-2 ring-info/10" : "border-border",
       )}
     >
       <LegHeaderButton
@@ -874,9 +734,6 @@ const LegPanelItems = ({
     {empty && <p className="m-0 text-[11px] text-muted-foreground">本次交接没有记录条目。</p>}
   </>
 );
-const HANDOFF_KEYFRAMES =
-  "@keyframes agent-handoff-flow{from{offset-distance:0%}to{offset-distance:100%}}@media (prefers-reduced-motion:reduce){.agent-handoff-flow-dot{animation:none;offset-distance:100%}}";
-
 const HandoffHeader = ({
   title,
   agentCount,
@@ -906,24 +763,18 @@ export const AgentHandoff = ({
   ...props
 }: AgentHandoffProps) => {
   const landmarkId = useId();
-  const agentById = useMemo(() => new Map(agents.map((agent) => [agent.id, agent])), [agents]);
 
   return (
     <section
       data-slot="agent-handoff"
+      data-agent-count={Math.max(2, agents.length)}
       aria-label={`${title} ${landmarkId}`}
-      className={cn("flex w-full flex-col gap-2.5 font-sans text-foreground", className)}
+      className={cn("flex w-full min-w-0 flex-col gap-4 font-sans text-foreground", className)}
       {...props}
     >
       <HandoffHeader title={title} agentCount={agents.length} handoffCount={handoffs.length} />
-      <HandoffStage
-        agents={agents}
-        handoffs={handoffs}
-        agentById={agentById}
-        onAssign={onAssign}
-        onRestore={onRestore}
-      />
-      <style>{HANDOFF_KEYFRAMES}</style>
+      <HandoffStage agents={agents} handoffs={handoffs} onAssign={onAssign} onRestore={onRestore} />
+      <style>{handoffStyle(Math.max(2, agents.length))}</style>
     </section>
   );
 };
