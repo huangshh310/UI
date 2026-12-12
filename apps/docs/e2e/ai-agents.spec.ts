@@ -7,6 +7,7 @@ import { expect, test } from "./support/test";
 const SLUGS = [
   "agent-activity-log",
   "agent-board",
+  "agent-branches",
   "agent-handoff",
   "agent-inbox",
   "agent-tree",

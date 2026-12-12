@@ -1,0 +1,6 @@
+{
+  "name": "agent-branches",
+  "title": "AgentBranches",
+  "description": "回放智能体并行任务的分叉、等待、汇合和上下文用量。",
+  "categories": ["ai"]
+}
