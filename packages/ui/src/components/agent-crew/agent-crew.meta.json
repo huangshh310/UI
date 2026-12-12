@@ -1,0 +1,6 @@
+{
+  "name": "agent-crew",
+  "title": "AgentCrew",
+  "description": "通过分层卡片展示智能体团队的任务、交接和上下文用量，支持项目切换与人工干预。",
+  "categories": ["ai"]
+}
