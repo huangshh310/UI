@@ -1,6 +1,7 @@
 import { AGENT_ACTIVITY_LOG_DOC } from "./agent-activity-log.doc";
 import { AGENT_BOARD_DOC } from "./agent-board.doc";
 import { AGENT_BRANCHES_DOC } from "./agent-branches.doc";
+import { AGENT_CHECKPOINTS_DOC } from "./agent-checkpoints.doc";
 import { AGENT_SCREEN_DOC } from "./agent-screen.doc";
 import { AI_AGENT_ACTIVITY_DOC } from "./ai-agent-activity.doc";
 import { AI_AGENT_PLAN_DOC } from "./ai-agent-plan.doc";
@@ -118,6 +119,7 @@ export const AI_COMPONENT_DOCS: ComponentDoc[] = [
   AGENT_ACTIVITY_LOG_DOC,
   AGENT_BOARD_DOC,
   AGENT_BRANCHES_DOC,
+  AGENT_CHECKPOINTS_DOC,
   AGENT_HANDOFF_DOC,
   AGENT_INBOX_DOC,
   AGENT_TREE_DOC,

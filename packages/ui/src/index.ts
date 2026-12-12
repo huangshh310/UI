@@ -8,6 +8,7 @@ export * from "./components/advanced-data-table/index.js";
 export * from "./components/agent-activity-log/index.js";
 export * from "./components/agent-board/index.js";
 export * from "./components/agent-branches/index.js";
+export * from "./components/agent-checkpoints/index.js";
 export * from "./components/agent-inbox/index.js";
 export * from "./components/agent-tree/index.js";
 export * from "./components/agent-handoff/index.js";

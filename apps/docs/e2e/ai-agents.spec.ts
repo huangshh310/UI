@@ -8,6 +8,7 @@ const SLUGS = [
   "agent-activity-log",
   "agent-board",
   "agent-branches",
+  "agent-checkpoints",
   "agent-handoff",
   "agent-inbox",
   "agent-tree",

@@ -1,0 +1,6 @@
+{
+  "name": "agent-checkpoints",
+  "title": "AgentCheckpoints",
+  "description": "按时间展示智能体检查点，回退时保留历史分支并标出当前路径。",
+  "categories": ["ai"]
+}
