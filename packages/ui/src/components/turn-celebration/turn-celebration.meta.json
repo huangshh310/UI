@@ -1,0 +1,6 @@
+{
+  "name": "turn-celebration",
+  "title": "TurnCelebration",
+  "description": "一次性回合庆祝编排：编号步骤徽章错峰点亮成勾选并升起余烬粒子，或星座网络逐段描画连线；仅 4 秒新鲜窗口内的回合播放，按 turnId 防重播，纯 CSS 零 rAF。",
+  "categories": ["ai"]
+}

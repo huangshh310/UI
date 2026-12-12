@@ -1,0 +1,6 @@
+{
+  "name": "quote-selection",
+  "title": "QuoteSelection",
+  "description": "划词引用工具链：选区末端浮出玻璃操作条，一键生成截断预览的引用 chip，点击 chip 跳回原文并以 CSS Custom Highlight 高亮闪烁（不改写原文 DOM）。",
+  "categories": ["ai"]
+}

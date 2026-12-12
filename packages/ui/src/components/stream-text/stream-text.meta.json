@@ -1,0 +1,6 @@
+{
+  "name": "stream-text",
+  "title": "StreamText",
+  "description": "流式 AI 文本的平滑逐词揭示：块状 delta 匀速化、词边界对齐、新词轻盈淡入、结束立即吸附。",
+  "categories": ["ai"]
+}

@@ -1,0 +1,6 @@
+{
+  "name": "scroll-spring",
+  "title": "ScrollSpring",
+  "description": "流式跟随弹簧滚动容器：EMA 学习增长速率同速滑行、最多尾随 32px，上滑解绑、回底重绑，热路径直写 scrollTop 零重渲染，reduced-motion 直接贴底。",
+  "categories": ["ai"]
+}

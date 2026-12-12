@@ -1,0 +1,6 @@
+{
+  "name": "turn-dots",
+  "title": "TurnDots",
+  "description": "3×3 相位状态点阵指示器：思考、执行、阅读、检索、写入、压缩六种智能体相位各有专属的纯 CSS 点阵编排与语义色，页面隐藏自动暂停，遵循减弱动效偏好。",
+  "categories": ["ai"]
+}

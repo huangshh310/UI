@@ -20,17 +20,32 @@ import { AI_TOOL_CALL_DOC } from "./ai-tool-call.doc";
 import { AI_VOICE_STAGE_DOC } from "./ai-voice-stage.doc";
 import { AUDIO_WAVES_DOC } from "./audio-waves.doc";
 import { CONTEXT_DOC } from "./context.doc";
+import { CONTEXT_RING_DOC } from "./context-ring.doc";
+import { DIFF_STAT_DOC } from "./diff-stat.doc";
+import { DITHER_LOADER_DOC } from "./dither-loader.doc";
+import { EFFORT_GLYPH_DOC } from "./effort-glyph.doc";
 import { CONVERSATION_DOC } from "./conversation.doc";
 import { MESSAGE_DOC } from "./message.doc";
 import { MODEL_SELECTOR_DOC } from "./model-selector.doc";
+import { PIXEL_MASCOT_DOC } from "./pixel-mascot.doc";
 import { PROMPT_QUEUE_DOC } from "./prompt-queue.doc";
+import { QUOTE_SELECTION_DOC } from "./quote-selection.doc";
 import { REASONING_EFFORT_DOC } from "./reasoning-effort.doc";
+import { SCROLL_SPRING_DOC } from "./scroll-spring.doc";
 import { SELECTION_ACTIONS_DOC } from "./selection-actions.doc";
 import { SHIMMER_DOC } from "./shimmer.doc";
+import { STREAM_TEXT_DOC } from "./stream-text.doc";
 import { SUGGESTION_DOC } from "./suggestion.doc";
 import { THINKING_ORB_DOC } from "./thinking-orb.doc";
 import { TOKEN_INPUT_DOC } from "./token-input.doc";
+import { TIMELINE_MINIMAP_DOC } from "./timeline-minimap.doc";
+import { TOOL_CALL_LINE_DOC } from "./tool-call-line.doc";
 import { TRIGGER_MENU_DOC } from "./trigger-menu.doc";
+import { TURN_CELEBRATION_DOC } from "./turn-celebration.doc";
+import { TURN_DOTS_DOC } from "./turn-dots.doc";
+import { TYPING_GUARD_DOC } from "./typing-guard.doc";
+import { VOICE_RECORDER_DOC } from "./voice-recorder.doc";
+import { WORK_TICKER_DOC } from "./work-ticker.doc";
 import { WATERFALL_DOC } from "./waterfall.doc";
 import type { ComponentDoc } from "./registry.types";
 
@@ -51,10 +66,18 @@ export const AI_COMPONENT_DOCS: ComponentDoc[] = [
   CONVERSATION_DOC,
   MESSAGE_DOC,
   SHIMMER_DOC,
+  STREAM_TEXT_DOC,
   MODEL_SELECTOR_DOC,
   CONTEXT_DOC,
+  CONTEXT_RING_DOC,
+  DIFF_STAT_DOC,
+  DITHER_LOADER_DOC,
+  EFFORT_GLYPH_DOC,
   SUGGESTION_DOC,
+  PIXEL_MASCOT_DOC,
   PROMPT_QUEUE_DOC,
+  QUOTE_SELECTION_DOC,
+  SCROLL_SPRING_DOC,
   AI_ORB_DOC,
   AI_VOICE_STAGE_DOC,
   AUDIO_WAVES_DOC,
@@ -67,7 +90,14 @@ export const AI_COMPONENT_DOCS: ComponentDoc[] = [
   AI_DIFF_REVIEW_DOC,
   AI_SURFACE_DOC,
   AI_SURFACE_AGENT_DOC,
+  TIMELINE_MINIMAP_DOC,
+  TOOL_CALL_LINE_DOC,
   TRIGGER_MENU_DOC,
+  TURN_CELEBRATION_DOC,
+  TURN_DOTS_DOC,
+  TYPING_GUARD_DOC,
+  VOICE_RECORDER_DOC,
+  WORK_TICKER_DOC,
   TOKEN_INPUT_DOC,
   WATERFALL_DOC,
 ];

@@ -1,0 +1,6 @@
+{
+  "name": "tool-call-line",
+  "title": "ToolCallLine",
+  "description": "transcript 单行「动词+宾语」语言的工具调用行：动词时态承载生命周期（Running→Ran），进行中扫光、行尾秒级计时直写 DOM 不重渲染；ToolCallLineGroup 把连续调用折叠成「Ran 2 commands, Edited 1 file」汇总行。",
+  "categories": ["ai"]
+}

@@ -1,0 +1,6 @@
+{
+  "name": "dither-loader",
+  "title": "DitherLoader",
+  "description": "Bayer 4×4 有序抖动的像素 spinner：头部实心、尾部碎裂消散，16 帧构建期预渲染 + CSS steps() 硬切步进，role=status 加载语义，reduced-motion 降级为呼吸明暗。",
+  "categories": ["ai"]
+}

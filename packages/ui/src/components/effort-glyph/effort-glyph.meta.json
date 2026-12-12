@@ -1,0 +1,6 @@
+{
+  "name": "effort-glyph",
+  "title": "EffortGlyph",
+  "description": "推理强度档位的信号条微件：递增竖条填充到当前档，fast 模式切换为闪电图标。",
+  "categories": ["ai"]
+}

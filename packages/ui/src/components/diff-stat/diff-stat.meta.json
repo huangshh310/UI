@@ -1,0 +1,6 @@
+{
+  "name": "diff-stat",
+  "title": "DiffStat",
+  "description": "行内增删统计微件与悬浮 diff 预览：紧凑的 +N/-N 数字对，悬停或聚焦约 300ms 后弹出带双列行号、增删底色与行数预算截断的预览卡。",
+  "categories": ["ai"]
+}

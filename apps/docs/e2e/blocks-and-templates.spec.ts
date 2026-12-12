@@ -3,6 +3,12 @@
  */
 import { expect, test } from "./support/test";
 
+/**
+ * 详情页文章头部的定位器：SPA 导航过渡期间旧目录页的 workbench-card 文章会在 DOM 中短暂残留，
+ * 宽泛的 article > header 会同时匹配卡片头违反 strict mode，因此排除目录卡片。
+ */
+const DETAIL_HEADER = 'article:not([data-testid="workbench-card"]) > header';
+
 test.describe("区块与页面模板", () => {
   test("区块目录以工作台卡片展示，支持分类筛选、视口切换、代码切换与 CLI 复制", async ({
     page,
@@ -63,8 +69,8 @@ test.describe("区块与页面模板", () => {
       "aria-current",
       "page",
     );
-    await expect(page.locator("article > header")).toContainText("模板");
-    await expect(page.locator("article > header")).toContainText("整页模板");
+    await expect(page.locator(DETAIL_HEADER)).toContainText("模板");
+    await expect(page.locator(DETAIL_HEADER)).toContainText("整页模板");
   });
 
   test("进入区块详情页时顶栏高亮「区块」并展示对应层级侧边栏", async ({ page }) => {
@@ -74,6 +80,6 @@ test.describe("区块与页面模板", () => {
       "aria-current",
       "page",
     );
-    await expect(page.locator("article > header")).toContainText("核心组合");
+    await expect(page.locator(DETAIL_HEADER)).toContainText("核心组合");
   });
 });

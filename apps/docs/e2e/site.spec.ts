@@ -42,7 +42,7 @@ test.describe("组件目录", () => {
   });
 
   test("按分类章节列出全部核心组件，每张卡片里是实时渲染的代表示例", async ({ page }) => {
-    await expect(specimens(page)).toHaveCount(154);
+    await expect(specimens(page)).toHaveCount(170);
     await expect(page.getByRole("heading", { name: "按钮" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "表单" })).toBeVisible();
     await expect(specimens(page).first().locator('[data-slot="button"]').first()).toBeVisible();
@@ -173,7 +173,9 @@ test.describe("组件详情页", () => {
     await expect(table).toContainText("matt-accordion-item.open");
     await expect(table).not.toContainText("AccordionItem[]");
 
-    await expect(page.locator("article > header")).not.toContainText("default / card / separated");
+    await expect(
+      page.locator('article:not([data-testid="workbench-card"]) > header'),
+    ).not.toContainText("default / card / separated");
     await main.getByRole("tab", { name: "预览" }).click();
     await expect(page.getByText("Web Components 内核实时预览")).toHaveCount(1);
     const multiple = page.getByRole("region", { name: "多开模式" });

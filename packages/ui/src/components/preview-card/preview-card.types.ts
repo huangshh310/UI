@@ -11,6 +11,8 @@ export interface PreviewCardProps {
   align?: "start" | "center" | "end";
   sideOffset?: number;
   delay?: number;
+  /** 指针移出后的关闭宽限毫秒数，便于移入浮层内部阅读 */
+  closeDelay?: number;
   className?: string;
   /** 追加到弹层的 data 属性，供视觉变体包装保留自身公开标记 */
   popupDataAttributes?: Record<string, string | undefined>;

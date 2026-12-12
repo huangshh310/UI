@@ -11803,6 +11803,85 @@
       }
     },
     {
+      "name": "context-ring",
+      "type": "registry:ui",
+      "title": "ContextRing",
+      "description": "上下文窗口用量的微型环形表盘：水位语义着色、配速刻度与明细浮层，无数据渲染空环。",
+      "categories": ["ai"],
+      "dependencies": ["class-variance-authority@0.7.1", "@base-ui/react@1.9.0"],
+      "registryDependencies": ["utils"],
+      "files": [
+        {
+          "path": "registry/ui/context-ring.tsx",
+          "type": "registry:ui",
+          "target": "@ui/context-ring.tsx"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#ffffff",
+          "success": "#166534",
+          "success-foreground": "#ffffff",
+          "warning": "#92400e",
+          "warning-foreground": "#ffffff",
+          "info": "#6547d4",
+          "info-foreground": "#ffffff"
+        },
+        "dark": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#111216",
+          "success": "#34d399",
+          "success-foreground": "#111216",
+          "warning": "#fbbf24",
+          "warning-foreground": "#111216",
+          "info": "#b49eff",
+          "info-foreground": "#111216"
+        }
+      },
+      "css": {
+        "@layer base": {
+          ":root": {
+            "--ui-duration-instant": "80ms",
+            "--ui-duration-fast": "140ms",
+            "--ui-duration-normal": "220ms",
+            "--ui-duration-slow": "360ms",
+            "--ui-ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
+            "--ui-ease-out": "cubic-bezier(0.16, 1, 0.3, 1)",
+            "--ui-ease-in": "cubic-bezier(0.7, 0, 0.84, 0)",
+            "--ui-ease-in-out": "cubic-bezier(0.65, 0, 0.35, 1)",
+            "--ui-z-base": "0",
+            "--ui-z-sticky": "100",
+            "--ui-z-dropdown": "200",
+            "--ui-z-overlay": "300",
+            "--ui-z-modal": "400",
+            "--ui-z-popover": "500",
+            "--ui-z-toast": "600",
+            "--ui-z-tooltip": "700",
+            "--ui-radius": "0.5rem",
+            "--ui-radius-sm": "calc(var(--ui-radius) * 0.6)",
+            "--ui-radius-md": "calc(var(--ui-radius) * 0.8)",
+            "--ui-radius-lg": "var(--ui-radius)",
+            "--ui-radius-xl": "calc(var(--ui-radius) * 1.4)",
+            "--ui-radius-2xl": "calc(var(--ui-radius) * 1.8)",
+            "--ui-radius-3xl": "calc(var(--ui-radius) * 2.2)",
+            "--ui-radius-4xl": "calc(var(--ui-radius) * 2.6)",
+            "--ui-radius-full": "9999px"
+          }
+        },
+        "@media (prefers-reduced-motion: reduce)": {
+          ":root": {
+            "--ui-duration-instant": "0.01ms",
+            "--ui-duration-fast": "0.01ms",
+            "--ui-duration-normal": "0.01ms",
+            "--ui-duration-slow": "0.01ms"
+          }
+        }
+      }
+    },
+    {
       "name": "contrast",
       "type": "registry:ui",
       "title": "Contrast checker",
@@ -13956,6 +14035,85 @@
       }
     },
     {
+      "name": "diff-stat",
+      "type": "registry:ui",
+      "title": "DiffStat",
+      "description": "行内增删统计微件与悬浮 diff 预览：紧凑的 +N/-N 数字对，悬停或聚焦约 300ms 后弹出带双列行号、增删底色与行数预算截断的预览卡。",
+      "categories": ["ai"],
+      "dependencies": ["class-variance-authority@0.7.1"],
+      "registryDependencies": ["utils", "huangshh310/UI/preview-card"],
+      "files": [
+        {
+          "path": "registry/ui/diff-stat.tsx",
+          "type": "registry:ui",
+          "target": "@ui/diff-stat.tsx"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#ffffff",
+          "success": "#166534",
+          "success-foreground": "#ffffff",
+          "warning": "#92400e",
+          "warning-foreground": "#ffffff",
+          "info": "#6547d4",
+          "info-foreground": "#ffffff"
+        },
+        "dark": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#111216",
+          "success": "#34d399",
+          "success-foreground": "#111216",
+          "warning": "#fbbf24",
+          "warning-foreground": "#111216",
+          "info": "#b49eff",
+          "info-foreground": "#111216"
+        }
+      },
+      "css": {
+        "@layer base": {
+          ":root": {
+            "--ui-duration-instant": "80ms",
+            "--ui-duration-fast": "140ms",
+            "--ui-duration-normal": "220ms",
+            "--ui-duration-slow": "360ms",
+            "--ui-ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
+            "--ui-ease-out": "cubic-bezier(0.16, 1, 0.3, 1)",
+            "--ui-ease-in": "cubic-bezier(0.7, 0, 0.84, 0)",
+            "--ui-ease-in-out": "cubic-bezier(0.65, 0, 0.35, 1)",
+            "--ui-z-base": "0",
+            "--ui-z-sticky": "100",
+            "--ui-z-dropdown": "200",
+            "--ui-z-overlay": "300",
+            "--ui-z-modal": "400",
+            "--ui-z-popover": "500",
+            "--ui-z-toast": "600",
+            "--ui-z-tooltip": "700",
+            "--ui-radius": "0.5rem",
+            "--ui-radius-sm": "calc(var(--ui-radius) * 0.6)",
+            "--ui-radius-md": "calc(var(--ui-radius) * 0.8)",
+            "--ui-radius-lg": "var(--ui-radius)",
+            "--ui-radius-xl": "calc(var(--ui-radius) * 1.4)",
+            "--ui-radius-2xl": "calc(var(--ui-radius) * 1.8)",
+            "--ui-radius-3xl": "calc(var(--ui-radius) * 2.2)",
+            "--ui-radius-4xl": "calc(var(--ui-radius) * 2.6)",
+            "--ui-radius-full": "9999px"
+          }
+        },
+        "@media (prefers-reduced-motion: reduce)": {
+          ":root": {
+            "--ui-duration-instant": "0.01ms",
+            "--ui-duration-fast": "0.01ms",
+            "--ui-duration-normal": "0.01ms",
+            "--ui-duration-slow": "0.01ms"
+          }
+        }
+      }
+    },
+    {
       "name": "direction-aware-tiles",
       "type": "registry:ui",
       "title": "Enter-side overlay tiles",
@@ -14126,6 +14284,85 @@
           "path": "registry/ui/directional-tooltip.tsx",
           "type": "registry:ui",
           "target": "@ui/directional-tooltip.tsx"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#ffffff",
+          "success": "#166534",
+          "success-foreground": "#ffffff",
+          "warning": "#92400e",
+          "warning-foreground": "#ffffff",
+          "info": "#6547d4",
+          "info-foreground": "#ffffff"
+        },
+        "dark": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#111216",
+          "success": "#34d399",
+          "success-foreground": "#111216",
+          "warning": "#fbbf24",
+          "warning-foreground": "#111216",
+          "info": "#b49eff",
+          "info-foreground": "#111216"
+        }
+      },
+      "css": {
+        "@layer base": {
+          ":root": {
+            "--ui-duration-instant": "80ms",
+            "--ui-duration-fast": "140ms",
+            "--ui-duration-normal": "220ms",
+            "--ui-duration-slow": "360ms",
+            "--ui-ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
+            "--ui-ease-out": "cubic-bezier(0.16, 1, 0.3, 1)",
+            "--ui-ease-in": "cubic-bezier(0.7, 0, 0.84, 0)",
+            "--ui-ease-in-out": "cubic-bezier(0.65, 0, 0.35, 1)",
+            "--ui-z-base": "0",
+            "--ui-z-sticky": "100",
+            "--ui-z-dropdown": "200",
+            "--ui-z-overlay": "300",
+            "--ui-z-modal": "400",
+            "--ui-z-popover": "500",
+            "--ui-z-toast": "600",
+            "--ui-z-tooltip": "700",
+            "--ui-radius": "0.5rem",
+            "--ui-radius-sm": "calc(var(--ui-radius) * 0.6)",
+            "--ui-radius-md": "calc(var(--ui-radius) * 0.8)",
+            "--ui-radius-lg": "var(--ui-radius)",
+            "--ui-radius-xl": "calc(var(--ui-radius) * 1.4)",
+            "--ui-radius-2xl": "calc(var(--ui-radius) * 1.8)",
+            "--ui-radius-3xl": "calc(var(--ui-radius) * 2.2)",
+            "--ui-radius-4xl": "calc(var(--ui-radius) * 2.6)",
+            "--ui-radius-full": "9999px"
+          }
+        },
+        "@media (prefers-reduced-motion: reduce)": {
+          ":root": {
+            "--ui-duration-instant": "0.01ms",
+            "--ui-duration-fast": "0.01ms",
+            "--ui-duration-normal": "0.01ms",
+            "--ui-duration-slow": "0.01ms"
+          }
+        }
+      }
+    },
+    {
+      "name": "dither-loader",
+      "type": "registry:ui",
+      "title": "DitherLoader",
+      "description": "Bayer 4×4 有序抖动的像素 spinner：头部实心、尾部碎裂消散，16 帧构建期预渲染 + CSS steps() 硬切步进，role=status 加载语义，reduced-motion 降级为呼吸明暗。",
+      "categories": ["ai"],
+      "dependencies": [],
+      "registryDependencies": ["utils"],
+      "files": [
+        {
+          "path": "registry/ui/dither-loader.tsx",
+          "type": "registry:ui",
+          "target": "@ui/dither-loader.tsx"
         }
       ],
       "cssVars": {
@@ -15552,6 +15789,85 @@
           "path": "registry/ui/editorial-hover-reveal.tsx",
           "type": "registry:ui",
           "target": "@ui/editorial-hover-reveal.tsx"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#ffffff",
+          "success": "#166534",
+          "success-foreground": "#ffffff",
+          "warning": "#92400e",
+          "warning-foreground": "#ffffff",
+          "info": "#6547d4",
+          "info-foreground": "#ffffff"
+        },
+        "dark": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#111216",
+          "success": "#34d399",
+          "success-foreground": "#111216",
+          "warning": "#fbbf24",
+          "warning-foreground": "#111216",
+          "info": "#b49eff",
+          "info-foreground": "#111216"
+        }
+      },
+      "css": {
+        "@layer base": {
+          ":root": {
+            "--ui-duration-instant": "80ms",
+            "--ui-duration-fast": "140ms",
+            "--ui-duration-normal": "220ms",
+            "--ui-duration-slow": "360ms",
+            "--ui-ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
+            "--ui-ease-out": "cubic-bezier(0.16, 1, 0.3, 1)",
+            "--ui-ease-in": "cubic-bezier(0.7, 0, 0.84, 0)",
+            "--ui-ease-in-out": "cubic-bezier(0.65, 0, 0.35, 1)",
+            "--ui-z-base": "0",
+            "--ui-z-sticky": "100",
+            "--ui-z-dropdown": "200",
+            "--ui-z-overlay": "300",
+            "--ui-z-modal": "400",
+            "--ui-z-popover": "500",
+            "--ui-z-toast": "600",
+            "--ui-z-tooltip": "700",
+            "--ui-radius": "0.5rem",
+            "--ui-radius-sm": "calc(var(--ui-radius) * 0.6)",
+            "--ui-radius-md": "calc(var(--ui-radius) * 0.8)",
+            "--ui-radius-lg": "var(--ui-radius)",
+            "--ui-radius-xl": "calc(var(--ui-radius) * 1.4)",
+            "--ui-radius-2xl": "calc(var(--ui-radius) * 1.8)",
+            "--ui-radius-3xl": "calc(var(--ui-radius) * 2.2)",
+            "--ui-radius-4xl": "calc(var(--ui-radius) * 2.6)",
+            "--ui-radius-full": "9999px"
+          }
+        },
+        "@media (prefers-reduced-motion: reduce)": {
+          ":root": {
+            "--ui-duration-instant": "0.01ms",
+            "--ui-duration-fast": "0.01ms",
+            "--ui-duration-normal": "0.01ms",
+            "--ui-duration-slow": "0.01ms"
+          }
+        }
+      }
+    },
+    {
+      "name": "effort-glyph",
+      "type": "registry:ui",
+      "title": "EffortGlyph",
+      "description": "推理强度档位的信号条微件：递增竖条填充到当前档，fast 模式切换为闪电图标。",
+      "categories": ["ai"],
+      "dependencies": ["class-variance-authority@0.7.1", "lucide-react@1.73.0"],
+      "registryDependencies": ["utils"],
+      "files": [
+        {
+          "path": "registry/ui/effort-glyph.tsx",
+          "type": "registry:ui",
+          "target": "@ui/effort-glyph.tsx"
         }
       ],
       "cssVars": {
@@ -23702,6 +24018,85 @@
       }
     },
     {
+      "name": "keycap",
+      "type": "registry:ui",
+      "title": "Keycap",
+      "description": "3D 凸起的实体键帽：按压快进压下、过冲缓动回弹，用于快捷键教学与可点击的按键操作。",
+      "categories": ["display"],
+      "dependencies": ["class-variance-authority@0.7.1"],
+      "registryDependencies": ["utils"],
+      "files": [
+        {
+          "path": "registry/ui/keycap.tsx",
+          "type": "registry:ui",
+          "target": "@ui/keycap.tsx"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#ffffff",
+          "success": "#166534",
+          "success-foreground": "#ffffff",
+          "warning": "#92400e",
+          "warning-foreground": "#ffffff",
+          "info": "#6547d4",
+          "info-foreground": "#ffffff"
+        },
+        "dark": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#111216",
+          "success": "#34d399",
+          "success-foreground": "#111216",
+          "warning": "#fbbf24",
+          "warning-foreground": "#111216",
+          "info": "#b49eff",
+          "info-foreground": "#111216"
+        }
+      },
+      "css": {
+        "@layer base": {
+          ":root": {
+            "--ui-duration-instant": "80ms",
+            "--ui-duration-fast": "140ms",
+            "--ui-duration-normal": "220ms",
+            "--ui-duration-slow": "360ms",
+            "--ui-ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
+            "--ui-ease-out": "cubic-bezier(0.16, 1, 0.3, 1)",
+            "--ui-ease-in": "cubic-bezier(0.7, 0, 0.84, 0)",
+            "--ui-ease-in-out": "cubic-bezier(0.65, 0, 0.35, 1)",
+            "--ui-z-base": "0",
+            "--ui-z-sticky": "100",
+            "--ui-z-dropdown": "200",
+            "--ui-z-overlay": "300",
+            "--ui-z-modal": "400",
+            "--ui-z-popover": "500",
+            "--ui-z-toast": "600",
+            "--ui-z-tooltip": "700",
+            "--ui-radius": "0.5rem",
+            "--ui-radius-sm": "calc(var(--ui-radius) * 0.6)",
+            "--ui-radius-md": "calc(var(--ui-radius) * 0.8)",
+            "--ui-radius-lg": "var(--ui-radius)",
+            "--ui-radius-xl": "calc(var(--ui-radius) * 1.4)",
+            "--ui-radius-2xl": "calc(var(--ui-radius) * 1.8)",
+            "--ui-radius-3xl": "calc(var(--ui-radius) * 2.2)",
+            "--ui-radius-4xl": "calc(var(--ui-radius) * 2.6)",
+            "--ui-radius-full": "9999px"
+          }
+        },
+        "@media (prefers-reduced-motion: reduce)": {
+          ":root": {
+            "--ui-duration-instant": "0.01ms",
+            "--ui-duration-fast": "0.01ms",
+            "--ui-duration-normal": "0.01ms",
+            "--ui-duration-slow": "0.01ms"
+          }
+        }
+      }
+    },
+    {
       "name": "keyhole-zoom",
       "type": "registry:ui",
       "title": "Zoom through the keyhole",
@@ -31781,6 +32176,85 @@
       }
     },
     {
+      "name": "pixel-mascot",
+      "type": "registry:ui",
+      "title": "PixelMascot",
+      "description": "16×16 像素画吉祥物：团子/猫咪/幽灵/机器人四种原创角色共享情绪动画，step-end 硬切换的浮动/跳步与两帧眨眼，相位按实例错开，working 咀嚼、happy/error 定格表情，reduced-motion 静止单帧。",
+      "categories": ["ai"],
+      "dependencies": [],
+      "registryDependencies": ["utils"],
+      "files": [
+        {
+          "path": "registry/ui/pixel-mascot.tsx",
+          "type": "registry:ui",
+          "target": "@ui/pixel-mascot.tsx"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#ffffff",
+          "success": "#166534",
+          "success-foreground": "#ffffff",
+          "warning": "#92400e",
+          "warning-foreground": "#ffffff",
+          "info": "#6547d4",
+          "info-foreground": "#ffffff"
+        },
+        "dark": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#111216",
+          "success": "#34d399",
+          "success-foreground": "#111216",
+          "warning": "#fbbf24",
+          "warning-foreground": "#111216",
+          "info": "#b49eff",
+          "info-foreground": "#111216"
+        }
+      },
+      "css": {
+        "@layer base": {
+          ":root": {
+            "--ui-duration-instant": "80ms",
+            "--ui-duration-fast": "140ms",
+            "--ui-duration-normal": "220ms",
+            "--ui-duration-slow": "360ms",
+            "--ui-ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
+            "--ui-ease-out": "cubic-bezier(0.16, 1, 0.3, 1)",
+            "--ui-ease-in": "cubic-bezier(0.7, 0, 0.84, 0)",
+            "--ui-ease-in-out": "cubic-bezier(0.65, 0, 0.35, 1)",
+            "--ui-z-base": "0",
+            "--ui-z-sticky": "100",
+            "--ui-z-dropdown": "200",
+            "--ui-z-overlay": "300",
+            "--ui-z-modal": "400",
+            "--ui-z-popover": "500",
+            "--ui-z-toast": "600",
+            "--ui-z-tooltip": "700",
+            "--ui-radius": "0.5rem",
+            "--ui-radius-sm": "calc(var(--ui-radius) * 0.6)",
+            "--ui-radius-md": "calc(var(--ui-radius) * 0.8)",
+            "--ui-radius-lg": "var(--ui-radius)",
+            "--ui-radius-xl": "calc(var(--ui-radius) * 1.4)",
+            "--ui-radius-2xl": "calc(var(--ui-radius) * 1.8)",
+            "--ui-radius-3xl": "calc(var(--ui-radius) * 2.2)",
+            "--ui-radius-4xl": "calc(var(--ui-radius) * 2.6)",
+            "--ui-radius-full": "9999px"
+          }
+        },
+        "@media (prefers-reduced-motion: reduce)": {
+          ":root": {
+            "--ui-duration-instant": "0.01ms",
+            "--ui-duration-fast": "0.01ms",
+            "--ui-duration-normal": "0.01ms",
+            "--ui-duration-slow": "0.01ms"
+          }
+        }
+      }
+    },
+    {
       "name": "plan-compare-table",
       "type": "registry:ui",
       "title": "Plan comparison with differences only",
@@ -34009,6 +34483,85 @@
           "path": "registry/ui/queue-dispenser.tsx",
           "type": "registry:ui",
           "target": "@ui/queue-dispenser.tsx"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#ffffff",
+          "success": "#166534",
+          "success-foreground": "#ffffff",
+          "warning": "#92400e",
+          "warning-foreground": "#ffffff",
+          "info": "#6547d4",
+          "info-foreground": "#ffffff"
+        },
+        "dark": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#111216",
+          "success": "#34d399",
+          "success-foreground": "#111216",
+          "warning": "#fbbf24",
+          "warning-foreground": "#111216",
+          "info": "#b49eff",
+          "info-foreground": "#111216"
+        }
+      },
+      "css": {
+        "@layer base": {
+          ":root": {
+            "--ui-duration-instant": "80ms",
+            "--ui-duration-fast": "140ms",
+            "--ui-duration-normal": "220ms",
+            "--ui-duration-slow": "360ms",
+            "--ui-ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
+            "--ui-ease-out": "cubic-bezier(0.16, 1, 0.3, 1)",
+            "--ui-ease-in": "cubic-bezier(0.7, 0, 0.84, 0)",
+            "--ui-ease-in-out": "cubic-bezier(0.65, 0, 0.35, 1)",
+            "--ui-z-base": "0",
+            "--ui-z-sticky": "100",
+            "--ui-z-dropdown": "200",
+            "--ui-z-overlay": "300",
+            "--ui-z-modal": "400",
+            "--ui-z-popover": "500",
+            "--ui-z-toast": "600",
+            "--ui-z-tooltip": "700",
+            "--ui-radius": "0.5rem",
+            "--ui-radius-sm": "calc(var(--ui-radius) * 0.6)",
+            "--ui-radius-md": "calc(var(--ui-radius) * 0.8)",
+            "--ui-radius-lg": "var(--ui-radius)",
+            "--ui-radius-xl": "calc(var(--ui-radius) * 1.4)",
+            "--ui-radius-2xl": "calc(var(--ui-radius) * 1.8)",
+            "--ui-radius-3xl": "calc(var(--ui-radius) * 2.2)",
+            "--ui-radius-4xl": "calc(var(--ui-radius) * 2.6)",
+            "--ui-radius-full": "9999px"
+          }
+        },
+        "@media (prefers-reduced-motion: reduce)": {
+          ":root": {
+            "--ui-duration-instant": "0.01ms",
+            "--ui-duration-fast": "0.01ms",
+            "--ui-duration-normal": "0.01ms",
+            "--ui-duration-slow": "0.01ms"
+          }
+        }
+      }
+    },
+    {
+      "name": "quote-selection",
+      "type": "registry:ui",
+      "title": "QuoteSelection",
+      "description": "划词引用工具链：选区末端浮出玻璃操作条，一键生成截断预览的引用 chip，点击 chip 跳回原文并以 CSS Custom Highlight 高亮闪烁（不改写原文 DOM）。",
+      "categories": ["ai"],
+      "dependencies": ["class-variance-authority@0.7.1", "lucide-react@1.73.0"],
+      "registryDependencies": ["utils"],
+      "files": [
+        {
+          "path": "registry/ui/quote-selection.tsx",
+          "type": "registry:ui",
+          "target": "@ui/quote-selection.tsx"
         }
       ],
       "cssVars": {
@@ -37651,6 +38204,85 @@
           "path": "registry/ui/scroll-marquee-rows.tsx",
           "type": "registry:ui",
           "target": "@ui/scroll-marquee-rows.tsx"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#ffffff",
+          "success": "#166534",
+          "success-foreground": "#ffffff",
+          "warning": "#92400e",
+          "warning-foreground": "#ffffff",
+          "info": "#6547d4",
+          "info-foreground": "#ffffff"
+        },
+        "dark": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#111216",
+          "success": "#34d399",
+          "success-foreground": "#111216",
+          "warning": "#fbbf24",
+          "warning-foreground": "#111216",
+          "info": "#b49eff",
+          "info-foreground": "#111216"
+        }
+      },
+      "css": {
+        "@layer base": {
+          ":root": {
+            "--ui-duration-instant": "80ms",
+            "--ui-duration-fast": "140ms",
+            "--ui-duration-normal": "220ms",
+            "--ui-duration-slow": "360ms",
+            "--ui-ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
+            "--ui-ease-out": "cubic-bezier(0.16, 1, 0.3, 1)",
+            "--ui-ease-in": "cubic-bezier(0.7, 0, 0.84, 0)",
+            "--ui-ease-in-out": "cubic-bezier(0.65, 0, 0.35, 1)",
+            "--ui-z-base": "0",
+            "--ui-z-sticky": "100",
+            "--ui-z-dropdown": "200",
+            "--ui-z-overlay": "300",
+            "--ui-z-modal": "400",
+            "--ui-z-popover": "500",
+            "--ui-z-toast": "600",
+            "--ui-z-tooltip": "700",
+            "--ui-radius": "0.5rem",
+            "--ui-radius-sm": "calc(var(--ui-radius) * 0.6)",
+            "--ui-radius-md": "calc(var(--ui-radius) * 0.8)",
+            "--ui-radius-lg": "var(--ui-radius)",
+            "--ui-radius-xl": "calc(var(--ui-radius) * 1.4)",
+            "--ui-radius-2xl": "calc(var(--ui-radius) * 1.8)",
+            "--ui-radius-3xl": "calc(var(--ui-radius) * 2.2)",
+            "--ui-radius-4xl": "calc(var(--ui-radius) * 2.6)",
+            "--ui-radius-full": "9999px"
+          }
+        },
+        "@media (prefers-reduced-motion: reduce)": {
+          ":root": {
+            "--ui-duration-instant": "0.01ms",
+            "--ui-duration-fast": "0.01ms",
+            "--ui-duration-normal": "0.01ms",
+            "--ui-duration-slow": "0.01ms"
+          }
+        }
+      }
+    },
+    {
+      "name": "scroll-spring",
+      "type": "registry:ui",
+      "title": "ScrollSpring",
+      "description": "流式跟随弹簧滚动容器：EMA 学习增长速率同速滑行、最多尾随 32px，上滑解绑、回底重绑，热路径直写 scrollTop 零重渲染，reduced-motion 直接贴底。",
+      "categories": ["ai"],
+      "dependencies": [],
+      "registryDependencies": ["utils"],
+      "files": [
+        {
+          "path": "registry/ui/scroll-spring.tsx",
+          "type": "registry:ui",
+          "target": "@ui/scroll-spring.tsx"
         }
       ],
       "cssVars": {
@@ -44226,6 +44858,85 @@
       }
     },
     {
+      "name": "stream-text",
+      "type": "registry:ui",
+      "title": "StreamText",
+      "description": "流式 AI 文本的平滑逐词揭示：块状 delta 匀速化、词边界对齐、新词轻盈淡入、结束立即吸附。",
+      "categories": ["ai"],
+      "dependencies": ["class-variance-authority@0.7.1"],
+      "registryDependencies": ["utils"],
+      "files": [
+        {
+          "path": "registry/ui/stream-text.tsx",
+          "type": "registry:ui",
+          "target": "@ui/stream-text.tsx"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#ffffff",
+          "success": "#166534",
+          "success-foreground": "#ffffff",
+          "warning": "#92400e",
+          "warning-foreground": "#ffffff",
+          "info": "#6547d4",
+          "info-foreground": "#ffffff"
+        },
+        "dark": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#111216",
+          "success": "#34d399",
+          "success-foreground": "#111216",
+          "warning": "#fbbf24",
+          "warning-foreground": "#111216",
+          "info": "#b49eff",
+          "info-foreground": "#111216"
+        }
+      },
+      "css": {
+        "@layer base": {
+          ":root": {
+            "--ui-duration-instant": "80ms",
+            "--ui-duration-fast": "140ms",
+            "--ui-duration-normal": "220ms",
+            "--ui-duration-slow": "360ms",
+            "--ui-ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
+            "--ui-ease-out": "cubic-bezier(0.16, 1, 0.3, 1)",
+            "--ui-ease-in": "cubic-bezier(0.7, 0, 0.84, 0)",
+            "--ui-ease-in-out": "cubic-bezier(0.65, 0, 0.35, 1)",
+            "--ui-z-base": "0",
+            "--ui-z-sticky": "100",
+            "--ui-z-dropdown": "200",
+            "--ui-z-overlay": "300",
+            "--ui-z-modal": "400",
+            "--ui-z-popover": "500",
+            "--ui-z-toast": "600",
+            "--ui-z-tooltip": "700",
+            "--ui-radius": "0.5rem",
+            "--ui-radius-sm": "calc(var(--ui-radius) * 0.6)",
+            "--ui-radius-md": "calc(var(--ui-radius) * 0.8)",
+            "--ui-radius-lg": "var(--ui-radius)",
+            "--ui-radius-xl": "calc(var(--ui-radius) * 1.4)",
+            "--ui-radius-2xl": "calc(var(--ui-radius) * 1.8)",
+            "--ui-radius-3xl": "calc(var(--ui-radius) * 2.2)",
+            "--ui-radius-4xl": "calc(var(--ui-radius) * 2.6)",
+            "--ui-radius-full": "9999px"
+          }
+        },
+        "@media (prefers-reduced-motion: reduce)": {
+          ":root": {
+            "--ui-duration-instant": "0.01ms",
+            "--ui-duration-fast": "0.01ms",
+            "--ui-duration-normal": "0.01ms",
+            "--ui-duration-slow": "0.01ms"
+          }
+        }
+      }
+    },
+    {
       "name": "streaming-log-filter",
       "type": "registry:ui",
       "title": "Log error filter",
@@ -47008,6 +47719,85 @@
       }
     },
     {
+      "name": "timeline-minimap",
+      "type": "registry:ui",
+      "title": "TimelineMinimap",
+      "description": "长对话边缘的迷你导航轨：每条用户 prompt 一根细刻度条，悬停/聚焦鱼眼放大并阶梯衰减，浮层预览摘要，点击跳转；热路径全部直写 DOM 零重渲染，外部滚动联动可借 stripMap 直写高亮。",
+      "categories": ["ai"],
+      "dependencies": ["class-variance-authority@0.7.1"],
+      "registryDependencies": ["utils"],
+      "files": [
+        {
+          "path": "registry/ui/timeline-minimap.tsx",
+          "type": "registry:ui",
+          "target": "@ui/timeline-minimap.tsx"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#ffffff",
+          "success": "#166534",
+          "success-foreground": "#ffffff",
+          "warning": "#92400e",
+          "warning-foreground": "#ffffff",
+          "info": "#6547d4",
+          "info-foreground": "#ffffff"
+        },
+        "dark": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#111216",
+          "success": "#34d399",
+          "success-foreground": "#111216",
+          "warning": "#fbbf24",
+          "warning-foreground": "#111216",
+          "info": "#b49eff",
+          "info-foreground": "#111216"
+        }
+      },
+      "css": {
+        "@layer base": {
+          ":root": {
+            "--ui-duration-instant": "80ms",
+            "--ui-duration-fast": "140ms",
+            "--ui-duration-normal": "220ms",
+            "--ui-duration-slow": "360ms",
+            "--ui-ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
+            "--ui-ease-out": "cubic-bezier(0.16, 1, 0.3, 1)",
+            "--ui-ease-in": "cubic-bezier(0.7, 0, 0.84, 0)",
+            "--ui-ease-in-out": "cubic-bezier(0.65, 0, 0.35, 1)",
+            "--ui-z-base": "0",
+            "--ui-z-sticky": "100",
+            "--ui-z-dropdown": "200",
+            "--ui-z-overlay": "300",
+            "--ui-z-modal": "400",
+            "--ui-z-popover": "500",
+            "--ui-z-toast": "600",
+            "--ui-z-tooltip": "700",
+            "--ui-radius": "0.5rem",
+            "--ui-radius-sm": "calc(var(--ui-radius) * 0.6)",
+            "--ui-radius-md": "calc(var(--ui-radius) * 0.8)",
+            "--ui-radius-lg": "var(--ui-radius)",
+            "--ui-radius-xl": "calc(var(--ui-radius) * 1.4)",
+            "--ui-radius-2xl": "calc(var(--ui-radius) * 1.8)",
+            "--ui-radius-3xl": "calc(var(--ui-radius) * 2.2)",
+            "--ui-radius-4xl": "calc(var(--ui-radius) * 2.6)",
+            "--ui-radius-full": "9999px"
+          }
+        },
+        "@media (prefers-reduced-motion: reduce)": {
+          ":root": {
+            "--ui-duration-instant": "0.01ms",
+            "--ui-duration-fast": "0.01ms",
+            "--ui-duration-normal": "0.01ms",
+            "--ui-duration-slow": "0.01ms"
+          }
+        }
+      }
+    },
+    {
       "name": "timezone",
       "type": "registry:ui",
       "title": "Time zone overlap",
@@ -47656,6 +48446,85 @@
           "path": "registry/ui/tool-call-approval.tsx",
           "type": "registry:ui",
           "target": "@ui/tool-call-approval.tsx"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#ffffff",
+          "success": "#166534",
+          "success-foreground": "#ffffff",
+          "warning": "#92400e",
+          "warning-foreground": "#ffffff",
+          "info": "#6547d4",
+          "info-foreground": "#ffffff"
+        },
+        "dark": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#111216",
+          "success": "#34d399",
+          "success-foreground": "#111216",
+          "warning": "#fbbf24",
+          "warning-foreground": "#111216",
+          "info": "#b49eff",
+          "info-foreground": "#111216"
+        }
+      },
+      "css": {
+        "@layer base": {
+          ":root": {
+            "--ui-duration-instant": "80ms",
+            "--ui-duration-fast": "140ms",
+            "--ui-duration-normal": "220ms",
+            "--ui-duration-slow": "360ms",
+            "--ui-ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
+            "--ui-ease-out": "cubic-bezier(0.16, 1, 0.3, 1)",
+            "--ui-ease-in": "cubic-bezier(0.7, 0, 0.84, 0)",
+            "--ui-ease-in-out": "cubic-bezier(0.65, 0, 0.35, 1)",
+            "--ui-z-base": "0",
+            "--ui-z-sticky": "100",
+            "--ui-z-dropdown": "200",
+            "--ui-z-overlay": "300",
+            "--ui-z-modal": "400",
+            "--ui-z-popover": "500",
+            "--ui-z-toast": "600",
+            "--ui-z-tooltip": "700",
+            "--ui-radius": "0.5rem",
+            "--ui-radius-sm": "calc(var(--ui-radius) * 0.6)",
+            "--ui-radius-md": "calc(var(--ui-radius) * 0.8)",
+            "--ui-radius-lg": "var(--ui-radius)",
+            "--ui-radius-xl": "calc(var(--ui-radius) * 1.4)",
+            "--ui-radius-2xl": "calc(var(--ui-radius) * 1.8)",
+            "--ui-radius-3xl": "calc(var(--ui-radius) * 2.2)",
+            "--ui-radius-4xl": "calc(var(--ui-radius) * 2.6)",
+            "--ui-radius-full": "9999px"
+          }
+        },
+        "@media (prefers-reduced-motion: reduce)": {
+          ":root": {
+            "--ui-duration-instant": "0.01ms",
+            "--ui-duration-fast": "0.01ms",
+            "--ui-duration-normal": "0.01ms",
+            "--ui-duration-slow": "0.01ms"
+          }
+        }
+      }
+    },
+    {
+      "name": "tool-call-line",
+      "type": "registry:ui",
+      "title": "ToolCallLine",
+      "description": "transcript 单行「动词+宾语」语言的工具调用行：动词时态承载生命周期（Running→Ran），进行中扫光、行尾秒级计时直写 DOM 不重渲染；ToolCallLineGroup 把连续调用折叠成「Ran 2 commands, Edited 1 file」汇总行。",
+      "categories": ["ai"],
+      "dependencies": ["class-variance-authority@0.7.1", "lucide-react@1.73.0"],
+      "registryDependencies": ["utils", "huangshh310/UI/shimmer", "huangshh310/UI/work-ticker"],
+      "files": [
+        {
+          "path": "registry/ui/tool-call-line.tsx",
+          "type": "registry:ui",
+          "target": "@ui/tool-call-line.tsx"
         }
       ],
       "cssVars": {
@@ -48679,6 +49548,164 @@
       }
     },
     {
+      "name": "turn-celebration",
+      "type": "registry:ui",
+      "title": "TurnCelebration",
+      "description": "一次性回合庆祝编排：编号步骤徽章错峰点亮成勾选并升起余烬粒子，或星座网络逐段描画连线；仅 4 秒新鲜窗口内的回合播放，按 turnId 防重播，纯 CSS 零 rAF。",
+      "categories": ["ai"],
+      "dependencies": ["class-variance-authority@0.7.1"],
+      "registryDependencies": ["utils"],
+      "files": [
+        {
+          "path": "registry/ui/turn-celebration.tsx",
+          "type": "registry:ui",
+          "target": "@ui/turn-celebration.tsx"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#ffffff",
+          "success": "#166534",
+          "success-foreground": "#ffffff",
+          "warning": "#92400e",
+          "warning-foreground": "#ffffff",
+          "info": "#6547d4",
+          "info-foreground": "#ffffff"
+        },
+        "dark": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#111216",
+          "success": "#34d399",
+          "success-foreground": "#111216",
+          "warning": "#fbbf24",
+          "warning-foreground": "#111216",
+          "info": "#b49eff",
+          "info-foreground": "#111216"
+        }
+      },
+      "css": {
+        "@layer base": {
+          ":root": {
+            "--ui-duration-instant": "80ms",
+            "--ui-duration-fast": "140ms",
+            "--ui-duration-normal": "220ms",
+            "--ui-duration-slow": "360ms",
+            "--ui-ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
+            "--ui-ease-out": "cubic-bezier(0.16, 1, 0.3, 1)",
+            "--ui-ease-in": "cubic-bezier(0.7, 0, 0.84, 0)",
+            "--ui-ease-in-out": "cubic-bezier(0.65, 0, 0.35, 1)",
+            "--ui-z-base": "0",
+            "--ui-z-sticky": "100",
+            "--ui-z-dropdown": "200",
+            "--ui-z-overlay": "300",
+            "--ui-z-modal": "400",
+            "--ui-z-popover": "500",
+            "--ui-z-toast": "600",
+            "--ui-z-tooltip": "700",
+            "--ui-radius": "0.5rem",
+            "--ui-radius-sm": "calc(var(--ui-radius) * 0.6)",
+            "--ui-radius-md": "calc(var(--ui-radius) * 0.8)",
+            "--ui-radius-lg": "var(--ui-radius)",
+            "--ui-radius-xl": "calc(var(--ui-radius) * 1.4)",
+            "--ui-radius-2xl": "calc(var(--ui-radius) * 1.8)",
+            "--ui-radius-3xl": "calc(var(--ui-radius) * 2.2)",
+            "--ui-radius-4xl": "calc(var(--ui-radius) * 2.6)",
+            "--ui-radius-full": "9999px"
+          }
+        },
+        "@media (prefers-reduced-motion: reduce)": {
+          ":root": {
+            "--ui-duration-instant": "0.01ms",
+            "--ui-duration-fast": "0.01ms",
+            "--ui-duration-normal": "0.01ms",
+            "--ui-duration-slow": "0.01ms"
+          }
+        }
+      }
+    },
+    {
+      "name": "turn-dots",
+      "type": "registry:ui",
+      "title": "TurnDots",
+      "description": "3×3 相位状态点阵指示器：思考、执行、阅读、检索、写入、压缩六种智能体相位各有专属的纯 CSS 点阵编排与语义色，页面隐藏自动暂停，遵循减弱动效偏好。",
+      "categories": ["ai"],
+      "dependencies": [],
+      "registryDependencies": ["utils"],
+      "files": [
+        {
+          "path": "registry/ui/turn-dots.tsx",
+          "type": "registry:ui",
+          "target": "@ui/turn-dots.tsx"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#ffffff",
+          "success": "#166534",
+          "success-foreground": "#ffffff",
+          "warning": "#92400e",
+          "warning-foreground": "#ffffff",
+          "info": "#6547d4",
+          "info-foreground": "#ffffff"
+        },
+        "dark": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#111216",
+          "success": "#34d399",
+          "success-foreground": "#111216",
+          "warning": "#fbbf24",
+          "warning-foreground": "#111216",
+          "info": "#b49eff",
+          "info-foreground": "#111216"
+        }
+      },
+      "css": {
+        "@layer base": {
+          ":root": {
+            "--ui-duration-instant": "80ms",
+            "--ui-duration-fast": "140ms",
+            "--ui-duration-normal": "220ms",
+            "--ui-duration-slow": "360ms",
+            "--ui-ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
+            "--ui-ease-out": "cubic-bezier(0.16, 1, 0.3, 1)",
+            "--ui-ease-in": "cubic-bezier(0.7, 0, 0.84, 0)",
+            "--ui-ease-in-out": "cubic-bezier(0.65, 0, 0.35, 1)",
+            "--ui-z-base": "0",
+            "--ui-z-sticky": "100",
+            "--ui-z-dropdown": "200",
+            "--ui-z-overlay": "300",
+            "--ui-z-modal": "400",
+            "--ui-z-popover": "500",
+            "--ui-z-toast": "600",
+            "--ui-z-tooltip": "700",
+            "--ui-radius": "0.5rem",
+            "--ui-radius-sm": "calc(var(--ui-radius) * 0.6)",
+            "--ui-radius-md": "calc(var(--ui-radius) * 0.8)",
+            "--ui-radius-lg": "var(--ui-radius)",
+            "--ui-radius-xl": "calc(var(--ui-radius) * 1.4)",
+            "--ui-radius-2xl": "calc(var(--ui-radius) * 1.8)",
+            "--ui-radius-3xl": "calc(var(--ui-radius) * 2.2)",
+            "--ui-radius-4xl": "calc(var(--ui-radius) * 2.6)",
+            "--ui-radius-full": "9999px"
+          }
+        },
+        "@media (prefers-reduced-motion: reduce)": {
+          ":root": {
+            "--ui-duration-instant": "0.01ms",
+            "--ui-duration-fast": "0.01ms",
+            "--ui-duration-normal": "0.01ms",
+            "--ui-duration-slow": "0.01ms"
+          }
+        }
+      }
+    },
+    {
       "name": "two-factor-code",
       "type": "registry:ui",
       "title": "Number-match device approval",
@@ -48928,6 +49955,85 @@
           "path": "registry/ui/typewriter-rotating-words.tsx",
           "type": "registry:ui",
           "target": "@ui/typewriter-rotating-words.tsx"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#ffffff",
+          "success": "#166534",
+          "success-foreground": "#ffffff",
+          "warning": "#92400e",
+          "warning-foreground": "#ffffff",
+          "info": "#6547d4",
+          "info-foreground": "#ffffff"
+        },
+        "dark": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#111216",
+          "success": "#34d399",
+          "success-foreground": "#111216",
+          "warning": "#fbbf24",
+          "warning-foreground": "#111216",
+          "info": "#b49eff",
+          "info-foreground": "#111216"
+        }
+      },
+      "css": {
+        "@layer base": {
+          ":root": {
+            "--ui-duration-instant": "80ms",
+            "--ui-duration-fast": "140ms",
+            "--ui-duration-normal": "220ms",
+            "--ui-duration-slow": "360ms",
+            "--ui-ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
+            "--ui-ease-out": "cubic-bezier(0.16, 1, 0.3, 1)",
+            "--ui-ease-in": "cubic-bezier(0.7, 0, 0.84, 0)",
+            "--ui-ease-in-out": "cubic-bezier(0.65, 0, 0.35, 1)",
+            "--ui-z-base": "0",
+            "--ui-z-sticky": "100",
+            "--ui-z-dropdown": "200",
+            "--ui-z-overlay": "300",
+            "--ui-z-modal": "400",
+            "--ui-z-popover": "500",
+            "--ui-z-toast": "600",
+            "--ui-z-tooltip": "700",
+            "--ui-radius": "0.5rem",
+            "--ui-radius-sm": "calc(var(--ui-radius) * 0.6)",
+            "--ui-radius-md": "calc(var(--ui-radius) * 0.8)",
+            "--ui-radius-lg": "var(--ui-radius)",
+            "--ui-radius-xl": "calc(var(--ui-radius) * 1.4)",
+            "--ui-radius-2xl": "calc(var(--ui-radius) * 1.8)",
+            "--ui-radius-3xl": "calc(var(--ui-radius) * 2.2)",
+            "--ui-radius-4xl": "calc(var(--ui-radius) * 2.6)",
+            "--ui-radius-full": "9999px"
+          }
+        },
+        "@media (prefers-reduced-motion: reduce)": {
+          ":root": {
+            "--ui-duration-instant": "0.01ms",
+            "--ui-duration-fast": "0.01ms",
+            "--ui-duration-normal": "0.01ms",
+            "--ui-duration-slow": "0.01ms"
+          }
+        }
+      }
+    },
+    {
+      "name": "typing-guard",
+      "type": "registry:ui",
+      "title": "TypingGuard",
+      "description": "打字守卫：用户输入期间扣住新到达的审批与提问请求，停笔、失焦或发送后统一释放，避免输入被弹层打断。",
+      "categories": ["ai"],
+      "dependencies": ["class-variance-authority@0.7.1"],
+      "registryDependencies": ["utils"],
+      "files": [
+        {
+          "path": "registry/ui/typing-guard.tsx",
+          "type": "registry:ui",
+          "target": "@ui/typing-guard.tsx"
         }
       ],
       "cssVars": {
@@ -50180,6 +51286,85 @@
       }
     },
     {
+      "name": "voice-recorder",
+      "type": "registry:ui",
+      "title": "VoiceRecorder",
+      "description": "composer 内嵌的语音波形录制条：右对齐流动波形直写 DOM 不走 React state，tabular-nums 计时，错误态变红，电平注入优先、支持 AnalyserNode 内部分析，组件永不自行请求麦克风。",
+      "categories": ["ai"],
+      "dependencies": ["class-variance-authority@0.7.1", "lucide-react@1.73.0"],
+      "registryDependencies": ["utils"],
+      "files": [
+        {
+          "path": "registry/ui/voice-recorder.tsx",
+          "type": "registry:ui",
+          "target": "@ui/voice-recorder.tsx"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#ffffff",
+          "success": "#166534",
+          "success-foreground": "#ffffff",
+          "warning": "#92400e",
+          "warning-foreground": "#ffffff",
+          "info": "#6547d4",
+          "info-foreground": "#ffffff"
+        },
+        "dark": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#111216",
+          "success": "#34d399",
+          "success-foreground": "#111216",
+          "warning": "#fbbf24",
+          "warning-foreground": "#111216",
+          "info": "#b49eff",
+          "info-foreground": "#111216"
+        }
+      },
+      "css": {
+        "@layer base": {
+          ":root": {
+            "--ui-duration-instant": "80ms",
+            "--ui-duration-fast": "140ms",
+            "--ui-duration-normal": "220ms",
+            "--ui-duration-slow": "360ms",
+            "--ui-ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
+            "--ui-ease-out": "cubic-bezier(0.16, 1, 0.3, 1)",
+            "--ui-ease-in": "cubic-bezier(0.7, 0, 0.84, 0)",
+            "--ui-ease-in-out": "cubic-bezier(0.65, 0, 0.35, 1)",
+            "--ui-z-base": "0",
+            "--ui-z-sticky": "100",
+            "--ui-z-dropdown": "200",
+            "--ui-z-overlay": "300",
+            "--ui-z-modal": "400",
+            "--ui-z-popover": "500",
+            "--ui-z-toast": "600",
+            "--ui-z-tooltip": "700",
+            "--ui-radius": "0.5rem",
+            "--ui-radius-sm": "calc(var(--ui-radius) * 0.6)",
+            "--ui-radius-md": "calc(var(--ui-radius) * 0.8)",
+            "--ui-radius-lg": "var(--ui-radius)",
+            "--ui-radius-xl": "calc(var(--ui-radius) * 1.4)",
+            "--ui-radius-2xl": "calc(var(--ui-radius) * 1.8)",
+            "--ui-radius-3xl": "calc(var(--ui-radius) * 2.2)",
+            "--ui-radius-4xl": "calc(var(--ui-radius) * 2.6)",
+            "--ui-radius-full": "9999px"
+          }
+        },
+        "@media (prefers-reduced-motion: reduce)": {
+          ":root": {
+            "--ui-duration-instant": "0.01ms",
+            "--ui-duration-fast": "0.01ms",
+            "--ui-duration-normal": "0.01ms",
+            "--ui-duration-slow": "0.01ms"
+          }
+        }
+      }
+    },
+    {
       "name": "waffle-chart",
       "type": "registry:ui",
       "title": "Flipping-cell waffle chart",
@@ -51144,6 +52329,85 @@
           "path": "registry/ui/word-fill-paragraph.tsx",
           "type": "registry:ui",
           "target": "@ui/word-fill-paragraph.tsx"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#ffffff",
+          "success": "#166534",
+          "success-foreground": "#ffffff",
+          "warning": "#92400e",
+          "warning-foreground": "#ffffff",
+          "info": "#6547d4",
+          "info-foreground": "#ffffff"
+        },
+        "dark": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#111216",
+          "success": "#34d399",
+          "success-foreground": "#111216",
+          "warning": "#fbbf24",
+          "warning-foreground": "#111216",
+          "info": "#b49eff",
+          "info-foreground": "#111216"
+        }
+      },
+      "css": {
+        "@layer base": {
+          ":root": {
+            "--ui-duration-instant": "80ms",
+            "--ui-duration-fast": "140ms",
+            "--ui-duration-normal": "220ms",
+            "--ui-duration-slow": "360ms",
+            "--ui-ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
+            "--ui-ease-out": "cubic-bezier(0.16, 1, 0.3, 1)",
+            "--ui-ease-in": "cubic-bezier(0.7, 0, 0.84, 0)",
+            "--ui-ease-in-out": "cubic-bezier(0.65, 0, 0.35, 1)",
+            "--ui-z-base": "0",
+            "--ui-z-sticky": "100",
+            "--ui-z-dropdown": "200",
+            "--ui-z-overlay": "300",
+            "--ui-z-modal": "400",
+            "--ui-z-popover": "500",
+            "--ui-z-toast": "600",
+            "--ui-z-tooltip": "700",
+            "--ui-radius": "0.5rem",
+            "--ui-radius-sm": "calc(var(--ui-radius) * 0.6)",
+            "--ui-radius-md": "calc(var(--ui-radius) * 0.8)",
+            "--ui-radius-lg": "var(--ui-radius)",
+            "--ui-radius-xl": "calc(var(--ui-radius) * 1.4)",
+            "--ui-radius-2xl": "calc(var(--ui-radius) * 1.8)",
+            "--ui-radius-3xl": "calc(var(--ui-radius) * 2.2)",
+            "--ui-radius-4xl": "calc(var(--ui-radius) * 2.6)",
+            "--ui-radius-full": "9999px"
+          }
+        },
+        "@media (prefers-reduced-motion: reduce)": {
+          ":root": {
+            "--ui-duration-instant": "0.01ms",
+            "--ui-duration-fast": "0.01ms",
+            "--ui-duration-normal": "0.01ms",
+            "--ui-duration-slow": "0.01ms"
+          }
+        }
+      }
+    },
+    {
+      "name": "work-ticker",
+      "type": "registry:ui",
+      "title": "WorkTicker",
+      "description": "单行高度的工作状态 ticker：新状态滚动轮换、突发合并跳过中间帧，进行中状态带扫光并享受最短停留，附免重渲染的秒级计时微件。",
+      "categories": ["ai"],
+      "dependencies": ["class-variance-authority@0.7.1"],
+      "registryDependencies": ["utils", "huangshh310/UI/shimmer"],
+      "files": [
+        {
+          "path": "registry/ui/work-ticker.tsx",
+          "type": "registry:ui",
+          "target": "@ui/work-ticker.tsx"
         }
       ],
       "cssVars": {

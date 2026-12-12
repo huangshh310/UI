@@ -226,6 +226,38 @@ const WorkbenchFooter = ({ component }: { component: ComponentDoc }) => (
   </footer>
 );
 
+/** 预览画布：视口框架内惰性挂载代表示例，模板与区块宽卡放大留白 */
+const WorkbenchPreview = ({
+  component,
+  viewport,
+  spacious,
+  eager,
+}: {
+  component: ComponentDoc;
+  viewport: PreviewViewport;
+  spacious: boolean;
+  eager: boolean;
+}) => {
+  const Demo = component.specimens[0]?.Demo;
+  return (
+    <div
+      className={`flex w-full min-w-0 items-center justify-center overflow-hidden rounded-2xl bg-(--site-stage) ${
+        spacious ? "min-h-88 p-4 sm:p-8" : "min-h-64 p-4 sm:p-7"
+      }`}
+    >
+      <ViewportFrame viewport={viewport}>
+        <div className="flex w-full max-w-full min-w-0 justify-center">
+          {Demo ? (
+            <ViewportDemo eager={eager}>
+              <Demo />
+            </ViewportDemo>
+          ) : null}
+        </div>
+      </ViewportFrame>
+    </div>
+  );
+};
+
 export const WorkbenchCard = ({
   component,
   categoryLabel,
@@ -236,7 +268,6 @@ export const WorkbenchCard = ({
 }: WorkbenchCardProps) => {
   const [viewport, setViewport] = useState<PreviewViewport>("full");
   const [mode, setMode] = useState<"preview" | "code">("preview");
-  const Demo = component.specimens[0]?.Demo;
   const spacious = variant === "template" || SECTION_BLOCK_SLUGS.has(component.slug);
 
   return (
@@ -258,21 +289,12 @@ export const WorkbenchCard = ({
       />
 
       {mode === "preview" ? (
-        <div
-          className={`flex w-full min-w-0 items-center justify-center overflow-hidden rounded-2xl bg-(--site-stage) ${
-            spacious ? "min-h-88 p-4 sm:p-8" : "min-h-64 p-4 sm:p-7"
-          }`}
-        >
-          <ViewportFrame viewport={viewport}>
-            <div className="flex w-full max-w-full min-w-0 justify-center">
-              {Demo ? (
-                <ViewportDemo eager={eager}>
-                  <Demo />
-                </ViewportDemo>
-              ) : null}
-            </div>
-          </ViewportFrame>
-        </div>
+        <WorkbenchPreview
+          component={component}
+          viewport={viewport}
+          spacious={spacious}
+          eager={eager}
+        />
       ) : (
         <WorkbenchCode component={component} />
       )}

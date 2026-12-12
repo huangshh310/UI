@@ -1,0 +1,6 @@
+{
+  "name": "work-ticker",
+  "title": "WorkTicker",
+  "description": "单行高度的工作状态 ticker：新状态滚动轮换、突发合并跳过中间帧，进行中状态带扫光并享受最短停留，附免重渲染的秒级计时微件。",
+  "categories": ["ai"]
+}

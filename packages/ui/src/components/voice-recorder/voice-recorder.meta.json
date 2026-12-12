@@ -1,0 +1,6 @@
+{
+  "name": "voice-recorder",
+  "title": "VoiceRecorder",
+  "description": "composer 内嵌的语音波形录制条：右对齐流动波形直写 DOM 不走 React state，tabular-nums 计时，错误态变红，电平注入优先、支持 AnalyserNode 内部分析，组件永不自行请求麦克风。",
+  "categories": ["ai"]
+}

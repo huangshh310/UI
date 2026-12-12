@@ -20,6 +20,8 @@ export interface PreviewCardProps {
   align?: "start" | "center" | "end";
   sideOffset?: number;
   delay?: number;
+  /** 指针移出后的关闭宽限毫秒数，便于移入浮层内部阅读 */
+  closeDelay?: number;
   className?: string;
   /** 追加到弹层的 data 属性，供视觉变体包装保留自身公开标记 */
   popupDataAttributes?: Record<string, string | undefined>;
@@ -34,6 +36,7 @@ export const PreviewCard = ({
   align = "center",
   sideOffset = 8,
   delay = 200,
+  closeDelay,
   className,
   popupDataAttributes,
 }: PreviewCardProps) => (
@@ -42,7 +45,13 @@ export const PreviewCard = ({
     defaultOpen={defaultOpen}
     onOpenChange={(next) => onOpenChange?.(next)}
   >
-    {trigger && <BasePreviewCard.Trigger delay={delay} render={trigger} />}
+    {trigger && (
+      <BasePreviewCard.Trigger
+        delay={delay}
+        {...(closeDelay === undefined ? {} : { closeDelay })}
+        render={trigger}
+      />
+    )}
     <BasePreviewCard.Portal>
       <BasePreviewCard.Positioner
         side={side}

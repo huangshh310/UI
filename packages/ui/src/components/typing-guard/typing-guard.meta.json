@@ -1,0 +1,6 @@
+{
+  "name": "typing-guard",
+  "title": "TypingGuard",
+  "description": "打字守卫：用户输入期间扣住新到达的审批与提问请求，停笔、失焦或发送后统一释放，避免输入被弹层打断。",
+  "categories": ["ai"]
+}

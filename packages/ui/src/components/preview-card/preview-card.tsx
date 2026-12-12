@@ -19,6 +19,7 @@ export const PreviewCard = ({
   align = "center",
   sideOffset = 8,
   delay = 200,
+  closeDelay,
   className,
   popupDataAttributes,
 }: PreviewCardProps) => (
@@ -27,7 +28,13 @@ export const PreviewCard = ({
     defaultOpen={defaultOpen}
     onOpenChange={(next) => onOpenChange?.(next)}
   >
-    {trigger && <BasePreviewCard.Trigger delay={delay} render={trigger} />}
+    {trigger && (
+      <BasePreviewCard.Trigger
+        delay={delay}
+        {...(closeDelay === undefined ? {} : { closeDelay })}
+        render={trigger}
+      />
+    )}
     <BasePreviewCard.Portal>
       <BasePreviewCard.Positioner
         side={side}

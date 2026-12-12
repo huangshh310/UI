@@ -60,6 +60,7 @@ import { INPUT_GROUP_DOC } from "./input-group.doc";
 import { ITEM_DOC } from "./item.doc";
 import { KANBAN_DOC } from "./kanban.doc";
 import { KBD_DOC } from "./kbd.doc";
+import { KEYCAP_DOC } from "./keycap.doc";
 import { RATING_DOC } from "./rating.doc";
 import { FRAME_DOC } from "./frame.doc";
 import { INTRO_LOADER_DOC } from "./intro-loader.doc";
@@ -212,6 +213,7 @@ export const COMPONENTS: ComponentDoc[] = [
   FRAME_DOC,
   ITEM_DOC,
   KBD_DOC,
+  KEYCAP_DOC,
   INTRO_LOADER_DOC,
   CARD_DOC,
   CAROUSEL_DOC,

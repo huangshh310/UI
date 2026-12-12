@@ -1,0 +1,6 @@
+{
+  "name": "timeline-minimap",
+  "title": "TimelineMinimap",
+  "description": "长对话边缘的迷你导航轨：每条用户 prompt 一根细刻度条，悬停/聚焦鱼眼放大并阶梯衰减，浮层预览摘要，点击跳转；热路径全部直写 DOM 零重渲染，外部滚动联动可借 stripMap 直写高亮。",
+  "categories": ["ai"]
+}
