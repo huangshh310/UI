@@ -57,7 +57,7 @@ export const StatusPill = ({ status }: { status: AgentHandoffStatus }) => {
   );
 };
 
-/** 代理卡片顶部的彩色图标方块 */
+/** 代理卡片顶部的图标方块：自定义图标用中性底块，缺省首字母沿用语义色调 */
 export const AgentToneBadge = ({ agent, small }: { agent: AgentHandoffAgent; small?: boolean }) => {
   const tone = AGENT_HANDOFF_TONE_META[agent.tone ?? "amber"];
   return (
@@ -66,10 +66,12 @@ export const AgentToneBadge = ({ agent, small }: { agent: AgentHandoffAgent; sma
       className={cn(
         "inline-flex shrink-0 items-center justify-center rounded-lg font-semibold",
         small ? "size-4 rounded text-[9px]" : "size-8 text-[11px]",
-        tone,
+        agent.icon
+          ? "border border-solid border-border/60 bg-card text-foreground dark:border-white/10"
+          : tone,
       )}
     >
-      {agent.name.trim().slice(0, 1).toUpperCase()}
+      {agent.icon ?? agent.name.trim().slice(0, 1).toUpperCase()}
     </span>
   );
 };

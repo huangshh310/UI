@@ -110,7 +110,10 @@ export const ExpandedSection = ({
   return (
     <div className="mt-3 border-t border-solid border-border/60 pt-2.5 dark:border-white/8">
       {task.model && (
-        <p className="m-0 text-[11px] font-medium text-muted-foreground/90">{task.model}</p>
+        <p className="m-0 inline-flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground/90">
+          {task.modelIcon}
+          {task.model}
+        </p>
       )}
       {steps.length > 0 && <StepTimeline steps={steps} />}
       <div className="mt-2 flex items-center justify-end gap-1.5">

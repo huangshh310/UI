@@ -1,7 +1,7 @@
 /**
  * AgentInbox 的类型定义：按「需要你 / 运行中 / 已完成」分栏的智能体任务收件箱。
  */
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 /** 任务所处阶段 */
 export type AgentInboxStatus = "needs-you" | "running" | "done";
@@ -36,6 +36,8 @@ export interface AgentInboxTask {
   steps?: AgentInboxStep[];
   /** 驱动任务的模型名，例如「Opus 5.5」 */
   model?: string;
+  /** 模型品牌图标节点，展开后与模型名一起显示 */
+  modelIcon?: ReactNode;
   /** 任务失败待处理：指标行显示失败标记，可重试 */
   failed?: boolean;
 }

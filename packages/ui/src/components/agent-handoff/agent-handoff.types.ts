@@ -1,7 +1,7 @@
 /**
  * AgentHandoff 的类型定义：任务在多个代理之间接力，记录每次交接带走了什么、丢掉了什么。
  */
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 /** 代理状态 */
 export type AgentHandoffStatus = "idle" | "working" | "done";
@@ -24,8 +24,8 @@ export interface AgentHandoffAgent {
   cost?: number;
   /** 本环节耗时（秒），以 tabular-nums 展示 */
   duration?: number;
-  /** lucide 图标名（如 "Search"）；缺省用代理名首字母 */
-  icon?: string;
+  /** 自定义图标节点（如模型品牌图标）；缺省用代理名首字母 */
+  icon?: ReactNode;
   /** 图标底色色调，默认 amber */
   tone?: AgentHandoffTone;
   /** 当前是否在工作 */

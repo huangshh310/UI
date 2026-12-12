@@ -145,8 +145,8 @@ export interface AgentHandoffAgent {
   cost?: number;
   /** 本环节耗时（秒），以 tabular-nums 展示 */
   duration?: number;
-  /** lucide 图标名（如 "Search"）；缺省用代理名首字母 */
-  icon?: string;
+  /** 自定义图标节点（如模型品牌图标）；缺省用代理名首字母 */
+  icon?: ReactNode;
   /** 图标底色色调，默认 amber */
   tone?: AgentHandoffTone;
   /** 当前是否在工作 */
@@ -484,7 +484,7 @@ const StatusPill = ({ status }: { status: AgentHandoffStatus }) => {
   );
 };
 
-/** 代理卡片顶部的彩色图标方块 */
+/** 代理卡片顶部的图标方块：自定义图标用中性底块，缺省首字母沿用语义色调 */
 const AgentToneBadge = ({ agent, small }: { agent: AgentHandoffAgent; small?: boolean }) => {
   const tone = AGENT_HANDOFF_TONE_META[agent.tone ?? "amber"];
   return (
@@ -493,10 +493,12 @@ const AgentToneBadge = ({ agent, small }: { agent: AgentHandoffAgent; small?: bo
       className={cn(
         "inline-flex shrink-0 items-center justify-center rounded-lg font-semibold",
         small ? "size-4 rounded text-[9px]" : "size-8 text-[11px]",
-        tone,
+        agent.icon
+          ? "border border-solid border-border/60 bg-card text-foreground dark:border-white/10"
+          : tone,
       )}
     >
-      {agent.name.trim().slice(0, 1).toUpperCase()}
+      {agent.icon ?? agent.name.trim().slice(0, 1).toUpperCase()}
     </span>
   );
 };

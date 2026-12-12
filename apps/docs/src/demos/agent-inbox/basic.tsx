@@ -7,6 +7,7 @@
  */
 import { AgentInbox } from "@matt-ui/ui";
 import type { AgentInboxTask } from "@matt-ui/ui";
+import { Claude, OpenAI } from "@lobehub/icons";
 import { useState } from "react";
 
 const buildNeedsYouTasks = (): AgentInboxTask[] => [
@@ -16,6 +17,7 @@ const buildNeedsYouTasks = (): AgentInboxTask[] => [
     description: "在 Postgres 17 上把 users 拆分为 accounts 与 profiles，预演已在预发环境通过。",
     status: "needs-you",
     model: "Opus 5.5",
+    modelIcon: <Claude.Color size={14} />,
     elapsed: "等待 6 分钟",
     tools: 14,
     steps: [
@@ -30,6 +32,7 @@ const buildNeedsYouTasks = (): AgentInboxTask[] => [
     description: "已匹配 1,312 条疑似重复记录，合并时触发了 API 限流，需要决定是否重试。",
     status: "needs-you",
     model: "Sonnet 5.5",
+    modelIcon: <Claude.Color size={14} />,
     failed: true,
     tools: 6,
     steps: [
@@ -46,6 +49,7 @@ const buildLiveTasks = (mountTime: number): AgentInboxTask[] => [
     description: "账单 webhook：正在阅读 diff 和测试运行结果，撰写评审意见",
     status: "running",
     model: "Opus 5.5",
+    modelIcon: <Claude.Color size={14} />,
     startedAt: mountTime - 223_000,
     tools: 21,
     steps: [
@@ -59,6 +63,7 @@ const buildLiveTasks = (mountTime: number): AgentInboxTask[] => [
     description: "把 23 个已合并的 pull request 归类为功能与修复两组",
     status: "running",
     model: "GPT-5",
+    modelIcon: <OpenAI size={14} />,
     startedAt: mountTime - 81_000,
     tools: 5,
     steps: [
@@ -72,6 +77,7 @@ const buildLiveTasks = (mountTime: number): AgentInboxTask[] => [
     description: "从数据仓库拉取最新数据并刷新了仪表盘。",
     status: "done",
     model: "Sonnet 5.5",
+    modelIcon: <Claude.Color size={14} />,
     elapsed: "4m 12s",
     tools: 9,
   },

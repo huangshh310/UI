@@ -6,6 +6,7 @@
  */
 import { AgentHandoff } from "@matt-ui/ui";
 import type { AgentHandoffAgent, AgentHandoffGroup } from "@matt-ui/ui";
+import { Claude, Gemini, OpenAI } from "@lobehub/icons";
 import { useState } from "react";
 
 const AGENTS: AgentHandoffAgent[] = [
@@ -13,6 +14,7 @@ const AGENTS: AgentHandoffAgent[] = [
     id: "researcher",
     name: "Researcher",
     model: "Opus 5.5",
+    icon: <Claude.Color size={16} />,
     cost: 1.29,
     duration: 12.4,
     status: "working",
@@ -24,6 +26,7 @@ const AGENTS: AgentHandoffAgent[] = [
     id: "writer",
     name: "Writer",
     model: "GPT-5",
+    icon: <OpenAI size={16} />,
     cost: 0.57,
     duration: 8.1,
     status: "working",
@@ -35,6 +38,7 @@ const AGENTS: AgentHandoffAgent[] = [
     id: "reviewer",
     name: "Reviewer",
     model: "Gemini Pro",
+    icon: <Gemini.Color size={16} />,
     cost: 0.3,
     status: "idle",
     tone: "sky",

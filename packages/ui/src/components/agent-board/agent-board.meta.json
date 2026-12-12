@@ -1,0 +1,6 @@
+{
+  "name": "agent-board",
+  "title": "AgentBoard",
+  "description": "按智能体、项目和产出展示工作关系，实时更新活动记录、数量与待审核事项。",
+  "categories": ["ai"]
+}

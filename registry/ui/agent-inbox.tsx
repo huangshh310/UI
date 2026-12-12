@@ -119,6 +119,8 @@ export interface AgentInboxTask {
   steps?: AgentInboxStep[];
   /** 驱动任务的模型名，例如「Opus 5.5」 */
   model?: string;
+  /** 模型品牌图标节点，展开后与模型名一起显示 */
+  modelIcon?: ReactNode;
   /** 任务失败待处理：指标行显示失败标记，可重试 */
   failed?: boolean;
 }
@@ -246,7 +248,10 @@ const ExpandedSection = ({
   return (
     <div className="mt-3 border-t border-solid border-border/60 pt-2.5 dark:border-white/8">
       {task.model && (
-        <p className="m-0 text-[11px] font-medium text-muted-foreground/90">{task.model}</p>
+        <p className="m-0 inline-flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground/90">
+          {task.modelIcon}
+          {task.model}
+        </p>
       )}
       {steps.length > 0 && <StepTimeline steps={steps} />}
       <div className="mt-2 flex items-center justify-end gap-1.5">
