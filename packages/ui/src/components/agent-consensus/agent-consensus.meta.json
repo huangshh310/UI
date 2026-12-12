@@ -1,0 +1,6 @@
+{
+  "name": "agent-consensus",
+  "title": "AgentConsensus",
+  "description": "展示智能体的投票、改票、共识方案和异议理由。",
+  "categories": ["ai"]
+}
