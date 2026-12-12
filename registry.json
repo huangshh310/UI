@@ -49551,9 +49551,9 @@
       "name": "turn-celebration",
       "type": "registry:ui",
       "title": "TurnCelebration",
-      "description": "一次性回合庆祝编排：编号步骤徽章错峰点亮成勾选并升起余烬粒子，或星座网络逐段描画连线；仅 4 秒新鲜窗口内的回合播放，按 turnId 防重播，纯 CSS 零 rAF。",
+      "description": "回合完成时依次勾选步骤或点亮星座连线，每个回合只播放一次，支持减弱动态效果。",
       "categories": ["ai"],
-      "dependencies": ["class-variance-authority@0.7.1"],
+      "dependencies": ["class-variance-authority@0.7.1", "lucide-react@1.73.0"],
       "registryDependencies": ["utils"],
       "files": [
         {

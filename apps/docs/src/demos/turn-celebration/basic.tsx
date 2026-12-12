@@ -1,57 +1,92 @@
 "use client";
 
-/**
- * 示例：TurnCelebration 两种变体总览。
- * 打开页面即播放一次（回合完成于新鲜度窗口内）；
- * 下方对照组呈现静态完成态——也是播放结束后的常驻样貌。
- */
-import { TurnCelebration } from "@matt-ui/ui";
-import { useState } from "react";
-import type { ReactNode } from "react";
+import { TurnCelebration, type TurnCelebrationVariant } from "@matt-ui/ui";
+import { CircleCheck, ListChecks, Package, RotateCcw, Sparkles } from "lucide-react";
+import { useId, useState } from "react";
 
 const STEPS = [
-  { id: "s1", label: "读取上下文" },
-  { id: "s2", label: "改写实现" },
-  { id: "s3", label: "运行测试" },
-  { id: "s4", label: "整理输出" },
+  { id: "deps", label: "检查依赖" },
+  { id: "tests", label: "运行测试" },
+  { id: "build", label: "构建产物" },
+  { id: "release", label: "发布版本" },
 ];
 
-const Panel = ({ title, children }: { title: string; children: ReactNode }) => (
-  <div className="flex w-full flex-col gap-3 rounded-xl border border-solid border-border bg-card/70 px-5 py-4 dark:border-white/10 dark:bg-white/[0.03]">
-    <span className="font-mono text-[10px] tracking-wide text-muted-foreground uppercase">
-      {title}
-    </span>
-    {children}
-  </div>
-);
+const MODES = [
+  { id: "steps", label: "步骤", Icon: ListChecks },
+  { id: "constellation", label: "星座", Icon: Sparkles },
+] as const;
 
 export default function TurnCelebrationBasicDemo() {
-  // 挂载时刻钉住一次：演示页打开即视为「回合刚完成」，
-  // 用惰性初始化保持渲染纯净，重渲染不再取新的当前时间
-  const [mountedAt] = useState(() => Date.now());
+  const id = useId();
+  const [turn, setTurn] = useState(() => ({
+    variant: "constellation" as TurnCelebrationVariant,
+    completedAt: Date.now(),
+    count: 0,
+  }));
+  const replay = (variant: TurnCelebrationVariant) => {
+    setTurn({ variant, completedAt: Date.now(), count: turn.count + 1 });
+  };
+
   return (
-    <div className="flex w-full max-w-lg flex-col items-center gap-4 py-2">
-      <Panel title="steps · 播放中（完成于此刻的回合）">
-        <TurnCelebration turnId="basic-steps-live" completedAt={mountedAt} steps={STEPS} />
-      </Panel>
-      <Panel title="steps · 静态完成态（播放结束后的样貌）">
-        <TurnCelebration turnId="basic-steps-static" steps={STEPS} />
-      </Panel>
-      <Panel title="constellation · 播放中">
+    <fieldset
+      aria-label="发布流程预览"
+      className="@container w-full max-w-lg min-w-0 rounded-2xl border border-solid border-border bg-card text-card-foreground shadow-sm"
+    >
+      <div className="flex items-center gap-2 px-4 pt-4 @sm:px-6 @sm:pt-5">
+        <Package aria-hidden="true" className="size-4 text-muted-foreground" />
+        <span className="text-sm font-semibold">版本发布</span>
+        <span className="font-mono text-xs text-muted-foreground">v2.4.0</span>
+        <span className="ml-auto inline-flex items-center gap-1 text-xs font-medium text-success">
+          <CircleCheck aria-hidden="true" className="size-3.5" />
+          已完成
+        </span>
+      </div>
+      <div className="grid min-h-56 items-center px-2 py-5 @xs:min-h-52 @sm:px-5">
         <TurnCelebration
-          turnId="basic-constellation-live"
-          completedAt={mountedAt}
+          key={turn.count}
+          turnId={`${id}-${turn.count}`}
+          completedAt={turn.completedAt}
           steps={STEPS}
-          variant="constellation"
+          variant={turn.variant}
         />
-      </Panel>
-      <Panel title="constellation · 静态完成态">
-        <TurnCelebration
-          turnId="basic-constellation-static"
-          steps={STEPS}
-          variant="constellation"
-        />
-      </Panel>
-    </div>
+      </div>
+      <PlaybackControls active={turn.variant} replay={replay} />
+    </fieldset>
   );
 }
+
+const PlaybackControls = ({
+  active,
+  replay,
+}: {
+  active: TurnCelebrationVariant;
+  replay: (variant: TurnCelebrationVariant) => void;
+}) => (
+  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-solid border-border px-3 py-3 @sm:px-5">
+    <fieldset aria-label="动画样式" className="inline-flex rounded-lg bg-muted p-0.5">
+      {MODES.map(({ id: variant, label, Icon }) => (
+        <button
+          key={variant}
+          type="button"
+          aria-pressed={variant === active}
+          onClick={() => replay(variant)}
+          className={`inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md px-2.5 text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring ${variant === active ? "bg-card text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground"}`}
+        >
+          <Icon aria-hidden="true" className="hidden size-3.5 @xs:block" />
+          {label}
+        </button>
+      ))}
+    </fieldset>
+    <button
+      type="button"
+      onClick={() => replay(active)}
+      className="group/replay inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-foreground outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring motion-safe:active:scale-95"
+    >
+      <RotateCcw
+        aria-hidden="true"
+        className="size-3.5 motion-safe:transition-transform motion-safe:group-hover/replay:-rotate-45"
+      />
+      重播
+    </button>
+  </div>
+);

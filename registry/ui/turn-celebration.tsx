@@ -16,6 +16,7 @@
 
 import { cn } from "@/lib/utils";
 import { cva } from "class-variance-authority";
+import { Sparkle, Sparkles } from "lucide-react";
 import {
   type CSSProperties,
   type ComponentProps,
@@ -25,186 +26,100 @@ import {
   useSyncExternalStore,
 } from "react";
 
-/* ---------- steps 变体：徽章与余烬的时序 ---------- */
-
-/** 第一个徽章开始播放的延迟（毫秒）：让庆祝先深呼吸半拍 */
-export const TC_STEP_FIRST_MS = 240;
-/** 相邻步骤徽章的错峰间隔（毫秒） */
-export const TC_STEP_STAGGER_MS = 150;
-/** 单个徽章「数字 → 勾选」翻转的动画时长（毫秒） */
-export const TC_STEP_FLIP_MS = 1500;
-/** 余烬粒子漂浮时长基准（毫秒） */
-export const TC_EMBER_MS = 1100;
-/** 余烬粒子总数下限（即使只有两步也保有一丝庆祝感） */
+export const TC_STEP_FIRST_MS = 220;
+export const TC_STEP_STAGGER_MS = 320;
+export const TC_STEP_FLIP_MS = 660;
+export const TC_EMBER_MS = 700;
 export const TC_EMBER_MIN = 6;
-/** 余烬粒子总数上限：克制是庆祝动画的第一美德 */
 export const TC_EMBER_MAX = 10;
+export const TC_HUB_MS = 80;
+export const TC_EDGE_FIRST_MS = 350;
+export const TC_EDGE_STAGGER_MS = 210;
+export const TC_EDGE_DRAW_MS = 620;
+export const TC_NODE_POP_MS = 720;
+export const TC_SPARKLE_COUNT = 10;
 
-/* ---------- constellation 变体：星座网络的时序 ---------- */
-
-/** 中枢亮起的延迟（毫秒） */
-export const TC_HUB_MS = 120;
-/** 第一段连线开始描画的延迟（毫秒） */
-export const TC_EDGE_FIRST_MS = 300;
-/** 相邻连线段的错峰间隔（毫秒） */
-export const TC_EDGE_STAGGER_MS = 110;
-/** 单段连线的描画时长（毫秒） */
-export const TC_EDGE_DRAW_MS = 330;
-/** 节点点亮的动画时长（毫秒） */
-export const TC_NODE_POP_MS = 520;
-/** 星光粒子数量：克制散布 */
-export const TC_SPARKLE_COUNT = 7;
-
-/* ---------- Tailwind 类名 ---------- */
-
-/** 根容器：steps 变体 inline-flex 横排，constellation 变体相对定位块 */
-export const turnCelebrationRootVariants = cva("font-sans", {
+export const turnCelebrationRootVariants = cva("grid w-full min-w-0 gap-5 font-sans", {
   variants: {
     variant: {
-      steps: "inline-flex max-w-full items-center",
-      constellation: "relative block h-24 w-full overflow-hidden",
+      steps: "text-success",
+      constellation: "text-info",
     },
   },
-  defaultVariants: { variant: "steps" },
 });
 
-/** steps 变体的步骤列表：横向流式排布 */
-export const turnCelebrationListVariants = cva(
-  "flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5",
-  {
-    variants: {
-      variant: {
-        steps: "",
-        constellation: "absolute inset-0 block",
-      },
-    },
-    defaultVariants: { variant: "steps" },
-  },
-);
-
-/** 单个步骤的行内容器 */
+export const turnCelebrationListVariants = cva("m-0 grid list-none gap-y-6 p-0");
 export const turnCelebrationStepVariants = cva(
-  "flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground",
-  {
-    variants: {
-      variant: {
-        steps: "",
-        constellation: "absolute text-center text-xs",
-      },
-    },
-    defaultVariants: { variant: "steps" },
-  },
+  "relative flex min-w-0 flex-col items-center gap-3 text-center",
 );
-
-/** 编号徽章外壳：完成态为 success 实心，描边环常存（填充后与底色同色不可见），播放态由关键帧接管填充过程 */
+export const turnCelebrationLabelVariants = cva(
+  "max-w-full px-1 text-xs leading-5 font-medium text-balance text-foreground [overflow-wrap:anywhere]",
+);
 export const turnCelebrationBadgeVariants = cva(
-  "relative inline-flex size-4.5 shrink-0 items-center justify-center rounded-full bg-success text-success-foreground shadow-[inset_0_0_0_1.5px_var(--ui-success)]",
+  "relative inline-flex size-7 items-center justify-center rounded-full bg-success text-success-foreground ring-4 ring-success/10",
 );
-
-/** 徽章内的序号数字：完成态透明（已被勾选取代），播放态由关键帧驱动 */
 export const turnCelebrationNumberVariants = cva(
-  "font-mono text-[9px] leading-none font-bold tabular-nums opacity-0",
+  "font-mono text-xs leading-none font-medium tabular-nums opacity-0",
 );
+export const turnCelebrationCheckVariants = cva("absolute inset-0 m-auto size-4");
 
-/** 勾选描边：完成态静态呈现，播放态由关键帧描画 */
-export const turnCelebrationCheckVariants = cva("absolute inset-0 m-auto size-3");
-
-/** 步骤文案 */
-export const turnCelebrationLabelVariants = cva("truncate");
-
-/* ---------- 注入的关键帧样式表（React 按 precedence 去重，多实例只保留一份） ---------- */
-
-/**
- * steps 变体关键帧：
- * - 徽章：弹出 → 数字退场同时填充 success → 勾选描画，收尾与静态完成态无缝衔接
- * - 勾选/数字：在同一枚徽章的网格里叠放，各占一半时间轴
- * - 余烬：自徽章升起、侧向漂移、渐隐，参数由内联 CSS 变量逐粒子求值
- */
-const STEPS_KEYFRAMES = `
-@keyframes mtc-badge{
-  0%{opacity:0;transform:translateY(7px) scale(0.3);background-color:transparent;color:var(--ui-success)}
-  12%{opacity:1;transform:translateY(0) scale(1.18)}
-  22%{transform:translateY(0) scale(1)}
-  44%{background-color:transparent;color:var(--ui-success)}
-  52%{transform:scale(1.12)}
-  54%,100%{opacity:1;transform:translateY(0) scale(1);background-color:var(--ui-success);color:var(--ui-success-foreground)}
+export const TURN_CELEBRATION_STYLE_TEXT = `
+@keyframes mtc-badge {
+  0%,18% { background:var(--ui-muted);color:var(--ui-muted-foreground);box-shadow:none }
+  24% { transform:scale(.85) }
+  38%,100% { background:var(--ui-success);color:var(--ui-success-foreground) }
+  45% { transform:scale(1.18) }
+  70% { transform:scale(.97) }
+  100% { transform:scale(1) }
 }
-@keyframes mtc-number{
-  0%{opacity:0}
-  10%,38%{opacity:1;transform:scale(1)}
-  48%,100%{opacity:0;transform:scale(0.45)}
+@keyframes mtc-number {
+  0%,14% { opacity:1;transform:translateY(0) }
+  35%,100% { opacity:0;transform:translateY(-5px) scale(.7) }
 }
-@keyframes mtc-check{
-  0%,46%{opacity:0;stroke-dashoffset:12}
-  62%,100%{opacity:1;stroke-dashoffset:0}
+@keyframes mtc-check {
+  0%,30% { opacity:0;stroke-dashoffset:12 }
+  31% { opacity:1 }
+  75%,100% { opacity:1;stroke-dashoffset:0 }
 }
-@keyframes mtc-ember{
-  0%{opacity:0;transform:translate(0,0) scale(0.4)}
-  14%{opacity:1}
-  100%{opacity:0;transform:translate(var(--mtc-drift-x,0px),-30px) scale(0.15)}
+@keyframes mtc-track {
+  from { transform:scaleX(0) }
+  to { transform:scaleX(1) }
+}
+@keyframes mtc-ember {
+  0% { opacity:0;transform:translateY(-8px) scale(.4) }
+  22% { opacity:1 }
+  58% { opacity:1;transform:translate(var(--mtc-drift-x),-32px) rotate(35deg) }
+  100% { opacity:0;transform:translate(var(--mtc-drift-x),-26px) scale(.2) rotate(90deg) }
+}
+@keyframes mtc-edge-draw {
+  from { stroke-dashoffset:1 }
+  to { stroke-dashoffset:0 }
+}
+@keyframes mtc-edge-pulse {
+  0% { stroke-dashoffset:.12;opacity:0 }
+  20%,80% { opacity:1 }
+  100% { stroke-dashoffset:-1;opacity:0 }
+}
+@keyframes mtc-node {
+  0% { opacity:0;transform:scale(.4) rotate(-32deg) }
+  38% { opacity:1;transform:scale(1.2) rotate(6deg) }
+  72% { transform:scale(.96) rotate(0deg) }
+  100% { opacity:1;transform:scale(1) }
+}
+@keyframes mtc-ring {
+  0% { opacity:0;transform:scale(.7) }
+  32% { opacity:.55 }
+  100% { opacity:0;transform:scale(2.1) }
+}
+@keyframes mtc-sparkle {
+  0%,100% { opacity:0;transform:scale(.1) rotate(-30deg) }
+  35% { opacity:1;transform:scale(1.25) rotate(25deg) }
+  65% { opacity:.7;transform:scale(.85) rotate(55deg) }
+}
+@media (prefers-reduced-motion:reduce) {
+  [data-slot="turn-celebration"] * { animation:none !important }
 }
 `;
-
-/**
- * constellation 变体关键帧：
- * - 连线以 stroke-dashoffset 描画，亮头沿连线行驶（两段描边共用同一几何）
- * - 节点点亮时外环扩散一圈；星光缩放 + 旋转闪烁
- * - 动画参数（长度、相位、漂移）由内联 CSS 变量逐元素求值
- */
-const CONSTELLATION_KEYFRAMES = `
-@keyframes mtc-edge-draw{
-  from{stroke-dashoffset:var(--mtc-len,20)}
-  to{stroke-dashoffset:0}
-}
-@keyframes mtc-edge-pulse{
-  0%{opacity:1;stroke-dashoffset:5}
-  80%{opacity:1}
-  100%{opacity:0;stroke-dashoffset:calc(var(--mtc-len,20) * -1)}
-}
-@keyframes mtc-node{
-  0%{opacity:0;transform:scale(0.2)}
-  35%{opacity:1;transform:scale(1.45)}
-  78%,100%{opacity:1;transform:scale(1)}
-}
-@keyframes mtc-node-ring{
-  0%{opacity:0.75;transform:scale(1)}
-  100%{opacity:0;transform:scale(3.2)}
-}
-@keyframes mtc-sparkle{
-  0%{opacity:0;transform:scale(0.2) rotate(0deg)}
-  22%{opacity:1;transform:scale(1) rotate(28deg)}
-  60%{opacity:0.85;transform:scale(0.8) rotate(52deg)}
-  100%{opacity:0;transform:scale(0.25) rotate(80deg)}
-}
-`;
-
-/**
- * 节点点亮的扩散环：innerHTML 无法生成的伪元素效果，
- * 以一层描边元素 + 关键帧扩散实现，仅播放态挂载。
- */
-const RING_RULES = `
-.mtc-ring{
-  position:absolute;inset:0;border-radius:9999px;
-  border:1.5px solid var(--ui-signal);opacity:0;pointer-events:none;
-  animation:mtc-node-ring 560ms var(--mtc-delay,0ms) ease-out both;
-}
-`;
-
-/**
- * 组件注入的内联样式表。
- * reduced-motion 双保险：JS 侧已跳过播放态渲染，此处的媒体查询
- * 保证即便消费者自行拼接近似结构也不会出现动画残留。
- */
-export const TURN_CELEBRATION_STYLE_TEXT = (
-  STEPS_KEYFRAMES +
-  CONSTELLATION_KEYFRAMES +
-  RING_RULES +
-  `
-@media (prefers-reduced-motion: reduce){
-  [data-slot^="turn-celebration"] *{animation:none !important}
-}
-`
-).trim();
 /** 庆祝编排的视觉变体 */
 export type TurnCelebrationVariant = "steps" | "constellation";
 
@@ -258,388 +173,312 @@ export interface TurnCelebrationProps extends Omit<ComponentProps<"div">, "child
   /** 播放窗口时长（毫秒）上限；缺省按步骤数与编排节奏自动推导 */
   durationMs?: number;
 }
-/** 布局坐标系的高度：HTML 百分比定位与 SVG viewBox 共用 */
-const SPACE_H = 44;
+const position = ({ x, y }: ConstellationPoint) => ({ left: `${x}%`, top: `${(y / 44) * 100}%` });
 
-/** 第 i 段连线的描画延迟（毫秒） */
-const edgeDelay = (index: number): number => TC_EDGE_FIRST_MS + index * TC_EDGE_STAGGER_MS;
-
-/** 布局坐标 → 视觉百分比 */
-const pct = (x: number, y: number): { left: string; top: string } => ({
-  left: `${x}%`,
-  top: `${(y / SPACE_H) * 100}%`,
-});
-
-/** 播放态元素的通用动画样式 */
-const playAnim = (
-  keyframe: string,
-  durationMs: number,
-  delayMs: number,
-  extra?: CSSProperties,
-): CSSProperties => ({
-  animationName: keyframe,
-  animationDuration: `${durationMs}ms`,
-  animationDelay: `${delayMs}ms`,
-  animationTimingFunction: "ease-out",
-  animationFillMode: "both",
-  ...extra,
-});
-
-/** 单段连线：基线常存，播放态加叠一条亮头脉冲线沿连线行驶 */
 const Edge = ({
-  from,
-  to,
-  index,
+  edge,
+  delay,
   playing,
 }: {
-  from: ConstellationPoint;
-  to: ConstellationPoint;
-  index: number;
+  edge: ConstellationLayout["edges"][number];
+  delay: number;
   playing: boolean;
 }) => {
-  // 长度以布局坐标单位计：非等比拉伸下的描画节奏是近似值，一次性装饰可接受
-  const len = Math.hypot(to.x - from.x, to.y - from.y);
-  const geometry = { x1: from.x, y1: from.y, x2: to.x, y2: to.y };
-  const shared = {
-    vectorEffect: "non-scaling-stroke" as const,
-    strokeLinecap: "round" as const,
-    ...geometry,
-  };
+  const { from, to } = edge;
+  const x = to.x * 4;
+  const y = to.y * 3;
+  const d = `M${from.x * 4} ${from.y * 3} C${(from.x + to.x) * 2} ${from.y * 3} ${x} ${y - 42} ${x} ${y}`;
+  const timing = `${TC_EDGE_DRAW_MS}ms cubic-bezier(.45,0,.25,1) ${delay}ms both`;
   return (
-    <g>
-      <line
+    <g fill="none" stroke="currentColor" strokeLinecap="round">
+      <path d={d} strokeOpacity={0.13} strokeWidth={1.5} />
+      <path
         data-slot="turn-celebration-edge"
-        {...shared}
-        stroke="var(--ui-signal)"
+        d={d}
+        pathLength={1}
+        strokeDasharray="1"
         strokeOpacity={0.55}
-        strokeWidth={1.25}
-        strokeDasharray={playing ? len : undefined}
-        style={
-          playing
-            ? playAnim("mtc-edge-draw", TC_EDGE_DRAW_MS, edgeDelay(index), {
-                ["--mtc-len" as never]: len,
-              })
-            : undefined
-        }
+        strokeWidth={1.5}
+        style={playing ? { animation: `mtc-edge-draw ${timing}` } : undefined}
       />
       {playing && (
-        <line
+        <path
           data-slot="turn-celebration-edge-pulse"
-          {...shared}
-          stroke="var(--ui-signal-foreground)"
-          strokeWidth={2.25}
-          strokeDasharray={`5 ${len}`}
-          style={playAnim("mtc-edge-pulse", TC_EDGE_DRAW_MS, edgeDelay(index), {
-            ["--mtc-len" as never]: len,
-          })}
+          d={d}
+          pathLength={1}
+          strokeDasharray="0.12 1"
+          strokeWidth={3}
+          style={{ animation: `mtc-edge-pulse ${timing}` }}
         />
       )}
     </g>
   );
 };
 
-/** 点亮圆点（中枢与节点共用）：播放态弹出动画 + 涟漪扩散环 */
-const GlowDot = ({
-  x,
-  y,
-  size,
-  delayMs,
+const Star = ({
+  point,
+  hub,
+  delay,
   playing,
-  slot,
 }: {
-  x: number;
-  y: number;
-  size: number;
-  delayMs: number;
+  point: ConstellationPoint;
+  hub: boolean;
+  delay: number;
   playing: boolean;
-  slot: string;
-}) => (
-  <span className="pointer-events-none absolute" style={pct(x, y)}>
-    <span className="relative block" style={{ width: size, height: size, margin: -size / 2 }}>
-      <span
-        data-slot={slot}
-        className="block size-full rounded-full bg-[radial-gradient(circle_at_38%_30%,var(--ui-signal-foreground),var(--ui-signal)_72%)] shadow-[0_0_6px_var(--ui-signal)]"
-        style={playing ? playAnim("mtc-node", TC_NODE_POP_MS, delayMs) : undefined}
-      />
+}) => {
+  const timing = `${TC_NODE_POP_MS}ms ease-out ${delay}ms both`;
+  return (
+    <span className="absolute -translate-x-1/2 -translate-y-1/2" style={position(point)}>
       {playing && (
-        <span className="mtc-ring" style={{ ["--mtc-delay" as never]: `${delayMs}ms` }} />
+        <span
+          className="absolute inset-0 rounded-full border border-solid border-current"
+          style={{ animation: `mtc-ring ${timing}` }}
+        />
       )}
-    </span>
-  </span>
-);
-
-/** 星光粒子：克制散布的闪烁，仅播放态渲染 */
-const Sparkles = ({ layout }: { layout: ConstellationLayout }) => (
-  <>
-    {layout.sparkles.map((sparkle, i) => (
       <span
-        key={i}
-        data-slot="turn-celebration-sparkle"
-        className="absolute rounded-[1px] bg-warning"
-        style={{
-          ...pct(sparkle.x, sparkle.y),
-          width: sparkle.size,
-          height: sparkle.size,
-          animationName: "mtc-sparkle",
-          animationDuration: `${sparkle.durationMs}ms`,
-          animationDelay: `${sparkle.delayMs}ms`,
-          animationTimingFunction: "ease-in-out",
-          animationFillMode: "both",
-        }}
-      />
-    ))}
-  </>
-);
+        data-slot={hub ? "turn-celebration-hub" : "turn-celebration-node"}
+        className={
+          hub
+            ? "flex size-11 items-center justify-center rounded-full border border-solid border-card bg-signal text-signal-foreground shadow-md ring-6 ring-info/10"
+            : "flex size-5 items-center justify-center rounded-full bg-card ring-4 ring-info/10"
+        }
+        style={playing ? { animation: `mtc-node ${timing}` } : undefined}
+      >
+        {hub ? (
+          <Sparkles className="size-5 fill-current" />
+        ) : (
+          <Sparkle className="size-3.5 fill-current" />
+        )}
+      </span>
+    </span>
+  );
+};
 
-/** 连线网络 svg：装饰性，整体 aria-hidden */
-const NetworkSvg = ({ layout, playing }: { layout: ConstellationLayout; playing: boolean }) => (
-  <svg
-    aria-hidden="true"
-    data-slot="turn-celebration-network"
-    className="absolute inset-0 size-full"
-    viewBox={`0 0 100 ${SPACE_H}`}
-    preserveAspectRatio="none"
-  >
-    {layout.edges.map((edge, index) => (
-      <Edge key={index} from={edge.from} to={edge.to} index={index} playing={playing} />
-    ))}
-  </svg>
-);
-
-/** 装饰层：中枢、节点圆点与星光，全部精确定位于布局坐标 */
-const DecorLayer = ({ layout, playing }: { layout: ConstellationLayout; playing: boolean }) => (
-  <span data-slot="turn-celebration-particles" aria-hidden="true" className="absolute inset-0">
-    <GlowDot
-      x={layout.hub.x}
-      y={layout.hub.y}
-      size={10}
-      delayMs={TC_HUB_MS}
-      playing={playing}
-      slot="turn-celebration-hub"
-    />
-    {layout.nodes.map((node, index) => (
-      <GlowDot
-        key={index}
-        x={node.x}
-        y={node.y}
-        size={8}
-        delayMs={edgeDelay(index) + TC_EDGE_DRAW_MS - 60}
-        playing={playing}
-        slot="turn-celebration-node"
-      />
-    ))}
-    {playing && <Sparkles layout={layout} />}
-  </span>
-);
-
-/** 步骤标签层：文本承载状态；标签避让到节点背向中枢的一侧，不与连线相交 */
-const StepLabels = ({
-  steps,
-  layout,
-}: {
-  steps: TurnCelebrationStep[];
+interface SkyProps {
   layout: ConstellationLayout;
-}) => (
-  <ol data-slot="turn-celebration-list" className="absolute inset-0 m-0 list-none p-0">
-    {steps.map((step, index) => {
-      const node = layout.nodes[index];
-      if (!node) return null;
-      // 上泳道节点的标签放在节点下方（中枢来向在下，但节点间连线主要在上方穿行，
-      // 标签朝下更不易压线）；下泳道节点的标签翻转到节点上方，避开中枢方向的长连线。
-      // 两条泳道刻意拉开高差（见 choreography 布局），避让后互不遮挡。
-      const below = node.lane === "high";
-      const top = below
-        ? `calc(${(node.y / SPACE_H) * 100}% + 9px)`
-        : `calc(${(node.y / SPACE_H) * 100}% - 9px)`;
-      return (
-        <li
-          key={step.id}
-          data-slot="turn-celebration-step"
-          className={turnCelebrationStepVariants({ variant: "constellation" })}
-          style={{
-            left: `${node.x}%`,
-            top,
-            transform: below ? "translateX(-50%)" : "translate(-50%, -100%)",
-          }}
-        >
-          <span className={turnCelebrationLabelVariants()}>{step.label}</span>
-        </li>
-      );
-    })}
-  </ol>
+  offset: number;
+  playing: boolean;
+}
+
+const Sky = ({ layout, offset, playing }: SkyProps) => (
+  <div aria-hidden="true" className="pointer-events-none relative">
+    <div className="absolute inset-0 bg-[radial-gradient(ellipse_48%_50%_at_50%_50%,var(--ui-info),transparent)] opacity-10" />
+    <svg
+      data-slot="turn-celebration-network"
+      aria-hidden="true"
+      className="relative block w-full"
+      width="100%"
+      height="132"
+      viewBox="0 0 400 132"
+      preserveAspectRatio="none"
+    >
+      {layout.edges.map((edge, i) => (
+        <Edge key={i} edge={edge} delay={edgeDelay(offset + i)} playing={playing} />
+      ))}
+    </svg>
+    <StarField layout={layout} offset={offset} playing={playing} />
+    <Star
+      point={layout.hub}
+      hub
+      playing={playing}
+      delay={TC_HUB_MS + edgeDelay(offset) - edgeDelay(0)}
+    />
+    {layout.nodes.map((node, i) => (
+      <Star
+        key={i}
+        point={node}
+        hub={false}
+        playing={playing}
+        delay={edgeDelay(offset + i) + TC_EDGE_DRAW_MS - 100}
+      />
+    ))}
+  </div>
+);
+
+const StarField = ({ layout, offset, playing }: SkyProps) => (
+  <span data-slot="turn-celebration-particles" aria-hidden="true" className="absolute inset-0">
+    {layout.sparkles.map((spark, i) => (
+      <span key={i} className="absolute" style={position(spark)}>
+        <span className="absolute size-0.5 rounded-full bg-current opacity-40" />
+        {playing && (
+          <Sparkle
+            data-slot="turn-celebration-sparkle"
+            className="absolute -translate-x-1/2 -translate-y-1/2 fill-current"
+            size={spark.size}
+            style={{
+              animation: `mtc-sparkle ${spark.durationMs}ms ease-in-out ${spark.delayMs + edgeDelay(offset) - edgeDelay(0)}ms both`,
+            }}
+          />
+        )}
+      </span>
+    ))}
+  </span>
 );
 
 interface ConstellationViewProps {
   steps: TurnCelebrationStep[];
   playing: boolean;
-  /** 布局种子（turnId 派生）：同一回合的网络形状稳定一致 */
   seed: string;
 }
 
-/**
- * constellation 变体：节点按 x 排序连成链，连线自底部中枢逐段描出。
- * 步骤文本（li）绝对定位于节点旁，状态信息不依赖装饰图形。
- */
 const ConstellationView = ({ steps, playing, seed }: ConstellationViewProps) => {
-  const layout = constellationLayout(steps.length, seed);
-  return (
-    <>
-      <NetworkSvg layout={layout} playing={playing} />
-      <DecorLayer layout={layout} playing={playing} />
-      <StepLabels steps={steps} layout={layout} />
-    </>
-  );
+  const rows = Math.ceil(steps.length / 5);
+  const columns = Math.ceil(steps.length / rows);
+  return Array.from({ length: rows }, (_, row) => {
+    const offset = row * columns;
+    const count = Math.min(columns, steps.length - offset);
+    const layout = constellationLayout(count, `${seed}:${row}`);
+    return (
+      <div key={row}>
+        <Sky layout={layout} offset={offset} playing={playing} />
+        <ol
+          data-slot="turn-celebration-list"
+          start={offset + 1}
+          className={turnCelebrationListVariants()}
+          style={{ gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }}
+        >
+          {steps.slice(offset, offset + count).map((step) => (
+            <li
+              key={step.id}
+              data-slot="turn-celebration-step"
+              className={turnCelebrationStepVariants()}
+            >
+              <span className={turnCelebrationLabelVariants()}>{step.label}</span>
+            </li>
+          ))}
+        </ol>
+      </div>
+    );
+  });
 };
-/** 勾选路径：viewBox 12×12，总长约 12 对应描画关键帧的 dashoffset */
-const CHECK_PATH = "M3 6.4 5.2 8.6 9.2 4.2";
-
-/** 徽章翻转三件套的共享动画参数：同一延迟、同一翻转时长，各自的关键帧掌管时间轴 */
-const flipAnim = (index: number, playing: boolean, keyframe: string): CSSProperties | undefined =>
-  playing
-    ? {
-        animationName: keyframe,
-        animationDuration: `${TC_STEP_FLIP_MS}ms`,
-        animationDelay: `${TC_STEP_FIRST_MS + index * TC_STEP_STAGGER_MS}ms`,
-        animationTimingFunction: "ease-out",
-        animationFillMode: "both",
-      }
-    : undefined;
-
-/** 单枚余烬粒子：自徽章中心升起，水平漂移由内联 CSS 变量注入关键帧 */
 const Ember = ({ ember }: { ember: EmberPhase }) => (
-  <span
+  <Sparkle
     data-slot="turn-celebration-ember"
-    className="absolute top-1/2 left-1/2 rounded-full bg-warning"
-    style={{
-      width: ember.size,
-      height: ember.size,
-      marginLeft: `calc(${ember.offsetX.toFixed(1)}px - ${(ember.size / 2).toFixed(1)}px)`,
-      marginTop: -(ember.size / 2),
-      animationName: "mtc-ember",
-      animationDuration: `${ember.durationMs}ms`,
-      animationDelay: `${ember.delayMs}ms`,
-      animationTimingFunction: "ease-out",
-      animationFillMode: "both",
-      ["--mtc-drift-x" as never]: `${ember.driftX.toFixed(1)}px`,
-    }}
+    className="absolute top-1/2 left-1/2 fill-current text-success"
+    size={ember.size}
+    style={
+      {
+        marginLeft: ember.offsetX - ember.size / 2,
+        marginTop: -ember.size / 2,
+        animation: `mtc-ember ${ember.durationMs}ms ease-out ${ember.delayMs}ms both`,
+        "--mtc-drift-x": `${ember.driftX}px`,
+      } as CSSProperties
+    }
   />
 );
 
-interface StepItemProps {
-  step: TurnCelebrationStep;
-  index: number;
-  playing: boolean;
-  /** 归属本步骤的余烬（延迟已锚定本步骤的勾选时刻） */
-  embers: EmberPhase[];
-}
-
-/** 单个步骤行：徽章锚点（序号 + 勾选 + 余烬挂点）与文本标签 */
-const StepItem = ({ step, index, playing, embers }: StepItemProps) => (
-  <li
-    data-slot="turn-celebration-step"
-    className={turnCelebrationStepVariants({ variant: "steps" })}
-  >
-    <span className="relative inline-flex shrink-0">
+const Badge = ({ index, playing }: { index: number; playing: boolean }) => {
+  const animate = (name: string): CSSProperties | undefined =>
+    playing
+      ? {
+          animationName: name,
+          animationDuration: `${TC_STEP_FLIP_MS}ms`,
+          animationDelay: `${stepDelay(index)}ms`,
+          animationTimingFunction: "ease-out",
+          animationFillMode: "both",
+        }
+      : undefined;
+  return (
+    <span
+      data-slot="turn-celebration-badge"
+      className={turnCelebrationBadgeVariants()}
+      style={animate("mtc-badge")}
+    >
       <span
-        data-slot="turn-celebration-badge"
-        aria-hidden="true"
-        className={turnCelebrationBadgeVariants()}
-        style={flipAnim(index, playing, "mtc-badge")}
+        data-slot="turn-celebration-number"
+        className={turnCelebrationNumberVariants()}
+        style={animate("mtc-number")}
       >
-        <span
-          data-slot="turn-celebration-number"
-          className={turnCelebrationNumberVariants()}
-          style={flipAnim(index, playing, "mtc-number")}
-        >
-          {index + 1}
-        </span>
-        <svg
-          data-slot="turn-celebration-check"
-          viewBox="0 0 12 12"
-          className={turnCelebrationCheckVariants()}
-          style={flipAnim(index, playing, "mtc-check")}
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={1.8}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeDasharray={12}
-        >
-          <path d={CHECK_PATH} />
-        </svg>
+        {index + 1}
       </span>
-      {/* 余烬锚点：粒子自徽章中心升起，装饰性 aria-hidden */}
-      {playing && embers.length > 0 && (
-        <span
-          data-slot="turn-celebration-particles"
-          aria-hidden="true"
-          className="absolute inset-0"
-        >
-          {embers.map((ember, i) => (
-            <Ember key={i} ember={ember} />
-          ))}
-        </span>
-      )}
+      <svg
+        data-slot="turn-celebration-check"
+        className={turnCelebrationCheckVariants()}
+        viewBox="0 0 12 12"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={1.7}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeDasharray={12}
+        style={animate("mtc-check")}
+      >
+        <path d="M2 6.3 4.7 9 10 3.5" />
+      </svg>
     </span>
-    <span className={turnCelebrationLabelVariants()}>{step.label}</span>
-  </li>
+  );
+};
+
+const Track = ({ index, playing }: { index: number; playing: boolean }) => (
+  <span
+    aria-hidden="true"
+    className="absolute top-3.5 right-[calc(50%+1.375rem)] h-0.5 w-[calc(100%-2.75rem)] rounded-full bg-muted"
+  >
+    <span
+      className="block size-full origin-left rounded-full bg-success/45"
+      style={
+        playing
+          ? {
+              animation: `mtc-track ${TC_STEP_STAGGER_MS}ms ease-in-out ${stepDelay(index - 1) + TC_STEP_FLIP_MS * 0.35}ms both`,
+            }
+          : undefined
+      }
+    />
+  </span>
 );
 
 interface StepsViewProps {
   steps: TurnCelebrationStep[];
   playing: boolean;
-  /** 相位种子（turnId 派生）：重渲染不洗牌、SSR 不失配 */
   seed: string;
 }
 
-/**
- * steps 变体：横向流式的已完成步骤清单。
- * 余烬总数克制在 6~10 个：预算在视图层一次算好，轮转分配到各步骤，
- * 每颗粒子的延迟锚定归属步骤的勾选描画时刻。
- */
 const StepsView = ({ steps, playing, seed }: StepsViewProps) => {
-  const budget = playing && steps.length > 0 ? emberPhases(steps.length, seed) : [];
+  const embers = playing ? emberPhases(steps.length, seed) : [];
+  const columns = Math.min(steps.length, 5);
   return (
     <ol
       data-slot="turn-celebration-list"
-      className={turnCelebrationListVariants({ variant: "steps" })}
+      className={turnCelebrationListVariants()}
+      style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
     >
       {steps.map((step, index) => (
-        <StepItem
+        <li
           key={step.id}
-          step={step}
-          index={index}
-          playing={playing}
-          embers={budget.filter((ember) => ember.stepIndex === index)}
-        />
+          data-slot="turn-celebration-step"
+          className={turnCelebrationStepVariants()}
+        >
+          {index % columns !== 0 && <Track index={index} playing={playing} />}
+          <span aria-hidden="true" className="relative inline-flex">
+            <Badge index={index} playing={playing} />
+            {playing && (
+              <span
+                data-slot="turn-celebration-particles"
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0"
+              >
+                {embers.map(
+                  (ember, i) => ember.stepIndex === index && <Ember key={i} ember={ember} />,
+                )}
+              </span>
+            )}
+          </span>
+          <span className={turnCelebrationLabelVariants()}>{step.label}</span>
+        </li>
       ))}
     </ol>
   );
 };
-/* ---------- 播放窗口推导 ---------- */
+const stepDelay = (index: number) => TC_STEP_FIRST_MS + index * TC_STEP_STAGGER_MS;
+const edgeDelay = (index: number) => TC_EDGE_FIRST_MS + index * TC_EDGE_STAGGER_MS;
 
-/** steps 变体的播放窗口：最后一个徽章翻转完毕，再留余烬飘散的尾巴 */
 export const stepsPlayMs = (stepCount: number): number =>
-  TC_STEP_FIRST_MS + Math.max(0, stepCount - 1) * TC_STEP_STAGGER_MS + TC_STEP_FLIP_MS + 700;
+  stepDelay(Math.max(0, stepCount - 1)) + TC_STEP_FLIP_MS + TC_EMBER_MS;
 
-/**
- * constellation 变体的播放窗口：最后一段连线描完、末节点点亮后再留一拍。
- * 星座网络是「完成的作品」常驻不撤，一次性的是描画过程本身。
- */
 export const constellationPlayMs = (stepCount: number): number =>
-  TC_EDGE_FIRST_MS +
-  Math.max(0, stepCount - 1) * TC_EDGE_STAGGER_MS +
-  TC_EDGE_DRAW_MS +
-  TC_NODE_POP_MS +
-  240;
+  edgeDelay(Math.max(0, stepCount - 1)) + TC_EDGE_DRAW_MS + TC_NODE_POP_MS;
 
-/* ---------- 确定性伪随机：同一 turnId 每次渲染布局一致，SSR 安全 ---------- */
-
-/**
- * 由 turnId 派生的稳定伪随机序列（xorshift32）。
- * 粒子相位与节点布局不允许随父组件重渲染而洗牌，
- * 也不能依赖 Math.random 导致 SSR 水合失配。
- */
+// 粒子相位在服务端、客户端和重渲染时保持一致。
 const createSeededRandom = (seed: string): (() => number) => {
   let state = 2166136261;
   for (let i = 0; i < seed.length; i += 1) {
@@ -653,15 +492,11 @@ const createSeededRandom = (seed: string): (() => number) => {
   };
 };
 
-/* ---------- constellation 布局 ---------- */
-
-/** 星座坐标空间：viewBox="0 0 100 44"，非等比拉伸，描边以 vector-effect 保持锐利 */
 interface ConstellationPoint {
   x: number;
   y: number;
 }
 
-/** 节点所在的纵向泳道：决定步骤标签避让到节点的哪一侧 */
 type ConstellationLane = "high" | "low";
 
 interface ConstellationNode extends ConstellationPoint {
@@ -669,95 +504,55 @@ interface ConstellationNode extends ConstellationPoint {
 }
 
 interface ConstellationLayout {
-  /** 底部中枢：编排者所在的位置 */
   hub: ConstellationPoint;
-  /** 按 x 排序后的节点链：连线沿 hub → n0 → n1 … 逐段描画 */
   nodes: ConstellationNode[];
-  /** 每段连线的端点对（长度 = nodes.length） */
   edges: { from: ConstellationPoint; to: ConstellationPoint }[];
-  /** 星光粒子：位置、大小与错峰延迟 */
   sparkles: { x: number; y: number; size: number; delayMs: number; durationMs: number }[];
 }
 
-/** 横向展开比例：节点带在 12%~88% 之间散布，留出边缘呼吸 */
-const X_MIN = 12;
-const X_SPAN = 76;
-/** 上泳道的纵向中心与抖动幅度（坐标系高度 44） */
-const HIGH_LANE_Y = 8;
-const HIGH_LANE_JITTER = 3.5;
-/** 下泳道：与上泳道拉开足够高差，折线才有「星座」的起伏感 */
-const LOW_LANE_Y = 21;
-const LOW_LANE_JITTER = 3;
-/** 中枢位置：底部居中 */
-const HUB: ConstellationPoint = { x: 50, y: 40 };
+const HUB: ConstellationPoint = { x: 50, y: 12 };
 
-/**
- * 计算星座布局：节点在上下两条泳道间锯齿散布并按 x 排序连成链，
- * 中枢在底部居中，连线逐段（中枢 → 链首 → 链尾）描画。
- * 锯齿分布刻意拉开高差——节点挤在一条横带里时连线近乎共线，
- * 既不似星座也让步骤标签无处避让。
- * 全部坐标由 seed 决定，同一回合的布局稳定一致。
- */
 export const constellationLayout = (count: number, seed: string): ConstellationLayout => {
   const rand = createSeededRandom(seed);
-  const scattered = Array.from({ length: count }, (_, i) => {
-    const high = i % 2 === 0;
-    const baseY = high ? HIGH_LANE_Y : LOW_LANE_Y;
-    const jitter = high ? HIGH_LANE_JITTER : LOW_LANE_JITTER;
-    return {
-      x: X_MIN + ((i + 0.35 + rand() * 0.3) / count) * X_SPAN,
-      y: baseY + (rand() - 0.5) * 2 * jitter,
-      lane: (high ? "high" : "low") as ConstellationLane,
-    };
+  const nodes = Array.from({ length: count }, (_, i): ConstellationNode => {
+    const x = ((i + 0.5) / count) * 100;
+    const high = Math.abs(x - HUB.x) > 25;
+    return { x, y: high ? 34 : 38, lane: high ? "high" : "low" };
   });
-  // oxlint-disable-next-line unicorn/no-array-sort -- tsconfig lib 目标为 ES2022，克隆后使用 sort 保持兼容
-  const nodes: ConstellationNode[] = [...scattered].sort((a, b) => a.x - b.x);
-  const chain = [HUB, ...nodes];
-  const edges = nodes.map((to, i) => ({ from: chain[i] ?? HUB, to }));
+  const edges = nodes.map((to) => ({ from: HUB, to }));
   const sparkles = Array.from({ length: TC_SPARKLE_COUNT }, (_, i) => ({
-    x: 6 + rand() * 88,
-    y: 2 + rand() * 30,
-    size: 1.6 + rand() * 1.8,
-    delayMs: TC_EDGE_FIRST_MS + 160 + Math.round(rand() * 700) + i * 36,
-    durationMs: 900 + Math.round(rand() * 500),
+    x: 5 + ((i + rand()) / TC_SPARKLE_COUNT) * 90,
+    y: 3 + rand() * 27,
+    size: 5 + rand() * 7,
+    delayMs: Math.round(TC_EDGE_FIRST_MS + rand() * 500),
+    durationMs: 600 + Math.round(rand() * 200),
   }));
   return { hub: HUB, nodes, edges, sparkles };
 };
 
-/* ---------- 余烬相位 ---------- */
-
 interface EmberPhase {
-  /** 归属步骤序号（粒子自该徽章升起） */
   stepIndex: number;
-  /** 相对徽章中心的水平偏移（px） */
   offsetX: number;
-  /** 升起过程中的水平漂移（px） */
   driftX: number;
-  /** 粒子直径（px） */
   size: number;
-  /** 开始延迟（毫秒）：锚定归属步骤的勾选描画时刻并加抖动 */
   delayMs: number;
-  /** 漂浮时长（毫秒） */
   durationMs: number;
 }
 
-/**
- * 余烬相位表：总数克制在 6~10 个，轮转分配到各步骤，
- * 相位由 seed 决定（重渲染不洗牌、SSR 不失配）。
- */
 export const emberPhases = (stepCount: number, seed: string): EmberPhase[] => {
+  if (!stepCount) return [];
   const count = Math.min(TC_EMBER_MAX, Math.max(TC_EMBER_MIN, stepCount * 2));
   const rand = createSeededRandom(`${seed}:ember`);
   return Array.from({ length: count }, (_, i) => {
     const stepIndex = i % stepCount;
-    const stepCheckMs = TC_STEP_FIRST_MS + stepIndex * TC_STEP_STAGGER_MS + TC_STEP_FLIP_MS * 0.52;
+    const side = Math.floor(i / stepCount) % 2 === 0 ? -1 : 1;
     return {
       stepIndex,
-      offsetX: (rand() - 0.5) * 14,
-      driftX: (rand() - 0.5) * 22,
-      size: 2 + rand() * 1.8,
-      delayMs: Math.round(stepCheckMs + rand() * 320),
-      durationMs: Math.round(TC_EMBER_MS + rand() * 500),
+      offsetX: side * 6,
+      driftX: side * (6 + rand() * 12),
+      size: 4 + rand() * 5,
+      delayMs: Math.round(stepDelay(stepIndex) + TC_STEP_FLIP_MS * 0.3 + rand() * 90),
+      durationMs: Math.round(TC_EMBER_MS + rand() * 160),
     };
   });
 };
