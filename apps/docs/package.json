@@ -13,6 +13,8 @@
   },
   "dependencies": {
     "@base-ui/react": "catalog:",
+    "@lobehub/icons": "catalog:",
+    "@lobehub/ui": "catalog:",
     "@matt-ui/motion": "workspace:*",
     "@matt-ui/tokens": "workspace:*",
     "@matt-ui/ui": "workspace:*",
