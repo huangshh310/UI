@@ -1,0 +1,6 @@
+{
+  "name": "email-draft",
+  "title": "Email Draft",
+  "description": "智能体起草的邮件卡片：订阅摘要、循环切换的收件人、可移除附件、行内编辑正文与三档语气切换；发送后变形为绿色确认行，丢弃后可撤回。",
+  "categories": ["ai"]
+}

@@ -1,0 +1,6 @@
+{
+  "name": "rolling-number",
+  "title": "Rolling Number",
+  "description": "逐位垂直滚动的数字：每一位独立滚动列，进位时高位自然补入，适合计数、用量与积分等数值变化场景。",
+  "categories": ["display"]
+}

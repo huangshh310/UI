@@ -47,6 +47,19 @@ import { TYPING_GUARD_DOC } from "./typing-guard.doc";
 import { VOICE_RECORDER_DOC } from "./voice-recorder.doc";
 import { WORK_TICKER_DOC } from "./work-ticker.doc";
 import { WATERFALL_DOC } from "./waterfall.doc";
+import { AGENT_HANDOFF_DOC } from "./agent-handoff.doc";
+import { AGENT_INBOX_DOC } from "./agent-inbox.doc";
+import { AGENT_TREE_DOC } from "./agent-tree.doc";
+import { CHANGE_SUMMARY_DOC } from "./change-summary.doc";
+import { COMMENT_THREAD_DOC } from "./comment-thread.doc";
+import { CONTEXT_MAP_DOC } from "./context-map.doc";
+import { DECISION_INBOX_DOC } from "./decision-inbox.doc";
+import { EMAIL_DRAFT_DOC } from "./email-draft.doc";
+import { NOTIFICATION_STACK_DOC } from "./notification-stack.doc";
+import { PROGRESS_TRACKER_DOC } from "./progress-tracker.doc";
+import { REACTION_BAR_DOC } from "./reaction-bar.doc";
+import { TIPS_PANEL_DOC } from "./tips-panel.doc";
+import { TRACE_WATERFALL_DOC } from "./trace-waterfall.doc";
 import type { ComponentDoc } from "./registry.types";
 
 /** AI 与智能体分类下的全部组件文档清单 */
@@ -99,5 +112,18 @@ export const AI_COMPONENT_DOCS: ComponentDoc[] = [
   VOICE_RECORDER_DOC,
   WORK_TICKER_DOC,
   TOKEN_INPUT_DOC,
+  AGENT_HANDOFF_DOC,
+  AGENT_INBOX_DOC,
+  AGENT_TREE_DOC,
+  CHANGE_SUMMARY_DOC,
+  COMMENT_THREAD_DOC,
+  CONTEXT_MAP_DOC,
+  DECISION_INBOX_DOC,
+  EMAIL_DRAFT_DOC,
+  NOTIFICATION_STACK_DOC,
+  PROGRESS_TRACKER_DOC,
+  REACTION_BAR_DOC,
+  TIPS_PANEL_DOC,
+  TRACE_WATERFALL_DOC,
   WATERFALL_DOC,
 ];

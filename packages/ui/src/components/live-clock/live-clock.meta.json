@@ -1,0 +1,6 @@
+{
+  "name": "live-clock",
+  "title": "Live Clock",
+  "description": "从起始时间戳起每秒递增的紧凑时长文本与实时时钟 hook：模块级秒表多实例共享一次 interval，active 关闭时冻结退订。",
+  "categories": ["display"]
+}

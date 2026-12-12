@@ -1,0 +1,6 @@
+{
+  "name": "notification-stack",
+  "title": "Notification Stack",
+  "description": "多张通知卡前后叠放，最前一张完整可读；关闭后下一张平滑升到前排，后排卡片不参与交互与朗读。",
+  "categories": ["ai"]
+}

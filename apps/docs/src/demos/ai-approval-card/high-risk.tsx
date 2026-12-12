@@ -13,6 +13,7 @@ export default function AiApprovalCardHighRiskDemo() {
       impact="影响 2 张索引表 · 5 秒可回滚"
       command="pnpm db:migrate --env production --verify-checksums"
       riskLevel="high"
+      countdown={30}
       options={[
         {
           id: "snapshot",

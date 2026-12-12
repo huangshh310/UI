@@ -1,0 +1,6 @@
+{
+  "name": "agent-handoff",
+  "title": "Agent Handoff",
+  "description": "任务像接力一样在多个代理之间传递：每位代理显示模型、成本与当前任务，交接卡列出带走的条目，丢失项可单独恢复。",
+  "categories": ["ai"]
+}

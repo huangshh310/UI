@@ -9,6 +9,7 @@ export default function AiApprovalCardBasicDemo() {
       title="授权执行 Registry 发布校验"
       agentName="Core Agent · Bash"
       workingDir="~/work/UI"
+      countdown={90}
     />
   );
 }

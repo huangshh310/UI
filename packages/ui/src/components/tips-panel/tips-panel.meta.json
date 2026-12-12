@@ -1,0 +1,6 @@
+{
+  "name": "tips-panel",
+  "title": "Tips Panel",
+  "description": "灰托盘白卡中的短提示网格：每条提示带一个可执行动作，完成后原地标记，列表可在卡片内滚动并可整体关闭。",
+  "categories": ["ai"]
+}

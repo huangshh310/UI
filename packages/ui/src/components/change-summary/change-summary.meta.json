@@ -1,0 +1,6 @@
+{
+  "name": "change-summary",
+  "title": "Change Summary",
+  "description": "每行一个指标的变化汇总：大号数值、按好坏着色的趋势箭头与百分比，数值滚动 tween，hover 浮现基期值，可挂迷你走势。",
+  "categories": ["ai"]
+}

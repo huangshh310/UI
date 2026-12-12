@@ -66,6 +66,7 @@ import { FRAME_DOC } from "./frame.doc";
 import { INTRO_LOADER_DOC } from "./intro-loader.doc";
 import { LIQUID_RIPPLE_BUTTON_DOC } from "./liquid-ripple-button.doc";
 import { LIQUID_TOGGLE_DOC } from "./liquid-toggle.doc";
+import { LIVE_CLOCK_DOC } from "./live-clock.doc";
 import { LOCK_INPUT_DOC } from "./lock-input.doc";
 import { MAGNETIC_BUTTON_DOC } from "./magnetic-button.doc";
 import { MARKER_DOC } from "./marker.doc";
@@ -95,6 +96,7 @@ import { RADIO_GROUP_DOC } from "./radio-group.doc";
 import { MESSAGE_SCROLLER_DOC } from "./message-scroller.doc";
 import { SORTABLE_DOC } from "./sortable.doc";
 import { RESIZABLE_PANELS_DOC } from "./resizable-panels.doc";
+import { ROLLING_NUMBER_DOC } from "./rolling-number.doc";
 import { SEGMENTED_CONTROL_DOC } from "./segmented-control.doc";
 import { SELECTION_BASKET_DOC } from "./selection-basket.doc";
 import { SEPARATOR_DOC } from "./separator.doc";
@@ -151,6 +153,7 @@ export const COMPONENTS: ComponentDoc[] = [
   HOLD_TO_CONFIRM_DOC,
   LIQUID_TOGGLE_DOC,
   CODE_SNIPPET_DECK_DOC,
+  LIVE_CLOCK_DOC,
   LOCK_INPUT_DOC,
   DRAW_CHECKBOX_DOC,
   STRETCH_SWITCH_DOC,
@@ -246,6 +249,7 @@ export const COMPONENTS: ComponentDoc[] = [
   TIME_PICKER_DOC,
   TRACE_DOC,
   SORTABLE_DOC,
+  ROLLING_NUMBER_DOC,
   RESIZABLE_PANELS_DOC,
   BREADCRUMB_DOC,
   TOOLBAR_DOC,

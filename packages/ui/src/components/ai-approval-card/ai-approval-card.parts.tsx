@@ -4,9 +4,8 @@
  * AiApprovalCard 内部子部件：微型终端命令面板、授权策略单选行与已审计结果卡。
  */
 import { cn } from "@matt-ui/utils";
-import { Check, Copy, RotateCcw, ShieldAlert, ShieldCheck, Terminal } from "lucide-react";
+import { Check, Copy, RotateCcw, Terminal, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { Button } from "../button/index.js";
 import type { AiApprovalOption } from "./ai-approval-card.types.js";
 
 const APPROVAL_FOCUS_RING =
@@ -170,30 +169,24 @@ export const ApprovalOptionList = ({
 
 const DecisionBadge = ({ approved }: { approved: boolean }) => (
   <span
+    aria-hidden="true"
     className={cn(
-      "inline-flex items-center gap-1.5 rounded-md border border-solid px-2 py-0.5 text-[11px] font-medium",
+      "inline-flex size-5 shrink-0 items-center justify-center rounded-full",
       approved
-        ? "border-emerald-600/20 bg-emerald-500/12 text-emerald-800 dark:border-emerald-400/25 dark:bg-emerald-500/15 dark:text-emerald-200"
-        : "border-border/75 bg-muted/60 text-foreground",
+        ? "bg-emerald-500/15 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300"
+        : "bg-muted text-muted-foreground",
     )}
   >
-    <span
-      aria-hidden="true"
-      className={cn(
-        "size-1.5 rounded-full",
-        approved ? "bg-emerald-600 dark:bg-emerald-400" : "bg-muted-foreground",
-      )}
-    />
-    {approved ? "已批准执行" : "已拒绝执行"}
+    {approved ? <Check className="size-3" /> : <X className="size-3" />}
   </span>
 );
 
 interface ApprovalDecisionCardProps {
   decision: "approved" | "rejected";
+  title: string;
   optionLabel: string;
   allowReset?: boolean;
   disabled?: boolean;
-  className?: string;
   onReset: () => void;
 }
 
@@ -201,41 +194,33 @@ export const ApprovalDecisionCard = (p: ApprovalDecisionCardProps) => {
   const approved = p.decision === "approved";
   return (
     <div
-      data-slot="ai-approval-card"
+      data-slot="ai-approval-card-decision"
       data-decision={p.decision}
-      className={cn(
-        "flex w-full items-center justify-between gap-3 overflow-hidden rounded-xl border border-solid border-border bg-card px-4 py-3 text-xs shadow-xs dark:border-white/10",
-        p.className,
-      )}
+      className="flex w-full items-center gap-3 px-4 py-3"
     >
-      <div className="flex min-w-0 flex-wrap items-center gap-2.5">
-        <span
-          aria-hidden="true"
-          className={cn(
-            "inline-flex size-7 shrink-0 items-center justify-center rounded-lg border border-solid",
-            approved
-              ? "border-emerald-600/20 bg-emerald-500/12 text-emerald-700 dark:border-emerald-400/25 dark:bg-emerald-500/15 dark:text-emerald-300"
-              : "border-border bg-muted/60 text-muted-foreground",
-          )}
-        >
-          {approved ? <ShieldCheck className="size-3.5" /> : <ShieldAlert className="size-3.5" />}
+      <DecisionBadge approved={approved} />
+      <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
+        <p className="m-0 truncate text-[13px] font-semibold tracking-tight text-foreground">
+          {p.title}
+        </p>
+        <span className="m-0 truncate text-[11px] text-muted-foreground">
+          {approved ? "已批准执行" : "已拒绝执行"} · 刚刚
+          {p.optionLabel && ` · ${p.optionLabel}`}
         </span>
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <DecisionBadge approved={approved} />
-          <span className="truncate text-muted-foreground">{p.optionLabel}</span>
-        </div>
       </div>
       {p.allowReset !== false && (
-        <Button
-          size="sm"
-          variant="ghost"
-          className="h-8 shrink-0 rounded-lg"
+        <button
+          type="button"
+          className={cn(
+            "inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-lg border-0 bg-transparent px-2 text-[11px] font-medium text-muted-foreground underline-offset-4 transition-colors hover:bg-accent hover:text-foreground hover:underline",
+            APPROVAL_FOCUS_RING,
+          )}
           disabled={p.disabled}
           onClick={p.onReset}
         >
-          <RotateCcw aria-hidden="true" className="size-3.5" />
+          <RotateCcw aria-hidden="true" className="size-3" />
           <span>重审</span>
-        </Button>
+        </button>
       )}
     </div>
   );

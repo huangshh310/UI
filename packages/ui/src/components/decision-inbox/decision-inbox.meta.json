@@ -1,0 +1,6 @@
+{
+  "name": "decision-inbox",
+  "title": "Decision Inbox",
+  "description": "白卡列表承载等待拍板的决策：每项给出两个快捷答案，回答后闪现绿色确认并整行折叠收起、计数递减，全部答完进入空态。",
+  "categories": ["ai"]
+}

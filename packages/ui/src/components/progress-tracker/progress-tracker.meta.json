@@ -1,0 +1,6 @@
+{
+  "name": "progress-tracker",
+  "title": "Progress Tracker",
+  "description": "带进度条、百分比与自绘勾选的引导式清单：步骤可点击切换完成态，也可 autoPlay 自动推进并在全部完成时回调。",
+  "categories": ["ai"]
+}
