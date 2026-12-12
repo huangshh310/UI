@@ -1,0 +1,6 @@
+{
+  "name": "agent-cursors",
+  "title": "AgentCursors",
+  "description": "在文档和表格中展示智能体的实时光标、选区、修改建议与评论。",
+  "categories": ["ai"]
+}
