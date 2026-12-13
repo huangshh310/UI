@@ -1,0 +1,7 @@
+{
+  "name": "agent-plan",
+  "title": "Agent Plan",
+  "description": "智能体分步执行计划卡片，支持在运行前重命名、拖拽排序、增删步骤，运行中实时展示计时、进度与失败重试。",
+  "category": "ai",
+  "dependencies": ["@matt-ui/utils", "lucide-react", "motion"]
+}
