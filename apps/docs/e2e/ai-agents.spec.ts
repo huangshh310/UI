@@ -38,6 +38,7 @@ const SLUGS = [
   "agent-timing",
   "agent-tree",
   "agent-workbench",
+  "approval-card",
   "change-summary",
   "comment-thread",
   "context-map",
