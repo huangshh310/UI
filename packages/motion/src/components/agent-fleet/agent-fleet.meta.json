@@ -1,0 +1,6 @@
+{
+  "name": "agent-fleet",
+  "title": "AgentFleet",
+  "description": "汇总多组智能体的费用、耗时和运行状态，按分支查看任务步骤、处理审批和失败重试。",
+  "categories": ["ai"]
+}

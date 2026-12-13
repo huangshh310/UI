@@ -5,6 +5,7 @@
 export * from "./components/agent-finder/index.js";
 export * from "./components/agent-findings/index.js";
 export * from "./components/agent-flame-graph/index.js";
+export * from "./components/agent-fleet/index.js";
 export {
   AiAgentActivity,
   AiAgentActivityHeader,
