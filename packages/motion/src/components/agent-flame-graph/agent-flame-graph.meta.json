@@ -1,0 +1,6 @@
+{
+  "name": "agent-flame-graph",
+  "title": "AgentFlameGraph",
+  "description": "以火焰图展示智能体、模型和工具调用，按耗时、Token 或费用缩放、检索和重试。",
+  "categories": ["ai"]
+}

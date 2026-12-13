@@ -1,0 +1,37 @@
+import { expect, test } from "./support/test";
+
+test("火焰图按指标重排，缩放后可返回并在键盘上重试失败调用", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await page.goto("/components/agent-flame-graph");
+  const panel = page.locator("#basic [data-slot=agent-flame-graph]");
+  const tree = panel.getByRole("tree");
+  const branch = tree.getByRole("treeitem", { name: /^开发助手/ });
+  const width = async () => (await branch.boundingBox())!.width;
+  const initial = await width();
+  expect(initial).toBeGreaterThan(200);
+  await panel.getByRole("radio", { name: "费用" }).check();
+  expect(Math.abs((await width()) - initial)).toBeGreaterThan(10);
+  await panel.getByRole("radio", { name: "耗时" }).check();
+  await branch.click();
+  await expect(panel.getByRole("navigation")).toContainText("开发助手");
+  expect(await width()).toBeGreaterThan(initial * 1.5);
+  await branch.press("Escape");
+  const failed = tree.getByRole("treeitem", { name: /^shell\.run.*，工具调用，失败，/ });
+  await failed.hover();
+  await expect(panel.getByText(/3 个用例超时/)).toBeVisible();
+  await failed.focus();
+  await failed.press("Tab");
+  const retry = panel.getByRole("button", { name: "重试" });
+  await expect(retry).toBeFocused();
+  await retry.press("Escape");
+  await expect(failed).toBeFocused();
+  await retry.click();
+  await expect(failed).toHaveCount(0);
+  await expect(tree.getByRole("treeitem", { name: /^shell.run.*重试完成/ })).toHaveCount(1);
+  await page.setViewportSize({ width: 375, height: 850 });
+  await panel.getByRole("button", { name: "搜索调用" }).click();
+  await panel.getByRole("searchbox").fill("github");
+  await expect(panel.getByRole("status")).toContainText(/\d+ 项/);
+  expect(await panel.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+});

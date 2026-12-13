@@ -14,6 +14,7 @@ const SLUGS = [
   "agent-cursors",
   "agent-finder",
   "agent-findings",
+  "agent-flame-graph",
   "agent-handoff",
   "agent-inbox",
   "agent-tree",

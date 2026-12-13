@@ -7,6 +7,7 @@ import { AGENT_CREW_DOC } from "./agent-crew.doc";
 import { AGENT_CURSORS_DOC } from "./agent-cursors.doc";
 import { AGENT_FINDER_DOC } from "./agent-finder.doc";
 import { AGENT_FINDINGS_DOC } from "./agent-findings.doc";
+import { AGENT_FLAME_GRAPH_DOC } from "./agent-flame-graph.doc";
 import { AGENT_SCREEN_DOC } from "./agent-screen.doc";
 import { AI_AGENT_ACTIVITY_DOC } from "./ai-agent-activity.doc";
 import { AI_AGENT_PLAN_DOC } from "./ai-agent-plan.doc";
@@ -130,6 +131,7 @@ export const AI_COMPONENT_DOCS: ComponentDoc[] = [
   AGENT_CURSORS_DOC,
   AGENT_FINDER_DOC,
   AGENT_FINDINGS_DOC,
+  AGENT_FLAME_GRAPH_DOC,
   AGENT_HANDOFF_DOC,
   AGENT_INBOX_DOC,
   AGENT_TREE_DOC,
