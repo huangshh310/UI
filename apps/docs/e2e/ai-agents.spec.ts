@@ -29,6 +29,7 @@ const SLUGS = [
   "agent-overlap-map",
   "agent-plan",
   "agent-queue",
+  "agent-recap",
   "agent-tree",
   "change-summary",
   "comment-thread",

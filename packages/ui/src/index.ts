@@ -13,6 +13,7 @@ export * from "./components/agent-consensus/index.js";
 export * from "./components/agent-crew/index.js";
 export * from "./components/agent-cursors/index.js";
 export * from "./components/agent-inbox/index.js";
+export * from "./components/agent-recap/index.js";
 export * from "./components/agent-tree/index.js";
 export * from "./components/agent-handoff/index.js";
 export * from "./components/ai-approval-card/index.js";

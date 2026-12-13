@@ -1,0 +1,6 @@
+{
+  "name": "agent-recap",
+  "title": "Agent Recap",
+  "description": "按时间回放离线期间的智能体活动，分栏查看待处理、失败和已完成的任务，支持审批、重试、撤销与重做。",
+  "categories": ["ai"]
+}
