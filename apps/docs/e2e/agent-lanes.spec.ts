@@ -1,0 +1,21 @@
+import { test, expect } from "./support/test";
+test("智能体泳道展示交接、悬停摘要与键盘决策，窄屏保留任务", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 940 });
+  await page.goto("/components/agent-lanes");
+  const panel = page.locator("#basic [data-slot=agent-lanes]");
+  const decision = panel.getByRole("button", { name: /轮换服务密钥/ });
+  await expect(panel.locator("[data-lane-handoff]").first()).toBeVisible();
+  await panel.getByRole("button", { name: /客户访谈/ }).hover();
+  await expect(page.getByText("已阅读 14 份访谈记录", { exact: true })).toBeVisible();
+  await decision.press("Enter");
+  const dialog = page.getByRole("dialog", { name: /轮换服务密钥/ });
+  await expect(dialog.getByRole("button", { name: "批准" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(decision).toBeFocused();
+  await page.setViewportSize({ width: 375, height: 840 });
+  await expect(panel.locator("[data-lane-name]").first()).toBeHidden();
+  await decision.click();
+  await dialog.getByRole("button", { name: "批准" }).click();
+  await expect(decision).toHaveAccessibleName(/运行中/);
+  expect(await panel.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+});

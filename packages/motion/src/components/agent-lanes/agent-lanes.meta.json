@@ -1,0 +1,6 @@
+{
+  "name": "agent-lanes",
+  "title": "AgentLanes",
+  "description": "在同一时间轴查看多个智能体的并行任务、跨泳道交接和待审批请求。",
+  "categories": ["ai"]
+}

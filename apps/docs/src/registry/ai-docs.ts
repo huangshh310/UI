@@ -62,6 +62,7 @@ import { WATERFALL_DOC } from "./waterfall.doc";
 import { AGENT_HANDOFF_DOC } from "./agent-handoff.doc";
 import { AGENT_INBOX_DOC } from "./agent-inbox.doc";
 import { AGENT_ISSUE_STACK_DOC } from "./agent-issue-stack.doc";
+import { AGENT_LANES_DOC } from "./agent-lanes.doc";
 import { AGENT_TREE_DOC } from "./agent-tree.doc";
 import { CHANGE_SUMMARY_DOC } from "./change-summary.doc";
 import { COMMENT_THREAD_DOC } from "./comment-thread.doc";
@@ -140,6 +141,7 @@ export const AI_COMPONENT_DOCS: ComponentDoc[] = [
   AGENT_HANDOFF_DOC,
   AGENT_INBOX_DOC,
   AGENT_ISSUE_STACK_DOC,
+  AGENT_LANES_DOC,
   AGENT_TREE_DOC,
   CHANGE_SUMMARY_DOC,
   COMMENT_THREAD_DOC,

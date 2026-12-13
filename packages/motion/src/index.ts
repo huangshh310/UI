@@ -8,6 +8,7 @@ export * from "./components/agent-flame-graph/index.js";
 export * from "./components/agent-fleet/index.js";
 export * from "./components/agent-graph/index.js";
 export * from "./components/agent-issue-stack/index.js";
+export * from "./components/agent-lanes/index.js";
 export {
   AiAgentActivity,
   AiAgentActivityHeader,
