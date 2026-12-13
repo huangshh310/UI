@@ -44,6 +44,7 @@ const SLUGS = [
   "away-summary",
   "belief-trail",
   "blocked-on-you",
+  "case-model",
   "change-summary",
   "comment-thread",
   "context-map",

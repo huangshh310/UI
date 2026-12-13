@@ -1,0 +1,51 @@
+import { test, expect } from "./support/test";
+const path = "/components/case-model#basic";
+test("案件模型：切换案件，暂停时查看资料并安排现场查勘", async ({ page }) => {
+  await page.goto(path);
+  const root = page.locator("#basic [data-slot=case-model]");
+  await root.getByRole("tab", { name: /4821/ }).press("ArrowRight");
+  await expect(root.getByRole("button", { name: /评估屋顶/ })).toBeVisible();
+  await root.getByRole("tab", { name: /4822/ }).press("Home");
+  await root.getByRole("button", { name: "暂停" }).click();
+  const assess = root.getByRole("button", { name: /评估损失/ });
+  const visit = root.getByRole("button", { name: /现场查勘/ });
+  const top = await assess.boundingBox(),
+    bottom = await visit.boundingBox();
+  const scale = top!.width / 208;
+  expect(Math.abs(bottom!.y - top!.y - 224 * scale)).toBeLessThan(1);
+  await assess.press("Enter");
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("现场照片");
+  await expect(dialog).toContainText("未到达");
+  await page.keyboard.press("Escape");
+  await expect(assess).toBeFocused();
+  await visit.click();
+  await dialog.getByRole("button", { name: "计划任务" }).click();
+  await expect(root.getByRole("button", { name: /批准赔付/ })).toContainText("0/2");
+  await page.keyboard.press("Escape");
+  await expect(root.getByRole("button", { name: "继续" })).toBeVisible();
+});
+test("案件模型：窄屏滚动关闭详情，减少动态效果时没有持续动画", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(path);
+  const root = page.locator("#basic [data-slot=case-model]");
+  const scroll = root.locator("[data-slot=case-scroll]");
+  await root.getByRole("button", { name: /读取申请/ }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await scroll.evaluate((el) => el.scrollTo({ left: el.scrollWidth }));
+  await expect(page.getByRole("dialog")).toBeHidden();
+  expect(await scroll.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+  expect(await root.evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0);
+});
+test("案件模型：人工审批后达成里程碑，重新开始恢复待审批", async ({ page }) => {
+  await page.goto("/components/case-model#manual");
+  const root = page.locator("#manual [data-slot=case-model]");
+  await root.getByRole("button", { name: /确认退款/ }).press("Space");
+  const approve = page.getByRole("dialog").getByRole("button", { name: "批准" });
+  await expect(approve).toBeFocused();
+  await approve.press("Enter");
+  await expect(root.getByRole("button", { name: /退款完成.*已达成/ })).toBeVisible();
+  await root.getByRole("button", { name: "重新开始" }).click();
+  await expect(root.getByRole("button", { name: /确认退款.*待审批/ })).toBeVisible();
+});
