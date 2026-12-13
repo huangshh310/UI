@@ -15,6 +15,7 @@ export * from "./components/agent-cursors/index.js";
 export * from "./components/agent-inbox/index.js";
 export * from "./components/agent-recap/index.js";
 export * from "./components/agent-roadmap/index.js";
+export * from "./components/agent-sequence/index.js";
 export * from "./components/agent-tree/index.js";
 export * from "./components/agent-handoff/index.js";
 export * from "./components/ai-approval-card/index.js";

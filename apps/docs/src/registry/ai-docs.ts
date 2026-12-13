@@ -16,6 +16,7 @@ import { AGENT_QUEUE_DOC } from "./agent-queue.doc";
 import { AGENT_RECAP_DOC } from "./agent-recap.doc";
 import { AGENT_ROADMAP_DOC } from "./agent-roadmap.doc";
 import { AGENT_SCREEN_DOC } from "./agent-screen.doc";
+import { AGENT_SEQUENCE_DOC } from "./agent-sequence.doc";
 import { AI_AGENT_ACTIVITY_DOC } from "./ai-agent-activity.doc";
 import { AI_AGENT_PLAN_DOC } from "./ai-agent-plan.doc";
 import { AI_APPROVAL_CARD_DOC } from "./ai-approval-card.doc";
@@ -162,6 +163,7 @@ export const AI_COMPONENT_DOCS: ComponentDoc[] = [
   AGENT_QUEUE_DOC,
   AGENT_RECAP_DOC,
   AGENT_ROADMAP_DOC,
+  AGENT_SEQUENCE_DOC,
   AGENT_TREE_DOC,
   CHANGE_SUMMARY_DOC,
   COMMENT_THREAD_DOC,
