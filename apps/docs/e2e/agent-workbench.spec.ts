@@ -1,0 +1,36 @@
+import { expect, test } from "./support/test";
+const path = "/components/agent-workbench#basic";
+const selector = "#basic [data-slot=agent-workbench]";
+test("智能体工作台：读取文件后切换日历调用，工作区高度保持稳定", async ({ page }) => {
+  await page.goto(path);
+  const panel = page.locator(selector);
+  const card = panel.locator("[data-slot=workbench-agent]");
+  await expect(panel.locator('[data-active="files"]')).toBeVisible();
+  const height = (await card.boundingBox())!.height;
+  await expect(panel.locator('[data-active="calendar"]')).toBeVisible();
+  await expect(panel.getByText("调用中")).toBeVisible();
+  expect((await card.boundingBox())!.height).toBe(height);
+  await panel.getByRole("button", { name: "日程助手详情" }).click();
+  const dialog = page.getByRole("dialog", { name: "日程助手" });
+  await expect(dialog).toContainText("已用工具");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(panel.getByRole("button", { name: "日程助手详情" })).toBeFocused();
+});
+test("智能体工作台：窄屏堆叠，减少动态效果时可直接查看完整调用记录", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 850 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(path);
+  const panel = page.locator(selector);
+  await expect(panel.getByText("已完成", { exact: true })).toBeVisible();
+  await expect(panel.locator("[data-slot=workbench-wires]")).toBeHidden();
+  const trigger = panel.getByRole("button", { name: "Google 日历详情" });
+  await trigger.click();
+  const dialog = page.getByRole("dialog", { name: "Google 日历" });
+  await expect(dialog).toContainText("查询下周的空闲时段");
+  await expect(dialog).toContainText("预订周二");
+  const rect = await dialog.boundingBox();
+  expect(rect!.x).toBeGreaterThanOrEqual(0);
+  expect(rect!.x + rect!.width).toBeLessThanOrEqual(375);
+  expect(await panel.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+});

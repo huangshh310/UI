@@ -1,0 +1,7 @@
+{
+  "name": "agent-workbench",
+  "title": "Agent Workbench",
+  "description": "展示请求人、智能体工作进度、附件与工具调用，支持查看各项详情。",
+  "categories": ["ai"],
+  "dependencies": ["@base-ui/react", "@matt-ui/utils", "lucide-react"]
+}

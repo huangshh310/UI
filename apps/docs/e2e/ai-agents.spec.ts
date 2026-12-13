@@ -37,6 +37,7 @@ const SLUGS = [
   "agent-time-split",
   "agent-timing",
   "agent-tree",
+  "agent-workbench",
   "change-summary",
   "comment-thread",
   "context-map",

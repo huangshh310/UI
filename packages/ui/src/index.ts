@@ -20,6 +20,7 @@ export * from "./components/agent-state-machine/index.js";
 export * from "./components/agent-time-split/index.js";
 export * from "./components/agent-timing/index.js";
 export * from "./components/agent-tree/index.js";
+export * from "./components/agent-workbench/index.js";
 export * from "./components/agent-handoff/index.js";
 export * from "./components/ai-approval-card/index.js";
 export * from "./components/ai-artifact/index.js";
