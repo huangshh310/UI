@@ -1,0 +1,6 @@
+{
+  "name": "agent-state-machine",
+  "title": "Agent State Machine",
+  "description": "展示智能体的状态转换、停留时间、重试路径与人工审批。",
+  "categories": ["ai"]
+}

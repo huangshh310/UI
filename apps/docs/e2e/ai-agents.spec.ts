@@ -32,6 +32,7 @@ const SLUGS = [
   "agent-recap",
   "agent-roadmap",
   "agent-sequence",
+  "agent-state-machine",
   "agent-tree",
   "change-summary",
   "comment-thread",
