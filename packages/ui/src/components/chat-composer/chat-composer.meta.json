@@ -1,0 +1,7 @@
+{
+  "name": "chat-composer",
+  "title": "Chat Composer",
+  "description": "带模型选择、语音录入、应用连接与审批请求的对话输入框。",
+  "categories": ["ai"],
+  "dependencies": ["@base-ui/react", "@matt-ui/utils", "lucide-react"]
+}
