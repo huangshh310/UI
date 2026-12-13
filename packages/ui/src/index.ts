@@ -17,6 +17,7 @@ export * from "./components/agent-recap/index.js";
 export * from "./components/agent-roadmap/index.js";
 export * from "./components/agent-sequence/index.js";
 export * from "./components/agent-state-machine/index.js";
+export * from "./components/agent-time-split/index.js";
 export * from "./components/agent-tree/index.js";
 export * from "./components/agent-handoff/index.js";
 export * from "./components/ai-approval-card/index.js";

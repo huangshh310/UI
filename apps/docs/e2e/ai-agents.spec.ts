@@ -34,6 +34,7 @@ const SLUGS = [
   "agent-sequence",
   "agent-state-machine",
   "agent-steering",
+  "agent-time-split",
   "agent-tree",
   "change-summary",
   "comment-thread",

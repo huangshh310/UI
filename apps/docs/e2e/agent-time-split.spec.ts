@@ -1,0 +1,30 @@
+import { expect, test } from "./support/test";
+const url = "/components/agent-time-split#basic";
+const selector = "#basic [data-slot=agent-time-split]";
+test("智能体耗时分布：键盘与指针切换高亮，按钮展开统计", async ({ page }) => {
+  await page.goto(url);
+  const card = page.locator(selector);
+  const parts = card.getByRole("list").getByRole("button");
+  const ticks = card.locator("[data-slot=time-split-tick]");
+  await expect(card.locator("[data-slot=time-split-legend]")).toBeVisible();
+  await card.getByRole("button", { name: "打开" }).focus();
+  await page.keyboard.press("Tab");
+  await expect(parts.first()).toBeFocused();
+  await expect(ticks.last()).toHaveCSS("opacity", "0.22");
+  await page.keyboard.press("Tab");
+  await expect(ticks.first()).toHaveCSS("opacity", "0.22");
+  await parts.last().hover();
+  await expect(ticks.last()).toHaveCSS("opacity", "1");
+  await card.getByRole("button", { name: "打开" }).click();
+  await expect(page.getByText("人工等待占比", { exact: true })).toBeVisible();
+});
+test("智能体耗时分布：窄屏直接显示分段名称，减少动态效果时关闭入场和闪烁", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(url);
+  const card = page.locator(selector);
+  await expect(card.locator("[data-slot=time-split-legend]")).toBeHidden();
+  await expect(card.getByRole("listitem").nth(2)).toContainText("等待确认");
+  expect(await card.evaluate((root) => root.scrollWidth - root.clientWidth)).toBeLessThanOrEqual(1);
+  expect(await card.evaluate((root) => root.getAnimations({ subtree: true }).length)).toBe(0);
+});
