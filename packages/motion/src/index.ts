@@ -13,6 +13,7 @@ export * from "./components/agent-ledger/index.js";
 export * from "./components/agent-loop/index.js";
 export * from "./components/agent-mailroom/index.js";
 export * from "./components/agent-metro-map/index.js";
+export * from "./components/agent-org-chart/index.js";
 export {
   AiAgentActivity,
   AiAgentActivityHeader,

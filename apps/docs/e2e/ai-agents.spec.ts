@@ -25,6 +25,7 @@ const SLUGS = [
   "agent-loop",
   "agent-mailroom",
   "agent-metro-map",
+  "agent-org-chart",
   "agent-tree",
   "change-summary",
   "comment-thread",

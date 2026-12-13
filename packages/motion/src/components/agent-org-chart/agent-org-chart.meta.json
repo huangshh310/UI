@@ -1,0 +1,7 @@
+{
+  "name": "agent-org-chart",
+  "title": "Agent Org Chart",
+  "description": "展示人类负责人与 AI 智能体汇报关系的组织架构图，支持升级请求沿汇报线逐级传递与审批操作。",
+  "category": "ai",
+  "dependencies": ["lucide-react", "motion"]
+}
