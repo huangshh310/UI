@@ -13,6 +13,7 @@ const SLUGS = [
   "agent-crew",
   "agent-cursors",
   "agent-finder",
+  "agent-findings",
   "agent-handoff",
   "agent-inbox",
   "agent-tree",
