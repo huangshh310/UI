@@ -27,6 +27,7 @@ import { APPROVAL_GATES_DOC } from "./approval-gates.doc";
 import { AUTONOMY_DIAL_DOC } from "./autonomy-dial.doc";
 import { AWAY_SUMMARY_DOC } from "./away-summary.doc";
 import { BELIEF_TRAIL_DOC } from "./belief-trail.doc";
+import { BLOCKED_ON_YOU_DOC } from "./blocked-on-you.doc";
 import { AI_AGENT_ACTIVITY_DOC } from "./ai-agent-activity.doc";
 import { AI_AGENT_PLAN_DOC } from "./ai-agent-plan.doc";
 import { AI_APPROVAL_CARD_DOC } from "./ai-approval-card.doc";
@@ -185,6 +186,7 @@ export const AI_COMPONENT_DOCS: ComponentDoc[] = [
   AUTONOMY_DIAL_DOC,
   AWAY_SUMMARY_DOC,
   BELIEF_TRAIL_DOC,
+  BLOCKED_ON_YOU_DOC,
   CHANGE_SUMMARY_DOC,
   COMMENT_THREAD_DOC,
   CONTEXT_MAP_DOC,

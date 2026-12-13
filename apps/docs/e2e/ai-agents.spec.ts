@@ -43,6 +43,7 @@ const SLUGS = [
   "autonomy-dial",
   "away-summary",
   "belief-trail",
+  "blocked-on-you",
   "change-summary",
   "comment-thread",
   "context-map",

@@ -25,6 +25,7 @@ export * from "./components/approval-card/index.js";
 export * from "./components/approval-gates/index.js";
 export * from "./components/away-summary/index.js";
 export * from "./components/belief-trail/index.js";
+export * from "./components/blocked-on-you/index.js";
 export * from "./components/agent-handoff/index.js";
 export * from "./components/ai-approval-card/index.js";
 export * from "./components/ai-artifact/index.js";
