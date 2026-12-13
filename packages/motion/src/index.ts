@@ -16,6 +16,7 @@ export * from "./components/agent-metro-map/index.js";
 export * from "./components/agent-org-chart/index.js";
 export * from "./components/agent-overlap-map/index.js";
 export * from "./components/agent-plan/index.js";
+export * from "./components/agent-queue/index.js";
 export {
   AiAgentActivity,
   AiAgentActivityHeader,
