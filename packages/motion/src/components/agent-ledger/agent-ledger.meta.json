@@ -1,0 +1,6 @@
+{
+  "name": "agent-ledger",
+  "title": "AgentLedger",
+  "description": "智能体系统变更账簿,每条变更带撤销,依赖级联高亮与不可撤销提示。",
+  "categories": ["agents"]
+}

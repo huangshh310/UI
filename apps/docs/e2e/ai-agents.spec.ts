@@ -21,6 +21,7 @@ const SLUGS = [
   "agent-inbox",
   "agent-issue-stack",
   "agent-lanes",
+  "agent-ledger",
   "agent-tree",
   "change-summary",
   "comment-thread",
