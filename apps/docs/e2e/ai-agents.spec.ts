@@ -40,6 +40,7 @@ const SLUGS = [
   "agent-workbench",
   "approval-card",
   "approval-gates",
+  "autonomy-dial",
   "change-summary",
   "comment-thread",
   "context-map",
