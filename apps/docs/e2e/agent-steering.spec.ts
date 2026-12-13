@@ -1,0 +1,35 @@
+import { expect, test } from "./support/test";
+const path = "/components/agent-steering#basic";
+test("智能体引导：暂停时编辑队列，恢复后可以立即执行已有指令", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 890 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(path);
+  const panel = page.locator("#basic [data-slot=agent-steering]");
+  const field = panel.getByRole("textbox");
+  await panel.getByRole("button", { name: "暂停运行" }).click();
+  await field.fill("保留所有外部标识并验证引用完整性");
+  await field.press("Enter");
+  await field.fill("跳过旧表");
+  await field.press("Enter");
+  await panel.getByRole("button", { name: /移除.*跳过旧表/ }).click();
+  await panel.getByRole("button", { name: "继续运行" }).click();
+  await panel.getByRole("button", { name: /立即执行.*外部标识/ }).click();
+  const active = panel.locator("[aria-current=step]");
+  await expect(active).toContainText("验证引用完整性");
+  await expect(active).toContainText("已立即执行");
+  expect(await panel.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+  expect(await panel.evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0);
+});
+test("智能体引导：下一步采纳保留原文，立即执行不会提前切换步骤", async ({ page }) => {
+  await page.goto(path);
+  const panel = page.locator("#basic [data-slot=agent-steering]");
+  const field = panel.getByRole("textbox");
+  await field.fill("同步备份");
+  await field.press("Control+Enter");
+  await expect(panel.locator("[aria-current=step]")).toContainText("同步备份");
+  await field.fill("检查索引");
+  await field.press("Enter");
+  await expect(panel.getByRole("button", { name: /移除.*检查索引/ })).toBeVisible();
+  await expect(panel.locator("[aria-current=step]")).toContainText("检查索引", { timeout: 7500 });
+  await expect(panel.locator("[aria-current=step]")).not.toContainText("同步备份");
+});
