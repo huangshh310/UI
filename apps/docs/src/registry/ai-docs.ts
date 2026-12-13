@@ -66,6 +66,7 @@ import { AGENT_LANES_DOC } from "./agent-lanes.doc";
 import { AGENT_LEDGER_DOC } from "./agent-ledger.doc";
 import { AGENT_LOOP_DOC } from "./agent-loop.doc";
 import { AGENT_MAILROOM_DOC } from "./agent-mailroom.doc";
+import { AGENT_METRO_MAP_DOC } from "./agent-metro-map.doc";
 import { AGENT_TREE_DOC } from "./agent-tree.doc";
 import { CHANGE_SUMMARY_DOC } from "./change-summary.doc";
 import { COMMENT_THREAD_DOC } from "./comment-thread.doc";
@@ -148,6 +149,7 @@ export const AI_COMPONENT_DOCS: ComponentDoc[] = [
   AGENT_LEDGER_DOC,
   AGENT_LOOP_DOC,
   AGENT_MAILROOM_DOC,
+  AGENT_METRO_MAP_DOC,
   AGENT_TREE_DOC,
   CHANGE_SUMMARY_DOC,
   COMMENT_THREAD_DOC,

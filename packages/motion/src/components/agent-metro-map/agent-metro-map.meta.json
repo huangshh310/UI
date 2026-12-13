@@ -1,0 +1,6 @@
+{
+  "name": "agent-metro-map",
+  "title": "AgentMetroMap",
+  "description": "多智能体运行地铁线路图:每位助手一条线路、每个步骤一座站点,换乘站汇合交接,像素列车沿线推进并支持审批站点。",
+  "categories": ["agents"]
+}
