@@ -2,6 +2,7 @@
  * @matt-ui/motion 的公开入口。
  * 只有从这里导出的内容才是对外承诺的接口。
  */
+export * from "./components/agent-finder/index.js";
 export {
   AiAgentActivity,
   AiAgentActivityHeader,

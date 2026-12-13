@@ -5,6 +5,7 @@ import { AGENT_CHECKPOINTS_DOC } from "./agent-checkpoints.doc";
 import { AGENT_CONSENSUS_DOC } from "./agent-consensus.doc";
 import { AGENT_CREW_DOC } from "./agent-crew.doc";
 import { AGENT_CURSORS_DOC } from "./agent-cursors.doc";
+import { AGENT_FINDER_DOC } from "./agent-finder.doc";
 import { AGENT_SCREEN_DOC } from "./agent-screen.doc";
 import { AI_AGENT_ACTIVITY_DOC } from "./ai-agent-activity.doc";
 import { AI_AGENT_PLAN_DOC } from "./ai-agent-plan.doc";
@@ -126,6 +127,7 @@ export const AI_COMPONENT_DOCS: ComponentDoc[] = [
   AGENT_CONSENSUS_DOC,
   AGENT_CREW_DOC,
   AGENT_CURSORS_DOC,
+  AGENT_FINDER_DOC,
   AGENT_HANDOFF_DOC,
   AGENT_INBOX_DOC,
   AGENT_TREE_DOC,
