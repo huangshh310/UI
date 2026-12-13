@@ -1,0 +1,6 @@
+{
+  "name": "agent-timing",
+  "title": "Agent Timing",
+  "description": "在同一时间轴上查看多个智能体的思考、工具调用、等待和任务交接。",
+  "categories": ["ai"]
+}
