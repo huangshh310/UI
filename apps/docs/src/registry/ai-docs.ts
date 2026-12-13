@@ -64,6 +64,7 @@ import { AGENT_INBOX_DOC } from "./agent-inbox.doc";
 import { AGENT_ISSUE_STACK_DOC } from "./agent-issue-stack.doc";
 import { AGENT_LANES_DOC } from "./agent-lanes.doc";
 import { AGENT_LEDGER_DOC } from "./agent-ledger.doc";
+import { AGENT_LOOP_DOC } from "./agent-loop.doc";
 import { AGENT_TREE_DOC } from "./agent-tree.doc";
 import { CHANGE_SUMMARY_DOC } from "./change-summary.doc";
 import { COMMENT_THREAD_DOC } from "./comment-thread.doc";
@@ -144,6 +145,7 @@ export const AI_COMPONENT_DOCS: ComponentDoc[] = [
   AGENT_ISSUE_STACK_DOC,
   AGENT_LANES_DOC,
   AGENT_LEDGER_DOC,
+  AGENT_LOOP_DOC,
   AGENT_TREE_DOC,
   CHANGE_SUMMARY_DOC,
   COMMENT_THREAD_DOC,
