@@ -23,6 +23,7 @@ import { AGENT_TIME_SPLIT_DOC } from "./agent-time-split.doc";
 import { AGENT_TIMING_DOC } from "./agent-timing.doc";
 import { AGENT_WORKBENCH_DOC } from "./agent-workbench.doc";
 import { APPROVAL_CARD_DOC } from "./approval-card.doc";
+import { APPROVAL_GATES_DOC } from "./approval-gates.doc";
 import { AI_AGENT_ACTIVITY_DOC } from "./ai-agent-activity.doc";
 import { AI_AGENT_PLAN_DOC } from "./ai-agent-plan.doc";
 import { AI_APPROVAL_CARD_DOC } from "./ai-approval-card.doc";
@@ -177,6 +178,7 @@ export const AI_COMPONENT_DOCS: ComponentDoc[] = [
   AGENT_TREE_DOC,
   AGENT_WORKBENCH_DOC,
   APPROVAL_CARD_DOC,
+  APPROVAL_GATES_DOC,
   CHANGE_SUMMARY_DOC,
   COMMENT_THREAD_DOC,
   CONTEXT_MAP_DOC,

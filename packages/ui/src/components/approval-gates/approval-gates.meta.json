@@ -1,0 +1,6 @@
+{
+  "name": "approval-gates",
+  "title": "Approval Gates",
+  "description": "把智能体运行中的待审批请求叠成卡片堆，逐张批准、拒绝或修改，并保留已决定记录。",
+  "categories": ["ai"]
+}
