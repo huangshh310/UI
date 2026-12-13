@@ -1,0 +1,6 @@
+{
+  "name": "agent-roadmap",
+  "title": "Agent Roadmap",
+  "description": "按日或周展示智能体任务排期、进度、里程碑和前置依赖，查看预计延期与待办操作。",
+  "categories": ["ai"]
+}
