@@ -42,6 +42,7 @@ const SLUGS = [
   "approval-gates",
   "autonomy-dial",
   "away-summary",
+  "belief-trail",
   "change-summary",
   "comment-thread",
   "context-map",
