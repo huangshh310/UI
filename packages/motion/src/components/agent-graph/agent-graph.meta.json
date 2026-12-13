@@ -1,0 +1,6 @@
+{
+  "name": "agent-graph",
+  "title": "AgentGraph",
+  "description": "展示智能体与工具之间的调用关系、响应、异常及实时费用。",
+  "categories": ["ai"]
+}
