@@ -1,0 +1,7 @@
+{
+  "name": "away-summary",
+  "title": "Away Summary",
+  "description": "对话线程中的离开期间摘要卡片，汇总待决定、失败与已完成任务，支持单行快捷操作与一键折叠为分隔线。",
+  "category": "ai",
+  "dependencies": ["@matt-ui/utils", "lucide-react"]
+}

@@ -23,6 +23,7 @@ export * from "./components/agent-tree/index.js";
 export * from "./components/agent-workbench/index.js";
 export * from "./components/approval-card/index.js";
 export * from "./components/approval-gates/index.js";
+export * from "./components/away-summary/index.js";
 export * from "./components/agent-handoff/index.js";
 export * from "./components/ai-approval-card/index.js";
 export * from "./components/ai-artifact/index.js";

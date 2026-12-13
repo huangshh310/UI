@@ -41,6 +41,7 @@ const SLUGS = [
   "approval-card",
   "approval-gates",
   "autonomy-dial",
+  "away-summary",
   "change-summary",
   "comment-thread",
   "context-map",
