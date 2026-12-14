@@ -104,6 +104,27 @@ test("agent-handoff 两次交接在代理和明细之间分别显示，窄屏按
   ).toBe(0);
 });
 
+test("comment-thread 展开明细时输入框保持原位，重新打开后保留草稿", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/components/comment-thread");
+  const thread = page.locator('[data-slot="comment-thread"]').first();
+  const input = thread.getByRole("textbox", { name: "回复内容" });
+  await input.fill("再看一下页脚");
+  const top = await input.evaluate((el) => el.getBoundingClientRect().top);
+  await thread.getByRole("button", { name: "编辑已完成" }).click();
+  await expect(thread.getByRole("listitem").last()).toBeInViewport();
+  expect(await input.evaluate((el) => el.getBoundingClientRect().top)).toBeCloseTo(top, 0);
+  await thread.getByRole("button", { name: "关闭评论" }).click();
+  await expect(thread).toBeHidden();
+  await page.getByRole("button", { name: "重新打开评论" }).click();
+  await expect(input).toHaveValue("再看一下页脚");
+  await expect(thread.getByRole("button", { name: "编辑已完成" })).toHaveAttribute(
+    "aria-expanded",
+    "true",
+  );
+});
+
 for (const slug of SLUGS) {
   for (const theme of ["light", "dark"] as const) {
     test(`${slug} 在${theme}下无 axe 违规且无横向溢出`, async ({ page }) => {

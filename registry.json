@@ -14559,7 +14559,7 @@
       "name": "comment-thread",
       "type": "registry:ui",
       "title": "Comment Thread",
-      "description": "卡片式评论线程：命令 chip、智能体像素星形头像、Details 折叠明细、缩进嵌套回复、常驻输入框与 Resolve 淡化态。",
+      "description": "在评论浮窗中向助理发出指令、展开执行明细并继续追问。支持引用回复、表情回应和标记解决。",
       "categories": ["ai"],
       "dependencies": ["class-variance-authority@0.7.1", "lucide-react@1.73.0"],
       "registryDependencies": ["utils"],

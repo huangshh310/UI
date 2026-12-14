@@ -5,7 +5,9 @@ export { CommentThread } from "./comment-thread.js";
 export type {
   CommentThreadAuthor,
   CommentThreadDetail,
-  CommentThreadItem,
+  CommentThreadMessage,
   CommentThreadProps,
-  CommentThreadReply,
+  CommentThreadQuote,
+  CommentThreadReaction,
+  CommentThreadReplyResult,
 } from "./comment-thread.types.js";

@@ -1,59 +1,81 @@
 "use client";
 
 /**
- * CommentThread 的状态：详情折叠、Resolve 开关与本地追加的回复。
- * 本地回复以 enteringIds 记录滑入动画的新条目；Resolve 通过受控回调通知外部。
+ * CommentThread 的组合状态：消息、回复、引用、明细、已解决态与表情回应。
  */
-import { useId, useState } from "react";
-import { countReplies } from "./comment-thread.parts.js";
-import type { CommentThreadItem, CommentThreadReply } from "./comment-thread.types.js";
+import { useState } from "react";
+import { useThreadInteractions } from "./comment-thread.interactions.js";
+import { useThreadMessages } from "./comment-thread.messages.js";
+import { quoteOf, useThreadReply } from "./comment-thread.reply.js";
+import type {
+  CommentThreadMessage,
+  CommentThreadProps,
+  CommentThreadQuote,
+  CommentThreadReaction,
+} from "./comment-thread.types.js";
+
+export interface CommentThreadState {
+  items: CommentThreadMessage[];
+  entering: ReadonlySet<string>;
+  now: number;
+  pending: boolean;
+  replyError: boolean;
+  submit: (body: string) => boolean;
+  quote: CommentThreadQuote | null;
+  startQuote: (message: CommentThreadMessage) => void;
+  cancelQuote: () => void;
+  openDetails: ReadonlySet<string>;
+  toggleDetails: (id: string) => void;
+  resolved: boolean;
+  toggleResolved: () => void;
+  reactionFor: (
+    message: CommentThreadMessage,
+    reaction: CommentThreadReaction,
+  ) => CommentThreadReaction;
+  react: (message: CommentThreadMessage, reaction: CommentThreadReaction) => void;
+}
+
+interface CommentThreadStateArgs {
+  messages?: CommentThreadMessage[];
+  initialMessages?: CommentThreadMessage[];
+  currentUser?: CommentThreadProps["currentUser"];
+  onReply?: CommentThreadProps["onReply"];
+  onReact?: CommentThreadProps["onReact"];
+  onResolveChange?: (resolved: boolean) => void;
+  defaultResolved: boolean;
+}
 
 export const useCommentThreadState = ({
-  comment,
-  defaultResolved,
+  messages,
+  initialMessages,
+  currentUser,
   onReply,
+  onReact,
   onResolveChange,
-}: {
-  comment: CommentThreadItem;
-  defaultResolved: boolean;
-  onReply?: (body: string) => void;
-  onResolveChange?: (resolved: boolean) => void;
-}) => {
-  const [detailsOpen, setDetailsOpen] = useState(false);
-  const [resolved, setResolved] = useState(defaultResolved);
-  const [localReplies, setLocalReplies] = useState<CommentThreadReply[]>([]);
-  const [enteringIds, setEnteringIds] = useState<ReadonlySet<string>>(new Set());
-  const detailsId = useId();
-  const givenReplies = comment.replies ?? [];
-  const replies = [...givenReplies, ...localReplies];
-  const messageCount = 1 + countReplies(givenReplies) + localReplies.length;
-
-  const submit = (body: string) => {
-    const id = `local-${Date.now()}-${localReplies.length}`;
-    setLocalReplies((prev) => [
-      ...prev,
-      { id, author: { name: "你", kind: "user" }, body, time: "刚刚" },
-    ]);
-    setEnteringIds((prev) => new Set(prev).add(id));
-    onReply?.(body);
-  };
-
-  const toggleResolved = () => {
-    setResolved((prev) => {
-      onResolveChange?.(!prev);
-      return !prev;
-    });
-  };
+  defaultResolved,
+}: CommentThreadStateArgs): CommentThreadState => {
+  const thread = useThreadMessages({ messages, initialMessages });
+  const [quote, setQuote] = useState<CommentThreadQuote | null>(null);
+  const reply = useThreadReply({
+    append: thread.append,
+    setNow: thread.setNow,
+    currentUser,
+    onReply,
+    quote,
+    setQuote,
+  });
+  const interactions = useThreadInteractions({ onReact, onResolveChange, defaultResolved });
 
   return {
-    detailsOpen,
-    setDetailsOpen,
-    resolved,
-    enteringIds,
-    detailsId,
-    replies,
-    messageCount,
-    submit,
-    toggleResolved,
+    items: thread.items,
+    entering: thread.entering,
+    now: thread.now,
+    pending: reply.pending,
+    replyError: reply.replyError,
+    submit: reply.submit,
+    quote,
+    startQuote: (message: CommentThreadMessage) => setQuote(quoteOf(message)),
+    cancelQuote: () => setQuote(null),
+    ...interactions,
   };
 };

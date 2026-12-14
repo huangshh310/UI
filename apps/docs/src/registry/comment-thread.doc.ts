@@ -1,11 +1,12 @@
 import CommentThreadBasicDemo from "@/demos/comment-thread/basic";
+import CommentThreadCollaborationDemo from "@/demos/comment-thread/collaboration";
 import type { ComponentDoc } from "./registry.types";
 
 export const COMMENT_THREAD_DOC: ComponentDoc = {
   slug: "comment-thread",
   name: "Comment Thread",
   description:
-    "卡片式评论线程：主评论中的 `/命令` 渲染为等宽 chip，智能体以像素星形头像报告执行结果，Details 折叠明细平滑展开，回复最多缩进两层，底部常驻输入框，新回复滑入追加，可 Resolve 淡化整个线程。",
+    "在评论浮窗中向助理发出指令、展开执行明细并继续追问。支持引用回复、表情回应和标记解决。",
   category: "ai",
   registryName: "comment-thread",
   dependencies: ["class-variance-authority", "lucide-react"],
@@ -15,78 +16,96 @@ export const COMMENT_THREAD_DOC: ComponentDoc = {
 export function Example() {
   return (
     <CommentThread
-      comment={{
-        id: "edit-request",
-        author: { name: "林娜", kind: "user" },
-        body: "\`/edit\` 把定价页的 customers 改成 members。",
-        status: "done",
-        statusLabel: "编辑已完成",
-        details: ["pricing.tsx:24  customers → members"],
-        replies: [
-          { id: "r1", author: { name: "Atlas", kind: "agent" }, body: "完成——共替换 3 处。" },
-        ],
-      }}
-      onReply={(body) => console.log(body)}
-      onResolveChange={(resolved) => console.log(resolved)}
+      assistant={{ name: "Atlas", kind: "agent" }}
+      initialMessages={[
+        {
+          id: "m1",
+          author: { name: "林娜", kind: "user" },
+          body: "\`/edit\` 把定价页的 customers 改成 members。",
+        },
+        {
+          id: "m2",
+          author: { name: "Atlas", kind: "agent" },
+          body: null,
+          status: "done",
+          statusLabel: "编辑已完成",
+          details: ["pricing.tsx:24  customers → members"],
+        },
+      ]}
     />
   );
 }`,
   specimens: [
     {
       slug: "basic",
-      name: "编辑命令与智能体回执",
+      name: "查看编辑结果",
       description:
-        "用户用 `/edit` 命令发起修改，智能体报告执行结果并附四行等宽明细；点击状态行展开 Details，底部输入框回车发送后模拟智能体自动回执，右上角「解决」按钮将线程淡化为已解决态。",
+        "点击「编辑已完成」查看三项改动，或在底部追问页脚的处理方式。示例模拟助理回复，关闭后重新打开仍可继续编辑草稿。",
       file: "comment-thread/basic.tsx",
       Demo: CommentThreadBasicDemo,
+    },
+    {
+      slug: "collaboration",
+      directory: false,
+      name: "多人讨论",
+      description:
+        "悬停或用键盘聚焦某条消息即可引用回复。点击表情回应，讨论结束后可在右上角标记解决。",
+      file: "comment-thread/collaboration.tsx",
+      Demo: CommentThreadCollaborationDemo,
     },
   ],
   api: [
     {
-      name: "comment",
-      type: "CommentThreadItem",
-      defaultValue: "必填",
+      name: "messages / initialMessages",
+      type: "CommentThreadMessage[] / CommentThreadMessage[]",
+      defaultValue: "—",
       description:
-        "主评论：author（kind 为 agent 时使用像素星形头像）、body（反引号片段渲染为命令 chip）、status、details（字符串行或 label/value 对）、可嵌套的 replies",
+        "受控消息列表与非受控初始消息。非受控模式会本地追加用户回复与 onReply 返回的智能体回复；受控模式由消费方更新数组。",
     },
-    { name: "title", type: "ReactNode", defaultValue: '"评论"', description: "卡片标题" },
     {
-      name: "replyPlaceholder",
-      type: "string",
-      defaultValue: '"回复这条评论…"',
-      description: "回复输入框占位文案",
+      name: "currentUser / assistant",
+      type: "CommentThreadAuthor / CommentThreadAuthor",
+      defaultValue: '{ name: "你" } / —',
+      description:
+        "当前回复者与智能体。assistant 提供后输入框占位提示 @提及，等待回复时显示输入中状态。",
+    },
+    {
+      name: "title / replyPlaceholder",
+      type: "ReactNode / string",
+      defaultValue: '"评论" / 按 assistant 生成',
+      description: "浮窗标题与输入框占位文案。",
     },
     {
       name: "onReply",
-      type: "(body: string) => void",
+      type: "(body, quote) => CommentThreadMessage | Promise<CommentThreadMessage | void> | void",
       defaultValue: "—",
-      description: "提交非空回复时触发，本地同时以滑入动画追加一条「你」的回复",
+      description:
+        "提交回复时触发，第二个参数为引用摘要或 null；返回消息或 Promise 时在非受控模式追加为智能体回复。",
     },
     {
-      name: "onResolveChange",
-      type: "(resolved: boolean) => void",
+      name: "onReact",
+      type: "(messageId, emoji, active) => void",
       defaultValue: "—",
-      description: "提供后标题区显示解决按钮，切换已解决态并回传",
+      description: "切换表情回应时触发，active 为切换后的状态。",
     },
     {
-      name: "defaultResolved",
-      type: "boolean",
-      defaultValue: "false",
-      description: "初始已解决态（非受控）",
+      name: "onResolveChange / defaultResolved",
+      type: "(resolved) => void / boolean",
+      defaultValue: "— / false",
+      description: "提供 onResolveChange 后显示解决按钮；点击切换已解决态并回传。",
     },
     {
       name: "onClose",
       type: "() => void",
       defaultValue: "—",
-      description: "提供后标题区右上角显示关闭按钮",
+      description: "提供后标题区右上角显示关闭按钮。",
     },
-    { name: "className", type: "string", defaultValue: "—", description: "根节点附加类名" },
   ],
   accessibility: [
-    "状态行是原生 button，使用 aria-expanded/aria-controls 关联详情面板；无详情时按钮禁用。",
-    "详情面板以网格行过渡展开，关闭时设置 inert 与 aria-hidden，避免焦点进入不可见内容。",
-    "解决按钮使用 aria-pressed 表达已解决状态。",
-    "回复输入框带可访问名称，处理中状态禁用输入与提交。",
-    "新回复滑入动画与处理中旋转图标在 prefers-reduced-motion 下停用。",
+    '消息流是 aria-live="polite" 区域，等待回复时根节点暴露 aria-busy。',
+    "状态行是原生 button，使用 aria-expanded/aria-controls 关联明细面板；收起时明细整块 inert 并 aria-hidden。",
+    "表情回应按钮使用 aria-pressed 表达选中态，并提供包含表情、数量与选择状态的可访问名称。",
+    "输入框有真实 label，回车发送；中文输入法组词阶段按回车不会误发送。",
+    "进入动画、输入中圆点与折叠过渡在 prefers-reduced-motion 下停用或压缩到近乎瞬时。",
   ],
 };
