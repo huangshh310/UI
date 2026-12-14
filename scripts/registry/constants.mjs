@@ -52,6 +52,8 @@ export const EXTRA_COLOR_TOKENS = [
   "trail",
   "trail-foreground",
   "trail-strong",
+  "conflict",
+  "kept",
   "commit-feature",
   "commit-fix",
   "commit-refactor",

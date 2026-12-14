@@ -62,6 +62,8 @@
   --ui-commit-docs: #a3a6b3;
   --ui-commit-release: #f472b6;
   --ui-trail-strong: #7cc4ff;
+  --ui-conflict: #f59e0b;
+  --ui-kept: #4ade80;
   --ui-info-foreground: #111216;
 
   /* 图表序列色 */

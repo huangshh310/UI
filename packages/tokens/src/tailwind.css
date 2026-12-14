@@ -49,6 +49,8 @@
   --color-trail: var(--ui-trail);
   --color-trail-foreground: var(--ui-trail-foreground);
   --color-trail-strong: var(--ui-trail-strong);
+  --color-conflict: var(--ui-conflict);
+  --color-kept: var(--ui-kept);
   --color-commit-feature: var(--ui-commit-feature);
   --color-commit-fix: var(--ui-commit-fix);
   --color-commit-refactor: var(--ui-commit-refactor);

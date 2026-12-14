@@ -52,6 +52,7 @@ const SLUGS = [
   "comment-thread",
   "comments-panel",
   "commit-trail",
+  "conflict-radar",
   "context-map",
   "decision-inbox",
   "email-draft",
@@ -125,6 +126,31 @@ test("comment-thread 展开明细时输入框保持原位，重新打开后保�
     "aria-expanded",
     "true",
   );
+});
+
+test("conflict-radar 冲突选择、Kept 徽章与 Merge 启用", async ({ page }) => {
+  await page.goto("/components/conflict-radar");
+  const radar = page.locator('[data-slot="conflict-radar"]').first();
+  await expect(radar).toBeVisible();
+
+  await expect(radar.getByRole("button", { name: "2 conflicts to settle" })).toBeVisible({
+    timeout: 15000,
+  });
+  await radar.getByRole("button", { name: /Conflict:\s*src\/checkout\/payment.ts/ }).click();
+  const ways = radar.getByRole("radiogroup", { name: "Ways to settle src/checkout/payment.ts" });
+  await ways.getByText("Confirms the intent once with an idempotency key").click();
+  await expect(radar.locator("label").filter({ hasText: "Kept" })).toBeVisible();
+
+  await radar.getByRole("button", { name: /Conflict:\s*tests\/checkout.spec.ts/ }).click();
+  await radar
+    .getByRole("radiogroup", { name: "Ways to settle tests/checkout.spec.ts" })
+    .getByText("Adds a case where the first two charges fail")
+    .click();
+
+  const merge = radar.getByRole("button", { name: "Merge 3 branches" });
+  await expect(merge).toBeEnabled({ timeout: 20000 });
+  await merge.click();
+  await expect(radar.getByRole("button", { name: "Merged" })).toBeDisabled();
 });
 
 test("commit-trail 展开提交、复制哈希、合并子提交与切换分支", async ({ page }) => {
