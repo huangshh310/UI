@@ -1,0 +1,6 @@
+{
+  "name": "comments-panel",
+  "title": "Comments Panel",
+  "description": "带筛选、可运行与撤销 /edit 指令、逐条解决和固定输入区的评论列表面板。",
+  "categories": ["ai"]
+}

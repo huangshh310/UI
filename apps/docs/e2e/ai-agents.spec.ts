@@ -50,6 +50,7 @@ const SLUGS = [
   "collaboration-stream",
   "change-summary",
   "comment-thread",
+  "comments-panel",
   "context-map",
   "decision-inbox",
   "email-draft",
@@ -123,6 +124,43 @@ test("comment-thread 展开明细时输入框保持原位，重新打开后保�
     "aria-expanded",
     "true",
   );
+});
+
+test("comments-panel 筛选、排序、运行编辑与解决", async ({ page }) => {
+  await page.goto("/components/comments-panel");
+  const panel = page.locator('[data-slot="comments-panel"]').first();
+  await expect(panel).toBeVisible();
+
+  await panel.getByRole("tab", { name: "提问" }).click();
+  await expect(panel.getByRole("listitem")).toHaveCount(2);
+  await panel.getByRole("tab", { name: /编辑，2 个/ }).click();
+  await expect(panel.getByRole("button", { name: "运行编辑" })).toHaveCount(2);
+  await panel.getByRole("tab", { name: "全部" }).click();
+
+  await panel.getByRole("button", { name: "排序评论" }).click();
+  await page.getByRole("menuitemradio", { name: "最早优先" }).click();
+  await expect(panel.getByRole("listitem").first()).toContainText("苏芮");
+
+  const firstEdit = panel.locator('[data-comment-id="edit-1"]');
+  await firstEdit.hover();
+  await firstEdit.getByRole("button", { name: "解决评论" }).click();
+  await expect(firstEdit).toHaveAttribute("data-resolved", "true");
+  await expect(panel.getByRole("tab", { name: /编辑，1 个/ })).toBeVisible();
+
+  await panel.getByRole("button", { name: "运行编辑" }).click();
+  await expect(panel.getByRole("button", { name: "运行中…" })).toBeVisible();
+  await expect(panel.getByRole("button", { name: "运行编辑" })).toHaveCount(0, {
+    timeout: 5000,
+  });
+  const appliedEdit = panel.locator('[data-comment-id="edit-2"]');
+  await expect(appliedEdit.getByText("编辑已应用", { exact: true })).toBeVisible();
+  await appliedEdit.getByRole("button", { name: "撤销" }).click();
+  await expect(panel.getByRole("button", { name: "运行编辑" })).toHaveCount(1);
+  await expect(panel.getByRole("tab", { name: /编辑，1 个/ })).toBeVisible();
+
+  await panel.getByRole("textbox", { name: "添加评论" }).fill("新增一条评论");
+  await panel.getByRole("textbox", { name: "添加评论" }).press("Enter");
+  await expect(panel.getByText("新增一条评论")).toBeVisible();
 });
 
 for (const slug of SLUGS) {
