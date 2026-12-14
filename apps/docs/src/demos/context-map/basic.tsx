@@ -1,176 +1,285 @@
 "use client";
 
-/**
- * 示例：ContextMap 以矩形树图展示 200k 窗口的占用，tile 面积正比 token 数、按类别着色。
- * 「添加一轮对话」让对话与工具结果块增长，布局平滑滑动、用量数字滚动；
- * 「立即压缩」先让早期对话闪烁，随后合并为摘要块，释放的窗口回到斜纹空闲区。
- */
-import { ContextMap } from "@matt-ui/ui";
-import type { ContextMapBlock } from "@matt-ui/ui";
-import { useEffect, useRef, useState } from "react";
+import { Claude, Gemini, OpenAI } from "@lobehub/icons";
+import { ContextMap, Menu, type ContextMapBlock, type ContextMapView } from "@matt-ui/ui";
+import {
+  ChevronDown,
+  CodeXml,
+  FilePenLine,
+  FileText,
+  FolderSearch,
+  GitBranch,
+  Globe,
+  PanelTop,
+  Play,
+  RotateCcw,
+  Terminal,
+} from "lucide-react";
+import { useEffect, useState } from "react";
 
-const LIMIT = 200_000;
+const agents = [
+  {
+    id: "checkout",
+    name: "结账修复",
+    model: "Opus 5.5",
+    icon: <Claude.Color size={14} />,
+    limit: 200_000,
+  },
+  {
+    id: "scout",
+    name: "代码检索",
+    model: "Gemini Pro",
+    icon: <Gemini.Color size={14} />,
+    limit: 500_000,
+  },
+  { id: "support", name: "客户支持", model: "GPT-5", icon: <OpenAI size={14} />, limit: 128_000 },
+];
+type Agent = (typeof agents)[number];
+const capacity = (agent: Agent) => `${agent.limit / 1000}k`;
 
-const FIXED_BLOCKS: ContextMapBlock[] = [
+function AgentMenu({ agent, select }: { agent: Agent; select: (value: string) => void }) {
+  return (
+    <Menu
+      align="start"
+      className="min-w-56"
+      items={[
+        {
+          type: "radio-group",
+          id: "context-agent",
+          value: agent.id,
+          onValueChange: select,
+          items: agents.map((item) => ({
+            id: item.id,
+            radioValue: item.id,
+            icon: item.icon,
+            label: (
+              <span className="inline-flex items-center gap-2">
+                {item.name}
+                <span className="text-xs text-muted-foreground">{item.model}</span>
+              </span>
+            ),
+            shortcut: capacity(item),
+          })),
+        },
+      ]}
+      trigger={
+        <button
+          type="button"
+          aria-label={`切换智能体：${agent.name} ${capacity(agent)}`}
+          className="inline-flex h-7 min-w-0 cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-card px-2 text-[13px] text-muted-foreground shadow-xs outline-none hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          {agent.icon}
+          <span className="truncate">{agent.name}</span>
+          <span className="rounded-sm bg-foreground/5 px-1.5 text-[11px] leading-[18px] tabular-nums">
+            {capacity(agent)}
+          </span>
+          <ChevronDown size={12} aria-hidden="true" />
+        </button>
+      }
+    />
+  );
+}
+
+const tools: ContextMapBlock["items"] = [
+  { label: "代码仓库", icon: <GitBranch size={13} /> },
+  { label: "终端", icon: <Terminal size={13} /> },
+  { label: "搜索", icon: <FolderSearch size={13} /> },
+  { label: "读取文件", icon: <FileText size={13} /> },
+  { label: "编辑文件", icon: <FilePenLine size={13} /> },
+  { label: "浏览器", icon: <Globe size={13} /> },
+  { label: "运行测试", icon: <Play size={13} /> },
+  { label: "页面预览", icon: <PanelTop size={13} /> },
+];
+const system: ContextMapBlock[] = [
   {
     id: "system",
     label: "系统提示",
     kind: "system",
-    tokens: 12_800,
+    tokens: 6200,
     detail: "角色、工具约定与输出格式",
   },
-  {
-    id: "tools",
-    label: "工具定义",
-    kind: "tools",
-    tokens: 14_800,
-    detail: "14 个工具的 JSON Schema",
-  },
-  {
-    id: "memory",
-    label: "项目记忆",
-    kind: "memory",
-    tokens: 9_400,
-    detail: "工作区约定与常用术语",
-  },
-  {
-    id: "files",
-    label: "检索文档",
-    kind: "file",
-    tokens: 25_800,
-    detail: "结账修复相关的两份源码",
-    children: [
-      { id: "checkout-ts", label: "checkout.ts", kind: "file", tokens: 8_200 },
-      { id: "payment-ts", label: "payment.ts", kind: "file", tokens: 17_600 },
-    ],
-  },
+  { id: "tools", label: "工具定义", kind: "tools", tokens: 14800, items: tools },
+  { id: "memory", label: "项目记忆", kind: "memory", tokens: 9400, detail: "工作区约定与常用术语" },
 ];
-
-interface Turn {
-  id: string;
-  user: number;
-  assistant: number;
-  result?: { id: string; label: string; tokens: number };
-}
-
-const INITIAL_TURNS: Turn[] = [
-  {
-    id: "turn-1",
-    user: 2_100,
-    assistant: 5_800,
-    result: { id: "result-1", label: "测试运行 · 20×", tokens: 22_400 },
-  },
-  { id: "turn-2", user: 1_600, assistant: 4_300 },
-];
-
-let turnSeq = 3;
-const nextTurn = (): Turn => ({
-  id: `turn-${turnSeq++}`,
-  user: 1_200 + Math.round(Math.random() * 900),
-  assistant: 3_400 + Math.round(Math.random() * 2_200),
-  result:
-    turnSeq % 2 === 0
-      ? {
-          id: `result-${turnSeq}`,
-          label: "搜索结果",
-          tokens: 6_000 + Math.round(Math.random() * 9_000),
-        }
-      : undefined,
-});
-
-const turnBlocks = (turns: Turn[], compacting: boolean): ContextMapBlock[] =>
-  turns.flatMap((turn, index) => {
-    const stale = compacting && index < turns.length - 1;
-    const chat: ContextMapBlock = {
-      id: turn.id,
-      label: `第 ${index + 1} 轮对话`,
-      kind: "chat",
-      tokens: turn.user + turn.assistant,
-      detail: "用户提问与助手回复",
-      compacting: stale,
-    };
-    const result: ContextMapBlock[] = turn.result
-      ? [
-          {
-            id: turn.result.id,
-            label: turn.result.label,
-            kind: "result",
-            tokens: turn.result.tokens,
-            detail: "工具返回的原始输出",
-            compacting: stale,
-          },
-        ]
-      : [];
-    return [chat, ...result];
-  });
-
-const BTN =
-  "inline-flex h-7 cursor-pointer items-center rounded-lg border border-solid border-border/75 bg-card px-2.5 text-[11px] font-medium text-foreground transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/10";
-
-/** 演示状态：轮次追加、压缩计时与摘要块生成，卸载时清理计时器 */
-const useDemoState = () => {
-  const [turns, setTurns] = useState<Turn[]>(INITIAL_TURNS);
-  const [summary, setSummary] = useState<ContextMapBlock | null>(null);
-  const [compacting, setCompacting] = useState(false);
-  const timerRef = useRef<number | undefined>(undefined);
-
-  useEffect(
-    () => () => {
-      clearTimeout(timerRef.current);
+const files: Record<string, ContextMapBlock[]> = {
+  checkout: [
+    {
+      id: "spec",
+      label: "checkout.spec.ts",
+      kind: "file",
+      tokens: 8200,
+      detail: "结账流程集成测试",
     },
-    [],
-  );
-
-  const compactNow = () => {
-    if (compacting || turns.length < 2) return;
-    // 先让旧块闪烁一拍，再合并为摘要，给布局滑动留出观感时间
-    setCompacting(true);
-    timerRef.current = window.setTimeout(() => {
-      const stale = turns.slice(0, -1);
-      const compactedTokens = stale.reduce(
-        (sum, turn) => sum + turn.user + turn.assistant + (turn.result?.tokens ?? 0),
-        0,
-      );
-      setSummary({
-        id: "summary",
-        label: "早期对话摘要",
-        kind: "summary",
-        tokens: Math.max(2_400, Math.round(compactedTokens * 0.14)),
-        detail: `压缩了 ${stale.length} 轮对话与工具结果`,
-      });
-      setTurns((prev) => prev.slice(-1));
-      setCompacting(false);
-    }, 1_200);
-  };
-
-  return {
-    turns,
-    summary,
-    compacting,
-    compactNow,
-    addTurn: () => setTurns((prev) => [...prev, nextTurn()]),
-  };
+    {
+      id: "payment",
+      label: "payment.ts",
+      kind: "file",
+      tokens: 17600,
+      detail: "支付接口与错误处理",
+    },
+  ],
+  scout: [
+    {
+      id: "core",
+      label: "src/core",
+      kind: "file",
+      tokens: 126000,
+      children: [
+        { id: "router", kind: "file", label: "router.ts", tokens: 58000 },
+        { id: "cache", kind: "file", label: "cache.ts", tokens: 68000 },
+      ],
+    },
+    { id: "index", label: "索引快照", kind: "file", tokens: 42000 },
+  ],
+  support: [
+    { id: "policy", label: "退款政策", kind: "file", tokens: 6900 },
+    { id: "orders", label: "订单记录", kind: "file", tokens: 9800 },
+  ],
+};
+const turns: Record<string, ContextMapBlock[]> = {
+  checkout: [
+    {
+      id: "test",
+      label: "测试运行 · 20 次",
+      kind: "result",
+      tokens: 22400,
+      detail: "3 个用例失败，均涉及重复扣款",
+    },
+    { id: "api", label: "gateway.ts", icon: <CodeXml size={12} />, kind: "file", tokens: 11800 },
+    { id: "search", label: "搜索结果", kind: "result", tokens: 15600 },
+    { id: "receipt", label: "receipt.tsx", kind: "file", tokens: 23800 },
+    { id: "retry", label: "测试复跑", kind: "result", tokens: 21200 },
+  ],
+  scout: [
+    { id: "matches", label: "调用位置", kind: "result", tokens: 74000 },
+    { id: "types", label: "types.ts", kind: "file", tokens: 84000 },
+    { id: "search", label: "引用搜索", kind: "result", tokens: 63000 },
+  ],
+  support: [
+    { id: "ticket", label: "历史工单", kind: "result", tokens: 9300 },
+    { id: "invoice", label: "发票记录", kind: "file", tokens: 10600 },
+    { id: "search", label: "物流信息", kind: "result", tokens: 7900 },
+  ],
 };
 
-export default function ContextMapBasicDemo() {
-  const demo = useDemoState();
-  const blocks = [
-    ...FIXED_BLOCKS,
-    ...(demo.summary ? [demo.summary] : []),
-    ...turnBlocks(demo.turns, demo.compacting),
+function session(agent: Agent, step: number) {
+  const history = turns[agent.id]!;
+  const chat: ContextMapBlock = {
+    id: "chat",
+    label: "对话",
+    kind: "chat",
+    tokens: Math.round(agent.limit * (0.06 + step * 0.031)),
+    detail: `第 1 至 ${step + 1} 轮对话`,
+  };
+  const before = [...system, ...files[agent.id]!, chat, ...history.slice(0, step)];
+  const kept = before.filter((block) => block.kind !== "chat" && block.kind !== "result");
+  const summarized = before.filter((block) => !kept.includes(block) && block.id !== "search");
+  const summary: ContextMapBlock = {
+    id: "summary",
+    label: "早期对话摘要",
+    kind: "summary",
+    tokens: Math.round(summarized.reduce((sum, b) => sum + b.tokens, 0) / 10),
+    detail: `已汇总 ${summarized.length} 项对话与工具输出`,
+  };
+  const after = [
+    ...kept,
+    summary,
+    { ...chat, id: "recent", tokens: Math.round(agent.limit * 0.048), detail: "最近一轮对话" },
   ];
+  return { before, after, summarized: summarized.map((b) => b.id) };
+}
 
+function useSession(agent: Agent) {
+  const last = turns[agent.id]!.length;
+  const [step, setStep] = useState(1);
+  const [playing, setPlaying] = useState(true);
+  const [view, setView] = useState<ContextMapView>("after");
+  const compacting = step === last + 1;
+  const complete = step > last + 1;
+  useEffect(() => {
+    if (complete || (!playing && !compacting)) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced && !compacting) return;
+    const timer = window.setTimeout(
+      () => setStep(step + 1),
+      compacting ? (reduced ? 0 : 900) : 2800,
+    );
+    return () => window.clearTimeout(timer);
+  }, [step, playing, compacting, complete]);
+  const [snapshot, setSnapshot] = useState<number>();
+  const data = session(agent, snapshot ?? Math.min(step, last));
+  const blocks = compacting
+    ? data.before.map((block) => ({
+        ...block,
+        compacting: block.kind === "chat" || block.kind === "result",
+      }))
+    : data.before;
+  return {
+    blocks,
+    compacting,
+    complete,
+    view,
+    setView,
+    compaction: complete ? data : null,
+    canAdd: step < last,
+    add() {
+      setPlaying(false);
+      setStep(step + 1);
+    },
+    compact() {
+      setSnapshot(step);
+      setStep(last + 1);
+    },
+    reset() {
+      setSnapshot(undefined);
+      setStep(1);
+      setView("after");
+      setPlaying(true);
+    },
+  };
+}
+
+const control =
+  "inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-md border border-border bg-card px-2 text-xs text-muted-foreground shadow-xs outline-none hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default disabled:shadow-none";
+
+function AgentMap({ agent, select }: { agent: Agent; select: (id: string) => void }) {
+  const demo = useSession(agent);
   return (
-    <div className="flex w-full max-w-2xl flex-col gap-2">
-      <div className="flex items-center gap-2">
-        <button type="button" className={BTN} disabled={demo.compacting} onClick={demo.addTurn}>
-          添加一轮对话
-        </button>
-        <button type="button" className={BTN} disabled={demo.compacting} onClick={demo.compactNow}>
-          立即压缩
+    <div className="flex w-full max-w-[680px] flex-col gap-3">
+      <ContextMap
+        limit={agent.limit}
+        blocks={demo.blocks}
+        agentSelector={<AgentMenu agent={agent} select={select} />}
+        compaction={demo.compaction}
+        view={demo.view}
+        onViewChange={demo.setView}
+      />
+      <div className="flex flex-wrap items-center justify-end gap-1.5">
+        {!demo.complete && (
+          <>
+            <button type="button" className={control} disabled={!demo.canAdd} onClick={demo.add}>
+              添加一轮对话
+            </button>
+            <button
+              type="button"
+              className={control}
+              disabled={demo.compacting}
+              onClick={demo.compact}
+            >
+              {demo.compacting ? "正在压缩…" : "立即压缩"}
+            </button>
+          </>
+        )}
+        <button type="button" aria-label="重新播放" className={control} onClick={demo.reset}>
+          <RotateCcw size={13} aria-hidden="true" />
         </button>
       </div>
-      <ContextMap blocks={blocks} limit={LIMIT} model="Opus 5.5" title="Context · 结账修复" />
     </div>
   );
+}
+
+export default function ContextMapBasicDemo() {
+  const [id, select] = useState(agents[0]!.id);
+  const agent = agents.find((item) => item.id === id)!;
+  return <AgentMap key={id} agent={agent} select={select} />;
 }

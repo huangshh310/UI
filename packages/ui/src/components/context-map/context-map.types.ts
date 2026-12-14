@@ -18,6 +18,8 @@ export interface ContextMapBlock {
   tokens: number;
   /** 补充说明 */
   detail?: string;
+  icon?: ReactNode;
+  items?: { label: string; icon?: ReactNode }[];
   /** 嵌套子块（如文件下的每个文档），面积按 token 占比在大块内部细分 */
   children?: ContextMapBlock[];
   /** 压缩过渡中：块闪烁提示即将被合并 */
@@ -32,6 +34,7 @@ export interface ContextMapCompaction {
   after: ContextMapBlock[];
   /** 节省的 token 数；缺省时按前后差值计算 */
   saved?: number;
+  summarized?: string[];
 }
 
 /** 对照视图 */
@@ -46,8 +49,9 @@ export interface ContextMapProps extends Omit<ComponentProps<"section">, "title"
   model?: string;
   /** 模型图标 */
   modelIcon?: ReactNode;
+  agentSelector?: ReactNode;
   /** 压缩对照 */
-  compaction?: ContextMapCompaction;
+  compaction?: ContextMapCompaction | null;
   /** 受控对照视图 */
   view?: ContextMapView;
   /** 非受控初始视图，默认 after */

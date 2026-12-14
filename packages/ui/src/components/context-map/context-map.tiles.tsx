@@ -1,239 +1,247 @@
 "use client";
 
-/**
- * ContextMap 的矩形树图部件：绝对定位 tile、嵌套子块、空闲区与选中块详情。
- */
+import { Popover } from "@base-ui/react/popover";
 import { cn } from "@matt-ui/utils";
-import type { ContextMapBlock, ContextMapKind } from "./context-map.types.js";
-import { CONTEXT_MAP_FOCUS_RING, CONTEXT_MAP_KIND_META } from "./context-map.variants.js";
+import { useLayoutEffect, useRef, useState } from "react";
+import { blockOutcome } from "./context-map.parts.js";
+import type { ContextMapBlock, ContextMapCompaction } from "./context-map.types.js";
 import {
-  formatContextTokens,
-  layoutTreemap,
-  sortBlocksByTokens,
-  type TreemapRect,
-} from "./context-map.utils.js";
+  CONTEXT_MAP_FOCUS_RING,
+  CONTEXT_MAP_KIND_META,
+  contextMapFree,
+  contextMapTile,
+  contextMapLabel,
+  contextMapValue,
+  contextMapKind,
+  contextMapChildren,
+} from "./context-map.variants.js";
+import { formatContextTokens, layoutTreemap, type TreemapRect } from "./context-map.utils.js";
 
-/** 树图单元布局变化时的滑动过渡 */
-const TILE_GLIDE =
-  "transition-[left,top,width,height] duration-300 ease-out motion-reduce:transition-none";
+function useMapAspect() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [aspect, setAspect] = useState(2.4);
+  useLayoutEffect(() => {
+    const node = ref.current;
+    if (!node || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry && entry.contentRect.height > 0)
+        setAspect(entry.contentRect.width / entry.contentRect.height);
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+  return { ref, aspect };
+}
 
-const rectStyle = (rect: TreemapRect) => ({
-  left: `${rect.x}%`,
-  top: `${rect.y}%`,
-  width: `${rect.w}%`,
-  height: `${rect.h}%`,
+const rectStyle = ({ x, y, w, h }: TreemapRect) => ({
+  left: `calc(${x}% + 1.5px)`,
+  top: `calc(${y}% + 1.5px)`,
+  width: `max(0px, calc(${w}% - 3px))`,
+  height: `max(0px, calc(${h}% - 3px))`,
 });
 
-/** 嵌套子块：在父 tile 内部按相同切分算法铺满剩余空间，不支持再下一层交互 */
-const ChildTiles = ({ blocks }: { blocks: ContextMapBlock[] }) => {
-  const sorted = sortBlocksByTokens(blocks);
-  const rects = layoutTreemap(sorted.map((child) => ({ id: child.id, value: child.tokens })));
-  const byId = new Map(sorted.map((child) => [child.id, child]));
+function ChildTiles({ blocks }: { blocks: ContextMapBlock[] }) {
+  const { ref, aspect } = useMapAspect();
+  const visible = blocks.filter((block) => block.tokens > 0);
+  const rects = layoutTreemap(
+    visible.map((block) => block.tokens),
+    aspect,
+  );
+  return (
+    <span ref={ref} className={contextMapChildren}>
+      {visible.map((child, i) => (
+        <span
+          key={child.id}
+          style={rectStyle(rects[i]!)}
+          className="absolute box-border overflow-hidden rounded-sm bg-card/60 [container-type:size]"
+        >
+          <span className="hidden truncate px-1 text-[11px] leading-5 [@container(min-width:48px)_and_(min-height:20px)]:block">
+            {child.label}
+          </span>
+        </span>
+      ))}
+    </span>
+  );
+}
+
+interface TileProps {
+  block?: ContextMapBlock;
+  tokens: number;
+  limit: number;
+  rect: TreemapRect;
+  outcome?: string;
+  selected: boolean;
+  onSelect: (id: string | undefined) => void;
+}
+
+const freeSpace = { label: "可用空间", tile: contextMapFree };
+
+function tileInfo({ block, limit, tokens, outcome }: TileProps) {
+  const { label: kind, tile } = block ? CONTEXT_MAP_KIND_META[block.kind] : freeSpace;
+  const percentage = limit > 0 ? ((tokens / limit) * 100).toFixed(1) : "0";
+  const label = block?.label ?? "空闲";
+  const amount = formatContextTokens(tokens);
+  const category = outcome ?? kind;
+  return {
+    label,
+    amount,
+    category,
+    name: `${label} ${amount} · ${category}，${percentage}%${outcome ? `，${kind}` : ""}`,
+    tile,
+    usage: `${amount} tokens · ${percentage}%`,
+  };
+}
+
+interface BlockContentProps {
+  block: TileProps["block"];
+  info: ReturnType<typeof tileInfo>;
+}
+
+function ContextBlockDetail({ block, info }: BlockContentProps) {
+  return (
+    <Popover.Portal>
+      <Popover.Positioner
+        side="bottom"
+        sideOffset={6}
+        className="z-(--ui-z-popover) data-[anchor-hidden]:hidden"
+      >
+        <Popover.Popup
+          initialFocus={false}
+          className="box-border max-w-[min(17rem,calc(100vw-24px))] rounded-xl border border-solid border-border bg-popover p-3 font-sans text-xs leading-[18px] text-popover-foreground shadow-lg outline-none [overflow-wrap:anywhere]"
+        >
+          <Popover.Title className="m-0 flex items-center gap-2 text-[13px] font-medium">
+            <span
+              aria-hidden="true"
+              className={cn("size-2 shrink-0 rounded-sm border border-solid", info.tile)}
+            />
+            {info.label}
+          </Popover.Title>
+          <Popover.Description className="m-0 mt-0.5 text-muted-foreground tabular-nums">
+            {info.category} · {info.usage}
+          </Popover.Description>
+          {block?.detail && <div className="mt-1 text-muted-foreground">{block.detail}</div>}
+          {block && <BlockItems block={block} />}
+        </Popover.Popup>
+      </Popover.Positioner>
+    </Popover.Portal>
+  );
+}
+
+function BlockItems({ block }: { block: ContextMapBlock }) {
   return (
     <>
-      {rects.map((rect) => {
-        const child = byId.get(rect.id);
-        if (!child) return null;
-        return (
-          <span
-            key={child.id}
-            style={rectStyle(rect)}
-            className={cn("absolute block p-0.5", TILE_GLIDE)}
-          >
-            <span
-              className={cn(
-                "flex h-full w-full flex-col overflow-hidden rounded-md px-1 py-0.5",
-                "bg-white/45 dark:bg-white/10",
-              )}
-            >
-              <span className="block truncate text-[8px] font-medium leading-tight">
-                {child.label}
-              </span>
-              {rect.w > 12 && rect.h > 14 && (
-                <span className="block truncate font-mono text-[8px] leading-none tabular-nums">
-                  {formatContextTokens(child.tokens)}
-                </span>
-              )}
+      {block.items && (
+        <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1.5 border-0 border-t border-solid border-border pt-2">
+          {block.items.map((item) => (
+            <span key={item.label} className="inline-flex items-center gap-1.5">
+              {item.icon}
+              {item.label}
             </span>
-          </span>
-        );
-      })}
+          ))}
+        </div>
+      )}
+      {block.children?.map((child) => (
+        <div key={child.id} className="mt-1 flex justify-between gap-3">
+          <span>{child.label}</span>
+          <span className="text-muted-foreground">{formatContextTokens(child.tokens)}</span>
+        </div>
+      ))}
     </>
   );
-};
+}
 
-const FreeCell = ({ rect, free }: { rect: TreemapRect; free: number }) => (
-  <div aria-hidden="true" style={rectStyle(rect)} className={cn("absolute p-0.5", TILE_GLIDE)}>
-    <div className="flex h-full w-full flex-col justify-center gap-0.5 rounded-lg border border-dashed border-border/70 bg-[repeating-linear-gradient(135deg,transparent_0px,transparent_5px,rgba(100,116,139,0.10)_5px,rgba(100,116,139,0.10)_6px)] px-1.5 text-muted-foreground dark:border-white/12">
-      <span className="text-[9px] font-medium">空闲</span>
-      <span className="font-mono text-[9px] leading-none tabular-nums">
-        {formatContextTokens(free)}
-      </span>
-    </div>
-  </div>
-);
-
-const BlockTileContent = ({
-  rect,
-  block,
-  meta,
-  percent,
-  hasChildren,
-}: {
-  rect: TreemapRect;
-  block: ContextMapBlock;
-  meta: (typeof CONTEXT_MAP_KIND_META)[ContextMapKind];
-  percent: number;
-  hasChildren: boolean;
-}) => (
-  <>
-    <span className="sr-only">{meta.label}</span>
-    <span className="block origin-top-left truncate text-[10px] font-semibold leading-tight transition-transform duration-200 group-hover:scale-[1.04] motion-reduce:transition-none">
-      {block.label}
-    </span>
-    {rect.h > 12 && (
-      <span className="mt-0.5 block truncate font-mono text-[9px] leading-none tabular-nums">
-        {formatContextTokens(block.tokens)} · {meta.label}
-      </span>
-    )}
-    {hasChildren && rect.h > 26 && rect.w > 14 && (
-      <span className="pointer-events-none absolute inset-x-1 bottom-1 top-7 block">
-        <ChildTiles blocks={block.children ?? []} />
-      </span>
-    )}
-    {!hasChildren && <span className="sr-only">{percent}% 窗口</span>}
-  </>
-);
-
-const BlockCell = ({
-  rect,
-  block,
-  limit,
-  selected,
-  onSelect,
-}: {
-  rect: TreemapRect;
-  block: ContextMapBlock;
-  limit: number;
-  selected: boolean;
-  onSelect?: (id: string) => void;
-}) => {
-  const percent = limit > 0 ? Math.round((block.tokens / limit) * 100) : 0;
-  const meta = CONTEXT_MAP_KIND_META[block.kind];
-  const hasChildren = Boolean(block.children?.length);
+function BlockLabel({ block, info }: BlockContentProps) {
   return (
-    <div style={rectStyle(rect)} className={cn("absolute p-0.5", TILE_GLIDE)}>
-      <button
+    <span aria-hidden="true" className={contextMapLabel}>
+      <span className="flex min-w-0 items-center gap-1 overflow-hidden text-xs leading-4 font-medium whitespace-nowrap [mask-image:linear-gradient(to_right,black_calc(100%-10px),transparent)]">
+        {block?.icon}
+        <span>{info.label}</span>
+      </span>{" "}
+      <span className={contextMapValue}>
+        {info.amount}
+        {block && <span className={contextMapKind}> · {info.category}</span>}
+      </span>
+      {block?.children?.length ? <ChildTiles blocks={block.children} /> : null}
+    </span>
+  );
+}
+
+function BlockCell(props: TileProps) {
+  const { block, rect, onSelect, selected } = props;
+  const info = tileInfo(props);
+  return (
+    <Popover.Root>
+      <Popover.Trigger
         type="button"
+        openOnHover
+        delay={100}
+        closeDelay={80}
+        style={rectStyle(rect)}
+        data-kind={block?.kind ?? "free"}
+        data-compacting={block?.compacting ? "" : undefined}
+        aria-label={info.name}
         aria-pressed={selected}
-        data-kind={block.kind}
-        data-compacting={block.compacting ? "" : undefined}
-        onClick={() => onSelect?.(block.id)}
+        onClick={() => onSelect(block?.id)}
         className={cn(
-          "group relative flex h-full w-full cursor-pointer flex-col justify-start overflow-hidden rounded-lg border border-solid border-transparent px-1.5 py-1 text-left transition-[filter,box-shadow] hover:brightness-[0.97]",
-          meta.tile,
-          block.compacting && "motion-safe:animate-pulse",
-          selected &&
-            "border-foreground/35 shadow-[0_0_0_1px_rgba(15,23,42,0.12)] dark:border-white/40",
+          contextMapTile,
+          info.tile,
+          block?.compacting && "motion-safe:animate-pulse",
           CONTEXT_MAP_FOCUS_RING,
         )}
       >
-        <BlockTileContent
-          rect={rect}
-          block={block}
-          meta={meta}
-          percent={percent}
-          hasChildren={hasChildren}
-        />
-      </button>
-    </div>
+        <BlockLabel block={block} info={info} />
+      </Popover.Trigger>
+      <ContextBlockDetail info={info} block={block} />
+    </Popover.Root>
   );
-};
+}
 
-export const ContextTreemap = ({
+interface TreemapProps {
+  blocks: ContextMapBlock[];
+  used: number;
+  limit: number;
+  selectedId?: string;
+  onSelect: TileProps["onSelect"];
+  compaction?: ContextMapCompaction | null;
+}
+
+export function ContextTreemap({
   blocks,
+  used,
   limit,
   selectedId,
   onSelect,
-}: {
-  blocks: ContextMapBlock[];
-  limit: number;
-  selectedId?: string;
-  onSelect?: (id: string) => void;
-}) => {
-  const used = blocks.reduce((sum, block) => sum + block.tokens, 0);
-  const free = Math.max(0, limit - used);
-  const sorted = sortBlocksByTokens(blocks);
-  const entries = [
-    ...sorted.map((block) => ({ id: block.id, value: block.tokens })),
-    ...(free > 0 ? [{ id: "__free__", value: free }] : []),
-  ];
-  const rects = layoutTreemap(entries);
-  const blockById = new Map(sorted.map((block) => [block.id, block]));
-
+  compaction,
+}: TreemapProps) {
+  const { ref, aspect } = useMapAspect();
+  const visible = blocks.filter((block) => block.tokens > 0);
+  const sizes = visible.map((block) => block.tokens);
+  if (limit > used) sizes.push(limit - used);
+  const rects = layoutTreemap(sizes, aspect);
   return (
     <div
-      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- 树图容器是 WAI-ARIA group；fieldset 会引入错误的表单联想
+      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- 分组表示可选择的树图区域
       role="group"
       aria-label="上下文占用图"
-      className="relative h-56 w-full overflow-hidden rounded-xl border border-solid border-border/60 bg-secondary/30 p-0 dark:border-white/8 dark:bg-white/[0.02]"
+      className="relative box-border h-[280px] w-full rounded-xl border border-solid border-border bg-card shadow-sm @max-[480px]:h-[240px]"
     >
-      {rects.map((rect) => {
-        const block = blockById.get(rect.id);
-        return block ? (
-          <BlockCell
-            key={rect.id}
-            rect={rect}
-            block={block}
-            limit={limit}
-            selected={selectedId === block.id}
-            onSelect={onSelect}
-          />
-        ) : (
-          <FreeCell key={rect.id} rect={rect} free={free} />
-        );
-      })}
+      <div ref={ref} className="absolute inset-[2.5px]">
+        {rects.map((rect, i) => {
+          const block = visible[i];
+          return (
+            <BlockCell
+              key={block ? `block:${block.id}` : "free"}
+              rect={rect}
+              block={block}
+              tokens={sizes[i]!}
+              limit={limit}
+              selected={!!block && selectedId === block.id}
+              onSelect={onSelect}
+              outcome={compaction && block ? blockOutcome(compaction, block.id) : undefined}
+            />
+          );
+        })}
+      </div>
     </div>
   );
-};
-
-const KindLegend = ({ kind }: { kind: ContextMapKind }) => {
-  const meta = CONTEXT_MAP_KIND_META[kind];
-  return (
-    <span className="inline-flex items-center gap-1 text-[10px] text-muted-foreground">
-      <span aria-hidden="true" className={cn("size-1.5 rounded-full", meta.dot)} />
-      {meta.label}
-    </span>
-  );
-};
-
-export const ContextBlockDetail = ({
-  block,
-  limit,
-}: {
-  block?: ContextMapBlock;
-  limit: number;
-}) => {
-  if (!block) {
-    return (
-      <p className="m-0 px-1 py-2 text-[10px] text-muted-foreground">
-        选择一个色块查看它占用了多少窗口。
-      </p>
-    );
-  }
-  const percent = limit > 0 ? ((block.tokens / limit) * 100).toFixed(1) : "0";
-  return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-solid border-border/60 bg-secondary/30 px-2.5 py-2 dark:border-white/8 dark:bg-white/[0.025]">
-      <KindLegend kind={block.kind} />
-      <span className="text-[11px] font-semibold text-foreground">{block.label}</span>
-      <span className="font-mono text-[10px] text-muted-foreground tabular-nums">
-        {formatContextTokens(block.tokens)} tokens · {percent}%
-      </span>
-      {block.detail && (
-        <span className="min-w-0 flex-1 truncate text-right text-[10px] text-muted-foreground">
-          {block.detail}
-        </span>
-      )}
-    </div>
-  );
-};
+}

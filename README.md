@@ -96,7 +96,7 @@ pnpm --filter @matt-ui/web-components test:e2e  # 跨框架与 SSR 浏览器端�
 pnpm --filter @matt-ui/docs e2e                 # 展示站 324 项交互、视觉一致性与 Axe 端到端测试
 pnpm component:new <名称>      # 生成新组件的源码、变体、测试、元数据与展示站骨架
 pnpm site                     # 生产构建并启动展示站（http://localhost:3000）
-pnpm --filter @matt-ui/docs dev       # 展示站开发模式（需先 pnpm build）
+pnpm dev                              # 自动构建展示站依赖并启动开发服务（http://localhost:3000）
 pnpm --filter @matt-ui/storybook dev  # 启动 Storybook 工作台
 ```
 

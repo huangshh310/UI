@@ -1,11 +1,13 @@
 "use client";
 
+import Claude from "@lobehub/icons/es/Claude";
+import Gemini from "@lobehub/icons/es/Gemini";
 import { CostWaterfall, type CostStep } from "@matt-ui/ui";
-import { Asterisk, FileText, Globe, Search, Diamond } from "lucide-react";
+import { FileText, Globe, Search } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
-const writerIcon = <Asterisk aria-hidden size={14} strokeWidth={3} className="text-conflict" />;
-const researchIcon = <Diamond aria-hidden size={11} className="fill-current text-trail" />;
+const writerIcon = <Claude.Color size={14} />;
+const researchIcon = <Gemini.Color size={14} />;
 const searchIcon = <Search aria-hidden size={12} className="text-context-tool" />;
 const webIcon = <Globe aria-hidden size={12} className="text-trail" />;
 
@@ -50,7 +52,7 @@ const research: CostStep[] = [
     name: "Summarize sources",
     kind: "llm",
     status: "done",
-    model: "Nova Flash",
+    model: "Gemini 3.8 Flash",
     icon: researchIcon,
     duration: 3600,
     cost: 0.014,
@@ -67,7 +69,7 @@ const review: CostStep[] = [
     name: "Check facts",
     kind: "llm",
     status: "done",
-    model: "Atlas Mini",
+    model: "Haiku 5.5",
     icon: writerIcon,
     duration: 2000,
     cost: 0.031,
@@ -95,7 +97,7 @@ const run: CostStep[] = [
     name: "Plan the report",
     kind: "llm",
     status: "done",
-    model: "Atlas Pro",
+    model: "Opus 5.5",
     icon: writerIcon,
     tokensIn: 4120,
     tokensOut: 960,
@@ -110,7 +112,7 @@ const run: CostStep[] = [
     name: "Researcher",
     kind: "agent",
     status: "done",
-    model: "Nova Flash",
+    model: "Gemini 3.8 Flash",
     icon: researchIcon,
     duration: 8500,
     children: research,
@@ -122,7 +124,7 @@ const run: CostStep[] = [
     name: "Write the report",
     kind: "llm",
     status: "done",
-    model: "Atlas Pro",
+    model: "Opus 5.5",
     icon: writerIcon,
     tokensIn: 21800,
     tokensOut: 5600,
@@ -138,7 +140,7 @@ const run: CostStep[] = [
     name: "Reviewer",
     kind: "agent",
     status: "done",
-    model: "Atlas Mini",
+    model: "Haiku 5.5",
     icon: writerIcon,
     duration: 3300,
     children: review,
@@ -150,7 +152,7 @@ const run: CostStep[] = [
     name: "Apply review",
     kind: "llm",
     status: "done",
-    model: "Atlas Plus",
+    model: "Sonnet 5.5",
     icon: writerIcon,
     duration: 2800,
     cost: 0.1,

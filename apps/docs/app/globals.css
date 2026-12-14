@@ -9,9 +9,9 @@
 @import "@matt-ui/tokens/tailwind.css";
 @import "@matt-ui/web-components/styles.css";
 
-/* 让 Tailwind 为组件库用到的类名生成样式 */
-@source "../node_modules/@matt-ui/ui/dist";
-@source "../node_modules/@matt-ui/motion/dist";
+/* 直接跟踪工作区产物，避免开发服务忽略 node_modules 下的变更。 */
+@source "../../../packages/ui/dist";
+@source "../../../packages/motion/dist";
 
 :root {
   /* 画布与卡片利用冷灰/纯白明度自然分层，去线留白 */

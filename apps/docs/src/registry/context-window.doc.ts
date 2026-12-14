@@ -15,7 +15,7 @@ export function SessionContext() {
   return (
     <ContextWindow
       limit={200_000}
-      model="Atlas Sonnet"
+      model="claude-sonnet-5-5"
       parts={[
         { id: "system", label: "系统提示", tokens: 4200, locked: true },
         { id: "tools", label: "工具", tokens: 12800 },

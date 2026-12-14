@@ -5,7 +5,7 @@
   "description": "matt-ui 的展示站：组件目录、实时预览、源码与 API。",
   "type": "module",
   "scripts": {
-    "dev": "next dev --port 3000",
+    "dev": "pnpm -w exec turbo run build --filter=@matt-ui/docs^... && next dev --port 3000",
     "build": "rm -rf .next/server/route-cache && next build",
     "start": "next start --port 3300",
     "typecheck": "tsc --noEmit -p tsconfig.json",

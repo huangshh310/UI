@@ -14,7 +14,7 @@ export const COST_WATERFALL_DOC: ComponentDoc = {
 
 const steps: CostStep[] = [
   { id: "plan", name: "制定提纲", kind: "llm", status: "done",
-    model: "Atlas Pro", tokensIn: 4120, tokensOut: 960, cost: 0.044, duration: 3000 },
+    model: "Opus 5.5", tokensIn: 4120, tokensOut: 960, cost: 0.044, duration: 3000 },
   { id: "review", name: "审核", kind: "agent", status: "running", children: [
     { id: "links", name: "检查链接", kind: "tool", status: "running", duration: 620 },
   ] },

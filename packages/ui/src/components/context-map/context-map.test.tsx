@@ -1,6 +1,6 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { ContextMap } from "../../index.js";
 import type { ContextMapBlock } from "../../index.js";
 
@@ -33,12 +33,15 @@ describe("ContextMap", () => {
 
   it("选择色块更新详情并回调", async () => {
     const user = userEvent.setup();
-    const onSelect = vi.fn<(id: string) => void>();
-
-    render(<ContextMap blocks={BEFORE} limit={200_000} onSelect={onSelect} />);
+    const selected: string[] = [];
+    render(<ContextMap blocks={BEFORE} limit={200_000} onSelect={(id) => selected.push(id)} />);
+    expect(screen.queryByRole("button", { pressed: true })).toBeNull();
     await user.click(screen.getByRole("button", { name: /工具定义/ }));
 
-    expect(onSelect).toHaveBeenCalledWith("tools");
+    expect(selected).toEqual(["tools"]);
+    expect(await screen.findByRole("dialog", { name: "工具定义" })).toBeTruthy();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.getByRole("button", { name: /工具定义/ }).getAttribute("aria-pressed")).toBe(
       "true",
     );
@@ -46,26 +49,26 @@ describe("ContextMap", () => {
 
   it("在压缩前后视图之间切换并显示节省量", async () => {
     const user = userEvent.setup();
-    const onViewChange = vi.fn<(view: "before" | "after") => void>();
+    const views: string[] = [];
 
     render(
       <ContextMap
         blocks={AFTER}
         limit={200_000}
         compaction={{ before: BEFORE, after: AFTER }}
-        onViewChange={onViewChange}
+        onViewChange={(view) => views.push(view)}
       />,
     );
     expect(screen.getByText("70k / 200k")).toBeTruthy();
 
     await user.click(screen.getByRole("button", { name: "合并前" }));
-    expect(onViewChange).toHaveBeenCalledWith("before");
+    expect(views).toEqual(["before"]);
     // 用量数字滚动补间，最终到达合并前的占用量
     expect(await screen.findByText("182k / 200k", {}, { timeout: 2500 })).toBeTruthy();
     expect(screen.getByText("已节省 112k")).toBeTruthy();
   });
 
-  it("按类别渲染图例与嵌套子块", () => {
+  it("嵌套文件即使在小色块中隐藏也可通过详情查看", async () => {
     const blocks: ContextMapBlock[] = [
       { id: "system", label: "系统提示", kind: "system", tokens: 20_000 },
       {
@@ -81,11 +84,13 @@ describe("ContextMap", () => {
     ];
     render(<ContextMap blocks={blocks} limit={200_000} />);
 
-    // 图例包含出现过的类别
-    expect(screen.getAllByText("文件").length).toBeGreaterThan(0);
-    // 嵌套子块渲染在父 tile 内部
     expect(screen.getByText("checkout.ts")).toBeTruthy();
     expect(screen.getByText("payment.ts")).toBeTruthy();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: /检索文档/ }));
+    const preview = await screen.findByRole("dialog", { name: "检索文档" });
+    expect(preview.textContent).toContain("checkout.ts");
+    expect(preview.textContent).toContain("payment.ts");
   });
 
   it("压缩过渡中的块带闪烁标记", () => {

@@ -1,7 +1,7 @@
 "use client";
 
+import Claude from "@lobehub/icons/es/Claude";
 import { ContextWindow, type ContextPart } from "@matt-ui/ui";
-import { Asterisk } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 const parts: ContextPart[] = [
@@ -82,10 +82,8 @@ export const ContextWindowBasic = () => {
         onFocusCapture={stop}
         onPointerDownCapture={stop}
         limit={200_000}
-        model="atlas-sonnet-5-5"
-        modelIcon={
-          <Asterisk aria-hidden="true" size={12} strokeWidth={3} className="text-conflict" />
-        }
+        model="claude-sonnet-5-5"
+        modelIcon={<Claude.Color aria-hidden="true" size={12} />}
         parts={frame >= 4 ? compacted : frame >= 2 ? withoutSchema : parts}
         expanded={expanded ?? (frame > 0 && frame < 5 ? ["files"] : [])}
         onExpandedChange={setExpanded}

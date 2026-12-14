@@ -51,7 +51,7 @@ export const useTweenedNumber = (target: number, duration = 450): number => {
 
 interface ContextMapStateOptions {
   blocks: ContextMapBlock[];
-  compaction?: ContextMapCompaction;
+  compaction?: ContextMapCompaction | null;
   view?: ContextMapView;
   defaultView: ContextMapView;
   onViewChange?: (view: ContextMapView) => void;
@@ -72,8 +72,6 @@ export const useContextMapState = ({
   const activeBlocks = selectContextBlocks(blocks, compaction, activeView);
   const used = sumContextTokens(activeBlocks);
   const saved = compaction ? compactionSaved(compaction) : 0;
-  const selectedId = innerSelected ?? activeBlocks[0]?.id;
-  const selectedBlock = activeBlocks.find((block) => block.id === selectedId);
 
   const changeView = (next: ContextMapView) => {
     if (view === undefined) setInnerView(next);
@@ -81,9 +79,9 @@ export const useContextMapState = ({
     onViewChange?.(next);
   };
 
-  const selectBlock = (id: string) => {
+  const selectBlock = (id: string | undefined) => {
     setInnerSelected(id);
-    onSelect?.(id);
+    if (id !== undefined) onSelect?.(id);
   };
 
   return {
@@ -91,8 +89,7 @@ export const useContextMapState = ({
     activeBlocks,
     used,
     saved,
-    selectedId,
-    selectedBlock,
+    selectedId: innerSelected,
     changeView,
     selectBlock,
   };
