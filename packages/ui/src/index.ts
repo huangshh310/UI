@@ -72,6 +72,7 @@ export * from "./components/comment-thread/index.js";
 export * from "./components/comments-panel/index.js";
 export * from "./components/commit-trail/index.js";
 export * from "./components/conflict-radar/index.js";
+export * from "./components/context-compaction/index.js";
 export * from "./components/context/index.js";
 export * from "./components/context-ring/index.js";
 export * from "./components/context-map/index.js";

@@ -65,6 +65,12 @@
   --ui-trail-strong: #0069c2;
   --ui-conflict: #f28a2e;
   --ui-kept: #1f9d5b;
+  /* 上下文窗口的分类色，用于用量条与图标 */
+  --ui-context-user: #eb368a;
+  --ui-context-tools: #d49200;
+  --ui-context-tool: #009a89;
+  --ui-context-file: #a451ec;
+  --ui-context-summary: #32a968;
   --ui-info-foreground: #ffffff;
 
   /* 图表序列色 */

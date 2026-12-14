@@ -1,0 +1,6 @@
+{
+  "name": "context-compaction",
+  "title": "Context Compaction",
+  "description": "按 token 用量展示上下文窗口，标记压缩阈值和正在合并的记录，可从摘要回看原始条目。",
+  "categories": ["ai"]
+}

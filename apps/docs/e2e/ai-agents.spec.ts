@@ -53,6 +53,7 @@ const SLUGS = [
   "comments-panel",
   "commit-trail",
   "conflict-radar",
+  "context-compaction",
   "context-map",
   "decision-inbox",
   "email-draft",
@@ -126,6 +127,24 @@ test("comment-thread 展开明细时输入框保持原位，重新打开后保�
     "aria-expanded",
     "true",
   );
+});
+
+test("context-compaction 窄屏手动压缩后可回看替换记录并保留工具", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 820 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/components/context-compaction");
+  const panel = page.locator('[data-slot="context-compaction"]').first();
+  const compact = panel.getByRole("button", { name: "Compact now" });
+  await compact.click();
+  await expect(compact).toBeDisabled();
+  const summary = panel.getByRole("option", { name: /Summary/ });
+  await summary.click();
+  await expect(page.getByRole("tooltip")).toContainText("off by a cent");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("tooltip")).toBeHidden();
+  await panel.getByRole("option", { name: /14 tools/ }).click();
+  await expect(page.getByRole("tooltip")).toContainText("Terminal");
+  expect(await panel.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
 });
 
 test("conflict-radar 冲突选择、Kept 徽章与 Merge 启用", async ({ page }) => {

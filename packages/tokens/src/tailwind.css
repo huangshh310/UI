@@ -51,6 +51,11 @@
   --color-trail-strong: var(--ui-trail-strong);
   --color-conflict: var(--ui-conflict);
   --color-kept: var(--ui-kept);
+  --color-context-user: var(--ui-context-user);
+  --color-context-tools: var(--ui-context-tools);
+  --color-context-tool: var(--ui-context-tool);
+  --color-context-file: var(--ui-context-file);
+  --color-context-summary: var(--ui-context-summary);
   --color-commit-feature: var(--ui-commit-feature);
   --color-commit-fix: var(--ui-commit-fix);
   --color-commit-refactor: var(--ui-commit-refactor);

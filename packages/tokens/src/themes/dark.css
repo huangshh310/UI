@@ -64,6 +64,11 @@
   --ui-trail-strong: #7cc4ff;
   --ui-conflict: #f59e0b;
   --ui-kept: #4ade80;
+  --ui-context-user: #ff68ae;
+  --ui-context-tools: #f5c443;
+  --ui-context-tool: #2dd4bf;
+  --ui-context-file: #c48aff;
+  --ui-context-summary: #62d891;
   --ui-info-foreground: #111216;
 
   /* 图表序列色 */
