@@ -49,6 +49,14 @@ export const EXTRA_COLOR_TOKENS = [
   "warning-foreground",
   "info",
   "info-foreground",
+  "trail",
+  "trail-foreground",
+  "trail-strong",
+  "commit-feature",
+  "commit-fix",
+  "commit-refactor",
+  "commit-docs",
+  "commit-release",
 ];
 
 /** 生成文件顶部的提示 */

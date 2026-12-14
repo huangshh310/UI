@@ -51,6 +51,7 @@ const SLUGS = [
   "change-summary",
   "comment-thread",
   "comments-panel",
+  "commit-trail",
   "context-map",
   "decision-inbox",
   "email-draft",
@@ -124,6 +125,42 @@ test("comment-thread 展开明细时输入框保持原位，重新打开后保�
     "aria-expanded",
     "true",
   );
+});
+
+test("commit-trail 展开提交、复制哈希、合并子提交与切换分支", async ({ page }) => {
+  await page.goto("/components/commit-trail");
+  const trail = page.locator('[data-slot="commit-trail"]').first();
+  await expect(trail).toBeVisible();
+
+  const first = trail.getByRole("button", { name: /Add idempotency keys/ });
+  await first.click();
+  await expect(first).toHaveAttribute("aria-expanded", "true");
+  await expect(trail.getByText("Ines Okoro", { exact: true })).toBeVisible();
+  await expect(trail.getByText("0a1b2c3", { exact: true })).toBeVisible();
+  await expect(trail.getByText("4 files", { exact: true })).toBeVisible();
+
+  await trail.getByRole("button", { name: "复制提交哈希" }).click();
+  await expect(trail.getByRole("button", { name: "已复制哈希" })).toBeVisible();
+
+  const merge = trail.getByRole("button", { name: /Merge invoice-pdf into main/ });
+  await expect(merge).toHaveAttribute("aria-expanded", "true");
+  await expect(trail.getByText("Embed fonts in invoice exports", { exact: true })).toBeVisible();
+  await merge.click();
+  await expect(merge).toHaveAttribute("aria-expanded", "false");
+  await merge.click();
+  await expect(merge).toHaveAttribute("aria-expanded", "true");
+
+  await trail.getByRole("button", { name: "切换分支：main" }).click();
+  await page.getByRole("menuitemradio", { name: "invoice-pdf" }).click();
+  await expect(trail.getByText("3 commits", { exact: true })).toBeVisible();
+  await expect(trail.getByRole("listitem")).toHaveCount(3);
+
+  const embedRow = trail.getByRole("button", { name: /Embed fonts in invoice exports/ });
+  await embedRow.click();
+  await expect(
+    embedRow.locator("xpath=..").getByText("Tomás Reyes", { exact: true }),
+  ).toBeVisible();
+  await expect(trail.getByText("Subset the variable font", { exact: false })).toBeVisible();
 });
 
 test("comments-panel 筛选、排序、运行编辑与解决", async ({ page }) => {

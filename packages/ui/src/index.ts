@@ -70,6 +70,7 @@ export * from "./components/combobox/index.js";
 export * from "./components/command-menu/index.js";
 export * from "./components/comment-thread/index.js";
 export * from "./components/comments-panel/index.js";
+export * from "./components/commit-trail/index.js";
 export * from "./components/context/index.js";
 export * from "./components/context-ring/index.js";
 export * from "./components/context-map/index.js";

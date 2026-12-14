@@ -46,6 +46,14 @@
   --color-warning: var(--ui-warning);
   --color-warning-foreground: var(--ui-warning-foreground);
   --color-info: var(--ui-info);
+  --color-trail: var(--ui-trail);
+  --color-trail-foreground: var(--ui-trail-foreground);
+  --color-trail-strong: var(--ui-trail-strong);
+  --color-commit-feature: var(--ui-commit-feature);
+  --color-commit-fix: var(--ui-commit-fix);
+  --color-commit-refactor: var(--ui-commit-refactor);
+  --color-commit-docs: var(--ui-commit-docs);
+  --color-commit-release: var(--ui-commit-release);
   --color-info-foreground: var(--ui-info-foreground);
 
   /* 图表序列色 */

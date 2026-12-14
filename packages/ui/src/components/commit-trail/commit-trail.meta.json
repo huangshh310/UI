@@ -1,0 +1,6 @@
+{
+  "name": "commit-trail",
+  "title": "Commit Trail",
+  "description": "一条蓝色轨迹串起分支上的提交：单行信息、变更类型与相对时间，展开看作者、可复制哈希与文件增删行，合并提交折叠它带进来的子提交。",
+  "categories": ["ai"]
+}

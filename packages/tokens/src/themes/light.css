@@ -54,6 +54,15 @@
   --ui-warning: #92400e;
   --ui-warning-foreground: #ffffff;
   --ui-info: #6547d4;
+  --ui-trail: #0190fe;
+  --ui-trail-foreground: #ffffff;
+  /* 提交轨迹的类型标签与进行中状态：12% 底色上文字保持 4.5:1 对比 */
+  --ui-commit-feature: #0f7a44;
+  --ui-commit-fix: #a34a00;
+  --ui-commit-refactor: #4a45c6;
+  --ui-commit-docs: #525560;
+  --ui-commit-release: #b5266f;
+  --ui-trail-strong: #0069c2;
   --ui-info-foreground: #ffffff;
 
   /* 图表序列色 */

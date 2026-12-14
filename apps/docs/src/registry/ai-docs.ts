@@ -92,6 +92,7 @@ import { AGENT_ORG_CHART_DOC } from "./agent-org-chart.doc";
 import { AGENT_TREE_DOC } from "./agent-tree.doc";
 import { CHANGE_SUMMARY_DOC } from "./change-summary.doc";
 import { COMMENT_THREAD_DOC } from "./comment-thread.doc";
+import { COMMIT_TRAIL_DOC } from "./commit-trail.doc";
 import { COMMENTS_PANEL_DOC } from "./comments-panel.doc";
 import { CONTEXT_MAP_DOC } from "./context-map.doc";
 import { DECISION_INBOX_DOC } from "./decision-inbox.doc";
@@ -198,6 +199,7 @@ export const AI_COMPONENT_DOCS: ComponentDoc[] = [
   COLLABORATION_STREAM_DOC,
   CHANGE_SUMMARY_DOC,
   COMMENT_THREAD_DOC,
+  COMMIT_TRAIL_DOC,
   COMMENTS_PANEL_DOC,
   CONTEXT_MAP_DOC,
   DECISION_INBOX_DOC,
