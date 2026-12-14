@@ -56,6 +56,11 @@
   --color-context-tool: var(--ui-context-tool);
   --color-context-file: var(--ui-context-file);
   --color-context-summary: var(--ui-context-summary);
+  --color-window-system: var(--ui-window-system);
+  --color-window-tools: var(--ui-window-tools);
+  --color-window-files: var(--ui-window-files);
+  --color-window-chat: var(--ui-window-chat);
+  --color-window-memory: var(--ui-window-memory);
   --color-commit-feature: var(--ui-commit-feature);
   --color-commit-fix: var(--ui-commit-fix);
   --color-commit-refactor: var(--ui-commit-refactor);

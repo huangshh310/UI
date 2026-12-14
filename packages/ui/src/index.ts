@@ -76,6 +76,8 @@ export * from "./components/context-compaction/index.js";
 export * from "./components/context/index.js";
 export * from "./components/context-ring/index.js";
 export * from "./components/context-map/index.js";
+export * from "./components/context-window/index.js";
+export * from "./components/cost-waterfall/index.js";
 export * from "./components/conversation/index.js";
 export * from "./components/dashboard-shell-block/index.js";
 export * from "./components/data-table/index.js";

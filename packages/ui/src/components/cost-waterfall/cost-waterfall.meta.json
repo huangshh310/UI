@@ -1,0 +1,6 @@
+{
+  "name": "cost-waterfall",
+  "title": "Cost Waterfall",
+  "description": "按步骤查看智能体费用、输入输出用量与调用详情。",
+  "categories": ["ai"]
+}

@@ -55,6 +55,8 @@ const SLUGS = [
   "conflict-radar",
   "context-compaction",
   "context-map",
+  "context-window",
+  "cost-waterfall",
   "decision-inbox",
   "email-draft",
   "notification-stack",
@@ -127,6 +129,51 @@ test("comment-thread 展开明细时输入框保持原位，重新打开后保�
     "aria-expanded",
     "true",
   );
+});
+
+test("context-window 移除文件后压缩对话，新会话恢复原始内容", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 850 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/components/context-window");
+  const panel = page.locator('[data-slot="context-window"]').first();
+  const files = panel.getByRole("button", { name: /Files/ });
+  await files.click();
+  await panel.getByRole("button", { name: "Remove billing.ts" }).click();
+  await expect(files).toContainText("24.8K");
+  await panel.getByRole("button", { name: "Compact Conversation" }).click();
+  await expect(panel.getByText("30.4K", { exact: true }).first()).toBeVisible();
+  await panel.getByRole("button", { name: "New chat" }).click();
+  await expect(files).toContainText("46.1K");
+  await expect(panel.getByText("108.6K", { exact: true })).toBeVisible();
+  expect(await panel.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+});
+
+test("cost-waterfall 切换计量、定位最高费用并用键盘浏览子树", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/components/cost-waterfall");
+  const panel = page.locator('[data-slot="cost-waterfall"]').first();
+  const tokens = panel.getByRole("button", { name: "Tokens", exact: true });
+  await tokens.click();
+  await expect(tokens).toHaveAttribute("aria-pressed", "true");
+  await panel.getByRole("button", { name: /Write the report/ }).click();
+  const writer = panel.getByRole("treeitem", { name: /Write the report/ });
+  await expect(writer).toBeFocused();
+  await expect(panel.getByText(/Explain the price difference/)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(panel.getByText(/Explain the price difference/)).toBeHidden();
+  const researcher = panel.getByRole("treeitem", { name: /Researcher/ });
+  await researcher.focus();
+  await page.keyboard.press("ArrowLeft");
+  await expect(researcher).toHaveAttribute("aria-expanded", "false");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  await expect(panel.getByRole("treeitem", { name: /web_search/ }).first()).toBeFocused();
+  await page.setViewportSize({ width: 375, height: 850 });
+  await panel.getByRole("treeitem", { name: /check_links/ }).click();
+  await expect(panel.getByText(/One source timed out/)).toBeVisible();
+  await panel.getByRole("button", { name: "Cost", exact: true }).click();
+  await expect(panel.getByText(/One source timed out/)).toBeVisible();
+  expect(await panel.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
 });
 
 test("context-compaction 窄屏手动压缩后可回看替换记录并保留工具", async ({ page }) => {

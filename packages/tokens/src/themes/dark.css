@@ -69,6 +69,11 @@
   --ui-context-tool: #2dd4bf;
   --ui-context-file: #c48aff;
   --ui-context-summary: #62d891;
+  --ui-window-system: #4fb0fe;
+  --ui-window-tools: #3d6bc0;
+  --ui-window-files: #314f87;
+  --ui-window-chat: #b98af0;
+  --ui-window-memory: #5fc88a;
   --ui-info-foreground: #111216;
 
   /* 图表序列色 */

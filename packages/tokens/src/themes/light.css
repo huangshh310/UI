@@ -71,6 +71,12 @@
   --ui-context-tool: #009a89;
   --ui-context-file: #a451ec;
   --ui-context-summary: #32a968;
+  /* 上下文格阵的分类标记，与列表中的数字配合使用 */
+  --ui-window-system: #3c85ff;
+  --ui-window-tools: #7bacff;
+  --ui-window-files: #b6d4ff;
+  --ui-window-chat: #b973f4;
+  --ui-window-memory: #82d8a5;
   --ui-info-foreground: #ffffff;
 
   /* 图表序列色 */

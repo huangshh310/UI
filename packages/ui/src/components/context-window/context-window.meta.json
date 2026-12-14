@@ -1,0 +1,6 @@
+{
+  "name": "context-window",
+  "title": "Context Window",
+  "description": "查看上下文占用，移除文件并压缩对话。",
+  "categories": ["ai"]
+}

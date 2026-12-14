@@ -97,6 +97,8 @@ import { CONFLICT_RADAR_DOC } from "./conflict-radar.doc";
 import { COMMENTS_PANEL_DOC } from "./comments-panel.doc";
 import { CONTEXT_COMPACTION_DOC } from "./context-compaction.doc";
 import { CONTEXT_MAP_DOC } from "./context-map.doc";
+import { CONTEXT_WINDOW_DOC } from "./context-window.doc";
+import { COST_WATERFALL_DOC } from "./cost-waterfall.doc";
 import { DECISION_INBOX_DOC } from "./decision-inbox.doc";
 import { EMAIL_DRAFT_DOC } from "./email-draft.doc";
 import { NOTIFICATION_STACK_DOC } from "./notification-stack.doc";
@@ -206,6 +208,8 @@ export const AI_COMPONENT_DOCS: ComponentDoc[] = [
   COMMENTS_PANEL_DOC,
   CONTEXT_COMPACTION_DOC,
   CONTEXT_MAP_DOC,
+  CONTEXT_WINDOW_DOC,
+  COST_WATERFALL_DOC,
   DECISION_INBOX_DOC,
   EMAIL_DRAFT_DOC,
   NOTIFICATION_STACK_DOC,
