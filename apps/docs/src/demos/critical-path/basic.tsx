@@ -4,13 +4,17 @@ import Claude from "@lobehub/icons/es/Claude";
 import Gemini from "@lobehub/icons/es/Gemini";
 import OpenAI from "@lobehub/icons/es/OpenAI";
 import { CriticalPath, type CriticalLane, type CriticalSpan } from "@matt-ui/motion";
-import { BookText, CircleSlash2, GitMerge, Globe, Search, SquareTerminal } from "lucide-react";
+import { SquareTerminal } from "lucide-react";
+import Github from "@lobehub/icons/es/Github";
+import Notion from "@lobehub/icons/es/Notion";
+import { LinearLogo, SlackLogo } from "@/demos/agent-mailroom/logos";
+import { ChromeLogo } from "@/demos/agent-loop/marks";
 
 const planner = <Claude.Color size={14} />;
 const research = <Gemini.Color size={14} />;
 const runner = <OpenAI size={14} />;
 const terminal = <SquareTerminal size={12} />;
-const docs = <BookText size={12} />;
+const docs = <Notion size={12} />;
 const lanes: CriticalLane[] = [
   { id: "plan", name: "Planner", model: "Opus 5.5", logo: planner },
   { id: "research", name: "Researcher", model: "Gemini 3 Pro", logo: research },
@@ -41,7 +45,7 @@ const spans: CriticalSpan[] = [
     start: 10000,
     duration: 4600,
     deps: ["plan"],
-    logo: <CircleSlash2 size={12} />,
+    logo: <LinearLogo />,
     detail: "ENG-2481 · Retries exceed the request budget",
   },
   {
@@ -52,7 +56,7 @@ const spans: CriticalSpan[] = [
     start: 12200,
     duration: 11400,
     deps: ["plan"],
-    logo: <Search size={12} />,
+    logo: <Github size={12} />,
     detail: "Find retryBudget in the router package",
   },
   {
@@ -179,7 +183,7 @@ const spans: CriticalSpan[] = [
     start: 76600,
     duration: 21200,
     deps: ["translate", "fix"],
-    logo: <Globe size={12} />,
+    logo: <ChromeLogo />,
     detail: "Capture the retry settings in each language",
   },
   {
@@ -200,13 +204,14 @@ const spans: CriticalSpan[] = [
     start: 120100,
     duration: 3200,
     deps: ["review"],
-    logo: <GitMerge size={12} />,
+    logo: <Github size={12} />,
     detail: "Merge pull request #1842",
   },
   {
     id: "post",
     lane: "review",
     name: "post release",
+    logo: <SlackLogo />,
     kind: "tool",
     start: 124000,
     duration: 2100,

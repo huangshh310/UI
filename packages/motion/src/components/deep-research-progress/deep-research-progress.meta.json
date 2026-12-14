@@ -1,0 +1,8 @@
+{
+  "name": "deep-research-progress",
+  "title": "Deep Research Progress",
+  "description": "跟踪来源阅读、报告撰写和引用关系，支持按章节深入研究。",
+  "category": "ai",
+  "dependencies": ["@matt-ui/utils", "lucide-react", "motion"],
+  "categories": ["ai"]
+}

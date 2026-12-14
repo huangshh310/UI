@@ -1,0 +1,8 @@
+{
+  "name": "fallback-chain",
+  "title": "Fallback Chain",
+  "description": "一个请求按顺序回退到多个模型，展示失败、超时、回答与跳过，并在全部失败后重试。",
+  "category": "ai",
+  "dependencies": ["@matt-ui/utils", "lucide-react", "motion"],
+  "categories": ["ai"]
+}

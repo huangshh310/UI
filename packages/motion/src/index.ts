@@ -20,6 +20,13 @@ export * from "./components/agent-queue/index.js";
 export * from "./components/agent-steering/index.js";
 export * from "./components/autonomy-dial/index.js";
 export * from "./components/critical-path/index.js";
+export * from "./components/decision-loop/index.js";
+export * from "./components/decision-pipeline/index.js";
+export * from "./components/decision-tree/index.js";
+export * from "./components/deep-research-progress/index.js";
+export * from "./components/delegate-board/index.js";
+export * from "./components/extraction-review/index.js";
+export * from "./components/fallback-chain/index.js";
 export {
   AiAgentActivity,
   AiAgentActivityHeader,

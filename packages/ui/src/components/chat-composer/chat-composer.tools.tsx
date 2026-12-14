@@ -1,5 +1,4 @@
 import {
-  Asterisk,
   FileText,
   Files,
   Folder,
@@ -9,14 +8,22 @@ import {
   PencilLine,
   Video,
 } from "lucide-react";
+import { ComposerClaudeMark } from "./chat-composer.marks.js";
 import { appChoices } from "./chat-composer.foot.js";
 import type { ComposerChoice } from "./chat-composer.panel.js";
 import type { ComposerState } from "./chat-composer.state.js";
+import type { ComponentType } from "react";
 import type { ChatAttachment } from "./chat-composer.types.js";
 
-const tools: readonly [ChatAttachment, string, typeof Folder, string?, string?][] = [
+const tools: readonly [
+  ChatAttachment,
+  string,
+  ComponentType<{ strokeWidth: number }>,
+  string?,
+  string?,
+][] = [
   ["files", "文件和文件夹", Paperclip, undefined, "添加"],
-  ["claude", "添加 Claude", Asterisk],
+  ["claude", "添加 Claude", ComposerClaudeMark],
   ["folder", "在文件夹中工作", Folder, "为当前对话选择文件夹"],
   ["goal", "目标", Goal, "设置持续执行的目标"],
   ["plan", "计划模式", ListChecks, "开启计划模式"],

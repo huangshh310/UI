@@ -100,8 +100,19 @@ import { CONTEXT_MAP_DOC } from "./context-map.doc";
 import { CONTEXT_WINDOW_DOC } from "./context-window.doc";
 import { COST_WATERFALL_DOC } from "./cost-waterfall.doc";
 import { CRITICAL_PATH_DOC } from "./critical-path.doc";
+import { DECISION_CARD_DOC } from "./decision-card.doc";
 import { DECISION_INBOX_DOC } from "./decision-inbox.doc";
+import { DECISION_LOOP_DOC } from "./decision-loop.doc";
+import { DECISION_PIPELINE_DOC } from "./decision-pipeline.doc";
+import { DECISION_TABLE_DOC } from "./decision-table.doc";
+import { DECISION_TREE_DOC } from "./decision-tree.doc";
+import { DEEP_RESEARCH_PROGRESS_DOC } from "./deep-research-progress.doc";
+import { DELEGATE_BOARD_DOC } from "./delegate-board.doc";
+import { DIFF_TIMELINE_DOC } from "./diff-timeline.doc";
 import { EMAIL_DRAFT_DOC } from "./email-draft.doc";
+import { EXTRACTION_REVIEW_DOC } from "./extraction-review.doc";
+import { FALLBACK_CHAIN_DOC } from "./fallback-chain.doc";
+import { FAN_OUT_GRID_DOC } from "./fan-out-grid.doc";
 import { NOTIFICATION_STACK_DOC } from "./notification-stack.doc";
 import { PROGRESS_TRACKER_DOC } from "./progress-tracker.doc";
 import { REACTION_BAR_DOC } from "./reaction-bar.doc";
@@ -212,8 +223,19 @@ export const AI_COMPONENT_DOCS: ComponentDoc[] = [
   CONTEXT_WINDOW_DOC,
   COST_WATERFALL_DOC,
   CRITICAL_PATH_DOC,
+  DECISION_CARD_DOC,
   DECISION_INBOX_DOC,
+  DECISION_LOOP_DOC,
+  DECISION_PIPELINE_DOC,
+  DECISION_TABLE_DOC,
+  DECISION_TREE_DOC,
+  DEEP_RESEARCH_PROGRESS_DOC,
+  DELEGATE_BOARD_DOC,
+  DIFF_TIMELINE_DOC,
   EMAIL_DRAFT_DOC,
+  EXTRACTION_REVIEW_DOC,
+  FALLBACK_CHAIN_DOC,
+  FAN_OUT_GRID_DOC,
   NOTIFICATION_STACK_DOC,
   PROGRESS_TRACKER_DOC,
   REACTION_BAR_DOC,

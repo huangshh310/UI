@@ -1,0 +1,8 @@
+{
+  "name": "decision-card",
+  "title": "Decision Card",
+  "category": "ai",
+  "description": "聊天输入框上方的待决策卡片，支持选项、预览、审批与自定义回答。",
+  "dependencies": ["@matt-ui/utils", "lucide-react"],
+  "categories": ["ai"]
+}

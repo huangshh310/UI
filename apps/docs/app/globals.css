@@ -44,6 +44,28 @@ html {
   background-color: var(--site-stage);
 }
 
+.stage-grid:has(
+  :is(
+    [data-slot="decision-card"],
+    [data-slot="decision-loop"],
+    [data-slot="decision-pipeline"],
+    [data-slot="decision-table"],
+    [data-slot="decision-tree"],
+    [data-slot="deep-research-progress"],
+    [data-slot="delegate-board"],
+    [data-slot="diff-timeline"],
+    [data-slot="extraction-review"],
+    [data-slot="fallback-chain"],
+    [data-slot="fan-out-grid"]
+  )
+) {
+  --site-stage: color-mix(in oklab, var(--ui-card) 97.5%, var(--ui-card-foreground));
+  --ui-muted: color-mix(in oklab, var(--ui-card) 95%, var(--ui-card-foreground));
+  --ui-border: color-mix(in oklab, var(--ui-card) 88%, var(--ui-card-foreground));
+  --ui-muted-foreground: color-mix(in oklab, var(--ui-card-foreground) 70%, var(--ui-card));
+  padding-block: clamp(3rem, 6vw, 5.5rem);
+}
+
 /* 首页首屏细微制图点阵背景：边缘径向渐隐，避免喧宾夺主 */
 .hero-drafting-grid {
   background-image: radial-gradient(circle, var(--ui-input) 1px, transparent 1px);

@@ -1,0 +1,8 @@
+{
+  "name": "decision-pipeline",
+  "title": "Decision Pipeline",
+  "description": "按步骤展示结构化模型调用、传递值与运行成本。",
+  "category": "ai",
+  "dependencies": ["@matt-ui/utils", "lucide-react", "motion"],
+  "categories": ["ai"]
+}

@@ -1,0 +1,8 @@
+{
+  "name": "fan-out-grid",
+  "title": "FanoutGrid",
+  "category": "ai",
+  "categories": ["ai"],
+  "description": "把一次大任务分发给多个 worker 的实时网格：每个任务是一格，汇总进度、费用与剩余时间，支持筛选、重试与键盘详情。",
+  "dependencies": ["@matt-ui/utils", "lucide-react"]
+}

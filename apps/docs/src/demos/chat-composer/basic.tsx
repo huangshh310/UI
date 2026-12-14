@@ -1,17 +1,8 @@
 "use client";
 
-import Claude from "@lobehub/icons/es/Claude";
-import OpenAI from "@lobehub/icons/es/OpenAI";
 import { ChatComposer, defaultModels, type ChatAttachment } from "@matt-ui/ui";
 import { useRef, useState } from "react";
 
-const models = defaultModels.map((model) => {
-  if (model.id === "auto") return model;
-  return {
-    ...model,
-    logo: model.id.startsWith("gpt") ? <OpenAI size={19} /> : <Claude.Color size={19} />,
-  };
-});
 const toolNames = {
   claude: "添加 Claude",
   skill: "录制技能",
@@ -43,11 +34,10 @@ export function ChatComposerBasic() {
         }
       />
       <ChatComposer
-        models={models}
         onAttach={attach}
         onSend={(message, details) =>
           setResult(
-            `${details.plan ? "计划模式 · " : ""}${models.find((model) => model.id === details.model)?.name} · ${message}`,
+            `${details.plan ? "计划模式 · " : ""}${defaultModels.find((model) => model.id === details.model)?.name} · ${message}`,
           )
         }
       />
