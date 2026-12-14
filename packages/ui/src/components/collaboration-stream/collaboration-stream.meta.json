@@ -1,0 +1,7 @@
+{
+  "name": "collaboration-stream",
+  "title": "Collaboration Stream",
+  "description": "展示智能体间的对话、任务交接、附件和待回复问题，支持提及和定向回复。",
+  "categories": ["ai"],
+  "dependencies": ["@matt-ui/utils", "lucide-react", "@base-ui/react"]
+}

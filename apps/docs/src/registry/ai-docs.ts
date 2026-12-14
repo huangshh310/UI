@@ -30,6 +30,8 @@ import { BELIEF_TRAIL_DOC } from "./belief-trail.doc";
 import { BLOCKED_ON_YOU_DOC } from "./blocked-on-you.doc";
 import { CASE_MODEL_DOC } from "./case-model.doc";
 import { CHAT_COMPOSER_DOC } from "./chat-composer.doc";
+import { CITED_ANSWER_DOC } from "./cited-answer.doc";
+import { COLLABORATION_STREAM_DOC } from "./collaboration-stream.doc";
 import { AI_AGENT_ACTIVITY_DOC } from "./ai-agent-activity.doc";
 import { AI_AGENT_PLAN_DOC } from "./ai-agent-plan.doc";
 import { AI_APPROVAL_CARD_DOC } from "./ai-approval-card.doc";
@@ -191,6 +193,8 @@ export const AI_COMPONENT_DOCS: ComponentDoc[] = [
   BLOCKED_ON_YOU_DOC,
   CASE_MODEL_DOC,
   CHAT_COMPOSER_DOC,
+  CITED_ANSWER_DOC,
+  COLLABORATION_STREAM_DOC,
   CHANGE_SUMMARY_DOC,
   COMMENT_THREAD_DOC,
   CONTEXT_MAP_DOC,

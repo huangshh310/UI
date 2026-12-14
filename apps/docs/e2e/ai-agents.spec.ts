@@ -46,6 +46,8 @@ const SLUGS = [
   "blocked-on-you",
   "case-model",
   "chat-composer",
+  "cited-answer",
+  "collaboration-stream",
   "change-summary",
   "comment-thread",
   "context-map",
