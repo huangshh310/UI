@@ -19,6 +19,7 @@ export * from "./components/agent-plan/index.js";
 export * from "./components/agent-queue/index.js";
 export * from "./components/agent-steering/index.js";
 export * from "./components/autonomy-dial/index.js";
+export * from "./components/critical-path/index.js";
 export {
   AiAgentActivity,
   AiAgentActivityHeader,

@@ -99,6 +99,7 @@ import { CONTEXT_COMPACTION_DOC } from "./context-compaction.doc";
 import { CONTEXT_MAP_DOC } from "./context-map.doc";
 import { CONTEXT_WINDOW_DOC } from "./context-window.doc";
 import { COST_WATERFALL_DOC } from "./cost-waterfall.doc";
+import { CRITICAL_PATH_DOC } from "./critical-path.doc";
 import { DECISION_INBOX_DOC } from "./decision-inbox.doc";
 import { EMAIL_DRAFT_DOC } from "./email-draft.doc";
 import { NOTIFICATION_STACK_DOC } from "./notification-stack.doc";
@@ -210,6 +211,7 @@ export const AI_COMPONENT_DOCS: ComponentDoc[] = [
   CONTEXT_MAP_DOC,
   CONTEXT_WINDOW_DOC,
   COST_WATERFALL_DOC,
+  CRITICAL_PATH_DOC,
   DECISION_INBOX_DOC,
   EMAIL_DRAFT_DOC,
   NOTIFICATION_STACK_DOC,

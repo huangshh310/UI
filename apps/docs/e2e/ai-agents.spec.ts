@@ -57,6 +57,7 @@ const SLUGS = [
   "context-map",
   "context-window",
   "cost-waterfall",
+  "critical-path",
   "decision-inbox",
   "email-draft",
   "notification-stack",

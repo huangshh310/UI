@@ -1,0 +1,31 @@
+import { expect, test } from "./support/test";
+
+test("critical-path 缩短翻译后切换至测试分支，拖动至其他泳道并复位", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/components/critical-path");
+  const panel = page.locator("#basic [data-slot=critical-path]");
+  const bar = panel.getByRole("button", { name: /^translate,/ });
+  await bar.click();
+  await expect(panel.getByText("German, French and Japanese")).toBeVisible();
+  await page.keyboard.press("Escape");
+  const box = (await bar.boundingBox())!;
+  await page.mouse.move(box.x + box.width - 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width - 14, box.y + box.height / 2, { steps: 4 });
+  await page.mouse.up();
+  await expect(panel.getByRole("status")).toContainText("Run ends 1.6 s earlier");
+  await expect(panel.getByRole("button", { name: /^run tests,.*critical path/ })).toBeVisible();
+  await page.mouse.move(box.x + 8, box.y + 10);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 8, box.y - 26, { steps: 4 });
+  await page.mouse.up();
+  await expect(bar).toHaveAccessibleName(/^translate, Writer/);
+  await panel.getByRole("button", { name: "Reset" }).click();
+  await expect(bar).toBeFocused();
+  await expect(bar).toHaveAccessibleName(/^translate, Translator, 22 s, on the critical path/);
+  await page.setViewportSize({ width: 375, height: 830 });
+  await expect(panel.getByText("Translator", { exact: true })).toBeHidden();
+  await bar.click();
+  await expect(panel.getByText("German, French and Japanese")).toBeVisible();
+  expect(await panel.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+});
