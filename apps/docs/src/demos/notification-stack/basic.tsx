@@ -4,7 +4,7 @@
  * 示例：NotificationStack 叠放三张产品通知。
  * 点关闭或操作按钮后首卡向右上滑出，后排卡片依次补位；全部消除后出现重置入口。
  */
-import { Button, NotificationStack } from "@matt-ui/ui";
+import { Alert, Button, NotificationStack } from "@matt-ui/ui";
 import type { NotificationStackItem } from "@matt-ui/ui";
 import { RotateCcw } from "lucide-react";
 import { useState } from "react";
@@ -21,9 +21,8 @@ const NOTIFICATIONS: NotificationStackItem[] = [
     id: "maintenance",
     badge: "NOTICE",
     title: "计划内维护",
-    description: "我们将在周日 02:00 至 03:00 UTC 短暂离线，你的数据保持安全。",
+    description: "本周日将进行一小时的系统维护，请提前保存工作。",
     actionLabel: "查看状态",
-    actionHref: "https://example.com/status",
     tone: "warning",
   },
   {
@@ -39,6 +38,7 @@ const NOTIFICATIONS: NotificationStackItem[] = [
 export default function NotificationStackBasicDemo() {
   const [round, setRound] = useState(0);
   const [dismissed, setDismissed] = useState(0);
+  const [showMaintenance, setShowMaintenance] = useState(false);
   const empty = dismissed >= NOTIFICATIONS.length;
 
   return (
@@ -47,8 +47,18 @@ export default function NotificationStackBasicDemo() {
         key={round}
         className="w-full"
         notifications={NOTIFICATIONS}
+        onAction={(id) => setShowMaintenance(id === "maintenance")}
         onDismiss={() => setDismissed((count) => count + 1)}
       />
+      <div aria-live="polite" className="w-full empty:hidden">
+        {showMaintenance && (
+          <Alert
+            title="维护状态：已计划（示例）"
+            description="周日 02:00 至 03:00 UTC 服务暂停，期间无法登录或同步。已保存的数据不受影响。"
+            onDismiss={() => setShowMaintenance(false)}
+          />
+        )}
+      </div>
       {empty && (
         <Button
           variant="outline"
@@ -56,6 +66,7 @@ export default function NotificationStackBasicDemo() {
           onClick={() => {
             setRound((value) => value + 1);
             setDismissed(0);
+            setShowMaintenance(false);
           }}
         >
           <RotateCcw aria-hidden="true" className="size-3.5" />

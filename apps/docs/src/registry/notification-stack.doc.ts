@@ -33,7 +33,7 @@ export function Example() {
       slug: "basic",
       name: "产品通知叠放与滑出补位",
       description:
-        "三张通知按顺序叠放，后排缩小露出边缘；点关闭或「试一下」首卡向右上滑出、下一张补位，全部消除后出现「重新堆叠」重置按钮。",
+        "首卡滑出后，点击「计划内维护」的「查看状态」，可在通知下方查看维护时段和影响范围。全部关闭后可「重新堆叠」。",
       file: "notification-stack/basic.tsx",
       Demo: NotificationStackBasicDemo,
     },
