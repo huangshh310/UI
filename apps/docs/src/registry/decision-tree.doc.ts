@@ -31,7 +31,7 @@ export const DECISION_TREE_DOC: ComponentDoc = {
       type: "TreeDecisionOption[]",
       defaultValue: "必填",
       description:
-        "icon 提供分支图标，pick 标记推荐，effects 支持带来源的注释，next 可跟进子问题。",
+        "icon 提供分支图标，pick 标记推荐，effects 支持带来源的注释，apps 展示受影响的应用图标，next 可跟进子问题。",
     },
     {
       name: "onChoose",
@@ -54,6 +54,6 @@ export const DECISION_TREE_DOC: ComponentDoc = {
   ],
   accessibility: [
     "数字键选择分支，F 依次查看标记，左右方向键或 J/K 翻页。",
-    "Enter 发送，Shift + Enter 换行，Esc 关闭说明或输入框。",
+    "Enter 发送，Shift + Enter 换行，Esc 关闭说明、输入框或返回上一层选项。",
   ],
 };

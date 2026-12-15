@@ -1,8 +1,15 @@
 import { cn } from "@matt-ui/utils";
-import { ArrowUp, Check, ChevronRight } from "lucide-react";
+import { ArrowUp } from "lucide-react";
 import { useId, type RefObject } from "react";
 import type { TreeDecisionOption, TreeDecisionText } from "./decision-tree.types.js";
-import { branchAction, branchBox, branchLine } from "./decision-tree.variants.js";
+import {
+  branchAction,
+  branchBox,
+  branchLine,
+  branchKey,
+  branchPick,
+  branchIcon,
+} from "./decision-tree.variants.js";
 interface Notes {
   flag?: string;
   note: (id?: string) => void;
@@ -26,7 +33,10 @@ function Consequence({ line, flag, note }: { line: TreeDecisionText } & Notes) {
               onFocus={() => note(id)}
               onBlur={() => note()}
               onClick={() => note(id)}
-              className={cn(branchAction, "inline bg-warning/10 px-1 py-0 text-warning")}
+              className={cn(
+                branchAction,
+                "relative inline rounded-sm bg-warning/10 px-0.5 py-0 text-xs leading-[17px] text-warning hover:bg-warning/15",
+              )}
             >
               {item.text}
             </button>
@@ -34,7 +44,7 @@ function Consequence({ line, flag, note }: { line: TreeDecisionText } & Notes) {
               role="tooltip"
               id={id}
               hidden={flag !== id}
-              className="absolute right-0 bottom-full z-(--ui-z-tooltip) mb-1 w-56 max-w-[80cqw] rounded-lg bg-popover p-3 text-popover-foreground shadow-lg ring-1 ring-border"
+              className="absolute bottom-full left-0 z-(--ui-z-tooltip) mb-1 w-48 max-w-[66cqw] rounded-lg bg-popover p-3 text-popover-foreground shadow-lg ring-1 ring-border @min-[640px]/tree:-left-12"
             >
               <strong className="block text-warning">Agent’s note</strong>
               {item.note}
@@ -51,44 +61,66 @@ function Consequence({ line, flag, note }: { line: TreeDecisionText } & Notes) {
 interface BranchProps extends Notes {
   option: TreeDecisionOption;
   index: number;
-  choose: (i: number) => void;
+  select: (i: number, child?: number) => void;
   active: number | null;
+  selected?: number;
   hover: (i: number | null) => void;
   busy: boolean;
 }
-export function Branch({ option, index, active, hover, choose, busy, ...notes }: BranchProps) {
+export function Branch(props: BranchProps) {
+  const { option, index, active, hover, select, busy, selected } = props;
+  const chosen = selected === index;
+  const lit = active === index || chosen;
   return (
     <div
-      className={cn(
-        branchLine,
-        active !== null &&
-          active !== index &&
-          "text-muted-foreground [&_button[data-tree-option]]:shadow-none",
-      )}
+      className={branchLine}
+      data-tree-branch=""
+      data-pick={option.pick || undefined}
+      data-selected-branch={chosen || undefined}
+      onMouseEnter={() => hover(index)}
+      onMouseLeave={() => hover(null)}
+      onFocus={() => hover(index)}
+      onBlur={() => hover(null)}
     >
       <button
         type="button"
         disabled={busy}
         data-tree-option=""
-        aria-keyshortcuts={String(index + 1)}
-        onMouseEnter={() => hover(index)}
-        onMouseLeave={() => hover(null)}
-        onFocus={() => hover(index)}
-        onBlur={() => hover(null)}
-        onClick={() => choose(index)}
+        aria-keyshortcuts={selected === undefined ? String(index + 1) : undefined}
+        aria-pressed={option.next ? chosen : undefined}
+        onClick={() => select(index)}
         className={cn(
           branchAction,
           branchBox,
-          "px-3 py-2.5",
-          option.pick && "ring-trail/60",
-          active === index && "ring-2 ring-trail",
+          "items-start px-3 py-[9px] font-medium hover:bg-card",
+          option.pick && "shadow-sm ring-trail/25",
+          lit && "shadow-md shadow-trail/20 ring-trail/40",
         )}
       >
-        <OptionContent option={option} index={index} />
+        <span aria-hidden className={cn(branchKey, "mt-px")}>
+          {index + 1}
+        </span>
+        <span className="grid min-w-0 gap-0.5">
+          <Label option={option} />
+          {option.pick && <span className={branchPick}>Agent’s pick</span>}
+        </span>
       </button>
-      <Effects option={option} {...notes} />
+      <BranchPreview {...props} />
     </div>
   );
+}
+function BranchPreview(props: BranchProps) {
+  const { option } = props;
+  return option.next ? (
+    <FollowUp {...props} />
+  ) : option.effects?.length ? (
+    <div
+      data-tree-target=""
+      className="ml-[18px] min-w-0 justify-self-start rounded-lg bg-foreground/[0.025] px-3 py-[9px] ring-1 ring-border @min-[640px]/tree:ml-0"
+    >
+      <Effects option={option} flag={props.flag} note={props.note} />
+    </div>
+  ) : null;
 }
 interface OtherProps {
   index: number;
@@ -100,16 +132,22 @@ interface OtherProps {
 }
 export function Instruction({ index, input, other, busy, edit, send }: OtherProps) {
   return (
-    <div className={branchLine}>
+    <div className={branchLine} data-tree-branch="">
       {other === undefined ? (
         <button
           type="button"
           disabled={busy}
-          className={cn(branchAction, branchBox, "px-3 py-2.5 text-muted-foreground")}
+          className={cn(
+            branchAction,
+            "justify-self-start rounded-lg px-3 py-[9px] text-muted-foreground ring-1 ring-foreground/10 ring-inset @min-[640px]/tree:justify-self-stretch",
+          )}
           aria-keyshortcuts={String(index + 1)}
           onClick={() => edit("")}
         >
-          <span aria-hidden>{index + 1}</span>Other…
+          <span aria-hidden className={branchKey}>
+            {index + 1}
+          </span>
+          Other…
         </button>
       ) : (
         <div
@@ -144,73 +182,112 @@ export function Instruction({ index, input, other, busy, edit, send }: OtherProp
 }
 
 function Effects({ option, ...notes }: { option: TreeDecisionOption } & Notes) {
-  const linked = option.next || option.effects?.length;
+  if (!option.effects?.length) return null;
   return (
-    <>
-      {linked ? (
-        <div className="relative grid min-w-0 gap-1 rounded-lg bg-muted/30 px-3 py-2 text-xs break-words text-muted-foreground before:absolute before:top-1/2 before:right-full before:hidden before:h-px before:w-6 before:bg-border @min-[640px]/tree:before:block">
-          {option.effects?.map((line, i) => (
-            <Consequence key={i} line={line} {...notes} />
-          ))}
-          {option.next && (
-            <span className="inline-flex items-center gap-1 text-card-foreground">
-              <ChevronRight size={13} aria-hidden />
-              {option.next.question}
+    <div className="flex min-w-0 items-center gap-2.5 text-xs leading-[17px] text-muted-foreground">
+      <div className="grid min-w-0 gap-px [overflow-wrap:anywhere]">
+        {option.effects.map((line, i) => (
+          <Consequence key={i} line={line} {...notes} />
+        ))}
+      </div>
+      {!!option.apps?.length && (
+        <span aria-hidden className="flex shrink-0 -space-x-[3px]">
+          {option.apps.map((app, i) => (
+            <span className={cn(branchIcon, "size-5 rounded-md")} key={i}>
+              {app}
             </span>
-          )}
-          {option.next && (
-            <div className="ml-1.5 grid gap-2 border-0 border-l border-solid border-border py-1 pl-2">
-              {option.next.options.map((child) => (
-                <div
-                  className="relative rounded-lg bg-card px-2 py-1.5 shadow-xs before:absolute before:top-1/2 before:right-full before:h-px before:w-2 before:bg-border"
-                  key={child.label}
-                >
-                  <div className="flex gap-1 text-card-foreground">
-                    {child.icon && (
-                      <span aria-hidden className="shrink-0">
-                        {child.icon}
-                      </span>
-                    )}
-                    {child.label}
-                    {child.pick && <span className="ml-auto text-trail-strong">Agent’s pick</span>}
-                  </div>
-                  {child.effects?.map((line, n) => (
-                    <Consequence key={n} line={line} {...notes} />
-                  ))}
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      ) : null}
-    </>
+          ))}
+        </span>
+      )}
+    </div>
   );
 }
-
-function OptionContent({ option, index }: Pick<BranchProps, "option" | "index">) {
+function Label({ option }: { option: TreeDecisionOption }) {
   return (
-    <>
-      {" "}
-      <span
-        aria-hidden
-        className="grid size-4 shrink-0 place-items-center rounded-sm bg-muted text-[10px]"
-      >
-        {index + 1}
-      </span>
+    <span className="flex min-w-0 items-center gap-[7px] [overflow-wrap:anywhere]">
       {option.icon && (
-        <span aria-hidden className="shrink-0">
+        <span aria-hidden className={branchIcon}>
           {option.icon}
         </span>
       )}
-      <span className="min-w-0 break-words">
-        {option.label}
-        {option.pick && (
-          <span className="mt-1 flex items-center gap-1 text-xs text-trail-strong">
-            <Check size={12} aria-hidden />
-            Agent’s pick
+      <span>{option.label}</span>
+    </span>
+  );
+}
+function ChildBranch({
+  child,
+  i,
+  parent,
+}: {
+  child: TreeDecisionOption;
+  i: number;
+  parent: BranchProps;
+}) {
+  const { select, index, selected, busy, flag, note } = parent;
+  const open = index === selected;
+  return (
+    <div
+      data-child-card=""
+      data-pick={child.pick || undefined}
+      className={cn(
+        branchBox,
+        "grid max-w-full gap-0.5 px-2.5 pt-1.5 pb-[7px] hover:ring-trail/40 focus-within:ring-trail/40",
+        child.pick && "ring-trail/25",
+      )}
+    >
+      <button
+        type="button"
+        data-tree-child=""
+        disabled={busy}
+        onClick={() => select(index, i)}
+        aria-keyshortcuts={open ? String(i + 1) : undefined}
+        className={cn(
+          branchAction,
+          "flex-wrap gap-y-0.5 p-0 font-medium after:absolute after:inset-0 after:rounded-lg hover:bg-transparent",
+        )}
+      >
+        {open && (
+          <span aria-hidden className={branchKey}>
+            {i + 1}
           </span>
         )}
-      </span>
-    </>
+        <Label option={child} />
+        {child.pick && <span className={branchPick}>Agent’s pick</span>}
+      </button>
+      <Effects option={child} flag={flag} note={note} />
+    </div>
+  );
+}
+function FollowUp(props: BranchProps) {
+  const { option, index, selected } = props;
+  const next = option.next!;
+  const open = selected === index;
+  return (
+    <div className="ml-[18px] grid min-w-0 justify-items-start gap-2 @min-[640px]/tree:ml-0">
+      <div
+        data-tree-target=""
+        className={cn(
+          branchBox,
+          "px-2.5 py-1.5 text-[12.5px] leading-[17px] font-medium [overflow-wrap:anywhere]",
+        )}
+      >
+        {next.question}
+        {!open && (
+          <span className="ml-1.5 font-normal text-muted-foreground @min-[640px]/tree:hidden">
+            {next.options.length} options
+          </span>
+        )}
+      </div>
+      <div
+        className={cn(
+          "min-w-0 justify-items-start gap-1.5 pl-[22px] @min-[640px]/tree:grid",
+          open ? "grid" : "hidden",
+        )}
+      >
+        {next.options.map((child, i) => (
+          <ChildBranch key={child.label} child={child} i={i} parent={props} />
+        ))}
+      </div>
+    </div>
   );
 }

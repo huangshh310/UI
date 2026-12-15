@@ -85,11 +85,16 @@ const decisions: TreeDecision[] = [
               icon: <Radio size={13} />,
               pick: true,
               effects: ["Public · updates every 15 min"],
+              apps: [
+                <Radio key="status" size={12} className="text-trail" />,
+                <SlackLogo key="team" />,
+              ],
             },
             {
               label: "Only tell the team",
               icon: <SlackLogo />,
               effects: ["Incidents channel only"],
+              apps: [<SlackLogo key="team" />],
             },
           ],
         },
@@ -102,7 +107,7 @@ const decisions: TreeDecision[] = [
           options: [
             {
               label: "Ship right away",
-              icon: <VercelLogo />,
+              apps: [<GitHubLogo key="code" />, <VercelLogo key="deploy" />],
               effects: [
                 [
                   {
@@ -115,7 +120,7 @@ const decisions: TreeDecision[] = [
             },
             {
               label: "After the tests",
-              icon: <GitHubLogo />,
+              apps: [<GitHubLogo key="code" />],
               effects: ["14 min · errors keep coming"],
             },
           ],
@@ -125,6 +130,7 @@ const decisions: TreeDecision[] = [
         label: "Turn the flag off",
         icon: <Flag size={13} />,
         effects: ["New checkout off for 30%", "The old one takes over"],
+        apps: [<Flag key="flag" size={12} />, <VercelLogo key="deploy" />],
       },
     ],
   },
@@ -133,7 +139,7 @@ export function DecisionTreeBasic() {
   const [run, reset] = useState(0);
   const [count, set] = useState(0);
   return (
-    <div className="grid w-full min-w-0 gap-2">
+    <div className="grid w-full min-w-0 gap-2 max-sm:-mx-7 max-sm:w-[calc(100%+3.5rem)] max-sm:shrink-0">
       <DecisionTree
         key={run}
         decisions={[decisions[2]!, decisions[1]!, decisions[0]!]}

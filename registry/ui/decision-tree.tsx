@@ -2,7 +2,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { ArrowUp, Bot, Check, ChevronLeft, ChevronRight, GitFork } from "lucide-react";
+import { ArrowRight, ArrowUp, Bot, ChevronLeft, ChevronRight, GitFork } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import {
   type ComponentProps,
@@ -13,6 +13,7 @@ import {
   useEffect,
   useId,
   useImperativeHandle,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -20,16 +21,22 @@ import {
 export const decisionTreeVariants =
   "@container/tree mx-auto box-border w-full max-w-[756px] min-w-0 font-sans text-[13px] leading-[18px] text-card-foreground [&_*]:box-border";
 export const branchAction =
-  "m-0 inline-flex cursor-pointer appearance-none items-center gap-2 rounded-md border-0 bg-transparent p-1 text-left font-[inherit] text-inherit outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default";
-export const branchBox = "relative min-w-0 rounded-lg bg-card shadow-sm ring-1 ring-border/50";
+  "m-0 inline-flex cursor-pointer appearance-none items-center gap-2 rounded-md border-0 bg-transparent p-1 text-left font-sans text-[13px] leading-[18px] text-inherit outline-none transition-colors duration-(--ui-duration-fast) hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-default";
+export const branchBox = "relative min-w-0 rounded-lg bg-card shadow-xs ring-1 ring-border/60";
 export const branchLine =
-  "relative grid min-w-0 items-center gap-2 py-1.5 pl-5 before:absolute before:top-5 before:left-0 before:h-px before:w-5 before:bg-muted-foreground/45 @min-[640px]/tree:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] @min-[640px]/tree:gap-6 @min-[640px]/tree:before:top-1/2";
+  "relative grid min-w-0 grid-cols-[minmax(0,1fr)] items-center gap-2 @min-[640px]/tree:grid-cols-[minmax(0,184px)_minmax(0,1fr)] @min-[640px]/tree:gap-6";
+export const branchKey =
+  "inline-grid size-4 shrink-0 place-items-center rounded-sm bg-foreground/6 font-sans text-[10.5px] leading-4 font-medium text-muted-foreground";
+export const branchIcon =
+  "grid size-[18px] shrink-0 place-items-center overflow-hidden rounded-sm bg-card shadow-xs ring-1 ring-border [&_svg]:size-3";
+export const branchPick = "text-[11.5px] leading-[14px] font-normal text-trail-strong";
 export type TreeDecisionText =
   string | readonly (string | { text: string; note: string; source?: string })[];
 export interface TreeDecisionOption {
   label: string;
   icon?: ReactNode;
   effects?: readonly TreeDecisionText[];
+  apps?: readonly ReactNode[];
   pick?: boolean;
   next?: TreeQuestion;
 }
@@ -88,7 +95,10 @@ function Consequence({ line, flag, note }: { line: TreeDecisionText } & Notes) {
               onFocus={() => note(id)}
               onBlur={() => note()}
               onClick={() => note(id)}
-              className={cn(branchAction, "inline bg-warning/10 px-1 py-0 text-warning")}
+              className={cn(
+                branchAction,
+                "relative inline rounded-sm bg-warning/10 px-0.5 py-0 text-xs leading-[17px] text-warning hover:bg-warning/15",
+              )}
             >
               {item.text}
             </button>
@@ -96,7 +106,7 @@ function Consequence({ line, flag, note }: { line: TreeDecisionText } & Notes) {
               role="tooltip"
               id={id}
               hidden={flag !== id}
-              className="absolute right-0 bottom-full z-(--ui-z-tooltip) mb-1 w-56 max-w-[80cqw] rounded-lg bg-popover p-3 text-popover-foreground shadow-lg ring-1 ring-border"
+              className="absolute bottom-full left-0 z-(--ui-z-tooltip) mb-1 w-48 max-w-[66cqw] rounded-lg bg-popover p-3 text-popover-foreground shadow-lg ring-1 ring-border @min-[640px]/tree:-left-12"
             >
               <strong className="block text-warning">Agent’s note</strong>
               {item.note}
@@ -113,44 +123,66 @@ function Consequence({ line, flag, note }: { line: TreeDecisionText } & Notes) {
 interface BranchProps extends Notes {
   option: TreeDecisionOption;
   index: number;
-  choose: (i: number) => void;
+  select: (i: number, child?: number) => void;
   active: number | null;
+  selected?: number;
   hover: (i: number | null) => void;
   busy: boolean;
 }
-function Branch({ option, index, active, hover, choose, busy, ...notes }: BranchProps) {
+function Branch(props: BranchProps) {
+  const { option, index, active, hover, select, busy, selected } = props;
+  const chosen = selected === index;
+  const lit = active === index || chosen;
   return (
     <div
-      className={cn(
-        branchLine,
-        active !== null &&
-          active !== index &&
-          "text-muted-foreground [&_button[data-tree-option]]:shadow-none",
-      )}
+      className={branchLine}
+      data-tree-branch=""
+      data-pick={option.pick || undefined}
+      data-selected-branch={chosen || undefined}
+      onMouseEnter={() => hover(index)}
+      onMouseLeave={() => hover(null)}
+      onFocus={() => hover(index)}
+      onBlur={() => hover(null)}
     >
       <button
         type="button"
         disabled={busy}
         data-tree-option=""
-        aria-keyshortcuts={String(index + 1)}
-        onMouseEnter={() => hover(index)}
-        onMouseLeave={() => hover(null)}
-        onFocus={() => hover(index)}
-        onBlur={() => hover(null)}
-        onClick={() => choose(index)}
+        aria-keyshortcuts={selected === undefined ? String(index + 1) : undefined}
+        aria-pressed={option.next ? chosen : undefined}
+        onClick={() => select(index)}
         className={cn(
           branchAction,
           branchBox,
-          "px-3 py-2.5",
-          option.pick && "ring-trail/60",
-          active === index && "ring-2 ring-trail",
+          "items-start px-3 py-[9px] font-medium hover:bg-card",
+          option.pick && "shadow-sm ring-trail/25",
+          lit && "shadow-md shadow-trail/20 ring-trail/40",
         )}
       >
-        <OptionContent option={option} index={index} />
+        <span aria-hidden className={cn(branchKey, "mt-px")}>
+          {index + 1}
+        </span>
+        <span className="grid min-w-0 gap-0.5">
+          <Label option={option} />
+          {option.pick && <span className={branchPick}>Agent’s pick</span>}
+        </span>
       </button>
-      <Effects option={option} {...notes} />
+      <BranchPreview {...props} />
     </div>
   );
+}
+function BranchPreview(props: BranchProps) {
+  const { option } = props;
+  return option.next ? (
+    <FollowUp {...props} />
+  ) : option.effects?.length ? (
+    <div
+      data-tree-target=""
+      className="ml-[18px] min-w-0 justify-self-start rounded-lg bg-foreground/[0.025] px-3 py-[9px] ring-1 ring-border @min-[640px]/tree:ml-0"
+    >
+      <Effects option={option} flag={props.flag} note={props.note} />
+    </div>
+  ) : null;
 }
 interface OtherProps {
   index: number;
@@ -162,16 +194,22 @@ interface OtherProps {
 }
 function Instruction({ index, input, other, busy, edit, send }: OtherProps) {
   return (
-    <div className={branchLine}>
+    <div className={branchLine} data-tree-branch="">
       {other === undefined ? (
         <button
           type="button"
           disabled={busy}
-          className={cn(branchAction, branchBox, "px-3 py-2.5 text-muted-foreground")}
+          className={cn(
+            branchAction,
+            "justify-self-start rounded-lg px-3 py-[9px] text-muted-foreground ring-1 ring-foreground/10 ring-inset @min-[640px]/tree:justify-self-stretch",
+          )}
           aria-keyshortcuts={String(index + 1)}
           onClick={() => edit("")}
         >
-          <span aria-hidden>{index + 1}</span>Other…
+          <span aria-hidden className={branchKey}>
+            {index + 1}
+          </span>
+          Other…
         </button>
       ) : (
         <div
@@ -206,74 +244,216 @@ function Instruction({ index, input, other, busy, edit, send }: OtherProps) {
 }
 
 function Effects({ option, ...notes }: { option: TreeDecisionOption } & Notes) {
-  const linked = option.next || option.effects?.length;
+  if (!option.effects?.length) return null;
   return (
-    <>
-      {linked ? (
-        <div className="relative grid min-w-0 gap-1 rounded-lg bg-muted/30 px-3 py-2 text-xs break-words text-muted-foreground before:absolute before:top-1/2 before:right-full before:hidden before:h-px before:w-6 before:bg-border @min-[640px]/tree:before:block">
-          {option.effects?.map((line, i) => (
-            <Consequence key={i} line={line} {...notes} />
-          ))}
-          {option.next && (
-            <span className="inline-flex items-center gap-1 text-card-foreground">
-              <ChevronRight size={13} aria-hidden />
-              {option.next.question}
+    <div className="flex min-w-0 items-center gap-2.5 text-xs leading-[17px] text-muted-foreground">
+      <div className="grid min-w-0 gap-px [overflow-wrap:anywhere]">
+        {option.effects.map((line, i) => (
+          <Consequence key={i} line={line} {...notes} />
+        ))}
+      </div>
+      {!!option.apps?.length && (
+        <span aria-hidden className="flex shrink-0 -space-x-[3px]">
+          {option.apps.map((app, i) => (
+            <span className={cn(branchIcon, "size-5 rounded-md")} key={i}>
+              {app}
             </span>
-          )}
-          {option.next && (
-            <div className="ml-1.5 grid gap-2 border-0 border-l border-solid border-border py-1 pl-2">
-              {option.next.options.map((child) => (
-                <div
-                  className="relative rounded-lg bg-card px-2 py-1.5 shadow-xs before:absolute before:top-1/2 before:right-full before:h-px before:w-2 before:bg-border"
-                  key={child.label}
-                >
-                  <div className="flex gap-1 text-card-foreground">
-                    {child.icon && (
-                      <span aria-hidden className="shrink-0">
-                        {child.icon}
-                      </span>
-                    )}
-                    {child.label}
-                    {child.pick && <span className="ml-auto text-trail-strong">Agent’s pick</span>}
-                  </div>
-                  {child.effects?.map((line, n) => (
-                    <Consequence key={n} line={line} {...notes} />
-                  ))}
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      ) : null}
-    </>
+          ))}
+        </span>
+      )}
+    </div>
   );
 }
-
-function OptionContent({ option, index }: Pick<BranchProps, "option" | "index">) {
+function Label({ option }: { option: TreeDecisionOption }) {
   return (
-    <>
-      {" "}
-      <span
-        aria-hidden
-        className="grid size-4 shrink-0 place-items-center rounded-sm bg-muted text-[10px]"
-      >
-        {index + 1}
-      </span>
+    <span className="flex min-w-0 items-center gap-[7px] [overflow-wrap:anywhere]">
       {option.icon && (
-        <span aria-hidden className="shrink-0">
+        <span aria-hidden className={branchIcon}>
           {option.icon}
         </span>
       )}
-      <span className="min-w-0 break-words">
-        {option.label}
-        {option.pick && (
-          <span className="mt-1 flex items-center gap-1 text-xs text-trail-strong">
-            <Check size={12} aria-hidden />
-            Agent’s pick
+      <span>{option.label}</span>
+    </span>
+  );
+}
+function ChildBranch({
+  child,
+  i,
+  parent,
+}: {
+  child: TreeDecisionOption;
+  i: number;
+  parent: BranchProps;
+}) {
+  const { select, index, selected, busy, flag, note } = parent;
+  const open = index === selected;
+  return (
+    <div
+      data-child-card=""
+      data-pick={child.pick || undefined}
+      className={cn(
+        branchBox,
+        "grid max-w-full gap-0.5 px-2.5 pt-1.5 pb-[7px] hover:ring-trail/40 focus-within:ring-trail/40",
+        child.pick && "ring-trail/25",
+      )}
+    >
+      <button
+        type="button"
+        data-tree-child=""
+        disabled={busy}
+        onClick={() => select(index, i)}
+        aria-keyshortcuts={open ? String(i + 1) : undefined}
+        className={cn(
+          branchAction,
+          "flex-wrap gap-y-0.5 p-0 font-medium after:absolute after:inset-0 after:rounded-lg hover:bg-transparent",
+        )}
+      >
+        {open && (
+          <span aria-hidden className={branchKey}>
+            {i + 1}
           </span>
         )}
-      </span>
-    </>
+        <Label option={child} />
+        {child.pick && <span className={branchPick}>Agent’s pick</span>}
+      </button>
+      <Effects option={child} flag={flag} note={note} />
+    </div>
+  );
+}
+function FollowUp(props: BranchProps) {
+  const { option, index, selected } = props;
+  const next = option.next!;
+  const open = selected === index;
+  return (
+    <div className="ml-[18px] grid min-w-0 justify-items-start gap-2 @min-[640px]/tree:ml-0">
+      <div
+        data-tree-target=""
+        className={cn(
+          branchBox,
+          "px-2.5 py-1.5 text-[12.5px] leading-[17px] font-medium [overflow-wrap:anywhere]",
+        )}
+      >
+        {next.question}
+        {!open && (
+          <span className="ml-1.5 font-normal text-muted-foreground @min-[640px]/tree:hidden">
+            {next.options.length} options
+          </span>
+        )}
+      </div>
+      <div
+        className={cn(
+          "min-w-0 justify-items-start gap-1.5 pl-[22px] @min-[640px]/tree:grid",
+          open ? "grid" : "hidden",
+        )}
+      >
+        {next.options.map((child, i) => (
+          <ChildBranch key={child.label} child={child} i={i} parent={props} />
+        ))}
+      </div>
+    </div>
+  );
+}
+interface TreeLink {
+  d: string;
+  branch: number;
+  pick: boolean;
+}
+
+function elbow(x: number, y: number, endX: number, endY: number, vertical: boolean) {
+  const delta = endY - y;
+  const radius = Math.min(7, (endX - x) / 2, Math.abs(delta) / 2);
+  const turn = Math.sign(delta) * radius;
+  const middle = (x + endX) / 2;
+  const start = vertical
+    ? `M${x} ${y}`
+    : `M${x} ${y} H${middle - radius} q${radius} 0 ${radius} ${turn}`;
+  return `${start} V${endY - turn} q0 ${turn} ${radius} ${turn} H${endX}`;
+}
+
+function treeRoutes(tree: HTMLElement) {
+  const origin = tree.getBoundingClientRect();
+  const root = tree.querySelector("[data-tree-root]")!.getBoundingClientRect();
+  const routes: TreeLink[] = [];
+  function link(from: DOMRect, to: DOMRect, branch: number, pick: boolean, inset?: number) {
+    if (!to.width) return;
+    const x = (inset === undefined ? from.right : from.left + inset) - origin.left;
+    const y = (inset === undefined ? from.top + from.height / 2 : from.bottom) - origin.top;
+    routes.push({
+      branch,
+      pick,
+      d: elbow(
+        x,
+        y,
+        to.left - origin.left,
+        to.top + to.height / 2 - origin.top,
+        inset !== undefined,
+      ),
+    });
+  }
+  tree.querySelectorAll<HTMLElement>("[data-tree-branch]").forEach((row, index) => {
+    const option = row.firstElementChild!.getBoundingClientRect();
+    const narrow = option.left < root.right;
+    const pick = row.hasAttribute("data-pick");
+    link(root, option, index, pick, narrow ? 18 : undefined);
+    const target = row.querySelector("[data-tree-target]")?.getBoundingClientRect();
+    if (!target) return;
+    link(option, target, index, pick, narrow ? 16 : undefined);
+    row
+      .querySelectorAll("[data-child-card]")
+      .forEach((child) =>
+        link(
+          target,
+          child.getBoundingClientRect(),
+          index,
+          pick && child.hasAttribute("data-pick"),
+          14,
+        ),
+      );
+  });
+  return routes;
+}
+
+function TreeLines({ active, selected }: { active: number | null; selected?: number }) {
+  const svg = useRef<SVGSVGElement>(null);
+  const [links, setLinks] = useState<TreeLink[]>([]);
+  useLayoutEffect(() => {
+    const tree = svg.current!.parentElement!;
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => setLinks(treeRoutes(tree)));
+    observer.observe(tree);
+    tree
+      .querySelectorAll(
+        "[data-tree-root],[data-tree-branch],[data-tree-target],[data-child-card],[data-tree-option]",
+      )
+      .forEach((node) => observer.observe(node));
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <svg
+      ref={svg}
+      aria-hidden
+      className="pointer-events-none absolute inset-0 size-full overflow-visible"
+      fill="none"
+      stroke="currentColor"
+    >
+      {links.map(({ branch, pick, d }, i) => (
+        <path
+          key={i}
+          d={d}
+          className={cn(
+            "transition-colors duration-(--ui-duration-normal) motion-reduce:transition-none",
+            active === null
+              ? pick
+                ? "text-trail/45"
+                : "text-foreground/10"
+              : active === branch
+                ? "text-trail/60"
+                : "text-foreground/5",
+            selected !== undefined && selected !== branch && "hidden",
+          )}
+        />
+      ))}
+    </svg>
   );
 }
 interface Receipt {
@@ -368,7 +548,7 @@ function useNavigation({ decisions, onChoose }: DecisionTreeProps) {
   const controls = useBranchControls();
   const { edit, hover, note } = controls;
   const job = useSubmit(decision, onChoose, queue.done);
-  const question = resolvePath(decision, path);
+  const question = resolvePath(decision, path.slice(0, -1));
   const [last, remember] = useState(decision?.id);
   if (last !== decision?.id) {
     remember(decision?.id);
@@ -403,24 +583,67 @@ function useNavigation({ decisions, onChoose }: DecisionTreeProps) {
     step,
   };
 }
+function useBranchSelection({
+  job,
+  question,
+  path,
+  setPath,
+  cancel,
+  root,
+}: ReturnType<typeof useNavigation>) {
+  const request = useRef(false);
+  const selected = path.at(-1);
+  function select(parent: number, child?: number) {
+    if (job.busy || !question) return;
+    const branch = question.options[parent];
+    const option = branchOption(branch, child);
+    if (!option) return;
+    cancel();
+    const route = path.slice(0, -1);
+    route.push(parent);
+    if (child !== undefined) route.push(child);
+    if (option.next) {
+      if (route.length === path.length && selected === parent) {
+        setPath(path.slice(0, -1));
+        return;
+      }
+      request.current = true;
+      setPath(route);
+      return;
+    }
+    const index = route[route.length - 1]!;
+    void job.submit(route.length > 1 ? { option, index, path: route } : { option, index });
+  }
+  useEffect(() => {
+    if (request.current) {
+      root.current
+        ?.querySelector<HTMLButtonElement>("[data-selected-branch] [data-tree-child]")
+        ?.focus();
+      request.current = false;
+    }
+  });
+  return { select, selected };
+}
+function branchOption(branch: TreeQuestion["options"][number] | undefined, child?: number) {
+  return child === undefined ? branch : branch?.next?.options[child];
+}
 function useTree({ decisions, ref, allowOther = true, onChoose }: DecisionTreeProps) {
   const state = useNavigation({ decisions, onChoose });
   const { job, question, edit, input, root, path, setPath, cancel, hover, step, peek } = state;
-  const request = useRef(false);
+  const { select, selected } = useBranchSelection(state);
   function choose(index: number) {
     if (job.busy || !question) return;
-    const option = question.options[index];
-    if (!option) {
-      if (allowOther && index === question.options.length) edit("");
-      return;
+    if (selected !== undefined) select(selected, index);
+    else if (allowOther && index === question.options.length) edit("");
+    else select(index);
+  }
+  function escape() {
+    if (job.busy) return;
+    if (state.other === undefined && !state.flag && selected !== undefined) {
+      setPath(path.slice(0, -1));
+      root.current?.querySelectorAll<HTMLButtonElement>("[data-tree-option]")[selected]?.focus();
     }
     cancel();
-    if (option.next) {
-      request.current = true;
-      setPath([...path, index]);
-      return;
-    }
-    void job.submit(path.length ? { option, index, path: [...path, index] } : { option, index });
   }
   function send() {
     const text = input.current?.value.trim();
@@ -437,15 +660,9 @@ function useTree({ decisions, ref, allowOther = true, onChoose }: DecisionTreePr
     peek,
   }));
   const onKeyDownCapture = (e: KeyboardEvent<HTMLDivElement>) =>
-    shortcuts(e, { cancel, step, peek, send, choose });
+    shortcuts(e, { cancel: escape, step, peek, send, choose });
 
-  useEffect(() => {
-    if (request.current) {
-      root.current?.querySelector<HTMLButtonElement>("[data-tree-option]")?.focus();
-      request.current = false;
-    }
-  });
-  return { ...state, choose, send, onKeyDownCapture };
+  return { ...state, select, selected, send, onKeyDownCapture };
 }
 
 function useBranchControls() {
@@ -460,6 +677,8 @@ function useBranchControls() {
   function peek() {
     const flags = Array.from(
       root.current?.querySelectorAll<HTMLButtonElement>("[data-tree-note]") ?? [],
+    ).filter(
+      (button) => !button.checkVisibility || button.checkVisibility({ visibilityProperty: true }),
     );
     const current = flags.findIndex((n) => n.dataset.treeNote === flag);
     const next = flags[(current + 1) % flags.length];
@@ -472,28 +691,41 @@ function QuestionCard({ decision, question }: { decision: TreeDecision; question
   const { risk, model, context, agent, icon } = decision;
   return (
     <div
-      className={cn(
-        branchBox,
-        "p-3.5 after:absolute after:top-1/2 after:left-full after:hidden after:h-px after:w-5 after:bg-border @min-[640px]/tree:after:block",
-      )}
+      data-tree-root=""
+      className={cn(branchBox, "px-4 pt-3.5 pb-[15px] [overflow-wrap:anywhere]")}
     >
       {risk && risk !== "low" && (
         <span
           className={cn(
-            "absolute bottom-full left-0 mb-2 inline-block rounded-md px-1.5 py-0.5 text-xs capitalize",
+            "absolute bottom-full left-0.5 mb-1.5 rounded-sm px-[7px] text-[11.5px] leading-5 font-medium first-letter:uppercase",
             risk === "high" ? "bg-destructive/10 text-destructive" : "bg-warning/10 text-warning",
           )}
         >
           {risk} risk
         </span>
       )}
-      <div className="mb-2 flex items-center gap-1.5">
-        {icon ?? <Bot aria-hidden size={15} />}
-        <span className="min-w-0 truncate font-medium">{agent}</span>
+      <div className="mb-2.5 flex items-center gap-2.5">
+        <span
+          aria-hidden
+          className="grid size-7 shrink-0 place-items-center rounded-md bg-card shadow-xs ring-1 ring-border"
+        >
+          {icon ?? <Bot size={15} />}
+        </span>
+        <div className="grid min-w-0 gap-px">
+          <span className="truncate font-medium">{agent}</span>
+          {model && (
+            <span className="truncate text-xs leading-4 text-muted-foreground">{model}</span>
+          )}
+        </div>
       </div>
-      {model && <div className="mb-2 text-xs text-muted-foreground">{model}</div>}
-      <strong className="block font-medium break-words">{question}</strong>
-      <div className="mt-1.5 text-xs break-words text-muted-foreground">{context}</div>
+      <strong className="block text-[13.5px] leading-5 font-medium text-balance @min-[640px]/tree:max-w-[18ch]">
+        {question}
+      </strong>
+      {context && (
+        <div className="mt-1.5 text-xs leading-[17px] text-pretty text-muted-foreground">
+          {context}
+        </div>
+      )}
     </div>
   );
 }
@@ -504,37 +736,50 @@ interface NavProps {
   step: (n: number) => void;
   busy: boolean;
 }
-function TreeNav({ title, count, index, step, busy }: NavProps) {
+function TreePager({ count, index }: Pick<NavProps, "count" | "index">) {
   return (
-    <div className="mb-8 flex flex-wrap items-center gap-2">
-      <GitFork aria-hidden size={15} className="text-trail-strong" />
-      <span className="font-medium">{title}</span>
-      <span className="mr-auto text-xs text-muted-foreground">{count} waiting for you</span>
+    <span className="order-last flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
+      {Array.from({ length: count }, (_, i) => (
+        <span
+          key={i}
+          aria-hidden
+          className={cn("size-[5px] rounded-full bg-foreground/15", i === index && "bg-foreground")}
+        />
+      ))}
+      <span className="sr-only @min-[420px]/tree:not-sr-only @min-[420px]/tree:ml-1.5">
+        {index + 1} of {count}
+      </span>
+    </span>
+  );
+}
+function TreeNav({ title, count, index, step, busy }: NavProps) {
+  const arrow = cn(
+    branchAction,
+    "size-6 justify-center opacity-0 group-hover/nav:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100",
+  );
+  return (
+    <div className="group/nav flex h-5 items-center gap-2">
+      <GitFork aria-hidden size={16} className="rotate-90 text-trail" />
+      <span className="truncate font-medium">{title}</span>
+      <span className="mr-auto truncate text-xs text-muted-foreground @max-[310px]/tree:sr-only">
+        {count} waiting for you
+      </span>
       {count > 1 && (
         <>
           <button
             type="button"
             disabled={busy}
-            className={branchAction}
+            className={cn(arrow, "ml-auto shrink-0")}
             aria-label="Previous decision"
             onClick={() => step(-1)}
           >
             <ChevronLeft size={15} />
           </button>
-          <span className="flex items-center gap-1 text-xs text-muted-foreground">
-            {Array.from({ length: count }, (_, i) => (
-              <span
-                key={i}
-                aria-hidden
-                className={cn("size-1.5 rounded-full bg-border", i === index && "bg-foreground")}
-              />
-            ))}
-            {index + 1} of {count}
-          </span>
+          <TreePager count={count} index={index} />
           <button
             type="button"
             disabled={busy}
-            className={branchAction}
+            className={cn(arrow, "-ml-1 shrink-0")}
             aria-label="Next decision"
             onClick={() => step(1)}
           >
@@ -542,6 +787,59 @@ function TreeNav({ title, count, index, step, busy }: NavProps) {
           </button>
         </>
       )}
+    </div>
+  );
+}
+
+type TreeState = ReturnType<typeof useTree>;
+function TreeHint({ nested, total, count }: { nested: boolean; total: number; count: number }) {
+  return (
+    <div className="mt-3 flex h-5 items-center gap-1.5 text-xs text-muted-foreground @min-[640px]/tree:mt-4">
+      {nested ? "Then" : "Pick a branch"}
+      <kbd className={branchKey}>1</kbd>–<kbd className={branchKey}>{total}</kbd>
+      {!nested && count > 1 && (
+        <>
+          · next
+          <kbd className={branchKey}>
+            <ArrowRight aria-hidden size={11} />
+          </kbd>
+        </>
+      )}
+    </div>
+  );
+}
+function TreeBody({ state, allowOther }: { state: TreeState; allowOther: boolean }) {
+  const { decision, question, active, selected, job, path } = state;
+  const reduced = useReducedMotion();
+  if (!decision || !question) return null;
+  const next = selected === undefined ? undefined : question.options[selected]?.next;
+  return (
+    <div className="pt-10 pb-2 @min-[640px]/tree:pt-11">
+      <motion.div
+        key={decision.id + ":" + path.slice(0, -1).join("/")}
+        initial={reduced ? false : { opacity: 0, y: 5 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="relative grid min-w-0 grid-cols-[minmax(0,1fr)] items-center gap-x-7 gap-y-[18px] @min-[640px]/tree:grid-cols-[27%_minmax(0,1fr)]"
+      >
+        <TreeLines active={selected ?? active} selected={selected} />
+        <QuestionCard decision={decision} question={question.question} />
+        <div
+          className={cn(
+            "grid min-w-0 gap-3.5 pl-[26px] @min-[640px]/tree:pl-0",
+            next && "[&>[data-tree-branch]:not([data-selected-branch])]:invisible",
+          )}
+        >
+          {question.options.map((option, index) => (
+            <Branch key={index} {...state} busy={job.busy} option={option} index={index} />
+          ))}
+          {allowOther && <Instruction {...state} busy={job.busy} index={question.options.length} />}
+        </div>
+      </motion.div>
+      <TreeHint
+        nested={!!next}
+        total={next ? next.options.length : question.options.length + Number(allowOther)}
+        count={state.queue.count}
+      />
     </div>
   );
 }
@@ -555,8 +853,7 @@ export function DecisionTree({
   ...props
 }: DecisionTreeProps) {
   const state = useTree({ decisions, allowOther, onChoose, ref });
-  const { root, queue, question, decision, job, step, path, onKeyDownCapture } = state;
-  const reduced = useReducedMotion();
+  const { root, queue, job, step, onKeyDownCapture } = state;
   return (
     <div
       {...props}
@@ -566,48 +863,13 @@ export function DecisionTree({
       onKeyDownCapture={onKeyDownCapture}
     >
       <TreeNav {...queue} title={title} step={step} busy={job.busy} />
-      {decision && question && (
-        <motion.div
-          key={decision.id + ":" + path.length}
-          initial={false}
-          animate={{ y: reduced ? 0 : [6, 0] }}
-          className="grid min-w-0 items-center gap-5 @min-[640px]/tree:grid-cols-[27%_1fr]"
-        >
-          <QuestionCard decision={decision} question={question.question} />
-          <div className="ml-2 min-w-0 border-0 border-l border-solid border-muted-foreground/45 @min-[640px]/tree:ml-0">
-            {question.options.map((option, index) => (
-              <Branch key={index} {...state} busy={job.busy} option={option} index={index} />
-            ))}
-            {allowOther && (
-              <Instruction {...state} busy={job.busy} index={question.options.length} />
-            )}
-          </div>
-        </motion.div>
-      )}
-      {question && (
-        <div className="mt-4 text-xs text-muted-foreground">
-          Pick a branch　1 – {question.options.length + Number(allowOther)}　·　next →
-        </div>
-      )}
-      <TreeResult {...job} />
-    </div>
-  );
-}
-
-function TreeResult(job: {
-  error: string;
-  busy: boolean;
-  receipt?: { name: string; answer?: string };
-}) {
-  return (
-    <>
-      {" "}
+      <TreeBody state={state} allowOther={allowOther} />
       {job.error && (
         <div role="alert" className="mt-3 text-destructive">
           {job.error}
         </div>
       )}
-      <output className="mt-3 block text-xs text-muted-foreground">
+      <output className="block text-xs text-muted-foreground not-empty:mt-3">
         {job.busy
           ? "Sending…"
           : job.receipt && (
@@ -617,6 +879,6 @@ function TreeResult(job: {
               </>
             )}
       </output>
-    </>
+    </div>
   );
 }

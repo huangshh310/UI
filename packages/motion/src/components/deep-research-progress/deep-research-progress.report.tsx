@@ -1,4 +1,4 @@
-import { Check, CircleDashed, LoaderCircle, FileText } from "lucide-react";
+import { Check, CircleDashed, LoaderCircle, FileText, ZoomIn } from "lucide-react";
 import { cn } from "@matt-ui/utils";
 import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useState, type RefObject } from "react";
@@ -8,7 +8,11 @@ import type {
   DeepResearchProgressProps,
 } from "./deep-research-progress.types.js";
 import { SourceLogo } from "./deep-research-progress.sources.js";
-import { researchAction, researchGroup } from "./deep-research-progress.variants.js";
+import {
+  researchAction,
+  researchGroup,
+  researchHeading,
+} from "./deep-research-progress.variants.js";
 interface ReportProps {
   sections: readonly ResearchSection[];
   sources: readonly ResearchSource[];
@@ -20,28 +24,25 @@ interface Line {
   key: string;
   d: string;
   source: string;
-  live: boolean;
 }
 function measure(
   root: HTMLElement,
   sources: ReportProps["sources"],
   sections: ReportProps["sections"],
+  active?: string,
 ) {
   const bounds = root.getBoundingClientRect();
   const lines: Line[] = [];
   const dest = root.querySelectorAll("[data-research-section]");
   root.querySelectorAll("[data-research-source]").forEach((el, i) => {
     const source = sources[i]!;
+    if (active !== undefined ? source.id !== active : source.status !== "reading") return;
     const row = el.getBoundingClientRect();
     const box = el.parentElement!.getBoundingClientRect();
     const mid = row.y + row.height / 2;
     if (mid < box.top || mid > box.bottom) return;
     sections.forEach((section, j) => {
-      if (
-        !section.cites?.includes(source.id) &&
-        !(source.status === "reading" && source.sections?.includes(section.id))
-      )
-        return;
+      if (!section.cites?.includes(source.id) && !source.sections?.includes(section.id)) return;
       const target = dest[j]!.getBoundingClientRect();
       const x = row.right - bounds.x;
       const y = mid - bounds.y;
@@ -52,7 +53,6 @@ function measure(
         key: i + "-" + j,
         d: `M ${x} ${y} C ${middle} ${y} ${middle} ${y2} ${x2} ${y2}`,
         source: source.id,
-        live: source.status === "reading",
       });
     });
   });
@@ -66,18 +66,24 @@ export function ResearchLines({
   running,
 }: ReportProps & { root: RefObject<HTMLDivElement | null> }) {
   const reduced = useReducedMotion();
-  const lines = useResearchLines(root, sources, sections);
+  const lines = useResearchLines(root, sources, sections, active);
   return (
     <svg
       aria-hidden
       className="pointer-events-none absolute inset-0 hidden size-full @min-[620px]/research:block"
     >
       {lines.map((line) => {
-        const strong = active ? line.source === active : line.live && running;
+        const strong = active === line.source;
         return (
-          <g key={line.key} className={strong ? "text-trail-strong" : "text-muted-foreground/25"}>
-            <path d={line.d} stroke="currentColor" fill="none" strokeWidth={strong ? 1.5 : 1} />
-            {strong && running && !reduced && (
+          <g key={line.key} className="text-trail">
+            <path
+              d={line.d}
+              stroke="currentColor"
+              fill="none"
+              strokeOpacity={strong ? 0.65 : 0.35}
+              strokeWidth={1.25}
+            />
+            {running && !reduced && (
               <motion.path
                 d={line.d}
                 fill="none"
@@ -97,58 +103,53 @@ export function ResearchLines({
 function Citations({ items }: { items: ResearchSource[] }) {
   if (!items.length) return null;
   return (
-    <span className="flex -space-x-1">
+    <span className="flex shrink-0 items-center -space-x-1">
       <span className="sr-only">{items.length} citations</span>
       {items.slice(0, 3).map((source) => (
-        <SourceLogo source={source} key={source.id} />
+        <SourceLogo source={source} small key={source.id} />
       ))}
       {items.length > 3 && (
-        <span className="rounded-md bg-card px-1 py-0.5 text-muted-foreground">
-          +{items.length - 3}
-        </span>
+        <span className="pl-2 text-[11.5px] text-muted-foreground">+{items.length - 3}</span>
       )}
     </span>
   );
 }
 export function Report({ sections, sources, onDeeper, running, active }: ReportProps) {
-  const deeper = running ? onDeeper : undefined;
   const map = new Map(sources.map((s) => [s.id, s]));
+  const linked = active === undefined ? undefined : map.get(active)?.sections;
+  const citations = (section: ResearchSection) =>
+    section.cites?.flatMap((id) => map.get(id) ?? []) ?? [];
   return (
     <div className={researchGroup}>
-      <div className="flex items-center gap-1 px-2 py-1.5 text-muted-foreground">
+      <div className={researchHeading}>
         <FileText size={13} aria-hidden />
         Report
       </div>
       <div className="grid gap-1.5">
         {sections.map((section, i) => {
-          const selected = active && section.cites?.includes(active);
-          const cited = section.cites?.flatMap((id) => map.get(id) ?? []) ?? [];
+          const selected =
+            active !== undefined &&
+            (section.cites?.includes(active) || linked?.includes(section.id));
+          const cited = citations(section);
+          const highlight = selected || (running && section.status === "writing");
           return (
             <div
               key={section.id}
               data-research-section={section.id}
               className={cn(
-                "group/section relative flex min-h-[60px] min-w-0 items-start gap-2 rounded-md bg-card p-2 shadow-sm",
-                (selected || section.status === "writing") &&
-                  "ring-1 ring-trail/30 bg-trail/[0.025]",
+                "group/section relative flex min-h-[61px] min-w-0 items-start gap-2.5 rounded-xl bg-card p-2.5 pl-3 ring-1 ring-border/70 transition-colors duration-(--ui-duration-normal) motion-reduce:transition-none",
+                section.status === "queued" ? "text-muted-foreground" : "shadow-xs",
+                highlight && "bg-trail/[0.025] ring-trail/25 shadow-xs",
               )}
             >
               <SectionMark status={section.status} running={running} />
               <div className="min-w-0 flex-1">
-                <SectionContent index={i} section={section} cited={cited} />
-                {deeper && section.status !== "done" && !section.deeper && (
-                  <button
-                    type="button"
-                    onClick={() => deeper(section.id)}
-                    className={cn(
-                      researchAction,
-                      "mt-1.5 @min-[620px]/research:absolute @min-[620px]/research:right-2 @min-[620px]/research:bottom-1 @min-[620px]/research:opacity-0 @min-[620px]/research:group-hover/section:opacity-100 @min-[620px]/research:focus:opacity-100",
-                    )}
-                    aria-label={"Dig deeper: " + section.title}
-                  >
-                    Dig deeper
-                  </button>
-                )}
+                <SectionContent
+                  index={i}
+                  section={section}
+                  cited={cited}
+                  deeper={running ? onDeeper : undefined}
+                />
               </div>
             </div>
           );
@@ -162,6 +163,7 @@ function useResearchLines(
   root: RefObject<HTMLDivElement | null>,
   sources: ReportProps["sources"],
   sections: ReportProps["sections"],
+  active?: string,
 ) {
   const [lines, setLines] = useState<Line[]>([]);
 
@@ -172,7 +174,7 @@ function useResearchLines(
     const refresh = () => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
-        if (node.clientWidth >= 596) setLines(measure(node, sources, sections));
+        if (node.clientWidth >= 592) setLines(measure(node, sources, sections, active));
       });
     };
     const observer = new ResizeObserver(refresh);
@@ -185,31 +187,49 @@ function useResearchLines(
       observer.disconnect();
       node.removeEventListener("scroll", refresh, true);
     };
-  }, [root, sources, sections]);
+  }, [root, sources, sections, active]);
   return lines;
 }
 function SectionContent({
   section,
   cited,
   index,
+  deeper,
 }: {
   section: ResearchSection;
   cited: ResearchSource[];
   index: number;
+  deeper: ReportProps["onDeeper"];
 }) {
   return (
     <>
-      <div className="flex items-center gap-1.5">
+      <div className="flex h-5 items-center gap-1.5">
         <span className="truncate text-[13px] leading-5 font-medium" title={section.title}>
           <span className="mr-1.5 text-muted-foreground">{index + 1}</span>
           {section.title}
         </span>
-        {section.deeper && <span className="text-trail-strong">Deeper</span>}
+        {section.deeper && (
+          <span className="shrink-0 rounded-sm bg-trail/5 px-1 text-trail-strong">Deeper</span>
+        )}
+        {deeper && section.status !== "done" && !section.deeper && (
+          <button
+            type="button"
+            aria-label={`Dig deeper: ${section.title}`}
+            title="Dig deeper"
+            onClick={() => deeper(section.id)}
+            className={cn(
+              researchAction,
+              "-mr-0.5 ml-auto size-[22px] p-0 text-muted-foreground shadow-none ring-0 after:absolute after:inset-y-0 after:right-0 after:w-9 hover:text-foreground @min-[620px]/research:opacity-0 @min-[620px]/research:group-hover/section:opacity-100 @min-[620px]/research:focus:opacity-100 pointer-coarse:opacity-100",
+            )}
+          >
+            <ZoomIn aria-hidden size={14} />
+          </button>
+        )}
         {section.words !== undefined && (
           <span className="ml-auto shrink-0 text-muted-foreground">{section.words} words</span>
         )}
       </div>
-      <div className="mt-1 flex items-center gap-1.5 text-muted-foreground">
+      <div className="mt-px flex h-5 items-center gap-2.5 leading-[18px] text-muted-foreground">
         <span className="min-w-0 flex-1 truncate">
           {section.summary ?? (section.status === "writing" ? "Writing…" : "Waiting for sources")}
         </span>
@@ -222,10 +242,11 @@ function SectionMark({ status, running }: { status: ResearchSection["status"]; r
   const Icon = status === "done" ? Check : status === "writing" ? LoaderCircle : CircleDashed;
   return (
     <Icon
-      size={15}
+      size={16}
       aria-hidden
       className={cn(
-        "mt-0.5 shrink-0 rounded-full text-muted-foreground",
+        "mt-0.5 shrink-0 rounded-full text-muted-foreground motion-reduce:animate-none",
+        status === "queued" && "p-0.5 text-foreground/30",
         status === "done" && "bg-success/10 p-0.5 text-success",
         status === "writing" && "text-trail",
         running && status === "writing" && "motion-safe:animate-spin",

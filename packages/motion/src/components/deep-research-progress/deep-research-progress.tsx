@@ -1,6 +1,6 @@
 "use client";
 import { cn } from "@matt-ui/utils";
-import { BookOpen, FileText, Globe, Quote, Square, Sparkles } from "lucide-react";
+import { BookOpen, AlignLeft, Globe, Quote, Square, Library } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import type { DeepResearchProgressProps } from "./deep-research-progress.types.js";
 import { SourceList } from "./deep-research-progress.sources.js";
@@ -15,11 +15,11 @@ function ResearchHeader({
   const seconds = elapsed ?? 0;
   const clock = Math.floor(seconds / 60) + ":" + String(Math.floor(seconds % 60)).padStart(2, "0");
   return (
-    <div className="flex flex-wrap items-center gap-2 px-4 py-3">
+    <div className="flex items-center gap-2 px-3.5 pt-3.5 @min-[620px]/research:pl-[18px]">
       <ResearchMark agent={agent} />
       <span className="truncate text-[13px] font-medium">{agent?.name ?? "Research agent"}</span>
       {agent?.model && (
-        <span className="hidden items-center gap-1 rounded-md bg-muted px-2 py-1 text-muted-foreground @min-[460px]/research:flex">
+        <span className="hidden h-[22px] min-w-0 items-center gap-[5px] rounded-md bg-foreground/5 px-1.5 text-muted-foreground @min-[460px]/research:flex [&_svg]:size-3">
           {agent.logo}
           {agent.model}
         </span>
@@ -55,20 +55,20 @@ function ResearchFooter({
       value: sections.reduce((n, s) => n + (s.cites?.length ?? 0), 0),
     },
     {
-      icon: FileText,
+      icon: AlignLeft,
       name: "Words",
       value: sections.reduce((n, s) => n + (s.words ?? 0), 0).toLocaleString("en-US"),
     },
   ];
   return (
-    <div className="mt-2 flex flex-wrap items-center gap-3 border-0 border-t border-solid border-border/60 px-4 py-4 tabular-nums">
+    <div className="flex min-h-[52px] flex-wrap items-center gap-3 border-0 border-t border-solid border-border px-3.5 py-2 tabular-nums @min-[620px]/research:gap-[18px] @min-[620px]/research:pl-[18px]">
       {metrics.map(({ icon: Icon, name, value }) => (
         <span key={name} className="inline-flex items-center gap-1.5">
           <Icon size={13} className="text-muted-foreground" aria-hidden />
           <span className="sr-only text-muted-foreground @min-[500px]/research:not-sr-only">
             {name}
           </span>
-          {value}
+          <span className="font-medium">{value}</span>
         </span>
       ))}
       <div className="ml-auto">
@@ -111,10 +111,10 @@ export function DeepResearchProgress({
       className={cn(deepResearchProgressVariants, className)}
     >
       <ResearchHeader agent={agent} elapsed={elapsed} status={status} onStop={onStop} />
-      <div className="px-3">
+      <div className="px-2.5 pt-3 pb-3.5 @min-[620px]/research:px-3.5">
         <div
           ref={root}
-          className="relative grid min-w-0 gap-3 @min-[620px]/research:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] @min-[620px]/research:gap-6"
+          className="relative grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3.5 @min-[620px]/research:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] @min-[620px]/research:gap-9"
         >
           <SourceList {...shared} highlight={highlight} rows={rows} />
           <Report {...shared} onDeeper={onDeeper} />
@@ -177,5 +177,5 @@ function ResearchStatus({
 }
 
 function ResearchMark({ agent }: Pick<DeepResearchProgressProps, "agent">) {
-  return agent?.icon ?? <Sparkles aria-hidden size={15} className="shrink-0 text-trail-strong" />;
+  return agent?.icon ?? <Library aria-hidden size={16} className="shrink-0 text-trail-strong" />;
 }

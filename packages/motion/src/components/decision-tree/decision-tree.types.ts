@@ -5,6 +5,7 @@ export interface TreeDecisionOption {
   label: string;
   icon?: ReactNode;
   effects?: readonly TreeDecisionText[];
+  apps?: readonly ReactNode[];
   pick?: boolean;
   next?: TreeQuestion;
 }

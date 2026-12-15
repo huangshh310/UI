@@ -97,7 +97,7 @@ function useNavigation({ decisions, onChoose }: DecisionTreeProps) {
   const controls = useBranchControls();
   const { edit, hover, note } = controls;
   const job = useSubmit(decision, onChoose, queue.done);
-  const question = resolvePath(decision, path);
+  const question = resolvePath(decision, path.slice(0, -1));
   const [last, remember] = useState(decision?.id);
   if (last !== decision?.id) {
     remember(decision?.id);
@@ -132,24 +132,67 @@ function useNavigation({ decisions, onChoose }: DecisionTreeProps) {
     step,
   };
 }
+function useBranchSelection({
+  job,
+  question,
+  path,
+  setPath,
+  cancel,
+  root,
+}: ReturnType<typeof useNavigation>) {
+  const request = useRef(false);
+  const selected = path.at(-1);
+  function select(parent: number, child?: number) {
+    if (job.busy || !question) return;
+    const branch = question.options[parent];
+    const option = branchOption(branch, child);
+    if (!option) return;
+    cancel();
+    const route = path.slice(0, -1);
+    route.push(parent);
+    if (child !== undefined) route.push(child);
+    if (option.next) {
+      if (route.length === path.length && selected === parent) {
+        setPath(path.slice(0, -1));
+        return;
+      }
+      request.current = true;
+      setPath(route);
+      return;
+    }
+    const index = route[route.length - 1]!;
+    void job.submit(route.length > 1 ? { option, index, path: route } : { option, index });
+  }
+  useEffect(() => {
+    if (request.current) {
+      root.current
+        ?.querySelector<HTMLButtonElement>("[data-selected-branch] [data-tree-child]")
+        ?.focus();
+      request.current = false;
+    }
+  });
+  return { select, selected };
+}
+function branchOption(branch: TreeQuestion["options"][number] | undefined, child?: number) {
+  return child === undefined ? branch : branch?.next?.options[child];
+}
 export function useTree({ decisions, ref, allowOther = true, onChoose }: DecisionTreeProps) {
   const state = useNavigation({ decisions, onChoose });
   const { job, question, edit, input, root, path, setPath, cancel, hover, step, peek } = state;
-  const request = useRef(false);
+  const { select, selected } = useBranchSelection(state);
   function choose(index: number) {
     if (job.busy || !question) return;
-    const option = question.options[index];
-    if (!option) {
-      if (allowOther && index === question.options.length) edit("");
-      return;
+    if (selected !== undefined) select(selected, index);
+    else if (allowOther && index === question.options.length) edit("");
+    else select(index);
+  }
+  function escape() {
+    if (job.busy) return;
+    if (state.other === undefined && !state.flag && selected !== undefined) {
+      setPath(path.slice(0, -1));
+      root.current?.querySelectorAll<HTMLButtonElement>("[data-tree-option]")[selected]?.focus();
     }
     cancel();
-    if (option.next) {
-      request.current = true;
-      setPath([...path, index]);
-      return;
-    }
-    void job.submit(path.length ? { option, index, path: [...path, index] } : { option, index });
   }
   function send() {
     const text = input.current?.value.trim();
@@ -166,15 +209,9 @@ export function useTree({ decisions, ref, allowOther = true, onChoose }: Decisio
     peek,
   }));
   const onKeyDownCapture = (e: KeyboardEvent<HTMLDivElement>) =>
-    shortcuts(e, { cancel, step, peek, send, choose });
+    shortcuts(e, { cancel: escape, step, peek, send, choose });
 
-  useEffect(() => {
-    if (request.current) {
-      root.current?.querySelector<HTMLButtonElement>("[data-tree-option]")?.focus();
-      request.current = false;
-    }
-  });
-  return { ...state, choose, send, onKeyDownCapture };
+  return { ...state, select, selected, send, onKeyDownCapture };
 }
 
 function useBranchControls() {
@@ -189,6 +226,8 @@ function useBranchControls() {
   function peek() {
     const flags = Array.from(
       root.current?.querySelectorAll<HTMLButtonElement>("[data-tree-note]") ?? [],
+    ).filter(
+      (button) => !button.checkVisibility || button.checkVisibility({ visibilityProperty: true }),
     );
     const current = flags.findIndex((n) => n.dataset.treeNote === flag);
     const next = flags[(current + 1) % flags.length];

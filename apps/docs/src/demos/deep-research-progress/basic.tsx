@@ -82,6 +82,7 @@ function researchData(count: number, deeper: string[]) {
     title,
     domain,
     logo: logos[domain],
+    full: domain === "stripe.com" || domain === "intercom.com",
     quote,
     mark: quote.split(" ").slice(1, 4).join(" "),
     sections: [String(Math.floor(i / 3))],
@@ -94,7 +95,7 @@ function researchData(count: number, deeper: string[]) {
       title: title!,
       summary: cites.length === 3 ? summary : undefined,
       status: cites.length === 3 ? "done" : count >= i * 3 ? "writing" : "queued",
-      cites: i === 0 && count >= 4 ? [...cites, "3", "4"] : cites,
+      cites: i === 0 && count >= 4 ? [...cites, "3"] : i === 3 ? ["0", ...cites] : cites,
       words: cites.length === 3 ? 580 : undefined,
       deeper: deeper.includes(String(i)),
     };
@@ -114,7 +115,7 @@ export function DeepResearchProgressBasic() {
   }, [paused, done]);
   const data = researchData(count, deeper);
   return (
-    <div className="grid w-full min-w-0 gap-3">
+    <div className="grid w-full min-w-0 gap-3 max-sm:-mx-7 max-sm:w-[calc(100%+3.5rem)] max-sm:shrink-0">
       <DeepResearchProgress
         {...data}
         question="How are SaaS companies pricing AI agents?"

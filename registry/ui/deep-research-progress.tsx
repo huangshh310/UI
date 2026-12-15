@@ -3,16 +3,18 @@
 
 import { cn } from "@/lib/utils";
 import {
+  AlignLeft,
   BookOpen,
   Check,
   CircleDashed,
   FileText,
   Globe,
+  Library,
   LoaderCircle,
   Minus,
   Quote,
-  Sparkles,
   Square,
+  ZoomIn,
 } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import {
@@ -27,10 +29,12 @@ import {
 } from "react";
 
 export const deepResearchProgressVariants =
-  "@container/research relative mx-auto box-border w-full max-w-[756px] min-w-0 rounded-xl bg-card font-sans text-xs leading-4 text-card-foreground shadow-sm ring-1 ring-border/40 [&_*]:box-border";
+  "@container/research relative mx-auto box-border w-full max-w-[756px] min-w-0 rounded-2xl bg-card font-sans text-xs leading-4 text-card-foreground shadow-sm ring-1 ring-border [&_*]:box-border";
 export const researchAction =
-  "m-0 inline-flex shrink-0 cursor-pointer appearance-none items-center justify-center gap-1 rounded-md border-0 bg-card px-2 py-1 font-sans text-xs text-inherit shadow-sm ring-1 ring-border outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring";
-export const researchGroup = "min-w-0 rounded-lg p-1.5";
+  "m-0 inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-2 rounded-lg border-0 bg-card px-2.5 font-sans text-[13px] leading-5 text-inherit shadow-xs ring-1 ring-border outline-none transition-colors duration-(--ui-duration-fast) hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring";
+export const researchGroup = "min-w-0";
+export const researchHeading =
+  "mb-1 flex h-6 items-center gap-1.5 px-1.5 text-xs leading-5 text-muted-foreground";
 export interface ResearchSource {
   id: string;
   title: string;
@@ -75,28 +79,25 @@ interface Line {
   key: string;
   d: string;
   source: string;
-  live: boolean;
 }
 function measure(
   root: HTMLElement,
   sources: ReportProps["sources"],
   sections: ReportProps["sections"],
+  active?: string,
 ) {
   const bounds = root.getBoundingClientRect();
   const lines: Line[] = [];
   const dest = root.querySelectorAll("[data-research-section]");
   root.querySelectorAll("[data-research-source]").forEach((el, i) => {
     const source = sources[i]!;
+    if (active !== undefined ? source.id !== active : source.status !== "reading") return;
     const row = el.getBoundingClientRect();
     const box = el.parentElement!.getBoundingClientRect();
     const mid = row.y + row.height / 2;
     if (mid < box.top || mid > box.bottom) return;
     sections.forEach((section, j) => {
-      if (
-        !section.cites?.includes(source.id) &&
-        !(source.status === "reading" && source.sections?.includes(section.id))
-      )
-        return;
+      if (!section.cites?.includes(source.id) && !source.sections?.includes(section.id)) return;
       const target = dest[j]!.getBoundingClientRect();
       const x = row.right - bounds.x;
       const y = mid - bounds.y;
@@ -107,7 +108,6 @@ function measure(
         key: i + "-" + j,
         d: `M ${x} ${y} C ${middle} ${y} ${middle} ${y2} ${x2} ${y2}`,
         source: source.id,
-        live: source.status === "reading",
       });
     });
   });
@@ -121,18 +121,24 @@ function ResearchLines({
   running,
 }: ReportProps & { root: RefObject<HTMLDivElement | null> }) {
   const reduced = useReducedMotion();
-  const lines = useResearchLines(root, sources, sections);
+  const lines = useResearchLines(root, sources, sections, active);
   return (
     <svg
       aria-hidden
       className="pointer-events-none absolute inset-0 hidden size-full @min-[620px]/research:block"
     >
       {lines.map((line) => {
-        const strong = active ? line.source === active : line.live && running;
+        const strong = active === line.source;
         return (
-          <g key={line.key} className={strong ? "text-trail-strong" : "text-muted-foreground/25"}>
-            <path d={line.d} stroke="currentColor" fill="none" strokeWidth={strong ? 1.5 : 1} />
-            {strong && running && !reduced && (
+          <g key={line.key} className="text-trail">
+            <path
+              d={line.d}
+              stroke="currentColor"
+              fill="none"
+              strokeOpacity={strong ? 0.65 : 0.35}
+              strokeWidth={1.25}
+            />
+            {running && !reduced && (
               <motion.path
                 d={line.d}
                 fill="none"
@@ -152,58 +158,53 @@ function ResearchLines({
 function Citations({ items }: { items: ResearchSource[] }) {
   if (!items.length) return null;
   return (
-    <span className="flex -space-x-1">
+    <span className="flex shrink-0 items-center -space-x-1">
       <span className="sr-only">{items.length} citations</span>
       {items.slice(0, 3).map((source) => (
-        <SourceLogo source={source} key={source.id} />
+        <SourceLogo source={source} small key={source.id} />
       ))}
       {items.length > 3 && (
-        <span className="rounded-md bg-card px-1 py-0.5 text-muted-foreground">
-          +{items.length - 3}
-        </span>
+        <span className="pl-2 text-[11.5px] text-muted-foreground">+{items.length - 3}</span>
       )}
     </span>
   );
 }
 function Report({ sections, sources, onDeeper, running, active }: ReportProps) {
-  const deeper = running ? onDeeper : undefined;
   const map = new Map(sources.map((s) => [s.id, s]));
+  const linked = active === undefined ? undefined : map.get(active)?.sections;
+  const citations = (section: ResearchSection) =>
+    section.cites?.flatMap((id) => map.get(id) ?? []) ?? [];
   return (
     <div className={researchGroup}>
-      <div className="flex items-center gap-1 px-2 py-1.5 text-muted-foreground">
+      <div className={researchHeading}>
         <FileText size={13} aria-hidden />
         Report
       </div>
       <div className="grid gap-1.5">
         {sections.map((section, i) => {
-          const selected = active && section.cites?.includes(active);
-          const cited = section.cites?.flatMap((id) => map.get(id) ?? []) ?? [];
+          const selected =
+            active !== undefined &&
+            (section.cites?.includes(active) || linked?.includes(section.id));
+          const cited = citations(section);
+          const highlight = selected || (running && section.status === "writing");
           return (
             <div
               key={section.id}
               data-research-section={section.id}
               className={cn(
-                "group/section relative flex min-h-[60px] min-w-0 items-start gap-2 rounded-md bg-card p-2 shadow-sm",
-                (selected || section.status === "writing") &&
-                  "ring-1 ring-trail/30 bg-trail/[0.025]",
+                "group/section relative flex min-h-[61px] min-w-0 items-start gap-2.5 rounded-xl bg-card p-2.5 pl-3 ring-1 ring-border/70 transition-colors duration-(--ui-duration-normal) motion-reduce:transition-none",
+                section.status === "queued" ? "text-muted-foreground" : "shadow-xs",
+                highlight && "bg-trail/[0.025] ring-trail/25 shadow-xs",
               )}
             >
               <SectionMark status={section.status} running={running} />
               <div className="min-w-0 flex-1">
-                <SectionContent index={i} section={section} cited={cited} />
-                {deeper && section.status !== "done" && !section.deeper && (
-                  <button
-                    type="button"
-                    onClick={() => deeper(section.id)}
-                    className={cn(
-                      researchAction,
-                      "mt-1.5 @min-[620px]/research:absolute @min-[620px]/research:right-2 @min-[620px]/research:bottom-1 @min-[620px]/research:opacity-0 @min-[620px]/research:group-hover/section:opacity-100 @min-[620px]/research:focus:opacity-100",
-                    )}
-                    aria-label={"Dig deeper: " + section.title}
-                  >
-                    Dig deeper
-                  </button>
-                )}
+                <SectionContent
+                  index={i}
+                  section={section}
+                  cited={cited}
+                  deeper={running ? onDeeper : undefined}
+                />
               </div>
             </div>
           );
@@ -217,6 +218,7 @@ function useResearchLines(
   root: RefObject<HTMLDivElement | null>,
   sources: ReportProps["sources"],
   sections: ReportProps["sections"],
+  active?: string,
 ) {
   const [lines, setLines] = useState<Line[]>([]);
 
@@ -227,7 +229,7 @@ function useResearchLines(
     const refresh = () => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
-        if (node.clientWidth >= 596) setLines(measure(node, sources, sections));
+        if (node.clientWidth >= 592) setLines(measure(node, sources, sections, active));
       });
     };
     const observer = new ResizeObserver(refresh);
@@ -240,31 +242,49 @@ function useResearchLines(
       observer.disconnect();
       node.removeEventListener("scroll", refresh, true);
     };
-  }, [root, sources, sections]);
+  }, [root, sources, sections, active]);
   return lines;
 }
 function SectionContent({
   section,
   cited,
   index,
+  deeper,
 }: {
   section: ResearchSection;
   cited: ResearchSource[];
   index: number;
+  deeper: ReportProps["onDeeper"];
 }) {
   return (
     <>
-      <div className="flex items-center gap-1.5">
+      <div className="flex h-5 items-center gap-1.5">
         <span className="truncate text-[13px] leading-5 font-medium" title={section.title}>
           <span className="mr-1.5 text-muted-foreground">{index + 1}</span>
           {section.title}
         </span>
-        {section.deeper && <span className="text-trail-strong">Deeper</span>}
+        {section.deeper && (
+          <span className="shrink-0 rounded-sm bg-trail/5 px-1 text-trail-strong">Deeper</span>
+        )}
+        {deeper && section.status !== "done" && !section.deeper && (
+          <button
+            type="button"
+            aria-label={`Dig deeper: ${section.title}`}
+            title="Dig deeper"
+            onClick={() => deeper(section.id)}
+            className={cn(
+              researchAction,
+              "-mr-0.5 ml-auto size-[22px] p-0 text-muted-foreground shadow-none ring-0 after:absolute after:inset-y-0 after:right-0 after:w-9 hover:text-foreground @min-[620px]/research:opacity-0 @min-[620px]/research:group-hover/section:opacity-100 @min-[620px]/research:focus:opacity-100 pointer-coarse:opacity-100",
+            )}
+          >
+            <ZoomIn aria-hidden size={14} />
+          </button>
+        )}
         {section.words !== undefined && (
           <span className="ml-auto shrink-0 text-muted-foreground">{section.words} words</span>
         )}
       </div>
-      <div className="mt-1 flex items-center gap-1.5 text-muted-foreground">
+      <div className="mt-px flex h-5 items-center gap-2.5 leading-[18px] text-muted-foreground">
         <span className="min-w-0 flex-1 truncate">
           {section.summary ?? (section.status === "writing" ? "Writing…" : "Waiting for sources")}
         </span>
@@ -277,10 +297,11 @@ function SectionMark({ status, running }: { status: ResearchSection["status"]; r
   const Icon = status === "done" ? Check : status === "writing" ? LoaderCircle : CircleDashed;
   return (
     <Icon
-      size={15}
+      size={16}
       aria-hidden
       className={cn(
-        "mt-0.5 shrink-0 rounded-full text-muted-foreground",
+        "mt-0.5 shrink-0 rounded-full text-muted-foreground motion-reduce:animate-none",
+        status === "queued" && "p-0.5 text-foreground/30",
         status === "done" && "bg-success/10 p-0.5 text-success",
         status === "writing" && "text-trail",
         running && status === "writing" && "motion-safe:animate-spin",
@@ -288,12 +309,13 @@ function SectionMark({ status, running }: { status: ResearchSection["status"]; r
     />
   );
 }
-function SourceLogo({ source }: { source: ResearchSource }) {
+function SourceLogo({ source, small }: { source: ResearchSource; small?: boolean }) {
   return (
     <span
       aria-hidden
       className={cn(
-        "grid size-5 shrink-0 place-items-center overflow-hidden rounded-md bg-card text-[11px] font-semibold uppercase shadow-sm ring-1 ring-border [&_svg]:size-3.5",
+        "grid size-6 shrink-0 place-items-center overflow-hidden rounded-md bg-card text-[11px] font-semibold uppercase shadow-xs ring-1 ring-border [&_svg]:size-3.5",
+        small && "size-[18px] [&_svg]:size-3",
         source.full && "[&_svg]:size-full",
         !source.logo && source.color && "text-background",
       )}
@@ -329,18 +351,18 @@ function SourceNote({ source, id, sections, offset }: NoteProps) {
     <div
       role="tooltip"
       id={id}
-      className="absolute right-1 left-1 z-(--ui-z-popover) rounded-lg bg-popover p-3 text-popover-foreground shadow-lg ring-1 ring-border"
-      style={{ top: offset }}
+      className="pointer-events-none absolute -inset-x-1.5 z-(--ui-z-popover) rounded-xl bg-popover p-3 leading-[18px] text-popover-foreground shadow-lg ring-1 ring-border"
+      style={offset < 0 ? { bottom: -offset } : { top: offset }}
     >
       <div className="flex items-center gap-2">
         <SourceLogo source={source} />
-        <span className="min-w-0 font-medium break-words">{source.title}</span>
-      </div>
-      <div className="mt-1 text-muted-foreground">
-        {source.domain} · {source.status}
+        <span className="min-w-0">
+          <span className="block font-medium break-words">{source.title}</span>
+          <span className="block text-muted-foreground">{source.domain}</span>
+        </span>
       </div>
       {quote && (
-        <div className="mt-2 rounded-md bg-muted/60 p-2 break-words">
+        <div className="mt-2 rounded-lg bg-foreground/[0.025] p-2 break-words ring-1 ring-border">
           {index < 0 || !mark ? (
             quote
           ) : (
@@ -353,8 +375,13 @@ function SourceNote({ source, id, sections, offset }: NoteProps) {
         </div>
       )}
       {!!related.length && (
-        <div className="mt-2 text-muted-foreground">
-          Cited in {related.map((s) => s.title).join(", ")}
+        <div className="mt-2 flex flex-wrap items-center gap-1.5 text-muted-foreground">
+          Cited in{" "}
+          {related.map((s) => (
+            <span key={s.id} className="rounded-sm bg-foreground/5 px-1.5 text-[11px]">
+              {s.title}
+            </span>
+          ))}
         </div>
       )}
     </div>
@@ -365,18 +392,23 @@ function SourceLine({ source, running }: { source: ResearchSource; running: bool
     <>
       <SourceLogo source={source} />
       <span className="min-w-0 flex-1">
-        <span className="block truncate font-medium">{source.title}</span>
-        <span className="block truncate text-muted-foreground">{source.domain}</span>
+        <span className="block truncate text-[13px] leading-[15px]">{source.title}</span>
+        <span className="block truncate text-[11.5px] leading-[15px] text-muted-foreground">
+          {source.domain}
+        </span>
       </span>
       {source.status === "read" && (
-        <Check aria-hidden size={13} className="shrink-0 text-muted-foreground" />
+        <Check aria-hidden size={11} strokeWidth={2.5} className="shrink-0 text-success" />
       )}
       {source.status === "skipped" && <Minus aria-hidden size={13} />}
       {source.status === "reading" && (
         <LoaderCircle
           aria-hidden
           size={13}
-          className={cn("shrink-0 text-trail-strong", running && "motion-safe:animate-spin")}
+          className={cn(
+            "shrink-0 text-trail-strong motion-reduce:animate-none",
+            running && "motion-safe:animate-spin",
+          )}
         />
       )}
     </>
@@ -389,7 +421,7 @@ function useSourceSelection({ highlight, sources, active }: SourcesProps) {
   function show(el: HTMLElement, id: string) {
     const box = el.parentElement!.getBoundingClientRect();
     const row = el.getBoundingClientRect();
-    place(Math.max(8, Math.min(box.height - 116, row.bottom - box.top + 8)));
+    place(row.top - box.top > box.height / 2 ? row.top - box.bottom - 5 : row.bottom - box.top + 5);
     highlight(id);
   }
   function close() {
@@ -430,49 +462,76 @@ function useSourceSelection({ highlight, sources, active }: SourcesProps) {
     source: sources.find((s) => s.id === active),
   };
 }
+function useSourceScroll(props: SourcesProps) {
+  const list = useRef<HTMLDivElement>(null);
+  const [fade, setFade] = useState(false);
+  const current = props.sources.findIndex((s) => s.status === "reading");
+  useEffect(() => {
+    const node = list.current!;
+    const refresh = () =>
+      setFade(
+        props.sources.length > 0 && node.scrollHeight - node.scrollTop > node.clientHeight + 1,
+      );
+    refresh();
+    node.addEventListener("scroll", refresh);
+    const observer =
+      typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(refresh);
+    observer?.observe(node);
+    return () => {
+      node.removeEventListener("scroll", refresh);
+      observer?.disconnect();
+    };
+  }, [props.sources.length]);
+  useEffect(() => {
+    const node = list.current!;
+    const row = node.children[current] as HTMLElement | undefined;
+    if (!row || !row.offsetHeight || node.matches(":hover,:focus-within")) return;
+    if (row.offsetTop + row.offsetHeight > node.scrollTop + node.clientHeight)
+      node.scrollTop =
+        row.offsetTop - Math.floor(node.clientHeight / row.offsetHeight / 2) * row.offsetHeight;
+  }, [current]);
+  return { list, fade };
+}
 function SourceList(props: SourcesProps) {
-  const { rows, sources, sections, running, active, highlight } = props;
+  const { rows, sources, sections, running, highlight } = props;
   const { cursor, setCursor, pin, offset, show, close, toggle, move, source } =
     useSourceSelection(props);
   const id = useId();
   const optionEvents = bindSources(setCursor, show, pin, toggle);
+  const { list, fade } = useSourceScroll(props);
 
   return (
     <div
       className={cn(researchGroup, "relative flex flex-col")}
-      style={{ minHeight: Math.min(rows, sources.length) * 36 + 44 }}
+      style={{ minHeight: Math.min(rows, sources.length) * 36 + 28 }}
     >
-      <div className="flex justify-between px-2 py-1.5 text-muted-foreground">
-        Sources{running && <span className="text-trail-strong">Reading</span>}
+      <div className={researchHeading}>
+        Sources
+        {running && sources.some((s) => s.status === "reading") && (
+          <span className="ml-auto text-trail-strong">Reading</span>
+        )}
       </div>
-      <div className="relative min-h-0 flex-1">
+      <div className="relative min-h-0 flex-1 @max-[620px]/research:min-h-[184px]">
         <div
+          ref={list}
           {...{ role: "listbox", "aria-label": "Sources", onKeyDown: move }}
           onBlur={(e) => {
             if (!e.currentTarget.contains(e.relatedTarget)) close();
           }}
-          onMouseLeave={() => highlight(pin)}
-          className="absolute inset-0 overflow-y-auto rounded-md outline-none [scrollbar-width:thin] focus-visible:ring-2 focus-visible:ring-ring"
+          onMouseLeave={(event) => {
+            if (!event.currentTarget.querySelector(":focus-visible[aria-describedby]"))
+              highlight(pin);
+          }}
+          className="absolute inset-0 overflow-y-auto rounded-lg outline-none [scrollbar-width:none] focus-visible:ring-2 focus-visible:ring-ring"
         >
-          {sources.map((s, i) => (
-            <button
-              key={s.id}
-              type="button"
-              data-research-source={s.id}
-              {...{ role: "option", "aria-selected": pin === s.id }}
-              aria-describedby={s.id === active ? id : undefined}
-              tabIndex={i === Math.min(cursor, sources.length - 1) ? 0 : -1}
-              {...optionEvents(s, i)}
-              className={cn(
-                "m-0 flex h-9 w-full cursor-pointer appearance-none items-center gap-2 rounded-md border-0 bg-transparent px-2 py-1 text-left font-[inherit] text-inherit outline-none hover:bg-card focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
-                s.id === active && "bg-card shadow-sm",
-              )}
-            >
-              <SourceLine source={s} running={running} />
-              <span className="sr-only">{s.status}</span>
-            </button>
-          ))}
+          <SourceOptions {...props} pin={pin} cursor={cursor} id={id} optionEvents={optionEvents} />
         </div>
+        {fade && (
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-6 bg-linear-to-b from-transparent to-card"
+          />
+        )}
         {!sources.length && <div className="px-2 text-muted-foreground">No sources</div>}
         {source && <SourceNote source={source} id={id} sections={sections} offset={offset} />}
       </div>
@@ -480,6 +539,45 @@ function SourceList(props: SourcesProps) {
   );
 }
 
+function SourceOptions({
+  sources,
+  running,
+  active,
+  pin,
+  cursor,
+  id,
+  optionEvents,
+}: Pick<SourcesProps, "sources" | "running" | "active"> & {
+  pin?: string;
+  cursor: number;
+  id: string;
+  optionEvents: ReturnType<typeof bindSources>;
+}) {
+  return (
+    <>
+      {sources.map((s, i) => (
+        <button
+          key={s.id}
+          type="button"
+          data-research-source={s.id}
+          {...{ role: "option", "aria-selected": pin === s.id }}
+          aria-describedby={s.id === active ? id : undefined}
+          tabIndex={i === Math.min(cursor, sources.length - 1) ? 0 : -1}
+          {...optionEvents(s, i)}
+          className={cn(
+            "m-0 flex h-9 w-full cursor-pointer appearance-none items-center gap-2.5 rounded-lg border-0 bg-transparent py-0 pr-2 pl-1.5 text-left font-sans text-inherit outline-none transition-colors duration-(--ui-duration-fast) hover:bg-foreground/[0.035] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+            s.id === active && "bg-foreground/[0.035]",
+            s.status === "reading" && running && "bg-trail/5",
+            (s.status === "queued" || s.status === "skipped") && "text-muted-foreground",
+          )}
+        >
+          <SourceLine source={s} running={running} />
+          <span className="sr-only">{s.status}</span>
+        </button>
+      ))}
+    </>
+  );
+}
 function sourceKeys(cursor: number, end: number) {
   const target: Record<string, number> = {
     Home: 0,
@@ -501,8 +599,8 @@ function bindSources(
       setCursor(i);
       show(e.currentTarget, s.id);
     },
-    onMouseEnter: (e: React.MouseEvent<HTMLButtonElement>) => {
-      if (!pin) show(e.currentTarget, s.id);
+    onMouseMove: (e: React.MouseEvent<HTMLButtonElement>) => {
+      if (!pin && !e.currentTarget.hasAttribute("aria-describedby")) show(e.currentTarget, s.id);
     },
     onClick: (e: React.MouseEvent<HTMLButtonElement>) => toggle(e.currentTarget, s.id),
   });
@@ -516,11 +614,11 @@ function ResearchHeader({
   const seconds = elapsed ?? 0;
   const clock = Math.floor(seconds / 60) + ":" + String(Math.floor(seconds % 60)).padStart(2, "0");
   return (
-    <div className="flex flex-wrap items-center gap-2 px-4 py-3">
+    <div className="flex items-center gap-2 px-3.5 pt-3.5 @min-[620px]/research:pl-[18px]">
       <ResearchMark agent={agent} />
       <span className="truncate text-[13px] font-medium">{agent?.name ?? "Research agent"}</span>
       {agent?.model && (
-        <span className="hidden items-center gap-1 rounded-md bg-muted px-2 py-1 text-muted-foreground @min-[460px]/research:flex">
+        <span className="hidden h-[22px] min-w-0 items-center gap-[5px] rounded-md bg-foreground/5 px-1.5 text-muted-foreground @min-[460px]/research:flex [&_svg]:size-3">
           {agent.logo}
           {agent.model}
         </span>
@@ -556,20 +654,20 @@ function ResearchFooter({
       value: sections.reduce((n, s) => n + (s.cites?.length ?? 0), 0),
     },
     {
-      icon: FileText,
+      icon: AlignLeft,
       name: "Words",
       value: sections.reduce((n, s) => n + (s.words ?? 0), 0).toLocaleString("en-US"),
     },
   ];
   return (
-    <div className="mt-2 flex flex-wrap items-center gap-3 border-0 border-t border-solid border-border/60 px-4 py-4 tabular-nums">
+    <div className="flex min-h-[52px] flex-wrap items-center gap-3 border-0 border-t border-solid border-border px-3.5 py-2 tabular-nums @min-[620px]/research:gap-[18px] @min-[620px]/research:pl-[18px]">
       {metrics.map(({ icon: Icon, name, value }) => (
         <span key={name} className="inline-flex items-center gap-1.5">
           <Icon size={13} className="text-muted-foreground" aria-hidden />
           <span className="sr-only text-muted-foreground @min-[500px]/research:not-sr-only">
             {name}
           </span>
-          {value}
+          <span className="font-medium">{value}</span>
         </span>
       ))}
       <div className="ml-auto">
@@ -612,10 +710,10 @@ export function DeepResearchProgress({
       className={cn(deepResearchProgressVariants, className)}
     >
       <ResearchHeader agent={agent} elapsed={elapsed} status={status} onStop={onStop} />
-      <div className="px-3">
+      <div className="px-2.5 pt-3 pb-3.5 @min-[620px]/research:px-3.5">
         <div
           ref={root}
-          className="relative grid min-w-0 gap-3 @min-[620px]/research:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] @min-[620px]/research:gap-6"
+          className="relative grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3.5 @min-[620px]/research:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] @min-[620px]/research:gap-9"
         >
           <SourceList {...shared} highlight={highlight} rows={rows} />
           <Report {...shared} onDeeper={onDeeper} />
@@ -678,5 +776,5 @@ function ResearchStatus({
 }
 
 function ResearchMark({ agent }: Pick<DeepResearchProgressProps, "agent">) {
-  return agent?.icon ?? <Sparkles aria-hidden size={15} className="shrink-0 text-trail-strong" />;
+  return agent?.icon ?? <Library aria-hidden size={16} className="shrink-0 text-trail-strong" />;
 }
