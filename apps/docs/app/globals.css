@@ -56,7 +56,8 @@ html {
     [data-slot="diff-timeline"],
     [data-slot="extraction-review"],
     [data-slot="fallback-chain"],
-    [data-slot="fan-out-grid"]
+    [data-slot="fan-out-grid"],
+    [data-slot="flow-builder"]
   )
 ) {
   --site-stage: color-mix(in oklab, var(--ui-card) 97.5%, var(--ui-card-foreground));

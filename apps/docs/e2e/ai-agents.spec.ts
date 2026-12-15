@@ -72,6 +72,7 @@ const SLUGS = [
   "fallback-chain",
   "fan-out-grid",
   "feedback-memory",
+  "flow-builder",
   "notification-stack",
   "progress-tracker",
   "reaction-bar",

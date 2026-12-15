@@ -102,6 +102,7 @@ export * from "./components/field/index.js";
 export * from "./components/fieldset/index.js";
 export * from "./components/file-type/index.js";
 export * from "./components/filters/index.js";
+export * from "./components/flow-builder/index.js";
 export * from "./components/form/index.js";
 export * from "./components/gantt-chart/index.js";
 export * from "./components/hero-bento-block/index.js";
