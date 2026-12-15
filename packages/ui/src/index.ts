@@ -97,6 +97,7 @@ export * from "./components/email-draft/index.js";
 export * from "./components/empty-state/index.js";
 export * from "./components/event-calendar/index.js";
 export * from "./components/fan-out-grid/index.js";
+export * from "./components/feedback-memory/index.js";
 export * from "./components/field/index.js";
 export * from "./components/fieldset/index.js";
 export * from "./components/file-type/index.js";

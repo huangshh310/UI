@@ -1,0 +1,6 @@
+{
+  "name": "feedback-memory",
+  "title": "Feedback Memory",
+  "description": "追溯反馈与学习规则的关系，逐条决定是否保留新规则。",
+  "categories": ["ai"]
+}

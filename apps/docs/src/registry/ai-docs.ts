@@ -113,6 +113,7 @@ import { EMAIL_DRAFT_DOC } from "./email-draft.doc";
 import { EXTRACTION_REVIEW_DOC } from "./extraction-review.doc";
 import { FALLBACK_CHAIN_DOC } from "./fallback-chain.doc";
 import { FAN_OUT_GRID_DOC } from "./fan-out-grid.doc";
+import { FEEDBACK_MEMORY_DOC } from "./feedback-memory.doc";
 import { NOTIFICATION_STACK_DOC } from "./notification-stack.doc";
 import { PROGRESS_TRACKER_DOC } from "./progress-tracker.doc";
 import { REACTION_BAR_DOC } from "./reaction-bar.doc";
@@ -236,6 +237,7 @@ export const AI_COMPONENT_DOCS: ComponentDoc[] = [
   EXTRACTION_REVIEW_DOC,
   FALLBACK_CHAIN_DOC,
   FAN_OUT_GRID_DOC,
+  FEEDBACK_MEMORY_DOC,
   NOTIFICATION_STACK_DOC,
   PROGRESS_TRACKER_DOC,
   REACTION_BAR_DOC,
