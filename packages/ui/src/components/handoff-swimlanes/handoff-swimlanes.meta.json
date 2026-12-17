@@ -1,0 +1,6 @@
+{
+  "name": "handoff-swimlanes",
+  "title": "Handoff Swimlanes",
+  "description": "以跨参与者横向泳道图可视化多智能体、成员与工具之间的并行任务、交接流向与就地审批门，点击任意泳道或节点在顶层检查器查看上下文与统计。",
+  "categories": ["ai"]
+}

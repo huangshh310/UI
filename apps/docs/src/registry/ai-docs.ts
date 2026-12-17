@@ -117,6 +117,7 @@ import { FEEDBACK_MEMORY_DOC } from "./feedback-memory.doc";
 import { FLOW_BUILDER_DOC } from "./flow-builder.doc";
 import { GUARDRAIL_FUNNEL_DOC } from "./guardrail-funnel.doc";
 import { HANDOFF_RELAY_DOC } from "./handoff-relay.doc";
+import { HANDOFF_SWIMLANES_DOC } from "./handoff-swimlanes.doc";
 import { NOTIFICATION_STACK_DOC } from "./notification-stack.doc";
 import { PROGRESS_TRACKER_DOC } from "./progress-tracker.doc";
 import { REACTION_BAR_DOC } from "./reaction-bar.doc";
@@ -244,6 +245,7 @@ export const AI_COMPONENT_DOCS: ComponentDoc[] = [
   FLOW_BUILDER_DOC,
   GUARDRAIL_FUNNEL_DOC,
   HANDOFF_RELAY_DOC,
+  HANDOFF_SWIMLANES_DOC,
   NOTIFICATION_STACK_DOC,
   PROGRESS_TRACKER_DOC,
   REACTION_BAR_DOC,
