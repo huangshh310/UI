@@ -3002,6 +3002,7 @@ const CascaderTriggerSurface = <T,>({ runtime }: { runtime: CascaderRuntime<T> }
   return (
     <BaseCombobox.Trigger
       render={<div />}
+      nativeButton={false}
       tabIndex={disabled ? undefined : 0}
       aria-disabled={disabled || undefined}
       aria-label={runtime.props["aria-label"] ?? runtime.props.label}

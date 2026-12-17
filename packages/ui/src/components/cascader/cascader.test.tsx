@@ -244,4 +244,15 @@ describe("Cascader drill 单选", () => {
     // 中段「公司」被折叠
     expect(trigger.textContent).toContain("…");
   });
+
+  it("聚焦触发器后按 Enter 打开面板并保持 combobox 角色", async () => {
+    render(<Cascader label="属性" items={ATTRIBUTES} />);
+
+    const trigger = screen.getByRole("combobox", { name: "属性" });
+    trigger.focus();
+    await userEvent.keyboard("{Enter}");
+
+    const options = await screen.findAllByRole("option");
+    expect(options).toHaveLength(3);
+  });
 });
