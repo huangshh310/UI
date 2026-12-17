@@ -1,0 +1,6 @@
+{
+  "name": "guardrail-funnel",
+  "title": "Guardrail Funnel",
+  "description": "以居中阶梯漏斗展示智能体流量经由输入检查、敏感信息脱敏、工具权限校验与输出检查的通过与拦截分布，并支持同屏查看样本与人工放行。",
+  "categories": ["ai"]
+}
