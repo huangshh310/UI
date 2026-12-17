@@ -1,0 +1,6 @@
+{
+  "name": "handoff-relay",
+  "title": "Handoff Relay",
+  "description": "以接力轨道与实时日志回放多智能体之间的任务交接过程，支持点选任意智能体在顶层检查器查看持棒耗时、步数、费用与交接上下文。",
+  "categories": ["ai"]
+}

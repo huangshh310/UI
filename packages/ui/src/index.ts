@@ -106,6 +106,7 @@ export * from "./components/flow-builder/index.js";
 export * from "./components/form/index.js";
 export * from "./components/gantt-chart/index.js";
 export * from "./components/guardrail-funnel/index.js";
+export * from "./components/handoff-relay/index.js";
 export * from "./components/hero-bento-block/index.js";
 export * from "./components/icon-stack/index.js";
 export * from "./components/icon-tile/index.js";
