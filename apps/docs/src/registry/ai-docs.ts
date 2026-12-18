@@ -133,6 +133,7 @@ import { PETRI_NET_DOC } from "./petri-net.doc";
 import { PLAN_VS_ACTUAL_DOC } from "./plan-vs-actual.doc";
 import { PROGRESS_TRACKER_DOC } from "./progress-tracker.doc";
 import { PROMPT_HISTORY_DOC } from "./prompt-history.doc";
+import { RATE_LIMIT_PLANNER_DOC } from "./rate-limit-planner.doc";
 import { REACTION_BAR_DOC } from "./reaction-bar.doc";
 import { TIPS_PANEL_DOC } from "./tips-panel.doc";
 import { TRACE_WATERFALL_DOC } from "./trace-waterfall.doc";
@@ -274,6 +275,7 @@ export const AI_COMPONENT_DOCS: ComponentDoc[] = [
   PLAN_VS_ACTUAL_DOC,
   PROGRESS_TRACKER_DOC,
   PROMPT_HISTORY_DOC,
+  RATE_LIMIT_PLANNER_DOC,
   REACTION_BAR_DOC,
   TIPS_PANEL_DOC,
   TRACE_WATERFALL_DOC,

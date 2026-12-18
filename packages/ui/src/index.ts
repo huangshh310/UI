@@ -161,6 +161,7 @@ export * from "./components/prompt-input/index.js";
 export * from "./components/questionnaire/index.js";
 export * from "./components/quote-selection/index.js";
 export * from "./components/radio-group/index.js";
+export * from "./components/rate-limit-planner/index.js";
 export * from "./components/rating/index.js";
 export * from "./components/reaction-bar/index.js";
 export * from "./components/rolling-number/index.js";
