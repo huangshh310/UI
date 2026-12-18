@@ -125,6 +125,7 @@ export * from "./components/live-clock/index.js";
 export * from "./components/lock-input/index.js";
 export * from "./components/marker/index.js";
 export * from "./components/memory-graph/index.js";
+export * from "./components/memory-panel/index.js";
 export * from "./components/message/index.js";
 export * from "./components/message-scroller/index.js";
 export * from "./components/menu/index.js";

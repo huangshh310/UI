@@ -1,0 +1,6 @@
+{
+  "name": "memory-panel",
+  "title": "Memory Panel",
+  "description": "按分类管理助手记忆，支持搜索、编辑、暂停、遗忘与撤销。",
+  "categories": ["ai"]
+}
