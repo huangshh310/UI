@@ -1,0 +1,6 @@
+{
+  "name": "judge-bracket",
+  "title": "Judge Bracket",
+  "description": "将多份候选输出按轮次两两评审，实时展示晋级路径、评分与裁决理由，并可采用最终胜出的方案。",
+  "categories": ["ai"]
+}

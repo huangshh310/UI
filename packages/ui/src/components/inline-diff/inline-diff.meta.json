@@ -1,0 +1,6 @@
+{
+  "name": "inline-diff",
+  "title": "Inline Diff",
+  "description": "在段落内逐项审阅改写建议，支持键盘采纳、拒绝、批量处理和撤销。",
+  "categories": ["ai"]
+}
