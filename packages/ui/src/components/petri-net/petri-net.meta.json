@@ -1,0 +1,6 @@
+{
+  "name": "petri-net",
+  "title": "Petri Net",
+  "description": "用库所中的令牌展示智能体的并行工作与汇合条件，支持自动演示、手动触发步骤和就地审批。",
+  "categories": ["ai"]
+}

@@ -57,7 +57,9 @@ html {
     [data-slot="extraction-review"],
     [data-slot="fallback-chain"],
     [data-slot="fan-out-grid"],
-    [data-slot="flow-builder"]
+    [data-slot="flow-builder"],
+    [data-slot="petri-net"],
+    [data-slot="plan-vs-actual"]
   )
 ) {
   --site-stage: color-mix(in oklab, var(--ui-card) 97.5%, var(--ui-card-foreground));
@@ -65,6 +67,12 @@ html {
   --ui-border: color-mix(in oklab, var(--ui-card) 88%, var(--ui-card-foreground));
   --ui-muted-foreground: color-mix(in oklab, var(--ui-card-foreground) 70%, var(--ui-card));
   padding-block: clamp(3rem, 6vw, 5.5rem);
+}
+
+@media (width < 40rem) {
+  .stage-grid:has([data-slot="petri-net"], [data-slot="plan-vs-actual"]) {
+    padding-inline: 0.5rem;
+  }
 }
 
 /* 首页首屏细微制图点阵背景：边缘径向渐隐，避免喧宾夺主 */

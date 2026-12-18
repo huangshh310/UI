@@ -1,0 +1,6 @@
+{
+  "name": "plan-vs-actual",
+  "title": "Plan vs Actual",
+  "description": "将步骤的计划时段与实际进度叠放在同一时间轴上，按依赖更新预计完成时间，突出超时和费用偏差。",
+  "categories": ["ai"]
+}
