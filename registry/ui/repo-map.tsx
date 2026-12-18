@@ -1,0 +1,1335 @@
+// 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
+"use client";
+
+import { cn } from "@/lib/utils";
+import { AlertTriangle, ChevronLeft, Folder, GitBranch, Search, X } from "lucide-react";
+import {
+  type CSSProperties,
+  type ComponentPropsWithoutRef,
+  type KeyboardEvent,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
+
+export const repoMapStyles = `
+[data-slot="repo-map"] {
+  --rpm-bg: var(--ui-card, #ffffff); --rpm-panel: #f7f7f8; --rpm-tile: #f1f1f3;
+  --rpm-tile-hover: #eaecef; --rpm-strong: rgba(0,0,0,0.88); --rpm-ink: rgba(0,0,0,0.84);
+  --rpm-muted: rgba(0,0,0,0.46); --rpm-faint: rgba(0,0,0,0.32); --rpm-line: rgba(0,0,0,0.07);
+  --rpm-hair: rgba(0,0,0,0.12); --rpm-subtle: rgba(0,0,0,0.04); --rpm-add: #1e8a4f;
+  --rpm-del: #d92d20; --rpm-conflict: #f28a2e; --rpm-conflict-ink: #b25e00;
+  --rpm-conflict-bg: rgba(242,138,46,0.14); --rpm-focus: rgba(0,96,226,0.75);
+  --rpm-tip: rgba(18,18,20,0.95); --rpm-tip-text: #ffffff;
+  --rpm-shadow: 0 0 0 0.5px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04);
+  --rpm-shadow-pop: 0 0 0 0.5px rgba(0,0,0,0.1), 0 8px 24px -6px rgba(0,0,0,0.18);
+  --rpm-height: 360px; --rpm-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  width: 100%; min-width: 0; background: transparent;
+  font-size: 13px; line-height: 18px; color: var(--rpm-ink); font-variant-numeric: tabular-nums;
+  container: matt-rpm / inline-size; text-align: left;
+}
+[data-slot="repo-map"][data-surface="classic"] {
+  --rpm-panel: #f4f4f6; --rpm-tile: #ffffff; --rpm-tile-hover: #f7f8fa;
+  border-radius: 20px; padding: 14px; background: var(--rpm-bg);
+  box-shadow: 0 0 0 1px #ececec, 0 2px 8px rgba(0,0,0,0.05);
+}
+.dark [data-slot="repo-map"], [data-theme="dark"] [data-slot="repo-map"] {
+  --rpm-bg: #18181b; --rpm-panel: #141416; --rpm-tile: #222226; --rpm-tile-hover: #2a2a30;
+  --rpm-strong: rgba(255,255,255,0.92); --rpm-ink: rgba(255,255,255,0.88);
+  --rpm-muted: rgba(255,255,255,0.48); --rpm-faint: rgba(255,255,255,0.32);
+  --rpm-line: rgba(255,255,255,0.09); --rpm-hair: rgba(255,255,255,0.16);
+  --rpm-subtle: rgba(255,255,255,0.06); --rpm-add: #5fc88a; --rpm-del: #ff6b5f;
+  --rpm-conflict: #f59e0b; --rpm-conflict-ink: #ffb35c; --rpm-conflict-bg: rgba(245,158,11,0.18);
+  --rpm-focus: rgba(77,141,255,0.85); --rpm-tip: rgba(244,244,246,0.96); --rpm-tip-text: #161618;
+  --rpm-shadow: 0 0 0 0.5px rgba(255,255,255,0.1), 0 1px 2px rgba(0,0,0,0.4);
+}
+[data-slot="repo-map"][data-surface="classic"]:is(.dark *, [data-theme="dark"] *) {
+  --rpm-tile: #222226; box-shadow: 0 0 0 1px rgba(255,255,255,0.09), 0 4px 16px rgba(0,0,0,0.45);
+}
+[data-slot="repo-map"] button:focus-visible { outline: 2px solid var(--rpm-focus); outline-offset: -2px; }
+[data-slot="repo-map-bar"] { display: grid; gap: 8px; padding-bottom: 10px; }
+[data-slot="repo-map-top"] { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+[data-slot="repo-map-branch"] { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 7px; border-radius: 6px; background: var(--rpm-subtle); font-size: 11.5px; color: var(--rpm-muted); }
+[data-slot="repo-map"][data-surface="classic"] [data-slot="repo-map-branch"] { border-radius: 999px; padding: 0 9px; }
+[data-slot="repo-map-conflict-pill"] { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border-radius: 6px; background: var(--rpm-conflict-bg); font-size: 11.5px; font-weight: 500; color: var(--rpm-conflict-ink); }
+[data-slot="repo-map"][data-surface="classic"] [data-slot="repo-map-conflict-pill"] { border-radius: 999px; }
+[data-slot="repo-map-agents"] { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; border: 0; padding: 0; }
+[data-slot="repo-map-agent"] { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 8px; border: 0; border-radius: 7px; background: var(--rpm-bg); box-shadow: var(--rpm-shadow); font-size: 12px; font-weight: 500; color: var(--rpm-ink); cursor: pointer; transition: opacity 150ms ease, box-shadow 150ms ease, background-color 150ms ease; }
+[data-slot="repo-map"][data-surface="classic"] [data-slot="repo-map-agent"] { border-radius: 999px; padding: 0 10px; }
+[data-slot="repo-map-agent"][aria-pressed="true"] { box-shadow: inset 0 0 0 1.5px var(--rpm-c); background: color-mix(in srgb, var(--rpm-c) 8%, var(--rpm-bg)); }
+[data-slot="repo-map-agent"][data-dim="true"] { opacity: 0.42; }
+[data-slot="repo-map-agent-count"] { display: inline-flex; align-items: center; justify-content: center; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 4px; background: var(--rpm-subtle); font-size: 11px; color: var(--rpm-muted); }
+[data-slot="repo-map-ext"] { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 10px; min-width: 0; }
+[data-slot="repo-map-seg"] { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px; min-width: 0; max-width: 100%; margin: 0; border: 0; padding: 2px; border-radius: 8px; background: var(--rpm-subtle); box-shadow: inset 0 0 0 0.5px var(--rpm-line); }
+[data-slot="repo-map-seg"] > button { height: 22px; padding: 0 8px; border: 0; border-radius: 6px; background: transparent; font-size: 11.5px; font-weight: 500; color: var(--rpm-muted); cursor: pointer; white-space: nowrap; }
+[data-slot="repo-map-seg"] > button[aria-pressed="true"] { background: var(--rpm-bg); color: var(--rpm-ink); box-shadow: var(--rpm-shadow); }
+[data-slot="repo-map-search"] { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 8px; border-radius: 7px; background: var(--rpm-bg); box-shadow: var(--rpm-shadow); color: var(--rpm-muted); }
+[data-slot="repo-map-search"] input { width: 132px; border: 0; background: transparent; font: inherit; font-size: 12px; color: var(--rpm-ink); outline: none; }
+[data-slot="repo-map-stage"] { position: relative; width: 100%; height: var(--rpm-height); border-radius: 10px; background: var(--rpm-bg); box-shadow: var(--rpm-shadow); overflow: visible; }
+[data-slot="repo-map-canvas"] { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; }
+[data-slot="repo-map"][data-surface="classic"] [data-slot="repo-map-stage"] { border-radius: 14px; background: var(--rpm-panel); box-shadow: inset 0 0 0 0.5px var(--rpm-line); }
+[data-slot="repo-map-folder"] { position: absolute; left: var(--x); top: var(--y); width: var(--w); height: var(--h); box-sizing: border-box; border-right: 0.5px solid var(--rpm-line); border-bottom: 0.5px solid var(--rpm-line); }
+[data-slot="repo-map-folder-head"] { position: absolute; top: 3px; left: 6px; right: 6px; display: flex; align-items: center; gap: 4px; font-size: 11px; line-height: 15px; color: var(--rpm-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+[data-slot="repo-map-folder-btn"] { border: 0; background: transparent; padding: 0; font: inherit; color: var(--rpm-muted); cursor: pointer; text-align: left; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+[data-slot="repo-map-folder-btn"]:hover { color: var(--rpm-strong); text-decoration: underline; }
+[data-slot="repo-map-tile"] {
+  position: absolute; left: calc(var(--x) + 2px); top: calc(var(--y) + 2px);
+  width: max(4px, calc(var(--w) - 4px)); height: max(4px, calc(var(--h) - 4px));
+  display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start;
+  overflow: hidden; padding: 5px 6px; border: 0; border-radius: 7px; background: var(--rpm-tile);
+  box-shadow: inset 0 0 0 0.5px var(--rpm-line); text-align: left; cursor: pointer;
+  transition: opacity 180ms ease, background-color 200ms ease, box-shadow 200ms ease;
+}
+[data-slot="repo-map-tile"]:hover { background: var(--rpm-tile-hover); }
+[data-slot="repo-map-tile"][data-dim="true"] { opacity: 0.24; }
+[data-slot="repo-map-tile"][data-selected="true"] { box-shadow: inset 0 0 0 1.5px var(--rpm-focus); z-index: 2; }
+[data-slot="repo-map-tile"][data-state="changed"] { background: color-mix(in srgb, var(--rpm-c) 8%, var(--rpm-tile)); box-shadow: inset 0 0 0 0.75px color-mix(in srgb, var(--rpm-c) 34%, transparent); }
+[data-slot="repo-map-tile"][data-state="edit"] { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rpm-c) 56%, transparent); }
+[data-slot="repo-map-tile"][data-state="read"] { box-shadow: inset 0 0 0 1px transparent; outline: 1px dashed color-mix(in srgb, var(--rpm-c) 72%, transparent); outline-offset: -1px; }
+[data-slot="repo-map-tile"][data-state="conflict"] { background: var(--rpm-conflict-bg); box-shadow: inset 0 0 0 1.25px var(--rpm-conflict); }
+[data-slot="repo-map-fill"] { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(0deg, color-mix(in srgb, var(--rpm-c) 24%, transparent), color-mix(in srgb, var(--rpm-c) 3%, transparent) 68%, transparent); transform-origin: bottom; }
+[data-slot="repo-map-sheen"] { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(110deg, transparent 25%, color-mix(in srgb, var(--rpm-bg) 52%, transparent) 50%, transparent 75%); background-size: 220% 100%; }
+[data-slot="repo-map-pins"] { position: absolute; left: 5px; bottom: 5px; display: flex; align-items: center; gap: 3px; z-index: 2; pointer-events: none; }
+[data-slot="repo-map-pin"] { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 5px; background: var(--rpm-bg); box-shadow: 0 0 0 0.5px color-mix(in srgb, var(--rpm-c) 35%, transparent), 0 1px 2px rgba(0,0,0,0.08); }
+[data-slot="repo-map"][data-surface="classic"] [data-slot="repo-map-pin"] { border-radius: 999px; }
+[data-slot="repo-map-mark"] { display: grid; flex: none; grid-template-columns: repeat(3, 3px); grid-auto-rows: 3px; gap: 1.5px; width: 12px; height: 12px; place-content: center; }
+[data-slot="repo-map-mark"] > i { border-radius: 0.75px; background: var(--rpm-c); opacity: 0; }
+[data-slot="repo-map-mark"] > i[data-on="true"] { opacity: 1; }
+[data-slot="repo-map-tip"] { position: absolute; z-index: 20; min-width: 196px; max-width: 280px; padding: 8px 10px; border-radius: 8px; background: var(--rpm-tip); color: var(--rpm-tip-text); font-size: 11.5px; line-height: 16px; box-shadow: var(--rpm-shadow-pop); pointer-events: none; }
+[data-slot="repo-map-inspector"] { margin-top: 10px; display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 9px 12px; border-radius: 9px; background: var(--rpm-bg); box-shadow: var(--rpm-shadow); font-size: 12px; }
+[data-slot="repo-map"][data-surface="classic"] [data-slot="repo-map-inspector"] { background: var(--rpm-panel); box-shadow: inset 0 0 0 0.5px var(--rpm-line); }
+@container matt-rpm (max-width: 560px) {
+  [data-slot="repo-map"] { --rpm-height: 400px; }
+  [data-slot="repo-map-search"] input { width: 104px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes matt-rpm-sheen { from { background-position: 180% 0; } to { background-position: -80% 0; } }
+  @keyframes matt-rpm-twinkle { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+  @keyframes matt-rpm-conflict { 0%, 100% { box-shadow: inset 0 0 0 1.25px var(--rpm-conflict); } 50% { box-shadow: inset 0 0 0 2px var(--rpm-conflict), 0 0 0 2px var(--rpm-conflict-bg); } }
+  @keyframes matt-rpm-fill { from { transform: scaleY(0.15); opacity: 0.4; } to { transform: scaleY(1); opacity: 1; } }
+  [data-slot="repo-map-fill"] { animation: matt-rpm-fill 320ms var(--rpm-ease) both; }
+  [data-slot="repo-map-sheen"] { animation: matt-rpm-sheen 1600ms linear infinite; }
+  [data-slot="repo-map-mark"][data-busy="true"] > i[data-on="true"] { animation: matt-rpm-twinkle 960ms ease-in-out infinite; }
+  [data-slot="repo-map-tile"][data-state="conflict"] { animation: matt-rpm-conflict 1100ms ease-in-out infinite; }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="repo-map"] *, [data-slot="repo-map"] *::before, [data-slot="repo-map"] *::after { animation: none !important; transition: none !important; }
+}`;
+export type RepoMapSurface = "clean" | "classic";
+export type RepoMapAgentAction = "edit" | "read";
+export type RepoMapWeightMode = "lines" | "churn" | "tokens";
+export type RepoMapStatusFilter = "all" | "changed" | "active" | "conflict";
+
+export interface RepoFileEdit {
+  agent: string;
+  added?: number;
+  removed?: number;
+  timestamp?: string;
+}
+
+export interface RepoFile {
+  path: string;
+  lines: number;
+  tokens?: number;
+  edits?: readonly RepoFileEdit[];
+}
+
+export interface RepoAgent {
+  id: string;
+  name: string;
+  color?: string;
+  file?: string;
+  action?: RepoMapAgentAction;
+  task?: string;
+}
+
+export interface RepoMapProps extends Omit<ComponentPropsWithoutRef<"section">, "title"> {
+  files: readonly RepoFile[];
+  agents?: readonly RepoAgent[];
+  title?: string;
+  branch?: string;
+  depth?: number;
+  surface?: RepoMapSurface;
+  selectedAgent?: string | null;
+  onSelectedAgentChange?: (agentId: string | null) => void;
+  onSelectFile?: (file: RepoFile) => void;
+  searchable?: boolean;
+  filterable?: boolean;
+  weightModes?: readonly RepoMapWeightMode[];
+  defaultWeightMode?: RepoMapWeightMode;
+  depthOptions?: readonly number[];
+  drillable?: boolean;
+  inspectable?: boolean;
+}
+const WEIGHT_LABELS: Record<RepoMapWeightMode, string> = {
+  lines: "行数",
+  churn: "改动量",
+  tokens: "Tokens",
+};
+const FILTER_LABELS: Array<{ key: RepoMapStatusFilter; label: string }> = [
+  { key: "all", label: "全部" },
+  { key: "changed", label: "已变更" },
+  { key: "active", label: "活动中" },
+  { key: "conflict", label: "冲突" },
+];
+
+function AgentChipsBar({
+  agents,
+  selectedAgentId,
+  onToggleAgent,
+}: {
+  agents: readonly ResolvedAgent[];
+  selectedAgentId: string | null;
+  onToggleAgent: (id: string) => void;
+}) {
+  if (agents.length === 0) return null;
+  return (
+    <fieldset data-slot="repo-map-agents" aria-label="参与智能体">
+      {agents.map((agent) => {
+        const active = selectedAgentId === agent.id;
+        return (
+          <button
+            key={agent.id}
+            type="button"
+            data-slot="repo-map-agent"
+            data-dim={selectedAgentId !== null && !active ? "true" : undefined}
+            aria-pressed={active}
+            aria-label={`${agent.name}，涉及 ${agent.touchedCount} 个文件`}
+            style={{ "--rpm-c": agent.resolvedColor } as CSSProperties}
+            onClick={() => onToggleAgent(agent.id)}
+          >
+            <AgentPixelMark
+              seed={agent.id}
+              color={agent.resolvedColor}
+              busy={Boolean(agent.file && agent.actionType === "edit")}
+            />
+            <span>{agent.name}</span>
+            <span data-slot="repo-map-agent-count">{agent.touchedCount}</span>
+          </button>
+        );
+      })}
+    </fieldset>
+  );
+}
+
+interface RepoMapHeaderProps {
+  titleId: string;
+  title: string;
+  branch?: string;
+  changedCount: number;
+  totalCount: number;
+  conflictCount: number;
+  agents: readonly ResolvedAgent[];
+  selectedAgentId: string | null;
+  onToggleAgent: (id: string) => void;
+}
+
+function RepoMapHeader(props: RepoMapHeaderProps) {
+  return (
+    <header data-slot="repo-map-bar">
+      <div data-slot="repo-map-top">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <span
+            className="inline-flex items-center gap-1.5 font-medium"
+            style={{ color: "var(--rpm-strong)" }}
+          >
+            <Folder className="size-4 shrink-0" style={{ color: "#3b82f6" }} aria-hidden="true" />
+            <span id={props.titleId} className="truncate">
+              {props.title}
+            </span>
+          </span>
+          {props.branch && (
+            <span data-slot="repo-map-branch">
+              <GitBranch className="size-3 shrink-0" aria-hidden="true" />
+              <span className="truncate">{props.branch}</span>
+            </span>
+          )}
+          {props.conflictCount > 0 && (
+            <span data-slot="repo-map-conflict-pill" data-testid="repo-map-conflict">
+              <AlertTriangle className="size-3 shrink-0" aria-hidden="true" />
+              <span>{props.conflictCount} 处冲突</span>
+            </span>
+          )}
+        </div>
+        <span className="text-[12px]" style={{ color: "var(--rpm-muted)" }}>
+          <b style={{ color: "var(--rpm-strong)", fontWeight: 500 }}>{props.changedCount}</b> /{" "}
+          {props.totalCount} 个文件已变更
+        </span>
+      </div>
+      <AgentChipsBar
+        agents={props.agents}
+        selectedAgentId={props.selectedAgentId}
+        onToggleAgent={props.onToggleAgent}
+      />
+    </header>
+  );
+}
+
+function SearchBox({
+  query,
+  onQueryChange,
+}: {
+  query: string;
+  onQueryChange: (q: string) => void;
+}) {
+  return (
+    <label data-slot="repo-map-search" aria-label="搜索文件路径">
+      <Search className="size-3.5 shrink-0" aria-hidden="true" />
+      <input
+        type="text"
+        placeholder="筛选路径..."
+        value={query}
+        onChange={(e) => onQueryChange(e.target.value)}
+      />
+      {query && (
+        <button
+          type="button"
+          aria-label="清空搜索"
+          onClick={() => onQueryChange("")}
+          className="cursor-pointer border-0 bg-transparent p-0 text-current"
+        >
+          <X className="size-3" />
+        </button>
+      )}
+    </label>
+  );
+}
+
+interface SearchFilterProps {
+  searchable: boolean;
+  query: string;
+  onQueryChange: (q: string) => void;
+  filterable: boolean;
+  statusFilter: RepoMapStatusFilter;
+  onStatusFilterChange: (next: RepoMapStatusFilter) => void;
+  drilledFolder: string | null;
+  onClearDrill: () => void;
+}
+
+function SearchAndFilterGroup(props: SearchFilterProps) {
+  return (
+    <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
+      {props.drilledFolder && (
+        <button
+          type="button"
+          onClick={props.onClearDrill}
+          className="inline-flex h-[26px] cursor-pointer items-center gap-1 rounded-[7px] border-0 px-2 text-[11.5px] font-medium"
+          style={{ background: "var(--rpm-subtle)", color: "var(--rpm-strong)" }}
+        >
+          <ChevronLeft className="size-3.5" aria-hidden="true" />
+          <span>返回全仓 · {props.drilledFolder}</span>
+        </button>
+      )}
+      {props.searchable && <SearchBox query={props.query} onQueryChange={props.onQueryChange} />}
+      {props.filterable && (
+        <fieldset data-slot="repo-map-seg" aria-label="文件状态筛选">
+          {FILTER_LABELS.map((item) => (
+            <button
+              key={item.key}
+              type="button"
+              aria-pressed={props.statusFilter === item.key}
+              onClick={() => props.onStatusFilterChange(item.key)}
+            >
+              {item.label}
+            </button>
+          ))}
+        </fieldset>
+      )}
+    </div>
+  );
+}
+
+function WeightAndDepthGroup(props: {
+  weightModes?: readonly RepoMapWeightMode[];
+  weightMode: RepoMapWeightMode;
+  onWeightModeChange: (next: RepoMapWeightMode) => void;
+  depthOptions?: readonly number[];
+  depth: number;
+  onDepthChange: (next: number) => void;
+}) {
+  return (
+    <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
+      {props.weightModes && props.weightModes.length > 1 && (
+        <fieldset data-slot="repo-map-seg" aria-label="面积权重维度">
+          {props.weightModes.map((mode) => (
+            <button
+              key={mode}
+              type="button"
+              aria-pressed={props.weightMode === mode}
+              onClick={() => props.onWeightModeChange(mode)}
+            >
+              {WEIGHT_LABELS[mode]}
+            </button>
+          ))}
+        </fieldset>
+      )}
+      {props.depthOptions && props.depthOptions.length > 1 && (
+        <fieldset data-slot="repo-map-seg" aria-label="目录聚合层级">
+          {props.depthOptions.map((lvl) => (
+            <button
+              key={lvl}
+              type="button"
+              aria-pressed={props.depth === lvl}
+              onClick={() => props.onDepthChange(lvl)}
+            >
+              {lvl} 级
+            </button>
+          ))}
+        </fieldset>
+      )}
+    </div>
+  );
+}
+
+interface RepoMapExtBarProps {
+  searchable: boolean;
+  query: string;
+  onQueryChange: (q: string) => void;
+  filterable: boolean;
+  statusFilter: RepoMapStatusFilter;
+  onStatusFilterChange: (next: RepoMapStatusFilter) => void;
+  weightModes?: readonly RepoMapWeightMode[];
+  weightMode: RepoMapWeightMode;
+  onWeightModeChange: (next: RepoMapWeightMode) => void;
+  depthOptions?: readonly number[];
+  depth: number;
+  onDepthChange: (next: number) => void;
+  drilledFolder: string | null;
+  onClearDrill: () => void;
+}
+
+function RepoMapExtBar(props: RepoMapExtBarProps) {
+  const hasWeight = Boolean(props.weightModes && props.weightModes.length > 1);
+  const hasDepth = Boolean(props.depthOptions && props.depthOptions.length > 1);
+  if (!props.searchable && !props.filterable && !hasWeight && !hasDepth && !props.drilledFolder)
+    return null;
+  return (
+    <div data-slot="repo-map-ext">
+      <SearchAndFilterGroup {...props} />
+      <WeightAndDepthGroup {...props} />
+    </div>
+  );
+}
+
+function RepoMapInspector({
+  file,
+  onClose,
+}: {
+  file: EnrichedRepoFile | null;
+  onClose: () => void;
+}) {
+  if (!file) return null;
+  return (
+    <div data-slot="repo-map-inspector" data-testid="repo-map-inspector">
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2.5 gap-y-1">
+        <span className="font-mono text-[12px] font-medium" style={{ color: "var(--rpm-strong)" }}>
+          {file.file.path}
+        </span>
+        <span style={{ color: "var(--rpm-muted)" }}>
+          {file.file.lines} 行{file.file.tokens ? ` · ${file.file.tokens} tokens` : ""}
+        </span>
+        {file.changed && (
+          <span className="inline-flex items-center gap-1.5 text-[11.5px]">
+            <span style={{ color: "var(--rpm-add)" }}>+{file.totalAdded}</span>
+            <span style={{ color: "var(--rpm-del)" }}>−{file.totalRemoved}</span>
+          </span>
+        )}
+        {file.activeAgents.map((a) => (
+          <span
+            key={a.id}
+            className="inline-flex items-center gap-1 text-[11.5px]"
+            style={{ color: "var(--rpm-muted)" }}
+          >
+            <AgentPixelMark seed={a.id} color={a.resolvedColor} busy={a.actionType === "edit"} />
+            <span>
+              {a.name}（{a.actionType === "edit" ? "编辑中" : "读取中"}
+              {a.task ? `：${a.task}` : ""}）
+            </span>
+          </span>
+        ))}
+      </div>
+      <button
+        type="button"
+        aria-label="关闭文件详情"
+        onClick={onClose}
+        className="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent"
+        style={{ color: "var(--rpm-muted)" }}
+      >
+        <X className="size-3.5" />
+      </button>
+    </div>
+  );
+}
+const MULTI_PALETTE = [
+  "rgba(166, 81, 240, 0.88)",
+  "rgba(20, 179, 240, 0.88)",
+  "rgba(95, 200, 138, 0.9)",
+  "rgba(238, 62, 158, 0.88)",
+  "rgba(242, 138, 46, 0.9)",
+];
+const SOLO_COLOR = "rgba(20, 179, 240, 0.88)";
+
+interface ResolvedAgent extends RepoAgent {
+  resolvedColor: string;
+  actionType: "edit" | "read";
+  touchedCount: number;
+}
+
+interface EnrichedRepoFile {
+  file: RepoFile;
+  name: string;
+  folder: string;
+  weight: number;
+  totalAdded: number;
+  totalRemoved: number;
+  lastEditor: ResolvedAgent | null;
+  activeAgents: ResolvedAgent[];
+  editingAgents: ResolvedAgent[];
+  readingAgents: ResolvedAgent[];
+  conflict: boolean;
+  changed: boolean;
+  state: "conflict" | "edit" | "read" | "changed" | "idle";
+  tintColor: string | null;
+}
+
+interface LayoutTile extends EnrichedRepoFile {
+  box: RectBox;
+}
+
+interface LayoutFolder {
+  name: string;
+  box: RectBox;
+  tiles: LayoutTile[];
+}
+
+function hashString(seed: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < seed.length; i += 1) {
+    h ^= seed.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+function extractFolderKey(path: string, depth: number): string {
+  const parts = path.replace(/^\/+/, "").split("/").filter(Boolean);
+  if (parts.length <= 1) return "/";
+  return parts.slice(0, -1).slice(0, Math.max(1, depth)).join("/");
+}
+
+function extractFileName(path: string): string {
+  const parts = path.split("/").filter(Boolean);
+  return parts[parts.length - 1] ?? path;
+}
+
+function resolveFileWeight(file: RepoFile, mode: RepoMapWeightMode): number {
+  if (mode === "tokens") return Math.max(20, file.tokens ?? Math.round(file.lines * 9));
+  if (mode === "churn") {
+    let churn = 0;
+    for (const edit of file.edits ?? []) churn += (edit.added ?? 0) + (edit.removed ?? 0);
+    return Math.max(24, churn > 0 ? churn * 4 + 40 : 28);
+  }
+  return Math.max(20, file.lines || 20);
+}
+
+function dedupeFiles(files: readonly RepoFile[]): RepoFile[] {
+  const seen = new Set<string>();
+  return files.filter((file) => {
+    if (seen.has(file.path)) return false;
+    seen.add(file.path);
+    return true;
+  });
+}
+
+function resolveAgents(
+  agents: readonly RepoAgent[] | undefined,
+  files: readonly RepoFile[],
+): ResolvedAgent[] {
+  const list = agents ?? [];
+  const solo = list.length === 1;
+  return list.map((agent, idx) => {
+    const touched = new Set<string>();
+    if (agent.file) touched.add(agent.file);
+    for (const file of files) {
+      if (file.edits?.some((e) => e.agent === agent.id)) touched.add(file.path);
+    }
+    const color = solo ? SOLO_COLOR : (MULTI_PALETTE[idx % MULTI_PALETTE.length] ?? SOLO_COLOR);
+    return {
+      ...agent,
+      resolvedColor: agent.color ?? color,
+      actionType: agent.action ?? "edit",
+      touchedCount: touched.size,
+    };
+  });
+}
+
+function summarizeFileEdits(file: RepoFile, agentMap: Map<string, ResolvedAgent>) {
+  let totalAdded = 0;
+  let totalRemoved = 0;
+  for (const edit of file.edits ?? []) {
+    totalAdded += edit.added ?? 0;
+    totalRemoved += edit.removed ?? 0;
+  }
+  const edits = file.edits ?? [];
+  const lastEdit = edits[edits.length - 1];
+  return {
+    totalAdded,
+    totalRemoved,
+    changed: edits.length > 0,
+    lastEditor: lastEdit ? (agentMap.get(lastEdit.agent) ?? null) : null,
+  };
+}
+
+function resolveTileState(
+  editingCount: number,
+  readingCount: number,
+  changed: boolean,
+): EnrichedRepoFile["state"] {
+  if (editingCount >= 2) return "conflict";
+  if (editingCount > 0) return "edit";
+  if (readingCount > 0) return "read";
+  return changed ? "changed" : "idle";
+}
+
+function enrichSingleFile(
+  file: RepoFile,
+  agents: readonly ResolvedAgent[],
+  agentMap: Map<string, ResolvedAgent>,
+  depth: number,
+  weightMode: RepoMapWeightMode,
+): EnrichedRepoFile {
+  const editSummary = summarizeFileEdits(file, agentMap);
+  const activeAgents = agents.filter((a) => a.file === file.path);
+  const editingAgents = activeAgents.filter((a) => a.actionType === "edit");
+  const readingAgents = activeAgents.filter((a) => a.actionType === "read");
+  const state = resolveTileState(editingAgents.length, readingAgents.length, editSummary.changed);
+  const tintColor =
+    editingAgents[0]?.resolvedColor ??
+    readingAgents[0]?.resolvedColor ??
+    editSummary.lastEditor?.resolvedColor ??
+    null;
+  return {
+    file,
+    name: extractFileName(file.path),
+    folder: extractFolderKey(file.path, depth),
+    weight: resolveFileWeight(file, weightMode),
+    ...editSummary,
+    activeAgents,
+    editingAgents,
+    readingAgents,
+    conflict: state === "conflict",
+    state,
+    tintColor,
+  };
+}
+
+function enrichFiles(
+  files: readonly RepoFile[],
+  agents: readonly ResolvedAgent[],
+  depth: number,
+  weightMode: RepoMapWeightMode,
+): EnrichedRepoFile[] {
+  const agentMap = new Map(agents.map((a) => [a.id, a]));
+  return files.map((file) => enrichSingleFile(file, agents, agentMap, depth, weightMode));
+}
+
+function buildRepoTreemap(
+  enriched: readonly EnrichedRepoFile[],
+  width: number,
+  height: number,
+): LayoutFolder[] {
+  const order: string[] = [];
+  const grouped = new Map<string, EnrichedRepoFile[]>();
+  for (const item of enriched) {
+    const bucket = grouped.get(item.folder) ?? [];
+    if (!grouped.has(item.folder)) {
+      grouped.set(item.folder, bucket);
+      order.push(item.folder);
+    }
+    bucket.push(item);
+  }
+  const placed = squarifyLayout(
+    order.map((name) => {
+      const list = grouped.get(name) ?? [];
+      return { item: { name, list }, weight: list.reduce((s, x) => s + x.weight, 0) };
+    }),
+    { x: 0, y: 0, w: width, h: height },
+  );
+  return placed.map(({ item, box }) => {
+    const inner = { x: 5, y: 21, w: Math.max(8, box.w - 10), h: Math.max(8, box.h - 26) };
+    const tiles = squarifyLayout(
+      item.list.map((e) => ({ item: e, weight: e.weight })),
+      inner,
+    ).map((t) => ({
+      ...t.item,
+      box: t.box,
+    }));
+    return { name: item.name, box, tiles };
+  });
+}
+
+function matchesStatus(tile: EnrichedRepoFile, status: RepoMapStatusFilter): boolean {
+  if (status === "changed") return tile.changed;
+  if (status === "active") return tile.activeAgents.length > 0;
+  if (status === "conflict") return tile.conflict;
+  return true;
+}
+
+function matchesTileFilters(
+  tile: EnrichedRepoFile,
+  selectedAgentId: string | null,
+  statusFilter: RepoMapStatusFilter,
+  query: string,
+): boolean {
+  if (selectedAgentId) {
+    const touched =
+      tile.activeAgents.some((a) => a.id === selectedAgentId) ||
+      Boolean(tile.file.edits?.some((e) => e.agent === selectedAgentId));
+    if (!touched) return false;
+  }
+  if (!matchesStatus(tile, statusFilter)) return false;
+  const trimmed = query.trim().toLowerCase();
+  return !trimmed || tile.file.path.toLowerCase().includes(trimmed);
+}
+function useRepoMapState(props: RepoMapProps) {
+  const [innerAgent, setInnerAgent] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<RepoMapStatusFilter>("all");
+  const [weightMode, setWeightMode] = useState<RepoMapWeightMode>(
+    props.defaultWeightMode ?? props.weightModes?.[0] ?? "lines",
+  );
+  const [depth, setDepth] = useState(props.depth ?? 2);
+  const [drilledFolder, setDrilledFolder] = useState<string | null>(null);
+  const [activePath, setActivePath] = useState<string | null>(null);
+  const [hoverPath, setHoverPath] = useState<string | null>(null);
+  const [inspectedPath, setInspectedPath] = useState<string | null>(null);
+
+  const selectedAgentId = props.selectedAgent !== undefined ? props.selectedAgent : innerAgent;
+  const setSelectedAgentId = (next: string | null) => {
+    if (props.selectedAgent === undefined) setInnerAgent(next);
+    props.onSelectedAgentChange?.(next);
+  };
+  return {
+    selectedAgentId,
+    setSelectedAgentId,
+    toggleAgent: (id: string) => setSelectedAgentId(selectedAgentId === id ? null : id),
+    query,
+    setQuery,
+    statusFilter,
+    setStatusFilter,
+    weightMode,
+    setWeightMode,
+    depth,
+    setDepth,
+    drilledFolder,
+    setDrilledFolder,
+    activePath,
+    setActivePath,
+    hoverPath,
+    setHoverPath,
+    inspectedPath,
+    setInspectedPath,
+  };
+}
+
+function findTileTip(folders: readonly LayoutFolder[], tipPath: string | null) {
+  if (!tipPath) return { tipFolder: null, tipTile: null };
+  for (const folder of folders) {
+    const tile = folder.tiles.find((t) => t.file.path === tipPath);
+    if (tile) return { tipFolder: folder, tipTile: tile };
+  }
+  return { tipFolder: null, tipTile: null };
+}
+
+function computeRepoView(
+  props: RepoMapProps,
+  st: ReturnType<typeof useRepoMapState>,
+  size: { w: number; h: number },
+) {
+  const uniqueFiles = dedupeFiles(props.files);
+  const agents = resolveAgents(props.agents, uniqueFiles);
+  const allEnriched = enrichFiles(uniqueFiles, agents, st.depth, st.weightMode);
+  const visible = st.drilledFolder
+    ? allEnriched.filter((item) => item.folder === st.drilledFolder)
+    : allEnriched;
+  const folders = buildRepoTreemap(visible, size.w, size.h);
+  const flatTiles = folders.flatMap((f) => f.tiles);
+  const { tipFolder, tipTile } = findTileTip(folders, st.hoverPath ?? st.activePath);
+  const hasActive = st.activePath && flatTiles.some((t) => t.file.path === st.activePath);
+  const focusPath = hasActive ? st.activePath : (flatTiles[0]?.file.path ?? null);
+  const inspectedFile = props.inspectable
+    ? (allEnriched.find((item) => item.file.path === st.inspectedPath) ?? null)
+    : null;
+  const liveSummary = agents
+    .filter((a) => a.file)
+    .map((a) => `${a.name}${a.actionType === "edit" ? "正在编辑" : "正在读取"} ${a.file}`)
+    .join("；");
+  return {
+    agents,
+    allEnriched,
+    folders,
+    flatTiles,
+    tipFolder,
+    tipTile,
+    focusPath,
+    inspectedFile,
+    liveSummary,
+  };
+}
+const TWINKLE_DELAYS = [0, 120, 240, 120, 240, 360, 240, 360, 480];
+
+function AgentPixelMark({ seed, color, busy }: { seed: string; color: string; busy?: boolean }) {
+  const h = hashString(seed);
+  const bits = Array.from({ length: 9 }, (_, i) => ((h >> (i + 1)) & 1) === 1);
+  bits[4] = true;
+  return (
+    <span
+      data-slot="repo-map-mark"
+      data-busy={busy ? "true" : undefined}
+      style={{ "--rpm-c": color } as CSSProperties}
+      aria-hidden="true"
+    >
+      {bits.map((on, i) => (
+        <i
+          key={i}
+          data-on={on ? "true" : undefined}
+          style={busy && on ? { animationDelay: `${TWINKLE_DELAYS[i]}ms` } : undefined}
+        />
+      ))}
+    </span>
+  );
+}
+
+function buildTileAriaLabel(tile: LayoutTile): string {
+  const parts = [tile.file.path, `${tile.file.lines} 行`];
+  if (tile.conflict) {
+    parts.push(`冲突，${tile.editingAgents.map((a) => a.name).join(" 与 ")} 正在同时编辑`);
+  } else if (tile.editingAgents.length > 0) {
+    parts.push(`${tile.editingAgents[0]!.name} 正在编辑`);
+  } else if (tile.readingAgents.length > 0) {
+    parts.push(`${tile.readingAgents[0]!.name} 正在读取`);
+  }
+  if (tile.changed) {
+    const by = tile.lastEditor ? `由 ${tile.lastEditor.name} 修改` : "已修改";
+    parts.push(`${by}，+${tile.totalAdded} -${tile.totalRemoved}`);
+  }
+  return parts.join("，");
+}
+
+function TileSubtitle({ tile }: { tile: LayoutTile }) {
+  if (tile.box.h < 42 || tile.box.w < 56) return null;
+  if (tile.conflict) {
+    return (
+      <span
+        className="relative z-[1] text-[11px] font-medium"
+        style={{ color: "var(--rpm-conflict-ink)" }}
+      >
+        冲突
+      </span>
+    );
+  }
+  if (tile.changed) {
+    return (
+      <span className="relative z-[1] inline-flex items-center gap-1.5 text-[11px]">
+        <span style={{ color: "var(--rpm-add)" }}>+{tile.totalAdded}</span>
+        <span style={{ color: "var(--rpm-del)" }}>−{tile.totalRemoved}</span>
+      </span>
+    );
+  }
+  return (
+    <span className="relative z-[1] text-[11px]" style={{ color: "var(--rpm-muted)" }}>
+      {tile.file.lines} 行
+    </span>
+  );
+}
+
+function TileInnerContent({ tile }: { tile: LayoutTile }) {
+  const showName = tile.box.w >= 42 && tile.box.h >= 24;
+  const showPins = tile.activeAgents.length > 0 && tile.box.w >= 34 && tile.box.h >= 34;
+  return (
+    <>
+      {tile.state === "edit" && (
+        <>
+          <span data-slot="repo-map-fill" aria-hidden="true" />
+          <span data-slot="repo-map-sheen" aria-hidden="true" />
+        </>
+      )}
+      {showName && (
+        <span className="relative z-[1] w-full truncate text-[11.5px] font-medium leading-[15px]">
+          {tile.name}
+        </span>
+      )}
+      <TileSubtitle tile={tile} />
+      {showPins && (
+        <span data-slot="repo-map-pins">
+          {tile.activeAgents.map((agent) => (
+            <span
+              key={agent.id}
+              data-slot="repo-map-pin"
+              style={{ "--rpm-c": agent.resolvedColor } as CSSProperties}
+            >
+              <AgentPixelMark
+                seed={agent.id}
+                color={agent.resolvedColor}
+                busy={agent.actionType === "edit"}
+              />
+            </span>
+          ))}
+        </span>
+      )}
+    </>
+  );
+}
+
+interface RepoTileProps {
+  tile: LayoutTile;
+  dimmed: boolean;
+  selected: boolean;
+  tabIndex: number;
+  registerRef: (el: HTMLButtonElement | null) => void;
+  onFocus: (keyboard: boolean) => void;
+  onHover: (active: boolean) => void;
+  onClick: () => void;
+  onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => void;
+}
+
+function RepoTile({
+  tile,
+  dimmed,
+  selected,
+  tabIndex,
+  registerRef,
+  onFocus,
+  onHover,
+  onClick,
+  onKeyDown,
+}: RepoTileProps) {
+  const style = {
+    "--x": `${tile.box.x.toFixed(1)}px`,
+    "--y": `${tile.box.y.toFixed(1)}px`,
+    "--w": `${tile.box.w.toFixed(1)}px`,
+    "--h": `${tile.box.h.toFixed(1)}px`,
+    ...(tile.tintColor ? { "--rpm-c": tile.tintColor } : {}),
+  } as CSSProperties;
+
+  return (
+    <button
+      ref={registerRef}
+      type="button"
+      data-slot="repo-map-tile"
+      data-path={tile.file.path}
+      data-state={tile.state}
+      data-dim={dimmed ? "true" : undefined}
+      data-selected={selected ? "true" : undefined}
+      tabIndex={tabIndex}
+      aria-label={buildTileAriaLabel(tile)}
+      title={tile.file.path}
+      style={style}
+      onFocus={(e) => onFocus(e.currentTarget.matches(":focus-visible"))}
+      onPointerEnter={() => onHover(true)}
+      onPointerLeave={() => onHover(false)}
+      onClick={onClick}
+      onKeyDown={onKeyDown}
+    >
+      <TileInnerContent tile={tile} />
+    </button>
+  );
+}
+
+function TooltipEditFooter({ tile }: { tile: LayoutTile }) {
+  if (!tile.changed || !tile.lastEditor) return null;
+  return (
+    <div className="mt-1 flex items-center justify-between gap-2 border-t border-white/15 pt-1 text-[11px]">
+      <span className="inline-flex items-center gap-1.5 truncate">
+        <AgentPixelMark seed={tile.lastEditor.id} color={tile.lastEditor.resolvedColor} />
+        <span>{tile.lastEditor.name}</span>
+      </span>
+      <span className="shrink-0">
+        <span style={{ color: "#5fc88a" }}>+{tile.totalAdded}</span>{" "}
+        <span style={{ color: "#ff8a7a" }}>−{tile.totalRemoved}</span>
+      </span>
+    </div>
+  );
+}
+
+interface RepoTileTooltipProps {
+  tile: LayoutTile;
+  folderBox: { x: number; y: number };
+  stageWidth: number;
+  stageHeight: number;
+}
+
+function RepoTileTooltip({ tile, folderBox, stageWidth, stageHeight }: RepoTileTooltipProps) {
+  const absX = folderBox.x + tile.box.x + tile.box.w / 2;
+  const absY = folderBox.y + tile.box.y;
+  const left =
+    absX > stageWidth * 0.62 ? Math.max(8, absX - 216) : Math.min(stageWidth - 210, absX + 10);
+  const top =
+    absY > stageHeight * 0.56 ? Math.max(8, absY - 94) : Math.min(stageHeight - 86, absY + 12);
+
+  return (
+    <div role="tooltip" data-slot="repo-map-tip" style={{ left: `${left}px`, top: `${top}px` }}>
+      <div className="truncate font-medium">{tile.file.path}</div>
+      <div className="mt-0.5 text-[11px] opacity-70">
+        {tile.file.lines} 行{tile.file.tokens ? ` · ${tile.file.tokens} tokens` : ""}
+        {tile.conflict ? " · 多智能体写入冲突" : ""}
+      </div>
+      {tile.activeAgents.map((agent) => (
+        <div
+          key={`act-${agent.id}`}
+          className="mt-1 flex items-center justify-between gap-2 text-[11px]"
+        >
+          <span className="inline-flex items-center gap-1.5 truncate">
+            <AgentPixelMark
+              seed={agent.id}
+              color={agent.resolvedColor}
+              busy={agent.actionType === "edit"}
+            />
+            <span>{agent.name}</span>
+          </span>
+          <span className="shrink-0 opacity-80">
+            {agent.actionType === "edit" ? "编辑中" : "读取中"}
+          </span>
+        </div>
+      ))}
+      <TooltipEditFooter tile={tile} />
+    </div>
+  );
+}
+interface RectBox {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+function worstAspect(row: readonly number[], rowSum: number, side: number): number {
+  if (row.length === 0 || side <= 0 || rowSum <= 0) return Infinity;
+  const maxV = Math.max(...row);
+  const minV = Math.min(...row);
+  const s2 = side * side;
+  const r2 = rowSum * rowSum;
+  return Math.max((s2 * maxV) / r2, r2 / (s2 * Math.max(minV, 1e-6)));
+}
+
+function placeRow<T>(
+  items: readonly { item: T; area: number }[],
+  rowSum: number,
+  rect: RectBox,
+  horizontal: boolean,
+): { placed: Array<{ item: T; box: RectBox }>; rest: RectBox } {
+  const placed: Array<{ item: T; box: RectBox }> = [];
+  if (horizontal) {
+    const rowW = rect.h > 0 ? rowSum / rect.h : 0;
+    let cy = rect.y;
+    for (const entry of items) {
+      const h = rowW > 0 ? entry.area / rowW : 0;
+      placed.push({ item: entry.item, box: { x: rect.x, y: cy, w: rowW, h } });
+      cy += h;
+    }
+    return {
+      placed,
+      rest: { x: rect.x + rowW, y: rect.y, w: Math.max(0, rect.w - rowW), h: rect.h },
+    };
+  }
+  const rowH = rect.w > 0 ? rowSum / rect.w : 0;
+  let cx = rect.x;
+  for (const entry of items) {
+    const w = rowH > 0 ? entry.area / rowH : 0;
+    placed.push({ item: entry.item, box: { x: cx, y: rect.y, w, h: rowH } });
+    cx += w;
+  }
+  return {
+    placed,
+    rest: { x: rect.x, y: rect.y + rowH, w: rect.w, h: Math.max(0, rect.h - rowH) },
+  };
+}
+
+function squarifyLayout<T>(
+  entries: readonly { item: T; weight: number }[],
+  bounds: RectBox,
+): Array<{ item: T; box: RectBox }> {
+  const totalW = entries.reduce((acc, e) => acc + Math.max(1, e.weight), 0);
+  const totalArea = bounds.w * bounds.h;
+  if (entries.length === 0 || totalW <= 0 || totalArea <= 0) return [];
+  const scaled = entries.map((e) => ({
+    item: e.item,
+    area: (Math.max(1, e.weight) / totalW) * totalArea,
+  }));
+  const result: Array<{ item: T; box: RectBox }> = [];
+  let rect = { ...bounds };
+  let idx = 0;
+
+  while (idx < scaled.length) {
+    const horizontal = rect.w >= rect.h;
+    const side = Math.max(1, horizontal ? rect.h : rect.w);
+    const row = [scaled[idx]!];
+    const areas = [scaled[idx]!.area];
+    let rowSum = scaled[idx]!.area;
+    idx += 1;
+    while (idx < scaled.length) {
+      const next = scaled[idx]!;
+      if (
+        worstAspect([...areas, next.area], rowSum + next.area, side) >
+        worstAspect(areas, rowSum, side)
+      )
+        break;
+      row.push(next);
+      areas.push(next.area);
+      rowSum += next.area;
+      idx += 1;
+    }
+    const step = placeRow(row, rowSum, rect, horizontal);
+    result.push(...step.placed);
+    rect = step.rest;
+  }
+  return result;
+}
+function extractSectionProps(props: RepoMapProps) {
+  const {
+    files: _f,
+    agents: _a,
+    title: _t,
+    branch: _b,
+    depth: _d,
+    surface: _s,
+    selectedAgent: _sa,
+    onSelectedAgentChange: _osac,
+    onSelectFile: _osf,
+    searchable: _sr,
+    filterable: _fl,
+    weightModes: _wm,
+    defaultWeightMode: _dwm,
+    depthOptions: _do,
+    drillable: _dr,
+    inspectable: _ins,
+    className: _cn,
+    ...rest
+  } = props;
+  return rest;
+}
+
+function useStageSize(ref: React.RefObject<HTMLDivElement | null>): { w: number; h: number } {
+  const [size, setSize] = useState({ w: 680, h: 360 });
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const sync = () => {
+      const rect = el.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0)
+        setSize({ w: Math.round(rect.width), h: Math.round(rect.height) });
+    };
+    sync();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(sync);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [ref]);
+  return size;
+}
+
+function resolveNextTileIndex(key: string, idx: number, total: number): number | null {
+  if (total === 0) return null;
+  if (key === "Home") return 0;
+  if (key === "End") return total - 1;
+  if (key === "ArrowRight" || key === "ArrowDown") return (idx + 1) % total;
+  if (key === "ArrowLeft" || key === "ArrowUp") return (idx - 1 + total) % total;
+  return null;
+}
+
+interface StageFoldersProps {
+  focusPath: string | null;
+  inspectedPath: string | null;
+  selectedAgentId: string | null;
+  statusFilter: RepoMapStatusFilter;
+  query: string;
+  drillable: boolean;
+  onDrillFolder: (folder: string) => void;
+  onFocusTile: (path: string, keyboard: boolean) => void;
+  onHoverTile: (path: string | null) => void;
+  onClickTile: (tile: LayoutTile) => void;
+  onTileKeyDown: (event: KeyboardEvent<HTMLButtonElement>, path: string) => void;
+  registerTileRef: (path: string, el: HTMLButtonElement | null) => void;
+}
+
+function RepoFolderBlock({ folder, props }: { folder: LayoutFolder; props: StageFoldersProps }) {
+  const boxStyle = {
+    "--x": `${folder.box.x.toFixed(1)}px`,
+    "--y": `${folder.box.y.toFixed(1)}px`,
+    "--w": `${folder.box.w.toFixed(1)}px`,
+    "--h": `${folder.box.h.toFixed(1)}px`,
+  } as CSSProperties;
+
+  return (
+    <div data-slot="repo-map-folder" style={boxStyle}>
+      <div data-slot="repo-map-folder-head">
+        {props.drillable ? (
+          <button
+            type="button"
+            data-slot="repo-map-folder-btn"
+            onClick={() => props.onDrillFolder(folder.name)}
+            title={`聚焦目录 ${folder.name}`}
+          >
+            {folder.name}
+          </button>
+        ) : (
+          <span className="truncate">{folder.name}</span>
+        )}
+      </div>
+      {folder.tiles.map((tile) => (
+        <RepoTile
+          key={tile.file.path}
+          tile={tile}
+          dimmed={!matchesTileFilters(tile, props.selectedAgentId, props.statusFilter, props.query)}
+          selected={props.inspectedPath === tile.file.path}
+          tabIndex={tile.file.path === props.focusPath ? 0 : -1}
+          registerRef={(el) => props.registerTileRef(tile.file.path, el)}
+          onFocus={(kb) => props.onFocusTile(tile.file.path, kb)}
+          onHover={(on) => props.onHoverTile(on ? tile.file.path : null)}
+          onClick={() => props.onClickTile(tile)}
+          onKeyDown={(e) => props.onTileKeyDown(e, tile.file.path)}
+        />
+      ))}
+    </div>
+  );
+}
+
+type RepoView = ReturnType<typeof computeRepoView>;
+type RepoState = ReturnType<typeof useRepoMapState>;
+
+function RepoMapTopBars({
+  props,
+  st,
+  view,
+  titleId,
+}: {
+  props: RepoMapProps;
+  st: RepoState;
+  view: RepoView;
+  titleId: string;
+}) {
+  return (
+    <>
+      <RepoMapHeader
+        titleId={titleId}
+        title={props.title ?? "仓库代码地图"}
+        branch={props.branch}
+        changedCount={view.allEnriched.filter((f) => f.changed).length}
+        totalCount={view.allEnriched.length}
+        conflictCount={view.allEnriched.filter((f) => f.conflict).length}
+        agents={view.agents}
+        selectedAgentId={st.selectedAgentId}
+        onToggleAgent={st.toggleAgent}
+      />
+      <RepoMapExtBar
+        searchable={Boolean(props.searchable)}
+        query={st.query}
+        onQueryChange={st.setQuery}
+        filterable={Boolean(props.filterable)}
+        statusFilter={st.statusFilter}
+        onStatusFilterChange={st.setStatusFilter}
+        weightModes={props.weightModes}
+        weightMode={st.weightMode}
+        onWeightModeChange={st.setWeightMode}
+        depthOptions={props.depthOptions}
+        depth={st.depth}
+        onDepthChange={(d) => {
+          st.setDepth(d);
+          st.setDrilledFolder(null);
+        }}
+        drilledFolder={st.drilledFolder}
+        onClearDrill={() => st.setDrilledFolder(null)}
+      />
+    </>
+  );
+}
+
+function useFolderProps(props: RepoMapProps, st: RepoState, view: RepoView): StageFoldersProps {
+  const tileRefs = useRef(new Map<string, HTMLButtonElement>());
+  const onTileKeyDown = (event: KeyboardEvent<HTMLButtonElement>, path: string) => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      st.setHoverPath(null);
+      st.setActivePath(null);
+      st.setSelectedAgentId(null);
+      return;
+    }
+    const nextIdx = resolveNextTileIndex(
+      event.key,
+      view.flatTiles.findIndex((t) => t.file.path === path),
+      view.flatTiles.length,
+    );
+    if (nextIdx === null) return;
+    event.preventDefault();
+    const target = view.flatTiles[nextIdx]!;
+    st.setActivePath(target.file.path);
+    tileRefs.current.get(target.file.path)?.focus();
+  };
+  return {
+    focusPath: view.focusPath,
+    inspectedPath: st.inspectedPath,
+    selectedAgentId: st.selectedAgentId,
+    statusFilter: st.statusFilter,
+    query: st.query,
+    drillable: Boolean(props.drillable),
+    onDrillFolder: (folder) => st.setDrilledFolder(st.drilledFolder === folder ? null : folder),
+    onFocusTile: (path, kb) => st.setActivePath(kb ? path : null),
+    onHoverTile: st.setHoverPath,
+    onClickTile: (tile) => {
+      st.setInspectedPath(tile.file.path);
+      props.onSelectFile?.(tile.file);
+    },
+    onTileKeyDown,
+    registerTileRef: (path, el) =>
+      el ? tileRefs.current.set(path, el) : tileRefs.current.delete(path),
+  };
+}
+
+export function RepoMap(props: RepoMapProps) {
+  const titleId = useId();
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const size = useStageSize(stageRef);
+  const st = useRepoMapState(props);
+  const view = computeRepoView(props, st, size);
+  const folderProps = useFolderProps(props, st, view);
+
+  return (
+    <section
+      data-slot="repo-map"
+      data-surface={props.surface ?? "clean"}
+      className={cn("font-sans [&_*]:box-border", props.className)}
+      {...extractSectionProps(props)}
+    >
+      <style>{repoMapStyles}</style>
+      <RepoMapTopBars props={props} st={st} view={view} titleId={titleId} />
+      <div
+        ref={stageRef}
+        data-slot="repo-map-stage"
+        aria-labelledby={titleId}
+        onPointerLeave={() => st.setHoverPath(null)}
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) st.setActivePath(null);
+        }}
+      >
+        <div data-slot="repo-map-canvas">
+          {view.folders.map((folder) => (
+            <RepoFolderBlock key={folder.name} folder={folder} props={folderProps} />
+          ))}
+        </div>
+        {view.tipTile && view.tipFolder && (
+          <RepoTileTooltip
+            tile={view.tipTile}
+            folderBox={view.tipFolder.box}
+            stageWidth={size.w}
+            stageHeight={size.h}
+          />
+        )}
+      </div>
+      <RepoMapInspector file={view.inspectedFile} onClose={() => st.setInspectedPath(null)} />
+      <p className="sr-only" aria-live="polite">
+        {view.liveSummary}
+      </p>
+    </section>
+  );
+}
