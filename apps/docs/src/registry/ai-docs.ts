@@ -123,6 +123,7 @@ import { JUDGE_BRACKET_DOC } from "./judge-bracket.doc";
 import { LATENCY_RANGE_DOC } from "./latency-range.doc";
 import { MEMORY_GRAPH_DOC } from "./memory-graph.doc";
 import { MEMORY_PANEL_DOC } from "./memory-panel.doc";
+import { MESSAGE_ACTIONS_DOC } from "./message-actions.doc";
 import { NOTIFICATION_STACK_DOC } from "./notification-stack.doc";
 import { PROGRESS_TRACKER_DOC } from "./progress-tracker.doc";
 import { REACTION_BAR_DOC } from "./reaction-bar.doc";
@@ -256,6 +257,7 @@ export const AI_COMPONENT_DOCS: ComponentDoc[] = [
   LATENCY_RANGE_DOC,
   MEMORY_GRAPH_DOC,
   MEMORY_PANEL_DOC,
+  MESSAGE_ACTIONS_DOC,
   NOTIFICATION_STACK_DOC,
   PROGRESS_TRACKER_DOC,
   REACTION_BAR_DOC,

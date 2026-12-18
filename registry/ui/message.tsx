@@ -6,6 +6,7 @@
  * 支持元信息头（作者/模型微标/时间戳）、多版本分支切换、原位编辑与异常重试。
  */
 
+import { MessageActions, type MessageActionsProps } from "@/components/ui/message-actions";
 import { cn } from "@/lib/utils";
 import { cva } from "class-variance-authority";
 import {
@@ -135,12 +136,9 @@ export interface MessageProps extends ComponentProps<"article"> {
   onRetry?: () => void;
 }
 
-export interface MessageContentProps extends ComponentProps<"div"> {}
+export type { MessageActionsProps };
 
-export interface MessageActionsProps extends ComponentProps<"div"> {
-  /** 是否默认弱化并在消息悬停或键盘聚焦时显现，默认 false */
-  revealOnHover?: boolean;
-}
+export interface MessageContentProps extends ComponentProps<"div"> {}
 
 export interface MessageActionProps extends ComponentProps<"button"> {
   /** 无障碍操作说明（必填以确保图标按钮可访问） */
@@ -632,30 +630,6 @@ export const MessageContent = ({ className, children, ...props }: MessageContent
   );
 };
 
-export const MessageActions = ({
-  revealOnHover = false,
-  className,
-  children,
-  ...props
-}: MessageActionsProps) => {
-  const { from, variant } = useContext(MessageCtx);
-  return (
-    <div
-      data-slot="message-actions"
-      className={cn(
-        "flex flex-wrap items-center gap-1",
-        from === "user" && variant !== "flat" && "justify-end",
-        revealOnHover &&
-          "opacity-100 transition-opacity duration-(--ui-duration-fast) sm:opacity-0 sm:group-focus-within/message:opacity-100 sm:group-hover/message:opacity-100",
-        className,
-      )}
-      {...props}
-    >
-      {children}
-    </div>
-  );
-};
-
 export const MessageAction = ({
   label,
   active,
@@ -703,3 +677,5 @@ export const MessageAction = ({
     </button>
   );
 };
+
+export { MessageActions };

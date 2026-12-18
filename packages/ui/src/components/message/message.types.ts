@@ -37,12 +37,10 @@ export interface MessageProps extends ComponentProps<"article"> {
   onRetry?: () => void;
 }
 
-export interface MessageContentProps extends ComponentProps<"div"> {}
+import type { MessageActionsProps } from "../message-actions/index.js";
+export type { MessageActionsProps };
 
-export interface MessageActionsProps extends ComponentProps<"div"> {
-  /** 是否默认弱化并在消息悬停或键盘聚焦时显现，默认 false */
-  revealOnHover?: boolean;
-}
+export interface MessageContentProps extends ComponentProps<"div"> {}
 
 export interface MessageActionProps extends ComponentProps<"button"> {
   /** 无障碍操作说明（必填以确保图标按钮可访问） */

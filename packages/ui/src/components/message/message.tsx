@@ -16,9 +16,9 @@ import {
   MessageReceipt,
   MessageStreamingText,
 } from "./message-parts.js";
+import { MessageActions } from "../message-actions/index.js";
 import type {
   MessageActionProps,
-  MessageActionsProps,
   MessageContentProps,
   MessageContextValue,
   MessageProps,
@@ -165,30 +165,6 @@ export const MessageContent = ({ className, children, ...props }: MessageContent
   );
 };
 
-export const MessageActions = ({
-  revealOnHover = false,
-  className,
-  children,
-  ...props
-}: MessageActionsProps) => {
-  const { from, variant } = useContext(MessageCtx);
-  return (
-    <div
-      data-slot="message-actions"
-      className={cn(
-        "flex flex-wrap items-center gap-1",
-        from === "user" && variant !== "flat" && "justify-end",
-        revealOnHover &&
-          "opacity-100 transition-opacity duration-(--ui-duration-fast) sm:opacity-0 sm:group-focus-within/message:opacity-100 sm:group-hover/message:opacity-100",
-        className,
-      )}
-      {...props}
-    >
-      {children}
-    </div>
-  );
-};
-
 export const MessageAction = ({
   label,
   active,
@@ -238,6 +214,7 @@ export const MessageAction = ({
 };
 
 export {
+  MessageActions,
   MessageBranch,
   MessageBranchContent,
   MessageBranchSelector,
