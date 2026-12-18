@@ -125,6 +125,7 @@ import { MEMORY_GRAPH_DOC } from "./memory-graph.doc";
 import { MEMORY_PANEL_DOC } from "./memory-panel.doc";
 import { MESSAGE_ACTIONS_DOC } from "./message-actions.doc";
 import { MODEL_PICKER_DOC } from "./model-picker.doc";
+import { MODEL_ROUTER_DOC } from "./model-router.doc";
 import { NOTIFICATION_STACK_DOC } from "./notification-stack.doc";
 import { PROGRESS_TRACKER_DOC } from "./progress-tracker.doc";
 import { REACTION_BAR_DOC } from "./reaction-bar.doc";
@@ -260,6 +261,7 @@ export const AI_COMPONENT_DOCS: ComponentDoc[] = [
   MEMORY_PANEL_DOC,
   MESSAGE_ACTIONS_DOC,
   MODEL_PICKER_DOC,
+  MODEL_ROUTER_DOC,
   NOTIFICATION_STACK_DOC,
   PROGRESS_TRACKER_DOC,
   REACTION_BAR_DOC,
