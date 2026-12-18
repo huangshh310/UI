@@ -127,9 +127,12 @@ import { MESSAGE_ACTIONS_DOC } from "./message-actions.doc";
 import { MODEL_PICKER_DOC } from "./model-picker.doc";
 import { MODEL_ROUTER_DOC } from "./model-router.doc";
 import { NOTIFICATION_STACK_DOC } from "./notification-stack.doc";
+import { PARALLEL_ATTEMPTS_DOC } from "./parallel-attempts.doc";
+import { PERMISSION_REQUEST_DOC } from "./permission-request.doc";
 import { PETRI_NET_DOC } from "./petri-net.doc";
 import { PLAN_VS_ACTUAL_DOC } from "./plan-vs-actual.doc";
 import { PROGRESS_TRACKER_DOC } from "./progress-tracker.doc";
+import { PROMPT_HISTORY_DOC } from "./prompt-history.doc";
 import { REACTION_BAR_DOC } from "./reaction-bar.doc";
 import { TIPS_PANEL_DOC } from "./tips-panel.doc";
 import { TRACE_WATERFALL_DOC } from "./trace-waterfall.doc";
@@ -265,9 +268,12 @@ export const AI_COMPONENT_DOCS: ComponentDoc[] = [
   MODEL_PICKER_DOC,
   MODEL_ROUTER_DOC,
   NOTIFICATION_STACK_DOC,
+  PARALLEL_ATTEMPTS_DOC,
+  PERMISSION_REQUEST_DOC,
   PETRI_NET_DOC,
   PLAN_VS_ACTUAL_DOC,
   PROGRESS_TRACKER_DOC,
+  PROMPT_HISTORY_DOC,
   REACTION_BAR_DOC,
   TIPS_PANEL_DOC,
   TRACE_WATERFALL_DOC,
