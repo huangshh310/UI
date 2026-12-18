@@ -134,6 +134,7 @@ export * from "./components/menubar/index.js";
 export * from "./components/navigation-menu/index.js";
 export * from "./components/notification-stack/index.js";
 export * from "./components/meter/index.js";
+export * from "./components/model-picker/index.js";
 export * from "./components/model-selector/index.js";
 export * from "./components/neon-edge-button/index.js";
 export * from "./components/number-input/index.js";
