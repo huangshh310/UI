@@ -69,12 +69,20 @@ html {
   padding-block: clamp(3rem, 6vw, 5.5rem);
 }
 
-.stage-grid:has([data-slot="rerank-list"], [data-slot="response-stream"]) {
+.stage-grid:has(
+  [data-slot="rerank-list"],
+  [data-slot="response-stream"],
+  [data-slot="review-center"]
+) {
   padding-block: clamp(3rem, 6vw, 5.5rem);
 }
 
 :root:not([data-theme="dark"]):not(.dark)
-  .stage-grid:has([data-slot="rerank-list"], [data-slot="response-stream"]) {
+  .stage-grid:has(
+    [data-slot="rerank-list"],
+    [data-slot="response-stream"],
+    [data-slot="review-center"]
+  ) {
   --site-stage: color-mix(in oklab, var(--ui-card) 97.5%, var(--ui-card-foreground));
 }
 

@@ -78,6 +78,7 @@ const SLUGS = [
   "reaction-bar",
   "rerank-list",
   "response-stream",
+  "review-center",
   "tips-panel",
   "trace-waterfall",
 ] as const;
