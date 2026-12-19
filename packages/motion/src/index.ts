@@ -290,3 +290,14 @@ export type {
   RootCauseSurface,
   RootCauseTreeProps,
 } from "./components/root-cause-tree/index.js";
+export { RunControls } from "./components/run-controls/index.js";
+export type {
+  RunAgent,
+  RunControlsProps,
+  RunControlsSurface,
+  RunMode,
+  RunPermission,
+  RunQueueItem,
+  RunStatus,
+  RunSteer,
+} from "./components/run-controls/index.js";

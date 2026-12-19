@@ -74,7 +74,8 @@ html {
   [data-slot="response-stream"],
   [data-slot="review-center"],
   [data-slot="rewind-branches"],
-  [data-slot="root-cause-tree"]
+  [data-slot="root-cause-tree"],
+  [data-slot="run-controls"]
 ) {
   padding-block: clamp(3rem, 6vw, 5.5rem);
 }
@@ -85,7 +86,8 @@ html {
     [data-slot="response-stream"],
     [data-slot="review-center"],
     [data-slot="rewind-branches"],
-    [data-slot="root-cause-tree"]
+    [data-slot="root-cause-tree"],
+    [data-slot="run-controls"]
   ) {
   --site-stage: color-mix(in oklab, var(--ui-card) 97.5%, var(--ui-card-foreground));
 }

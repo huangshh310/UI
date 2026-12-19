@@ -81,6 +81,7 @@ const SLUGS = [
   "review-center",
   "rewind-branches",
   "root-cause-tree",
+  "run-controls",
   "tips-panel",
   "trace-waterfall",
 ] as const;

@@ -1,0 +1,6 @@
+{
+  "name": "run-controls",
+  "title": "Run Controls",
+  "description": "集停止、续写、重试、运行中实时纠偏、后续排队、对话/执行模式与权限控制于一体的 AI Agent 运行控制栏组件。",
+  "categories": ["ai"]
+}
