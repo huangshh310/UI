@@ -279,3 +279,14 @@ export type {
   StretchSwitchTone,
   StretchSwitchVariant,
 } from "./components/stretch-switch/index.js";
+export { RootCauseTree } from "./components/root-cause-tree/index.js";
+export type {
+  CauseEvidence,
+  CauseGate,
+  CauseNode,
+  CauseStatus,
+  FailureRoot,
+  RootCauseAction,
+  RootCauseSurface,
+  RootCauseTreeProps,
+} from "./components/root-cause-tree/index.js";

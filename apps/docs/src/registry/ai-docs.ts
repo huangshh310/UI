@@ -70,6 +70,7 @@ import { RERANK_LIST_DOC } from "./rerank-list.doc";
 import { RESPONSE_STREAM_DOC } from "./response-stream.doc";
 import { REVIEW_CENTER_DOC } from "./review-center.doc";
 import { REWIND_BRANCHES_DOC } from "./rewind-branches.doc";
+import { ROOT_CAUSE_TREE_DOC } from "./root-cause-tree.doc";
 import { SCROLL_SPRING_DOC } from "./scroll-spring.doc";
 import { SELECTION_ACTIONS_DOC } from "./selection-actions.doc";
 import { SHIMMER_DOC } from "./shimmer.doc";
@@ -159,6 +160,7 @@ export const AI_COMPONENT_DOCS: ComponentDoc[] = [
   RESPONSE_STREAM_DOC,
   REVIEW_CENTER_DOC,
   REWIND_BRANCHES_DOC,
+  ROOT_CAUSE_TREE_DOC,
   AI_CHAT_THREAD_DOC,
   AI_SUBAGENTS_DOC,
   AI_TEST_RESULTS_DOC,

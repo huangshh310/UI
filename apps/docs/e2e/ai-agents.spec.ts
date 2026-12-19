@@ -80,6 +80,7 @@ const SLUGS = [
   "response-stream",
   "review-center",
   "rewind-branches",
+  "root-cause-tree",
   "tips-panel",
   "trace-waterfall",
 ] as const;
