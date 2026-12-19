@@ -28,6 +28,7 @@ export * from "./components/delegate-board/index.js";
 export * from "./components/extraction-review/index.js";
 export * from "./components/fallback-chain/index.js";
 export * from "./components/rerank-list/index.js";
+export * from "./components/response-stream/index.js";
 export {
   AiAgentActivity,
   AiAgentActivityHeader,
