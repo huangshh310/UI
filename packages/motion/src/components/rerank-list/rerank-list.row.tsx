@@ -1,0 +1,223 @@
+import { cn } from "@matt-ui/utils";
+import { FileText, Triangle } from "lucide-react";
+import { motion } from "motion/react";
+import { useId, type KeyboardEvent } from "react";
+import type { RankedChunk, RerankPlayback } from "./rerank-list.state.js";
+import type { RerankChunk } from "./rerank-list.types.js";
+import {
+  rerankBar,
+  rerankExpandedItem,
+  rerankRetained,
+  rerankRow,
+} from "./rerank-list.variants.js";
+
+interface ChunkRowProps {
+  entry: RankedChunk;
+  playback: RerankPlayback;
+  topK: number;
+  reduced: boolean;
+}
+
+function ChunkText({ chunk, excluded }: { chunk: RerankChunk; excluded: boolean }) {
+  return (
+    <>
+      {chunk.source && (
+        <span
+          aria-hidden="true"
+          title={chunk.source.name}
+          className={cn(
+            "inline-flex size-6 shrink-0 items-center justify-center rounded-md bg-card text-trail-strong ring-1 ring-border transition-opacity duration-(--ui-duration-normal) group-data-[surface=classic]/rerank:rounded-[7px] motion-reduce:transition-none dark:group-data-[surface=classic]/rerank:bg-background/60 [&_svg]:size-4",
+            excluded &&
+              "opacity-55 group-hover/chunk:opacity-100 group-focus-visible/chunk:opacity-100 group-aria-expanded/chunk:opacity-100",
+          )}
+        >
+          {chunk.source.logo ?? <FileText />}
+        </span>
+      )}
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <bdi className="truncate text-[0.8125rem] font-medium group-data-[surface=classic]/rerank:font-semibold">
+          {chunk.title}
+        </bdi>
+        {chunk.snippet && <bdi className="truncate text-muted-foreground">{chunk.snippet}</bdi>}
+      </span>
+    </>
+  );
+}
+
+interface ChunkScoreProps {
+  score: string;
+  relevant: boolean;
+  delta: number;
+  excluded: boolean;
+}
+
+function ChunkScore({ score, delta, relevant, excluded }: ChunkScoreProps) {
+  const numeric = Number(score);
+  return (
+    <span dir="ltr" className="flex shrink-0 items-center gap-2.5 tabular-nums">
+      <span className="hidden w-7 items-center justify-end gap-0.5 text-muted-foreground @min-[26rem]/rerank:flex">
+        {delta !== 0 && (
+          <>
+            <Triangle
+              size={7}
+              fill="currentColor"
+              className={delta < 0 ? "rotate-180" : undefined}
+            />
+            {Math.abs(delta)}
+          </>
+        )}
+      </span>
+      <span className="hidden h-1.5 w-14 overflow-hidden rounded-full bg-foreground/5 @min-[26rem]/rerank:block">
+        <span
+          className={cn(
+            rerankBar,
+            numeric > 0 && "min-w-1.5",
+            relevant && !excluded
+              ? "bg-trail/20 inset-ring-trail/35"
+              : "bg-foreground/10 inset-ring-foreground/10",
+          )}
+          style={{ width: `${Math.max(0, Math.min(1, numeric)) * 100}%` }}
+        />
+      </span>
+      <span className={cn("w-8 text-end", !relevant && "text-muted-foreground")}>{score}</span>
+    </span>
+  );
+}
+
+function ChunkDetails({ id, entry }: { id: string; entry: RankedChunk }) {
+  const { chunk, initialRank, finalRank } = entry;
+  return (
+    <article
+      aria-label={`${chunk.title}详情`}
+      id={id}
+      className="grid gap-2.5 border-0 border-t border-solid border-border px-3 py-2.5 text-xs leading-5 text-muted-foreground [overflow-wrap:anywhere]"
+    >
+      <div className="grid gap-1">
+        <div className="flex flex-wrap items-center gap-1.5 font-medium text-card-foreground">
+          {chunk.source && (
+            <bdi className="inline-flex shrink-0 items-center rounded-sm bg-muted px-1.5 py-0.5 text-xs leading-4 font-normal text-muted-foreground dark:bg-background/50">
+              {chunk.source.name}
+            </bdi>
+          )}
+          <bdi>{chunk.title}</bdi>
+        </div>
+        {chunk.snippet && <bdi className="text-muted-foreground">{chunk.snippet}</bdi>}
+      </div>
+      <div className="grid grid-cols-1 gap-1.5 tabular-nums @min-[22rem]/rerank:grid-cols-2">
+        <div className="flex items-center justify-between gap-2 rounded-md bg-muted/60 px-2.5 py-1.5 dark:bg-background/45">
+          <span>相似度 {chunk.similarity.toFixed(2)}</span>
+          <span>第 {initialRank} 名</span>
+        </div>
+        <div className="flex items-center justify-between gap-2 rounded-md bg-trail/[0.06] px-2.5 py-1.5 text-trail-strong ring-1 ring-trail/20 dark:bg-trail/10">
+          <span>相关性 {chunk.relevance.toFixed(2)}</span>
+          <span>第 {finalRank} 名</span>
+        </div>
+      </div>
+      {chunk.reason && (
+        <div className="flex items-baseline gap-2 border-0 border-t border-solid border-border pt-2 text-card-foreground">
+          <span className="shrink-0 text-muted-foreground">依据</span>
+          <bdi>{chunk.reason}</bdi>
+        </div>
+      )}
+    </article>
+  );
+}
+
+function chunkLabel(entry: RankedChunk, rank: number, score: ChunkScoreProps, done: boolean) {
+  const { chunk } = entry;
+  const { delta, relevant, excluded } = score;
+  const parts = [`第 ${rank} 名`, chunk.title, chunk.source?.name];
+  parts.push(`${relevant ? "相关性" : "相似度"} ${score.score}`);
+  if (done) {
+    if (delta) parts.push(`${delta > 0 ? "上升" : "下降"} ${Math.abs(delta)} 名`);
+    parts.push(excluded ? "未入选" : "已入选");
+  }
+  return parts.filter(Boolean).join("，");
+}
+
+function navigateChunk(
+  event: KeyboardEvent<HTMLButtonElement>,
+  rank: number,
+  playback: RerankPlayback,
+) {
+  const last = playback.query.chunks.length;
+  let next: number;
+  switch (event.key) {
+    case "ArrowUp":
+      next = Math.max(1, rank - 1);
+      break;
+    case "ArrowDown":
+      next = Math.min(last, rank + 1);
+      break;
+    case "Home":
+      next = 1;
+      break;
+    case "End":
+      next = last;
+      break;
+    case "Escape":
+      playback.inspect(null);
+      return;
+    default:
+      return;
+  }
+  event.preventDefault();
+  event.currentTarget.closest("ol")?.querySelectorAll("button")[next - 1]?.focus();
+}
+
+function rowStyle(done: boolean, excluded: boolean, current: boolean, open: boolean) {
+  if (open)
+    return "rounded-none bg-trail/[0.06] group-data-[surface=classic]/rerank:rounded-none dark:bg-trail/[0.08]";
+  if (excluded)
+    return "text-muted-foreground hover:bg-card/80 hover:text-card-foreground focus-visible:text-card-foreground group-data-[surface=classic]/rerank:hover:bg-foreground/[0.04]";
+  if (done) return rerankRetained;
+  return current ? "bg-linear-to-r from-trail/10 to-transparent" : "hover:bg-card/70";
+}
+
+function chunkScore(entry: RankedChunk, step: number | null, topK: number): ChunkScoreProps {
+  const { chunk, initialRank, finalRank } = entry;
+  const relevant = step === null || initialRank <= step;
+  return {
+    relevant,
+    excluded: step === null && finalRank > topK,
+    delta: step === null ? initialRank - finalRank : 0,
+    score: (relevant ? chunk.relevance : chunk.similarity).toFixed(2),
+  };
+}
+
+export function ChunkRow({ entry, topK, playback, reduced }: ChunkRowProps) {
+  const detailId = useId();
+  const { chunk, initialRank, finalRank } = entry;
+  const { step, expanded, inspect, focused, setFocused } = playback;
+  const done = step === null;
+  const rank = done ? finalRank : initialRank;
+  const open = expanded === chunk.id;
+  const score = chunkScore(entry, step, topK);
+  return (
+    <motion.li
+      layout={reduced ? false : "position"}
+      layoutDependency={done}
+      className={open ? rerankExpandedItem : undefined}
+    >
+      <button
+        type="button"
+        aria-label={chunkLabel(entry, rank, score, done)}
+        aria-expanded={open}
+        aria-controls={open ? detailId : undefined}
+        title={[chunk.title, chunk.snippet].filter(Boolean).join("\n")}
+        className={cn(rerankRow, rowStyle(done, score.excluded, step === rank - 1, open))}
+        tabIndex={rank === (focused ?? 1) ? 0 : -1}
+        onFocus={() => setFocused(rank)}
+        onKeyDown={(event) => navigateChunk(event, rank, playback)}
+        onClick={() => inspect(open ? null : chunk.id)}
+      >
+        <span dir="ltr" className="min-w-4 shrink-0 text-end tabular-nums">
+          {rank}
+        </span>
+        <ChunkText chunk={chunk} excluded={score.excluded} />
+        <ChunkScore {...score} />
+      </button>
+      {open && <ChunkDetails id={detailId} entry={entry} />}
+    </motion.li>
+  );
+}

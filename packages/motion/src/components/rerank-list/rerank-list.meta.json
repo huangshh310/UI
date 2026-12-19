@@ -1,0 +1,6 @@
+{
+  "name": "rerank-list",
+  "title": "Rerank List",
+  "description": "逐条对比检索相似度和重排相关性，查看排名变化、片段原文及进入提示词的结果。",
+  "categories": ["ai"]
+}

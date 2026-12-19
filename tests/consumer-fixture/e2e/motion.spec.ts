@@ -100,3 +100,22 @@ test("StretchSwitch 在浅深双主题下均可正常切换状态", async ({ pag
     await expect(sw).toHaveAttribute("aria-checked", "false");
   }
 });
+
+test("RerankList 无预检样式时保留双主题、行宽和键盘焦点", async ({ page }) => {
+  for (const theme of ["light", "dark"] as const) {
+    const scope = panel(page, theme);
+    const root = scope.locator('[data-slot="rerank-list"]');
+    const list = root.getByRole("list");
+    const first = list.getByRole("button").first();
+    expect(await computed(root, "background-color")).toBe(await resolveToken(scope, "--ui-card"));
+    expect(await computed(first, "box-sizing")).toBe("border-box");
+    expect(await list.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+    await root.getByRole("button", { name: "播放重排" }).focus();
+    await page.keyboard.press("Tab");
+    await expect(first).toBeFocused();
+    expect(await computed(first, "outline-color")).toBe(await resolveToken(scope, "--ui-ring"));
+    expect(await computed(first, "outline-width")).toBe("2px");
+    await page.keyboard.press("Enter");
+    await expect(list.getByRole("article")).toContainText("原始记录");
+  }
+});

@@ -69,8 +69,20 @@ html {
   padding-block: clamp(3rem, 6vw, 5.5rem);
 }
 
+.stage-grid:has([data-slot="rerank-list"]) {
+  padding-block: clamp(3rem, 6vw, 5.5rem);
+}
+
+:root:not([data-theme="dark"]):not(.dark) .stage-grid:has([data-slot="rerank-list"]) {
+  --site-stage: color-mix(in oklab, var(--ui-card) 97.5%, var(--ui-card-foreground));
+}
+
 @media (width < 40rem) {
-  .stage-grid:has([data-slot="petri-net"], [data-slot="plan-vs-actual"]) {
+  .stage-grid:has(
+    [data-slot="petri-net"],
+    [data-slot="plan-vs-actual"],
+    [data-slot="rerank-list"]
+  ) {
     padding-inline: 0.5rem;
   }
 }

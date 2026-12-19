@@ -27,6 +27,7 @@ export * from "./components/deep-research-progress/index.js";
 export * from "./components/delegate-board/index.js";
 export * from "./components/extraction-review/index.js";
 export * from "./components/fallback-chain/index.js";
+export * from "./components/rerank-list/index.js";
 export {
   AiAgentActivity,
   AiAgentActivityHeader,

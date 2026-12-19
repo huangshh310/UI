@@ -7,6 +7,7 @@ import {
   LiquidToggle,
   MagneticButton,
   MorphingButton,
+  RerankList,
   StretchSwitch,
   type MorphingButtonStatus,
 } from "@matt-ui/motion";
@@ -44,6 +45,17 @@ const MotionRow = ({ onAction, onConfirm }: { onAction: () => void; onConfirm: (
     </div>
   );
 };
+
+const researchQueries = [
+  {
+    id: "records",
+    query: "数据存在哪里？",
+    chunks: [
+      { id: "view", title: "分析视图", similarity: 0.96, relevance: 0.43 },
+      { id: "data", title: "原始记录", similarity: 0.77, relevance: 0.98 },
+    ],
+  },
+];
 
 const CompositeRow = ({ theme }: { theme: Theme }) => (
   <div className="row" style={{ flexDirection: "column", alignItems: "flex-start" }}>
@@ -111,6 +123,7 @@ export const ThemePanel = ({ theme }: { theme: Theme }) => {
         onConfirm={() => setConfirmedCount((previous) => previous + 1)}
       />
       <CompositeRow theme={theme} />
+      <RerankList autoPlay={false} queries={researchQueries} topK={1} />
       <output data-testid="count">{count}</output>
       <output data-testid="confirmed-count">{confirmedCount}</output>
     </section>

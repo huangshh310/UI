@@ -76,6 +76,7 @@ const SLUGS = [
   "notification-stack",
   "progress-tracker",
   "reaction-bar",
+  "rerank-list",
   "tips-panel",
   "trace-waterfall",
 ] as const;

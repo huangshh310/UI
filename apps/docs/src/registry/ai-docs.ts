@@ -66,6 +66,7 @@ import { QUOTE_SELECTION_DOC } from "./quote-selection.doc";
 import { REASONING_EFFORT_DOC } from "./reasoning-effort.doc";
 import { REASONING_SUMMARY_DOC } from "./reasoning-summary.doc";
 import { REPO_MAP_DOC } from "./repo-map.doc";
+import { RERANK_LIST_DOC } from "./rerank-list.doc";
 import { SCROLL_SPRING_DOC } from "./scroll-spring.doc";
 import { SELECTION_ACTIONS_DOC } from "./selection-actions.doc";
 import { SHIMMER_DOC } from "./shimmer.doc";
@@ -151,6 +152,7 @@ export const AI_COMPONENT_DOCS: ComponentDoc[] = [
   REASONING_EFFORT_DOC,
   REASONING_SUMMARY_DOC,
   REPO_MAP_DOC,
+  RERANK_LIST_DOC,
   AI_CHAT_THREAD_DOC,
   AI_SUBAGENTS_DOC,
   AI_TEST_RESULTS_DOC,
