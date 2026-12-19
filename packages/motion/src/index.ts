@@ -30,6 +30,7 @@ export * from "./components/fallback-chain/index.js";
 export * from "./components/rerank-list/index.js";
 export * from "./components/response-stream/index.js";
 export * from "./components/review-center/index.js";
+export * from "./components/rewind-branches/index.js";
 export {
   AiAgentActivity,
   AiAgentActivityHeader,

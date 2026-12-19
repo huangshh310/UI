@@ -72,7 +72,8 @@ html {
 .stage-grid:has(
   [data-slot="rerank-list"],
   [data-slot="response-stream"],
-  [data-slot="review-center"]
+  [data-slot="review-center"],
+  [data-slot="rewind-branches"]
 ) {
   padding-block: clamp(3rem, 6vw, 5.5rem);
 }
@@ -81,7 +82,8 @@ html {
   .stage-grid:has(
     [data-slot="rerank-list"],
     [data-slot="response-stream"],
-    [data-slot="review-center"]
+    [data-slot="review-center"],
+    [data-slot="rewind-branches"]
   ) {
   --site-stage: color-mix(in oklab, var(--ui-card) 97.5%, var(--ui-card-foreground));
 }
