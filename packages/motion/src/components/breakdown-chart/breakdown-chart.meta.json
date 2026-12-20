@@ -1,0 +1,8 @@
+{
+  "name": "breakdown-chart",
+  "type": "registry:ui",
+  "title": "Breakdown Chart",
+  "description": "带指标、分组与堆叠维度选择器的堆叠柱状分布图，支持柱体与数据表双向悬停联动、悬浮明细提示卡片以及可点击切换的图例过滤。",
+  "dependencies": ["lucide-react", "motion"],
+  "registryDependencies": []
+}

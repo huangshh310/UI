@@ -293,3 +293,5 @@ export * from "./components/voice-session/index.js";
 export * from "./components/workflow-run-timeline/index.js";
 export * from "./components/writing-assistant/index.js";
 export * from "./components/billing-schedule/index.js";
+export * from "./components/breakdown-chart/index.js";
+export * from "./components/schedule-calendar/index.js";

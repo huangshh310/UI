@@ -18,6 +18,7 @@ import { BADGE_DOC } from "./badge.doc";
 import { BILLING_SCHEDULE_DOC } from "./billing-schedule.doc";
 import { BILLING_USAGE_BLOCK_DOC } from "./billing-usage-block.doc";
 import { BOOK_CALL_BUTTON_DOC } from "./book-call-button.doc";
+import { BREAKDOWN_CHART_DOC } from "./breakdown-chart.doc";
 import { BREADCRUMB_DOC } from "./breadcrumb.doc";
 import { BUBBLE_DOC } from "./bubble.doc";
 import { BUTTON_DOC } from "./button.doc";
@@ -43,6 +44,7 @@ import { DRAG_TO_CONFIRM_DOC } from "./drag-to-confirm.doc";
 import { DRAW_CHECKBOX_DOC } from "./draw-checkbox.doc";
 import { EMPTY_STATE_DOC } from "./empty-state.doc";
 import { EVENT_CALENDAR_DOC } from "./event-calendar.doc";
+import { SCHEDULE_CALENDAR_DOC } from "./schedule-calendar.doc";
 import { FILE_MANAGER_BLOCK_DOC } from "./file-manager-block.doc";
 import { FOLDER_TAB_CARD_DOC } from "./folder-tab-card.doc";
 import { FIELD_DOC } from "./field.doc";
@@ -224,7 +226,9 @@ export const COMPONENTS: ComponentDoc[] = [
   CAROUSEL_DOC,
   CODE_BLOCK_DOC,
   EVENT_CALENDAR_DOC,
+  SCHEDULE_CALENDAR_DOC,
   GANTT_CHART_DOC,
+  BREAKDOWN_CHART_DOC,
   KANBAN_DOC,
   MARKER_DOC,
   ATTACHMENT_DOC,
