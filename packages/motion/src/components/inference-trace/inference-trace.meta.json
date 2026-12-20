@@ -1,0 +1,6 @@
+{
+  "name": "inference-trace",
+  "title": "Inference Trace",
+  "description": "将本地模型的权重加载、分词、预填充、KV 缓存、解码与流式输出绘制在同一时间轴瀑布图中，直观呈现首字延迟（TTFT）与吞吐速率（tok/s）。",
+  "categories": ["ai", "charts"]
+}

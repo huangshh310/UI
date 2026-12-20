@@ -133,6 +133,7 @@ import { TEXTAREA_DOC } from "./textarea.doc";
 import { TEXTAREA_AUTOSIZE_DOC } from "./textarea-autosize.doc";
 import { TEAM_MEMBERS_BLOCK_DOC } from "./team-members-block.doc";
 import { TOAST_DOC } from "./toast.doc";
+import { INFERENCE_TRACE_DOC } from "./inference-trace.doc";
 import { TRACE_DOC } from "./trace.doc";
 import { TOOLBAR_DOC } from "./toolbar.doc";
 import { TOGGLE_DOC } from "./toggle.doc";
@@ -256,6 +257,7 @@ export const COMPONENTS: ComponentDoc[] = [
   TIMELINE_DOC,
   TIME_PICKER_DOC,
   TRACE_DOC,
+  INFERENCE_TRACE_DOC,
   SORTABLE_DOC,
   ROLLING_NUMBER_DOC,
   RESIZABLE_PANELS_DOC,
